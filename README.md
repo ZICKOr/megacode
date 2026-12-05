@@ -26,11 +26,11 @@
 
 ## Why MegaCode
 
-- **Free-Tier First (FreeLLMAPI Engine)**: Connects to **29 curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** imported from JSON.
+- **Free-Tier First (FreeLLMAPI Engine)**: Connects to **28+ curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** imported from JSON.
 - **Native GitHub Auth & Zero-Leak Git Agent**: Sign in once with `megacode github login` (browser OAuth or PAT) so MegaCode can clone, push, create repos, and open PRs on any public or private repository while automatically authenticating `git` inside agent `bash` sessions and enabling `github-models`.
 - **Always-On NoBleed Token Saver**: Compresses noisy build/git/search outputs in native Rust, spills `>16 KB` outputs to disk for targeted `recall`, reads file outlines before full slices, deduplicates repeat reads, trims verbose tool schemas, and escalates terse replies automatically under context pressure.
 - **Native Terminal UI & Desktop Workbench**: Fast Rust TUI (`megacode`) plus desktop GUI mode (`megacode --gui`).
-- **45+ Built-in Tools & Parallel Swarms**: Edit files, run tests, search codebases with `alphagrep`, automate Firefox, interact with desktop apps, orchestrate MCP servers/skills, and spawn parallel swarm workers.
+- **45+ Built-in Tools & Parallel Swarms**: Edit files, run tests, search codebases with fast built-in grep, automate Firefox, interact with desktop apps, orchestrate MCP servers/skills, and spawn parallel swarm workers.
 
 ---
 
@@ -57,7 +57,7 @@ megacode free use auto                  # or: megacode free use groq / nvidia-ni
 
 ### Supported Providers & Auto-Failover
 
-- **Built-in Free-Tier Providers (29)**: `alphax-free`, `gemini-api`, `groq`, `cerebras`, `nvidia-nim`, `openrouter` (`:free` models), `mistral`, `github-models`, `cloudflare-ai`, `sambanova`, `cohere`, `huggingface`, `hyperbolic`, `siliconflow`, `novita`, `llm7`, `pollinations`, `requesty`, `routeway`, `electronhub`, `airforce`, `sealion`, `typhoon`, `unorouter`, `zai`, `tokenharbor`, plus local `ollama` (`11434`), `lmstudio` (`1234`), and `dragonmeta` / `llama.cpp` (`8080`).
+- **Built-in Free-Tier Providers**: `gemini-api`, `groq`, `cerebras`, `nvidia-nim`, `openrouter` (`:free` models), `mistral`, `github-models`, `cloudflare-ai`, `sambanova`, `cohere`, `huggingface`, `hyperbolic`, `siliconflow`, `novita`, `llm7`, `pollinations`, `requesty`, `routeway`, `electronhub`, `airforce`, `sealion`, `typhoon`, `unorouter`, `zai`, `tokenharbor`, plus local `ollama` (`11434`), `lmstudio` (`1234`), and `dragonmeta` / `llama.cpp` (`8080`).
 - **Multi-Key Pool Rotation**: Stores multiple keys per provider and automatically rotates on `429` cooldowns.
 - **Automatic Live Failover**: If an active provider returns `401`, `402`, `403`, `404`, `413`, `429`, or `5xx` (including async streaming errors), MegaCode puts that endpoint in cooldown and immediately fails over across all verified free models (built-in and custom `baseUrl` endpoints).
 - **Subtask Routing**: Background compaction and summary subtasks automatically route to fast configured free models.
@@ -103,7 +103,7 @@ megacode github pr --title "Implement feature"
 ```
 
 - **Zero-Leak Agent Git Auth**: When signed in, every `git` command run by the MegaCode agent (`bash` tool) automatically receives ephemeral `GIT_CONFIG_*` `http.https://github.com/.extraHeader` credentials and `GIT_TERMINAL_PROMPT=0` in process memory only — nothing is ever written to `.git/config`.
-- **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env` (fallback `~/.alphacode/github-models.env`), immediately enabling GitHub Models inside FreeLLMAPI routing.
+- **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env`, immediately enabling GitHub Models inside FreeLLMAPI routing.
 - **TUI Check**: Inspect `/github` or `/github status` and run `/github logout` anytime inside the terminal UI.
 
 ---
@@ -162,7 +162,7 @@ megacode
 
 ## Configuration & Attribution
 
-- **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables (with automatic backwards-compatible fallback to `~/.alphacode/` and `ALPHACODE_*`). Never commit `*.env`, `freellmapi-keys.json`, or `verified-free-models.json`.
+- **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables. Never commit `*.env`, `freellmapi-keys.json`, or `verified-free-models.json`.
 - **Author**: **ZieDev2026** — [https://github.com/ZICKOr](https://github.com/ZICKOr)
 - **Repository**: [https://github.com/ZICKOr/megacode](https://github.com/ZICKOr/megacode)
 - **License**: [MIT](LICENSE)
