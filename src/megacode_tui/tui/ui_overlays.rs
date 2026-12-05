@@ -532,6 +532,10 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         "Show NoBleed Token Saver stats and output style",
     ));
     lines.push(help_entry(
+        "/github",
+        "Show GitHub login & automatic git authentication status",
+    ));
+    lines.push(help_entry(
         "/support",
         "Email support with diagnostics prefilled",
     ));

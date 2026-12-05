@@ -8,6 +8,7 @@ pub mod debug;
 pub mod dispatch;
 pub mod doctor;
 pub mod free;
+pub mod github;
 pub mod gui;
 pub mod hot_exec;
 pub mod login;

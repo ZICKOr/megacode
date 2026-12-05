@@ -10,6 +10,7 @@ pub mod cursor;
 pub mod doctor;
 pub mod external;
 pub mod gemini;
+pub mod github;
 pub mod google;
 pub(crate) mod google_oauth;
 pub mod integration;

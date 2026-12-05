@@ -1,4 +1,4 @@
-//! `/free` and `/tokens` TUI local slash commands for MegaCode.
+//! `/free`, `/tokens`, and `/github` TUI local slash commands for MegaCode.
 //!
 //! Keep all operations non-blocking on the TUI render thread (live network
 //! probes belong in `megacode free doctor` on the CLI).
@@ -6,6 +6,7 @@
 use super::{App, DisplayMessage};
 use std::path::Path;
 
+use crate::alphacode_base::auth::github as github_auth;
 use crate::alphacode_config_types::FreeRoutingStrategy;
 use crate::alphacode_provider_core::free_import::import_keys_file;
 use crate::alphacode_provider_core::free_router::format_status_report;
@@ -29,6 +30,17 @@ const TOKENS_USAGE: &str = "Usage:\n  \
     /tokens style <level>          Set terse output style (off|lite|full|ultra)\n  \
     /tokens spills                 List spilled (>16KB) outputs for this session\n  \
     /tokens reset                  Reset session token-savings counters";
+
+const GITHUB_USAGE: &str = "Usage:\n  \
+    /github                        Show GitHub sign-in & git auto-auth status\n  \
+    /github status                 Show GitHub sign-in & git auto-auth status\n  \
+    /github logout                 Clear saved GitHub credentials\n\n  \
+    Interactive / repository actions (run in shell):\n    \
+    megacode github login          Sign in via OAuth device flow (or --token <PAT>)\n    \
+    megacode github repos [query]  List accessible repositories\n    \
+    megacode github clone <repo>   Clone repo using MegaCode GitHub auth\n    \
+    megacode github create <name>  Create GitHub repo & push current checkout\n    \
+    megacode github pr             Push current branch & open a Pull Request";
 
 fn is_exact_command<'a>(trimmed: &'a str, cmd: &str) -> Option<&'a str> {
     let rest = trimmed.strip_prefix(cmd)?;
@@ -334,6 +346,59 @@ pub(super) fn handle_tokens_command(app: &mut App, trimmed: &str) -> bool {
     true
 }
 
+/// Handle `/github` local slash commands non-blockingly in the TUI.
+pub(super) fn handle_github_command(app: &mut App, trimmed: &str) -> bool {
+    let Some(arg) = is_exact_command(trimmed, "/github") else {
+        return false;
+    };
+
+    if arg.is_empty() || arg.eq_ignore_ascii_case("status") {
+        let mut lines = Vec::new();
+        if let Some(_token) = github_auth::load_github_token() {
+            if let Some(account) = github_auth::load_saved_account() {
+                lines.push(format!(
+                    "GitHub: signed in as @{} ({})",
+                    account.login, account.html_url
+                ));
+                if !account.scopes.is_empty() {
+                    lines.push(format!("  Scopes: {}", account.scopes.join(", ")));
+                }
+            } else {
+                lines.push("GitHub: token configured (`GITHUB_TOKEN` / `github.env`).".to_string());
+            }
+            lines.push(
+                "  Agent bash `git` auth: active (`http.https://github.com/.extraHeader`)"
+                    .to_string(),
+            );
+            lines.push("  FreeLLMAPI `github-models`: ready (`github-models.env`)".to_string());
+        } else {
+            lines.push("GitHub: not logged in.".to_string());
+            lines.push(
+                "  Run `megacode github login` in terminal (or pass `--token <PAT>`).".to_string(),
+            );
+        }
+        lines.push(String::new());
+        lines.push(GITHUB_USAGE.to_string());
+        app.push_display_message(DisplayMessage::system(lines.join("\n")));
+        return true;
+    }
+
+    if arg.eq_ignore_ascii_case("logout") {
+        match github_auth::clear_github_credentials() {
+            Ok(()) => app.push_display_message(DisplayMessage::system(
+                "Logged out of GitHub and cleared saved credentials.".to_string(),
+            )),
+            Err(err) => app.push_display_message(DisplayMessage::error(format!(
+                "Failed to clear GitHub credentials: {err}"
+            ))),
+        }
+        return true;
+    }
+
+    app.push_display_message(DisplayMessage::system(GITHUB_USAGE.to_string()));
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,5 +434,11 @@ mod tests {
             Some("style ultra")
         );
         assert_eq!(is_exact_command("/tokensized", "/tokens"), None);
+        assert_eq!(is_exact_command("/github", "/github"), Some(""));
+        assert_eq!(
+            is_exact_command("/github status", "/github"),
+            Some("status")
+        );
+        assert_eq!(is_exact_command("/githubops", "/github"), None);
     }
 }

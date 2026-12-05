@@ -42,6 +42,7 @@ pub(super) fn dispatch_local_command(app: &mut App, trimmed: &str) -> bool {
         || super::commands::handle_telemetry_command(app, trimmed)
         || super::commands_megacode::handle_free_command(app, trimmed)
         || super::commands_megacode::handle_tokens_command(app, trimmed)
+        || super::commands_megacode::handle_github_command(app, trimmed)
         || super::support::handle_support_command(app, trimmed)
         || super::state_ui::handle_info_command(app, trimmed)
         || super::auth::handle_auth_command(app, trimmed)

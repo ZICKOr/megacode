@@ -535,6 +535,13 @@ fn build_command_list() -> Vec<HelpCommand> {
             shortcut: None,
         },
         HelpCommand {
+            name: "github".to_string(),
+            aliases: Vec::new(),
+            description: "Show GitHub login, repository CLI, and git auto-auth status".to_string(),
+            category: HelpCategory::System,
+            shortcut: None,
+        },
+        HelpCommand {
             name: "update".to_string(),
             aliases: vec!["/upgrade".to_string()],
             description: "Update MegaCode".to_string(),

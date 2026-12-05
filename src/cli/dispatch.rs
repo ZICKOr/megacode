@@ -613,6 +613,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         Some(Command::Tokens { action }) => {
             crate::cli::tokens::run_tokens_command(action)?;
         }
+        Some(Command::Github { action }) => {
+            crate::cli::github::run_github_command(action).await?;
+        }
         None => run_default_command(args).await?,
     }
 

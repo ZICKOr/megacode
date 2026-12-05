@@ -939,6 +939,7 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
             configure_tool_scratch(&mut cmd);
             configure_shell_process(&mut cmd);
             crate::alphacode_core::env::strip_internal_env(&mut cmd);
+            crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
             cmd
         } else {
             let mut cmd = TokioCommand::new("cmd.exe");
@@ -951,6 +952,7 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
                 .raw_arg(format!("\"{cmd_str}\""));
             configure_shell_process(&mut cmd);
             crate::alphacode_core::env::strip_internal_env(&mut cmd);
+            crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
             cmd
         }
     }
@@ -960,6 +962,7 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
         cmd.arg("-c").arg(with_pipefail(cmd_str));
         configure_tool_scratch(&mut cmd);
         crate::alphacode_core::env::strip_internal_env(&mut cmd);
+        crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
         cmd
     }
 }
@@ -1119,6 +1122,7 @@ fn build_detached_shell_wrapper(command: &str) -> StdCommand {
     // This wrapper runs a model-supplied command string, so it gets the same
     // environment treatment as the normal bash tool path.
     crate::alphacode_core::env::strip_internal_env(&mut cmd);
+    crate::alphacode_base::auth::github::apply_git_auth_to_std_command(&mut cmd);
     cmd
 }
 

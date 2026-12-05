@@ -27,6 +27,7 @@
 ## Why MegaCode
 
 - **Free-Tier First (FreeLLMAPI Engine)**: Connects to **29 curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** imported from JSON.
+- **Native GitHub Auth & Zero-Leak Git Agent**: Sign in once with `megacode github login` (browser OAuth or PAT) so MegaCode can clone, push, create repos, and open PRs on any public or private repository while automatically authenticating `git` inside agent `bash` sessions and enabling `github-models`.
 - **Always-On NoBleed Token Saver**: Compresses noisy build/git/search outputs in native Rust, spills `>16 KB` outputs to disk for targeted `recall`, reads file outlines before full slices, deduplicates repeat reads, trims verbose tool schemas, and escalates terse replies automatically under context pressure.
 - **Native Terminal UI & Desktop Workbench**: Fast Rust TUI (`megacode`) plus desktop GUI mode (`megacode --gui`).
 - **45+ Built-in Tools & Parallel Swarms**: Edit files, run tests, search codebases with `alphagrep`, automate Firefox, interact with desktop apps, orchestrate MCP servers/skills, and spawn parallel swarm workers.
@@ -82,6 +83,31 @@ megacode tokens reset
 
 ---
 
+## GitHub Login & Repository Workflows
+
+Sign in to GitHub once so MegaCode can work on any public or private repository without embedding tokens in `.git/config` or leaking credentials in output:
+
+```powershell
+# 1. Interactive GitHub OAuth device login (opens browser) or direct PAT login
+megacode github login
+megacode github login --token <YOUR_PAT>
+
+# 2. Check signed-in account, granted scopes, git auto-auth, and github-models readiness
+megacode github status
+
+# 3. Work with repositories and Pull Requests directly
+megacode github repos [query]
+megacode github clone owner/repo [dir]
+megacode github create my-project --private
+megacode github pr --title "Implement feature"
+```
+
+- **Zero-Leak Agent Git Auth**: When signed in, every `git` command run by the MegaCode agent (`bash` tool) automatically receives ephemeral `GIT_CONFIG_*` `http.https://github.com/.extraHeader` credentials and `GIT_TERMINAL_PROMPT=0` in process memory only — nothing is ever written to `.git/config`.
+- **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env` (fallback `~/.alphacode/github-models.env`), immediately enabling GitHub Models inside FreeLLMAPI routing.
+- **TUI Check**: Inspect `/github` or `/github status` and run `/github logout` anytime inside the terminal UI.
+
+---
+
 ## Quick Start & Build from Source
 
 ### Prerequisites
@@ -128,6 +154,8 @@ megacode
 | `/tokens`, `megacode tokens` | View NoBleed Token Saver savings breakdown |
 | `/tokens style <off\|lite\|full\|ultra>` | Set terse response discipline level |
 | `/tokens spills` / `/tokens reset` | List session `>16 KB` spills or reset savings counters |
+| `/github`, `megacode github status` | Show GitHub sign-in, scopes, git auto-auth, and `github-models` status |
+| `megacode github login` / `repos` / `clone` / `create` / `pr` | Sign in to GitHub and manage repos or PRs (`--token`, `--private`, `--draft`) |
 | `/model`, `/plan`, `/compact`, `/usage`, `/help` | Core session, planning, compaction, and help controls |
 
 ---

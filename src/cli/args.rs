@@ -653,6 +653,11 @@ pub(crate) enum Command {
         #[command(subcommand)]
         action: Option<super::tokens::TokensCommand>,
     },
+    /// Sign in to GitHub and manage repositories, cloning, pushing, and PRs
+    Github {
+        #[command(subcommand)]
+        action: super::github::GithubCommand,
+    },
 }
 
 #[derive(Subcommand, Debug)]
