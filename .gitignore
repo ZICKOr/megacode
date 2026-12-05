@@ -1,0 +1,91 @@
+/target
+**/*.rs.bk
+*.pdb
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.log
+logs/
+
+# Cargo
+.cargo-ok
+.cargo/
+
+# Local build artifacts
+target/
+build/
+__pycache__/
+*.py[cod]
+
+# Environment
+.env
+.env.local
+
+# Logs and traces
+*.log
+*.trace
+*.stackdump
+
+# Editor
+*~
+\#*\#
+.\#*
+
+# CI/CD caches
+.cache/
+dist/
+
+# Local PowerShell debug helpers (hardcoded to the author's machine,
+# not portable — never commit). Dot-prefixed names keep them out of
+# casual `ls` and out of the repo.
+scripts/.[a-zA-Z0-9_-]*.ps1
+scripts/.tui-lag-smoke*
+
+# Local dev artifacts (alphacode runtime state, agent session dump,
+# scratch search helpers). These are produced by daily use of the
+# editor; they must not be committed.
+.alphacode/
+.megacode/
+*.env
+freellmapi-keys.json
+freellmapi-unmapped.json
+free-custom-providers.json
+verified-free-models.json
+.tmp-*/
+.tmp-*.ps1
+.scratch_*.ps1
+.release_jobs.json
+
+# Scratch directory used by agent tooling (build logs, verification harnesses).
+.audit_tmp/
+# Local cargo target dirs used by dev scripts (not /target)
+.cargo_target_test/
+.target-perf/
+
+# Node / Frontend dependencies & build artifacts
+node_modules/
+**/node_modules/
+**/dist/
+release/
+release/**
+*.tsbuildinfo
+*.lnk
+
+# Search-engine site-verification files (served from the web root, not the crate)
+google*.html
+
+# Container Cargo cache (release workflow)
+.alpine-cargo/
+target-strict
+
+# Local scratch (analysis artifacts, downloaded samples, build logs)
+tmp/
+
+# Engagement session material and owned account fixtures
+engagement/creds.json
+engagement/creds.json.*
+engagement/**/secret.json

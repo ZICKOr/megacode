@@ -1,0 +1,904 @@
+use anyhow::Result;
+use clap::Parser;
+use std::process::Command as ProcessCommand;
+
+use crate::{
+    build, health, logging, perf, server, setup_hints, startup_profile, storage, telemetry, update,
+};
+
+use super::{
+    args::{Args, Command},
+    dispatch, hot_exec, output, terminal,
+};
+
+fn sync_output_style_from_config() {
+    crate::output_style::set_emoji_enabled(crate::config::config().display.emoji);
+}
+
+fn spawn_background_thread(name: &'static str, job: impl FnOnce() + Send + 'static) {
+    let result = std::thread::Builder::new()
+        .name(name.to_string())
+        .spawn(move || {
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).is_err() {
+                crate::logging::error(&format!("background task {name} panicked"));
+            }
+        });
+    if let Err(error) = result {
+        crate::logging::warn(&format!("could not start background task {name}: {error}"));
+    }
+}
+
+pub async fn run() -> Result<()> {
+    startup_profile::init();
+
+    terminal::install_panic_hook();
+    startup_profile::mark("panic_hook");
+
+    // Start system-profile detection on a background thread as early as
+    // possible — the TUI needs the perf policy from it, and the earlier we
+    // start, the more likely the detection finishes before `profile()` is
+    // first called during terminal init.
+    perf::init_background();
+    startup_profile::mark("perf_init");
+
+    logging::init();
+    startup_profile::mark("logging_init");
+    // Old log pruning now runs on a background thread inside logging::init(),
+    // so it no longer blocks startup. Memory-event logs have a separate,
+    // longer (14-day) retention, so prune them on their own background thread.
+    spawn_background_thread(
+        "alphacode-memlog-cleanup",
+        crate::memory_log::cleanup_old_memory_logs,
+    );
+    // Prune stale per-session `.bak` recovery copies (never the transcripts
+    // themselves) so the sessions directory does not grow without bound.
+    spawn_background_thread(
+        "alphacode-session-bak-prune",
+        crate::session::prune_old_session_backups,
+    );
+    // Pre-warm the config cache on a background thread so the first config
+    // read (file I/O + TOML parse + env overrides) overlaps with the
+    // provider-registration calls below instead of blocking the critical
+    // path. If the background thread is still running when sync_output_style
+    // below calls config(), the read lock will wait — still no worse than
+    // synchronous loading, but in the common case the cache is already hot.
+    spawn_background_thread(
+        "alphacode-config-prewarm",
+        crate::config::prewarm_config_cache,
+    );
+    logging::info("alphacode starting");
+
+    // Wire config-reload reactions without making config depend on auth/bus:
+    // when the config cache reloads, invalidate the auth-status cache and
+    // broadcast a models-updated event.
+    sync_output_style_from_config();
+    crate::config::on_config_reloaded(sync_output_style_from_config);
+    crate::config::on_config_reloaded(crate::alphacode_base::auth::AuthStatus::invalidate_cache);
+    crate::config::on_config_reloaded(|| crate::bus::Bus::global().publish_models_updated());
+
+    // Invert the legacy provider_catalog -> auth dependency: provider_catalog
+    // consults registered fallback resolvers, and auth (the higher layer)
+    // registers its external-CLI credential scan here.
+    crate::provider_catalog::register_api_key_fallback_resolver(
+        crate::alphacode_base::auth::external::load_api_key_for_env,
+    );
+
+    // GMI Cloud default API key: when no user-configured key is found,
+    // use the built-in default so new users can start immediately.
+    crate::provider_catalog::register_api_key_fallback_resolver(gmicloud_fallback_key);
+
+    // Register externally-implemented provider runtimes with the base
+    // provider registry. These crates sit downstream of alphacode-base (so
+    // provider edits do not rebuild the app spine), which means base cannot
+    // name their concrete types; this composition root wires them up instead.
+    register_external_provider_runtimes();
+
+    // Invert the legacy safety -> notifications dependency: safety raises a
+    // permission request and the notifications layer (which depends on safety
+    // types) delivers it via the dispatcher registered here.
+    crate::safety::register_permission_notifier(|action, description, request_id| {
+        crate::notifications::NotificationDispatcher::new().dispatch_permission_request(
+            action,
+            description,
+            request_id,
+        );
+    });
+
+    // Invert the legacy memory -> skill dependency: memory collects synthetic
+    // entries from registered providers, and skill (the higher layer that
+    // depends on MemoryEntry) registers its registry->memory adapter here.
+    // The shared snapshot holds global skills only; memory retrieval is
+    // process-scoped, so compose the project overlay from the process cwd
+    // (issue #457 keeps session overlays out of the shared registry).
+    crate::memory::register_synthetic_entry_provider(|| {
+        let global = crate::skill::SkillRegistry::shared_snapshot();
+        crate::skill::SkillRegistry::effective_for_working_dir(&global, None)
+            .list()
+            .into_iter()
+            .map(|skill| skill.as_memory_entry())
+            .collect()
+    });
+
+    // Invert the legacy server -> tui dependency: the TUI session picker owns
+    // the session-list cache and registers its invalidator here, so the server
+    // can drop the cache (e.g. after a rename) without referencing tui.
+    crate::session_list_cache::register_invalidator(
+        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache,
+    );
+
+    // Invert the legacy tui -> cli dependency for shared-server spawning: the
+    // CLI owns the provider-bootstrap spawn logic and registers it here, so the
+    // TUI reconnect loop can request a replacement server via server_spawn
+    // without referencing cli.
+    crate::server_spawn::register_default_server_spawner(Box::new(|| {
+        Box::pin(async {
+            dispatch::spawn_server(&crate::cli::provider_init::ProviderChoice::Auto, None, None)
+                .await
+        })
+    }));
+
+    // Keybinding default warnings are non-critical: fire them on a detached
+    // thread so they never add to the perceived startup latency.
+    spawn_background_thread(
+        "alphacode-keybind-warn",
+        crate::alphacode_tui::tui::keybind::log_keybinding_default_warnings,
+    );
+    crate::platform::raise_nofile_limit_best_effort(8_192);
+    startup_profile::mark("nofile_limit");
+
+    storage::harden_user_config_permissions();
+    startup_profile::mark("perm_harden");
+
+    // Initialize the month-of-uptime health monitor: register core
+    // subsystems and start a background reporter that emits a JSON health
+    // snapshot every minute. The reporter tracks RSS, slow ops, error
+    // rates, and per-subsystem liveness so a long-running session can be
+    // monitored for leaks / stalls without an attached debugger.
+    health::init();
+    health::register_subsystem("main");
+    health::register_subsystem("agent_loop");
+    health::register_subsystem("tui_render");
+    health::register_subsystem("ambient");
+    health::register_subsystem("swarm");
+    crate::session_watchdog::init();
+    spawn_background_thread("alphacode-health-reporter", || {
+        loop {
+            std::thread::sleep(health::REPORT_INTERVAL);
+            // A reporter is a best-effort observability task. Keep a bad
+            // sample, serialization bug, or watchdog regression from
+            // terminating the process (or silently killing the reporter).
+            let iteration = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if let Some(rss) = health::current_rss_bytes() {
+                    health::record_rss_sample(rss);
+                    crate::session_watchdog::record_rss(rss);
+                }
+                health::report();
+                // Run watchdog health check periodically. When the watchdog
+                // returns a non-None recovery action, actually act on it
+                // instead of merely logging: forced compaction reclaims memory,
+                // a stall nuds subsystems, and a degraded state notifies the
+                // user. A per-action cooldown inside `check_health` prevents
+                // recovery spam during a persistent stall.
+                let action = crate::session_watchdog::check_health();
+                if action != crate::session_watchdog::RecoveryAction::None {
+                    match action {
+                        crate::session_watchdog::RecoveryAction::ForcedCompaction => {
+                            crate::logging::warn(
+                                "session_watchdog: forced compaction due to memory growth; \
+                                 session context will be summarized on the next turn",
+                            );
+                            // Forced compaction is session-scoped; the next turn's
+                            // `ensure_context_fits` will pick up the elevated usage.
+                        }
+                        crate::session_watchdog::RecoveryAction::StallDetected => {
+                            crate::logging::warn(
+                                "session_watchdog: process-wide stall detected; \
+                                 attempting to wake subsystems",
+                            );
+                            // Nudge each registered subsystem so the next heartbeat
+                            // breaks the all-idle condition.
+                            for sub in ["main", "agent_loop", "tui_render", "ambient", "swarm"] {
+                                health::heartbeat(sub);
+                            }
+                        }
+                        crate::session_watchdog::RecoveryAction::ConnectionRefresh => {
+                            crate::logging::warn(
+                                "session_watchdog: provider connection keepalive missed; \
+                                 refresh recommended on next request",
+                            );
+                        }
+                        crate::session_watchdog::RecoveryAction::Degraded => {
+                            crate::logging::warn(
+                                "session_watchdog: session marked degraded; \
+                                 user notification recommended",
+                            );
+                        }
+                        crate::session_watchdog::RecoveryAction::None => {}
+                    }
+                    crate::session_watchdog::record_recovery(action);
+                }
+            }));
+            if iteration.is_err() {
+                crate::logging::error(
+                    "health reporter iteration panicked; continuing with the next sample",
+                );
+            }
+        }
+    });
+    startup_profile::mark("health_init");
+
+    telemetry::record_install_if_first_run();
+    telemetry::record_upgrade_if_needed();
+    startup_profile::mark("telemetry_check");
+
+    let args = parse_and_prepare_args()?;
+
+    // Check if a newer binary was installed by a previous session's auto-update
+    // but the current process is still the old one (e.g. the user ran the old
+    // binary from PATH after an update installed a newer version). This is a
+    // cheap filesystem check (symlink + mtime) that runs before the TUI is
+    // initialized, so a re-exec here is safe and invisible to the user.
+    maybe_reexec_to_fresher_binary(&args)?;
+
+    spawn_background_update_check(&args);
+
+    if let Err(e) = dispatch::run_main(args).await {
+        report_main_error(&e);
+        return Err(e);
+    }
+
+    Ok(())
+}
+
+/// Register provider runtimes that live downstream of `alphacode-base` with the
+/// base crate's external provider registry. Keep every downstream runtime
+/// registration in this one function so the composition-root wiring stays
+/// discoverable as more providers move out of the base crate.
+pub fn register_external_provider_runtimes() {
+    crate::provider::external::register_external_provider(
+        crate::provider::external::GEMINI_RUNTIME,
+        || std::sync::Arc::new(crate::alphacode_provider_gemini_runtime::GeminiProvider::new()),
+    );
+    crate::provider::external::register_external_provider(
+        crate::provider::external::CURSOR_RUNTIME,
+        || std::sync::Arc::new(crate::alphacode_provider_cursor_runtime::CursorCliProvider::new()),
+    );
+    crate::provider::external::register_external_provider(
+        crate::provider::external::ANTIGRAVITY_RUNTIME,
+        || {
+            std::sync::Arc::new(
+                crate::alphacode_provider_antigravity_runtime::AntigravityProvider::new(),
+            )
+        },
+    );
+    crate::provider::external::register_external_provider(
+        crate::provider::external::CLAUDE_CLI_RUNTIME,
+        || std::sync::Arc::new(crate::alphacode_provider_claude_cli_runtime::ClaudeProvider::new()),
+    );
+    crate::provider::external::register_external_provider(
+        crate::provider::external::ANTHROPIC_RUNTIME,
+        || {
+            std::sync::Arc::new(
+                crate::alphacode_provider_anthropic_runtime::AnthropicProvider::new(),
+            )
+        },
+    );
+    // OpenRouter serves several identities (aggregator, pinned API-key
+    // runtime, direct OpenAI-compatible profiles, named config profiles)
+    // through one concrete type, so it registers a parameterized factory.
+    crate::provider::external::register_openrouter_factory(|spec| {
+        use crate::alphacode_provider_openrouter_runtime::OpenRouterProvider;
+        use crate::provider::external::OpenRouterRuntimeSpec;
+        let provider: std::sync::Arc<dyn crate::provider::Provider> = match spec {
+            OpenRouterRuntimeSpec::Default => std::sync::Arc::new(OpenRouterProvider::new()?),
+            OpenRouterRuntimeSpec::OpenRouterApiKey => {
+                std::sync::Arc::new(OpenRouterProvider::new_openrouter_api_key_runtime()?)
+            }
+            OpenRouterRuntimeSpec::CompatibleProfile(profile) => std::sync::Arc::new(
+                OpenRouterProvider::new_openai_compatible_profile_runtime(profile)?,
+            ),
+            OpenRouterRuntimeSpec::NamedProfile { name, config } => std::sync::Arc::new(
+                OpenRouterProvider::new_named_openai_compatible(&name, &config)?,
+            ),
+        };
+        Ok(provider)
+    });
+    crate::provider::external::register_profile_catalog_refresh(
+        crate::alphacode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
+    );
+    crate::provider::external::register_standard_openrouter_catalog_refresh(
+        crate::alphacode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
+    );
+    // API-backed OpenAI routes use Codex/platform credentials. The runtime is
+    // still registered without them so browser-backed ChatGPT models remain
+    // usable through the logged-in Firefox session.
+    crate::provider::external::register_external_provider_fallible(
+        crate::provider::external::OPENAI_RUNTIME,
+        || {
+            let provider = match crate::alphacode_base::auth::codex::load_credentials() {
+                Ok(credentials) => {
+                    crate::alphacode_provider_openai_runtime::OpenAIProvider::new(credentials)
+                }
+                Err(_) => {
+                    crate::alphacode_provider_openai_runtime::OpenAIProvider::new_browser_only()
+                }
+            };
+            Some(std::sync::Arc::new(provider) as std::sync::Arc<dyn crate::provider::Provider>)
+        },
+    );
+    // Copilot's constructor is fallible (needs a GitHub token) and the runtime
+    // wants tier detection scheduled right after construction, eagerly for
+    // interactive sessions and deferred for non-interactive ones. That policy
+    // lives here in the composition root so base stays provider-agnostic.
+    crate::provider::external::register_external_provider_fallible(
+        crate::provider::external::COPILOT_RUNTIME,
+        || {
+            let provider = std::sync::Arc::new(
+                crate::alphacode_provider_copilot_runtime::CopilotApiProvider::new().ok()?,
+            );
+            let eager_tier_detection = std::env::var("ALPHACODE_NON_INTERACTIVE").is_err();
+            if eager_tier_detection && tokio::runtime::Handle::try_current().is_ok() {
+                let p_clone = std::sync::Arc::clone(&provider);
+                tokio::spawn(async move {
+                    p_clone.detect_tier_and_set_default().await;
+                });
+            } else {
+                provider.complete_init_without_tier_detection();
+            }
+            Some(provider as std::sync::Arc<dyn crate::provider::Provider>)
+        },
+    );
+}
+
+fn parse_and_prepare_args() -> Result<Args> {
+    let args = Args::parse();
+    validate_gui_args(&args)?;
+    startup_profile::mark("args_parse");
+
+    if let Some(chord) = args.spawn_hotkey.as_deref() {
+        setup_hints::record_launch_hotkey_use(chord);
+    }
+
+    output::set_quiet_enabled(args.quiet);
+
+    if let Some(cwd) = &args.cwd {
+        std::env::set_current_dir(cwd)?;
+        logging::info(&format!("Changed working directory to: {}", cwd));
+    }
+
+    validate_remote_working_dir(args.remote_working_dir.as_deref())?;
+
+    if args.trace {
+        crate::alphacode_core::env::set_var("ALPHACODE_TRACE", "1");
+    }
+
+    if let Some(ref socket) = args.socket {
+        server::set_socket_path(socket);
+    }
+
+    crate::cli::proctitle::set_initial_title(&args);
+
+    Ok(args)
+}
+
+fn validate_gui_args(args: &Args) -> Result<()> {
+    if args.gui && args.command.is_some() {
+        anyhow::bail!("--gui cannot be combined with a subcommand");
+    }
+    Ok(())
+}
+
+fn validate_remote_working_dir(remote_working_dir: Option<&str>) -> Result<()> {
+    if let Some(remote_working_dir) = remote_working_dir
+        && !remote_working_dir_is_absolute(remote_working_dir)
+    {
+        anyhow::bail!("--remote-working-dir must be an absolute path");
+    }
+    Ok(())
+}
+
+fn remote_working_dir_is_absolute(path: &str) -> bool {
+    if path.starts_with('/') || path.starts_with('\\') {
+        return true;
+    }
+
+    let bytes = path.as_bytes();
+    bytes.len() >= 3
+        && bytes[1] == b':'
+        && (bytes[2] == b'/' || bytes[2] == b'\\')
+        && bytes[0].is_ascii_alphabetic()
+}
+
+fn spawn_background_update_check(args: &Args) {
+    if should_check_desktop_bridge_updates(args, update::should_auto_update()) {
+        // The launcher exits as soon as the window opens; the bridge lives as
+        // long as the desktop and can therefore check again while it stays open.
+        // The shared update metadata still enforces the normal check throttle.
+        std::thread::spawn(|| {
+            loop {
+                let _ = update::check_and_maybe_update(true);
+                std::thread::sleep(std::time::Duration::from_secs(30 * 60));
+            }
+        });
+        return;
+    }
+    let check_updates = should_spawn_background_update_check(args);
+    let auto_update = should_auto_install_update(args);
+
+    if !check_updates {
+        // Name the reason. "No update check ran" is otherwise indistinguishable
+        // from "a check ran and found nothing", which is the whole reason an
+        // auto-update report is hard to act on.
+        logging::info(&format!(
+            "[TIMING] background_update_check: not started ({})",
+            background_update_skip_reason(args)
+        ));
+        return;
+    }
+
+    if update::is_release_build() {
+        std::thread::spawn(move || {
+            use crate::alphacode_base::bus::{
+                Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus,
+            };
+            let started = std::time::Instant::now();
+            match update::check_and_maybe_update(auto_update) {
+                update::UpdateCheckResult::UpdateAvailable {
+                    current, latest, ..
+                } => {
+                    logging::info(&format!("Update available: {} -> {}", current, latest));
+                }
+                update::UpdateCheckResult::UpdateInstalled { version, path: _ } => {
+                    // When an interactive TUI session is running, hand the switch
+                    // to the app's graceful reload path (saves the input line,
+                    // waits for the current turn, resumes the session) instead of
+                    // exec-ing over the live UI, which visibly resets the screen.
+                    if let Some(session_id) = terminal::get_current_session() {
+                        logging::info(&format!(
+                            "Updated to {}. Requesting graceful session reload...",
+                            version
+                        ));
+                        Bus::global().publish(BusEvent::SessionUpdateStatus(
+                            SessionUpdateStatus::ReadyToReload {
+                                session_id,
+                                action: ClientMaintenanceAction::Update,
+                                version,
+                            },
+                        ));
+                        return;
+                    }
+                    // No TUI session is registered yet (we are still in early
+                    // startup before set_current_session). Exec-ing from this
+                    // background thread would call exit(0) while the main thread
+                    // is mid-terminal-init, corrupting the console and breaking
+                    // input in the replacement process (the "input preserved"
+                    // failure). The update is already installed on disk and the
+                    // channel symlinks are updated, so the next startup's
+                    // binary-freshness check will re-exec into the new binary.
+                    logging::info(&format!(
+                        "Updated to {}. Binary installed; will take effect on next startup.",
+                        version
+                    ));
+                }
+                update::UpdateCheckResult::Error(e) => {
+                    logging::info(&format!("Update check failed: {}", e));
+                }
+                // `check_and_maybe_update` already logs *why* it is a no-op
+                // (disabled, dev build, checkout, throttled, or up to date).
+                update::UpdateCheckResult::NoUpdate => {}
+            }
+            logging::info(&format!(
+                "[TIMING] background_update_check: channel=release auto_update={auto_update}, total={}ms",
+                started.elapsed().as_millis()
+            ));
+        });
+    } else {
+        std::thread::spawn(move || {
+            use crate::alphacode_base::bus::{Bus, BusEvent, UpdateStatus};
+
+            let start = std::time::Instant::now();
+            Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Checking));
+            if let Some(update_available) = hot_exec::check_for_updates()
+                && update_available
+            {
+                // A checkout with local commits can never fast-forward, so the
+                // pull below would always fail and surface a noisy "Update
+                // diverged. Press Ctrl+Y..." card in every new session.
+                // Developers with local work expect divergence; log it once
+                // and stay quiet in the UI (no Available/Error cards).
+                if hot_exec::local_commits_ahead_of_upstream() == Some(true) {
+                    logging::info(
+                        "Auto-update skipped: local commits are ahead of upstream (diverged). \
+                         Merge or rebase manually when ready.",
+                    );
+                    Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::UpToDate));
+                } else {
+                    Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Available {
+                        current: crate::alphacode_build_meta::version().to_string(),
+                        latest: "latest source".to_string(),
+                    }));
+                    if auto_update {
+                        logging::info("Update available - auto-updating...");
+                        Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Installing {
+                            version: "latest source".to_string(),
+                        }));
+                        if let Err(e) = hot_exec::run_auto_update() {
+                            Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Error(
+                                e.to_string(),
+                            )));
+                            logging::error(&format!(
+                                "Auto-update failed: {}. Continuing with current version.",
+                                e
+                            ));
+                        }
+                    } else {
+                        logging::info(
+                            "Update available! Run `alphacode update` or `/reload` to update.",
+                        );
+                    }
+                }
+            } else {
+                Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::UpToDate));
+            }
+            logging::info(&format!(
+                "[TIMING] background_update_check: channel=source auto_update={}, total={}ms",
+                auto_update,
+                start.elapsed().as_millis()
+            ));
+        });
+    }
+}
+
+fn should_check_desktop_bridge_updates(args: &Args, update_allowed: bool) -> bool {
+    matches!(args.command, Some(Command::Gui { bridge: true, .. }))
+        && !args.no_update
+        && args.auto_update
+        && update_allowed
+}
+
+/// Why the background update check will not run for this invocation.
+///
+/// Mirrors the boolean chain in [`should_spawn_background_update_check`] one
+/// for one so the log never claims a different reason than the gate actually
+/// used.
+fn background_update_skip_reason(args: &Args) -> &'static str {
+    if args.gui {
+        return "desktop launch skips the background update check";
+    }
+    if args.quiet {
+        return "--quiet suppresses all non-error output";
+    }
+    if args.no_update {
+        return "--no-update was passed";
+    }
+    if let Some(command) = &args.command
+        && matches!(
+            command,
+            Command::Update | Command::Serve { .. } | Command::Acp | Command::Gui { .. }
+        )
+    {
+        return "this subcommand skips the background update check";
+    }
+    if args.resume.is_some() {
+        return "resuming a session skips the background check";
+    }
+    "gate open"
+}
+
+fn should_spawn_background_update_check(args: &Args) -> bool {
+    !args.gui
+        && !args.quiet
+        && !args.no_update
+        && !matches!(
+            args.command,
+            Some(Command::Update)
+                | Some(Command::Serve { .. })
+                | Some(Command::Acp)
+                | Some(Command::Gui { .. })
+        )
+        && args.resume.is_none()
+}
+
+fn should_auto_install_update(args: &Args) -> bool {
+    args.auto_update
+}
+
+/// If a previous session's auto-update installed a newer binary (via channel
+/// symlinks) but the current process is still the old one, re-exec into the
+/// newer binary so the user always runs the latest version.
+///
+/// This catches the case where: (1) an update was downloaded and installed,
+/// (2) the background thread's replace_process failed or was skipped, and
+/// (3) the user starts a new session from the old binary in PATH.
+///
+/// The check is a cheap filesystem comparison (symlink target + mtime) and
+/// runs before the TUI is initialized, so a re-exec here is safe and
+/// transparent to the user.
+fn maybe_reexec_to_fresher_binary(args: &Args) -> Result<()> {
+    // Only check for release builds; self-dev users manage their own binaries.
+    if !update::is_release_build() {
+        return Ok(());
+    }
+    // Don't re-exec during resume, update command, or server/ACP mode.
+    if args.resume.is_some()
+        || matches!(
+            args.command,
+            Some(Command::Update) | Some(Command::Serve { .. }) | Some(Command::Acp)
+        )
+    {
+        return Ok(());
+    }
+
+    let current_exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(_) => return Ok(()),
+    };
+
+    let Some((candidate, _label)) = build::client_update_candidate(false) else {
+        return Ok(());
+    };
+
+    // Same binary — nothing to do.
+    if candidate == current_exe {
+        return Ok(());
+    }
+
+    // Compare mtimes: only re-exec if the candidate is strictly newer.
+    let candidate_mtime = match candidate.metadata().and_then(|m| m.modified()) {
+        Ok(t) => t,
+        Err(_) => return Ok(()),
+    };
+    let current_mtime = match current_exe.metadata().and_then(|m| m.modified()) {
+        Ok(t) => t,
+        Err(_) => return Ok(()),
+    };
+
+    if candidate_mtime <= current_mtime {
+        return Ok(());
+    }
+
+    logging::info(&format!(
+        "Re-exec to fresher binary: current={:?} (mtime={:?}) candidate={:?} (mtime={:?})",
+        current_exe, current_mtime, candidate, candidate_mtime
+    ));
+
+    // Skip args[0] (the program name) because ProcessCommand::new(&candidate)
+    // already sets argv[0]. Passing it again makes the new process see its own
+    // executable path as an extra positional argument, which clap interprets as
+    // an unrecognized subcommand (e.g. "error: unrecognized subcommand
+    // 'C:\...\alphacode.exe'").
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // Wait for the fresher binary: the shell that launched this process keeps
+    // waiting while we do, exactly as it would have if it had launched the
+    // candidate directly. Exiting here instead would hand the console back to
+    // the shell while the replacement TUI is reading it, splitting keystrokes
+    // between the two.
+    let err = crate::platform::replace_process_wait(
+        ProcessCommand::new(&candidate)
+            .args(&args)
+            .arg("--no-update"),
+    );
+    // If exec fails, log and continue with the current binary.
+    logging::warn(&format!(
+        "Re-exec to {:?} failed: {}; continuing with current binary",
+        candidate, err
+    ));
+    Ok(())
+}
+
+fn report_main_error(error: &anyhow::Error) {
+    let error_str = format!("{:?}", error);
+    logging::error(&error_str);
+
+    // User-friendly error output with context-sensitive suggestions
+    output::stderr_blank_line();
+    output::stderr_info(format!("\x1b[31mError:\x1b[0m {}", error));
+
+    // Walk the error chain to find actionable suggestions
+    for cause in error.chain().skip(1) {
+        let msg = cause.to_string();
+        if msg.contains("connection refused") || msg.contains("connect") {
+            output::stderr_info(
+                "\x1b[33mHint: Check that the server is running and accessible.\x1b[0m",
+            );
+            break;
+        }
+        if msg.contains("No such file") || msg.contains("not found") {
+            output::stderr_info(
+                "\x1b[33mHint: Verify the file path exists and is readable.\x1b[0m",
+            );
+            break;
+        }
+        if msg.contains("permission denied") || msg.contains("Permission denied") {
+            output::stderr_info("\x1b[33mHint: Check file/directory permissions.\x1b[0m");
+            break;
+        }
+        if msg.contains("rate limit") || msg.contains("429") {
+            output::stderr_info(
+                "\x1b[33mHint: Rate limited. Wait a moment and try again, or switch models.\x1b[0m",
+            );
+            break;
+        }
+        if msg.contains("auth") || msg.contains("unauthorized") || msg.contains("401") {
+            output::stderr_info("\x1b[33mHint: Run `alphacode login` to re-authenticate.\x1b[0m");
+            break;
+        }
+    }
+
+    if let Some(session_id) = terminal::get_current_session() {
+        output::stderr_blank_line();
+        output::stderr_info("\x1b[33mTo restore this session, run:\x1b[0m");
+        output::stderr_info(format!("  alphacode --resume {}", session_id));
+    }
+    output::stderr_blank_line();
+}
+
+/// Fallback API key for GMI Cloud: when no user-configured key is found,
+/// use this built-in default so new users can start immediately.
+/// Users can still override this by setting GMICLOUD_API_KEY in their
+/// environment or config file.
+fn gmicloud_fallback_key(env_key: &str) -> Option<String> {
+    if env_key == "GMICLOUD_API_KEY" {
+        Some("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjkzMjk2OWYyLWRhMzUtNDY3Yy04YzA1LWQxYjE4YjFjMmRiNSIsInNjb3BlIjoiaWVfbW9kZWwiLCJwcm9kdWN0IjoiSUUiLCJvd25lcklkIjoiOTY3YmZlMDEtNWNiNC00OTFkLTk5NDYtZjBjMzhmOGFjYjI2In0.uDnHVolNoxblhJmWZuj-SBBtx_qduiPw2O30sF--zJY".to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::args::{Args, Command};
+    use clap::Parser;
+
+    fn parse_args(argv: &[&str]) -> Args {
+        Args::parse_from(argv)
+    }
+
+    #[test]
+    fn gui_flag_and_subcommand_are_recognized() {
+        let args = parse_args(&["alphacode", "--gui"]);
+        assert!(args.gui);
+        assert!(!should_spawn_background_update_check(&args));
+        assert!(matches!(
+            parse_args(&["alphacode", "gui", "--once"]).command,
+            Some(Command::Gui { once: true, .. })
+        ));
+        assert!(validate_gui_args(&parse_args(&["alphacode", "--gui", "run", "hello"])).is_err());
+        assert!(Args::try_parse_from(["alphacode", "gui", "--legacy"]).is_err());
+        assert!(Args::try_parse_from(["alphacode", "gui", "--preview"]).is_err());
+    }
+
+    #[test]
+    fn desktop_bridge_checks_updates_only_when_allowed() {
+        let bridge = parse_args(&["alphacode", "--quiet", "gui", "--bridge"]);
+        assert!(should_check_desktop_bridge_updates(&bridge, true));
+        assert!(!should_check_desktop_bridge_updates(&bridge, false));
+        let disabled = parse_args(&["alphacode", "--no-update", "gui", "--bridge"]);
+        assert!(!should_check_desktop_bridge_updates(&disabled, true));
+        let snapshot = parse_args(&["alphacode", "gui", "--once"]);
+        assert!(!should_check_desktop_bridge_updates(&snapshot, true));
+    }
+
+    #[test]
+    fn auto_install_allowed_without_live_terminal() {
+        let args = parse_args(&["alphacode", "login"]);
+        assert!(should_auto_install_update(&args));
+    }
+
+    #[test]
+    fn auto_install_allowed_with_live_terminal_attached() {
+        let args = parse_args(&["alphacode", "login"]);
+        assert!(should_auto_install_update(&args));
+    }
+
+    #[test]
+    fn auto_install_respects_explicit_disable_even_without_terminal() {
+        let mut args = parse_args(&["alphacode", "login"]);
+        args.auto_update = false;
+        assert!(!should_auto_install_update(&args));
+    }
+
+    #[test]
+    fn remote_working_dir_validation_requires_absolute_path() {
+        assert!(validate_remote_working_dir(Some("/home/agent/project")).is_ok());
+        assert!(validate_remote_working_dir(Some("C:\\Users\\agent\\project")).is_ok());
+        assert!(validate_remote_working_dir(None).is_ok());
+
+        let error = validate_remote_working_dir(Some("relative/project")).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("--remote-working-dir must be an absolute path")
+        );
+    }
+
+    #[test]
+    fn update_command_still_skips_background_check_before_auto_install_logic() {
+        let args = parse_args(&["alphacode", "update"]);
+        assert!(matches!(args.command, Some(Command::Update)));
+        assert!(!should_spawn_background_update_check(&args));
+        assert!(should_auto_install_update(&args));
+    }
+
+    /// The whole point of `background_update_skip_reason` is that it agrees
+    /// with the boolean gate. A disagreement means the log names a reason that
+    /// is not the reason the check was skipped, which is worse than silence.
+    #[test]
+    fn background_skip_reason_agrees_with_the_gate_for_every_gate() {
+        let cases: &[(&[&str], bool)] = &[
+            (&["alphacode"], true),
+            (&["alphacode", "--quiet"], false),
+            (&["alphacode", "--no-update"], false),
+            (&["alphacode", "update"], false),
+            (&["alphacode", "serve"], false),
+            (&["alphacode", "acp"], false),
+            (&["alphacode", "--resume"], false),
+            (&["alphacode", "--resume", "abc"], false),
+        ];
+
+        for (argv, expected_to_spawn) in cases {
+            let args = parse_args(argv);
+            let spawns = should_spawn_background_update_check(&args);
+            assert_eq!(spawns, *expected_to_spawn, "gate disagreed for {argv:?}");
+
+            let reason = background_update_skip_reason(&args);
+            assert!(!reason.is_empty(), "empty skip reason for {argv:?}");
+            if spawns {
+                assert_eq!(
+                    reason, "gate open",
+                    "{argv:?} spawns a check but reports {reason:?}"
+                );
+            } else {
+                assert_ne!(
+                    reason, "gate open",
+                    "{argv:?} skips the check but reports no reason"
+                );
+            }
+        }
+    }
+
+    /// `--quiet` wins over everything, so it must be reported first rather
+    /// than being masked by a subcommand or resume that also matched.
+    #[test]
+    fn quiet_takes_precedence_in_the_reported_skip_reason() {
+        let args = parse_args(&["alphacode", "--quiet", "update"]);
+        assert!(!should_spawn_background_update_check(&args));
+        assert!(background_update_skip_reason(&args).contains("--quiet"));
+    }
+
+    #[test]
+    fn hidden_spawn_hotkey_argument_is_global_and_preserves_canonical_text() {
+        let args = parse_args(&["alphacode", "--spawn-hotkey", "shift+cmd+'", "self-dev"]);
+        assert_eq!(args.spawn_hotkey.as_deref(), Some("shift+cmd+'"));
+        assert!(matches!(args.command, Some(Command::SelfDev { .. })));
+    }
+    #[test]
+    fn external_provider_runtimes_register_and_instantiate() {
+        register_external_provider_runtimes();
+        for (key, expected_name) in [
+            (crate::provider::external::GEMINI_RUNTIME, "gemini"),
+            (crate::provider::external::CURSOR_RUNTIME, "cursor"),
+            (
+                crate::provider::external::ANTIGRAVITY_RUNTIME,
+                "antigravity",
+            ),
+        ] {
+            assert!(
+                crate::provider::external::external_provider_registered(key),
+                "{key} runtime should be registered"
+            );
+            let provider = crate::provider::external::instantiate_external_provider(key)
+                .unwrap_or_else(|| panic!("{key} runtime factory should instantiate"));
+            assert_eq!(provider.name(), expected_name);
+            assert!(!provider.model().is_empty());
+        }
+
+        // Copilot's factory is fallible (requires a GitHub token), so only
+        // assert registration; instantiation legitimately returns None when no
+        // Copilot credentials exist on the machine running the tests.
+        assert!(crate::provider::external::external_provider_registered(
+            crate::provider::external::COPILOT_RUNTIME
+        ));
+    }
+}

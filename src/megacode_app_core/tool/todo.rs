@@ -1,0 +1,987 @@
+#![cfg_attr(test, allow(clippy::await_holding_lock))]
+
+use super::{Tool, ToolContext, ToolOutput};
+use crate::alphacode_app_core::bus::{Bus, BusEvent, TodoEvent};
+use crate::alphacode_app_core::todo::{
+    GateObservation, GateObservationKind, LOW_CLOSED_FEEDBACK_LOOP, LOW_INTENT_UNDERSTANDING,
+    SEVERE_INTENT_MISUNDERSTANDING, TODO_INTENT_UNDERSTANDING_CONTINUATION_MESSAGE,
+    TODO_OWNERSHIP_CONTINUATION_MESSAGE, TodoGoal, TodoGoalChange, TodoGoalField, TodoItem,
+    TodoPlan, TodoPlanChange, TodoPlanField, append_gate_observations, load_goals, load_plan,
+    load_todos, newly_completed_groups_have_sufficient_ownership, save_goals, save_plan,
+    save_todos,
+};
+use anyhow::Result;
+use async_trait::async_trait;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+
+pub struct TodoTool;
+
+impl TodoTool {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+/// Validate identities and canonicalize provider status aliases before writes.
+fn validate_score(score: Option<u8>, label: &str) -> Result<()> {
+    if score.is_some_and(|score| score > 100) {
+        anyhow::bail!("{label} must be between 0 and 100");
+    }
+    Ok(())
+}
+
+fn validate_input_scores(input: &TodoInput) -> Result<()> {
+    if let Some(plan) = &input.plan {
+        validate_score(plan.understands_user_intent, "Plan understanding")?;
+    }
+    for goal in input.goals.iter().flatten() {
+        validate_score(goal.closed_feedback_loop, "Goal feedback-loop score")?;
+        validate_score(goal.end_to_end_ownership, "Goal ownership score")?;
+    }
+    Ok(())
+}
+
+fn validate_todo_items(todos: &mut [TodoItem]) -> Result<()> {
+    let mut ids = std::collections::HashSet::new();
+    for todo in todos.iter_mut() {
+        validate_score(todo.confidence, "Todo confidence")?;
+        validate_score(todo.completion_confidence, "Todo completion confidence")?;
+        todo.id = todo.id.trim().to_string();
+        if todo.id.is_empty() || !ids.insert(todo.id.clone()) {
+            anyhow::bail!("Todo ids must be nonempty and unique: '{}'", todo.id);
+        }
+        if todo.content.trim().is_empty() {
+            anyhow::bail!("Todo '{}' has no content", todo.id);
+        }
+        todo.status = match todo.status.trim().to_ascii_lowercase().as_str() {
+            "pending" | "queued" | "ready" | "todo" => "pending",
+            "in_progress" | "in-progress" | "in progress" | "running" | "active" | "started" => {
+                "in_progress"
+            }
+            "completed" | "done" => "completed",
+            "cancelled" | "canceled" => "cancelled",
+            "blocked" => "blocked",
+            _ => anyhow::bail!("Invalid status for todo '{}': {}", todo.id, todo.status),
+        }
+        .to_string();
+    }
+    Ok(())
+}
+
+/// Fold each incoming todo's confidence into its tool-maintained history.
+///
+/// The model reports `confidence` while working and `completion_confidence` at
+/// completion. Each todo-tool write contributes at most one observation so a
+/// single completion update cannot manufacture an apparent intermediate step.
+/// The append-only trail lets downstream consumers distinguish an
+/// evidence-driven rise (75 -> 85 -> 95 -> 100) from a bulk end-of-task stamp
+/// (75 -> 100). Model-supplied `confidence_history` is ignored: the tool owns
+/// this field.
+fn merge_confidence_history(previous: &[TodoItem], incoming: &mut [TodoItem]) {
+    let prior: HashMap<&str, &TodoItem> = previous
+        .iter()
+        .map(|todo| (todo.id.as_str(), todo))
+        .collect();
+    for todo in incoming.iter_mut() {
+        let previous_todo = prior.get(todo.id.as_str()).copied();
+        let mut history = previous_todo
+            .map(|prev| prev.confidence_history.clone())
+            .unwrap_or_default();
+        if history.is_empty()
+            && let Some(value) = previous_todo.and_then(|prev| {
+                if prev.status == "completed" {
+                    prev.completion_confidence.or(prev.confidence)
+                } else {
+                    prev.confidence
+                }
+            })
+        {
+            history.push(value);
+        }
+        let observation = if todo.status == "completed" {
+            todo.completion_confidence.or(todo.confidence)
+        } else {
+            todo.confidence
+        };
+        if let Some(value) = observation
+            && history.last() != Some(&value)
+        {
+            history.push(value);
+        }
+        todo.confidence_history = history;
+    }
+}
+
+#[derive(Deserialize)]
+struct TodoInput {
+    todos: Option<Vec<TodoItem>>,
+    goals: Option<Vec<TodoGoal>>,
+    plan: Option<TodoPlan>,
+}
+
+/// Normalize a goal's group label: trimmed, with empty/whitespace collapsed
+/// to `None` (the implicit goal of an ungrouped list).
+fn goal_group_key(group: Option<&str>) -> Option<String> {
+    group
+        .map(str::trim)
+        .filter(|group| !group.is_empty())
+        .map(str::to_string)
+}
+
+/// Append `value` to `history` when it is a new observation.
+///
+/// One todo-tool write contributes at most one entry per score, so a single
+/// bulk update cannot manufacture an apparent gradual climb.
+fn record_score_observation(history: &mut Vec<u8>, value: Option<u8>) {
+    if let Some(value) = value
+        && history.last() != Some(&value)
+    {
+        history.push(value);
+    }
+}
+
+/// Merge incoming goal assessments with the stored ones.
+///
+/// Incoming goals win per group key; stored goals for groups the write does
+/// not mention are retained (a todo update should not silently discard goal
+/// assessments). Score histories are tool-maintained: whatever the model sends
+/// for them is discarded in favor of the stored trail plus this write's
+/// observation.
+fn merge_goals(stored: &[TodoGoal], incoming: Option<Vec<TodoGoal>>) -> Vec<TodoGoal> {
+    let Some(incoming) = incoming else {
+        return stored.to_vec();
+    };
+    let mut merged: Vec<TodoGoal> = Vec::new();
+    for mut goal in incoming {
+        goal.group = goal_group_key(goal.group.as_deref());
+        let previous = stored
+            .iter()
+            .find(|prev| goal_group_key(prev.group.as_deref()) == goal.group);
+        goal.closed_feedback_loop_history = previous
+            .map(|prev| prev.closed_feedback_loop_history.clone())
+            .unwrap_or_default();
+        goal.end_to_end_ownership_history = previous
+            .map(|prev| prev.end_to_end_ownership_history.clone())
+            .unwrap_or_default();
+        // Field-level merge, matching `merge_plan`: a write that revises one
+        // assessment must not silently erase the others. Without this the
+        // turn-end digest would read a stale `None` and re-raise a point the
+        // agent had already resolved.
+        if let Some(prev) = previous {
+            if goal.closed_feedback_loop.is_none() {
+                goal.closed_feedback_loop = prev.closed_feedback_loop;
+            }
+            if goal.end_to_end_ownership.is_none() {
+                goal.end_to_end_ownership = prev.end_to_end_ownership;
+            }
+            if goal.feedback_loop.is_none() {
+                goal.feedback_loop = prev.feedback_loop.clone();
+            }
+        }
+        record_score_observation(
+            &mut goal.closed_feedback_loop_history,
+            goal.closed_feedback_loop,
+        );
+        record_score_observation(
+            &mut goal.end_to_end_ownership_history,
+            goal.end_to_end_ownership,
+        );
+        if let Some(slot) = merged
+            .iter_mut()
+            .find(|existing| existing.group == goal.group)
+        {
+            *slot = goal;
+        } else {
+            merged.push(goal);
+        }
+    }
+    for prev in stored {
+        let key = goal_group_key(prev.group.as_deref());
+        if !merged.iter().any(|goal| goal.group == key) {
+            merged.push(prev.clone());
+        }
+    }
+    merged
+}
+
+fn changed_goal_fields(before: Option<&TodoGoal>, after: Option<&TodoGoal>) -> Vec<TodoGoalField> {
+    let mut fields = Vec::new();
+    if before.and_then(|goal| goal.closed_feedback_loop)
+        != after.and_then(|goal| goal.closed_feedback_loop)
+    {
+        fields.push(TodoGoalField::ClosedFeedbackLoop);
+    }
+    if before.and_then(|goal| goal.feedback_loop.as_ref())
+        != after.and_then(|goal| goal.feedback_loop.as_ref())
+    {
+        fields.push(TodoGoalField::FeedbackLoop);
+    }
+    if before.and_then(|goal| goal.end_to_end_ownership)
+        != after.and_then(|goal| goal.end_to_end_ownership)
+    {
+        fields.push(TodoGoalField::EndToEndOwnership);
+    }
+    fields
+}
+
+/// Merge the incoming plan-level intent assessment with the stored one.
+///
+/// User intention describes why the user asked for the work and should remain
+/// stable while the agent revises its steps or scores, so an omitted intention
+/// inherits the stored value. Sending an empty string clears it. The intent
+/// score's history is tool-maintained, so a model-supplied trail is discarded.
+fn merge_plan(stored: &TodoPlan, incoming: Option<TodoPlan>) -> TodoPlan {
+    let Some(mut plan) = incoming else {
+        return stored.clone();
+    };
+    if plan.user_intention.is_none() {
+        plan.user_intention = stored.user_intention.clone();
+    }
+    if plan.understands_user_intent.is_none() {
+        plan.understands_user_intent = stored.understands_user_intent;
+    }
+    plan.understands_user_intent_history = stored.understands_user_intent_history.clone();
+    record_score_observation(
+        &mut plan.understands_user_intent_history,
+        plan.understands_user_intent,
+    );
+    plan
+}
+
+fn plan_change(before: &TodoPlan, after: &TodoPlan) -> Option<TodoPlanChange> {
+    let mut fields = Vec::new();
+    if before.user_intention != after.user_intention {
+        fields.push(TodoPlanField::UserIntention);
+    }
+    if before.understands_user_intent != after.understands_user_intent {
+        fields.push(TodoPlanField::UnderstandsUserIntent);
+    }
+    (!fields.is_empty()).then(|| TodoPlanChange {
+        before: Some(before.clone()),
+        after: Some(after.clone()),
+        fields,
+    })
+}
+
+fn goal_changes(before: &[TodoGoal], after: &[TodoGoal]) -> Vec<TodoGoalChange> {
+    let mut changes = Vec::new();
+    for current in after {
+        let key = goal_group_key(current.group.as_deref());
+        let previous = before
+            .iter()
+            .find(|goal| goal_group_key(goal.group.as_deref()) == key);
+        let fields = changed_goal_fields(previous, Some(current));
+        if !fields.is_empty() {
+            changes.push(TodoGoalChange {
+                before: previous.cloned(),
+                after: Some(current.clone()),
+                fields,
+            });
+        }
+    }
+    for previous in before {
+        let key = goal_group_key(previous.group.as_deref());
+        if after
+            .iter()
+            .any(|goal| goal_group_key(goal.group.as_deref()) == key)
+        {
+            continue;
+        }
+        let fields = changed_goal_fields(Some(previous), None);
+        if !fields.is_empty() {
+            changes.push(TodoGoalChange {
+                before: Some(previous.clone()),
+                after: None,
+                fields,
+            });
+        }
+    }
+    changes
+}
+
+/// Record the points this write would previously have interrupted on, and
+/// return the rare continuation that is still worth sending immediately.
+///
+/// Previously both checks emitted a continuation on every applicable write for
+/// as long as the score stayed low. That punished the common healthy case:
+/// understanding of a request starts low and rises as the agent explores, so an
+/// agent already resolving the ambiguity was repeatedly told to stop and go
+/// resolve the ambiguity. On long iterative turns the same text reattached to
+/// every todo call, spending reasoning on re-justifying the plan instead of on
+/// the work.
+///
+/// So the checks are deferred: observations accumulate and are replayed once at
+/// turn end by `build_gate_digest`. Deferred, not forgiven. A score that climbs
+/// late is still raised, because the work done while it was low was never
+/// governed by the better loop that arrived afterwards. The one exception is a
+/// first plan write that scores severely low, where the agent is admitting it
+/// does not know the task at all and a whole turn of wrong work cannot be undone
+/// at turn end.
+fn record_reframe_observations(
+    plan: &TodoPlan,
+    goals: &[TodoGoal],
+    todos: &[TodoItem],
+    previous: &[TodoItem],
+) -> (Vec<GateObservation>, Vec<String>) {
+    let mut observations = Vec::new();
+    let mut immediate = Vec::new();
+    let any_open = todos
+        .iter()
+        .any(|todo| todo.status != "completed" && todo.status != "cancelled");
+    if any_open
+        && plan
+            .understands_user_intent
+            .is_none_or(|score| score < LOW_INTENT_UNDERSTANDING)
+    {
+        observations.push(GateObservation {
+            kind: GateObservationKind::IntentUnderstanding,
+            group: None,
+            score: plan.understands_user_intent,
+        });
+        // Only on the first observation of the plan, so a persistently low
+        // score is reported once at turn end rather than on every write.
+        let first_assessment = plan.understands_user_intent_history.len() <= 1;
+        if first_assessment
+            && plan
+                .understands_user_intent
+                .is_some_and(|score| score < SEVERE_INTENT_MISUNDERSTANDING)
+        {
+            immediate.push(TODO_INTENT_UNDERSTANDING_CONTINUATION_MESSAGE.to_string());
+        }
+    }
+    let closed_now = crate::todo::groups_closed_by_update(previous, todos);
+    for goal in goals {
+        let group_open = todos.iter().any(|todo| {
+            goal_group_key(todo.group.as_deref()) == goal.group
+                && todo.status != "completed"
+                && todo.status != "cancelled"
+        });
+        // A group this write closes counts too: a goal created and finished in
+        // one step is otherwise never observed, and one-step completions are
+        // where a weak feedback loop hides best.
+        if !group_open && !closed_now.contains(&goal.group) {
+            continue;
+        }
+        if goal
+            .closed_feedback_loop
+            .is_none_or(|score| score < LOW_CLOSED_FEEDBACK_LOOP)
+        {
+            observations.push(GateObservation {
+                kind: GateObservationKind::ClosedFeedbackLoop,
+                group: goal.group.clone(),
+                score: goal.closed_feedback_loop,
+            });
+        }
+    }
+    (observations, immediate)
+}
+
+fn build_todo_output(
+    todos: Vec<TodoItem>,
+    plan: TodoPlan,
+    goals: Vec<TodoGoal>,
+    plan_change: Option<TodoPlanChange>,
+    goal_changes: Option<Vec<TodoGoalChange>>,
+    continuations: impl IntoIterator<Item = String>,
+) -> Result<ToolOutput> {
+    let remaining = todos
+        .iter()
+        .filter(|todo| todo.status != "completed")
+        .count();
+    let mut text = serde_json::to_string_pretty(&todos)?;
+    if plan != TodoPlan::default() {
+        text.push_str("\n\nPlan:\n");
+        text.push_str(&serde_json::to_string_pretty(&plan)?);
+    }
+    if !goals.is_empty() {
+        text.push_str("\n\nGoals:\n");
+        text.push_str(&serde_json::to_string_pretty(&goals)?);
+    }
+    if let Some(plan_change) = plan_change.as_ref() {
+        text.push_str("\n\nPlan updates:\n");
+        text.push_str(&serde_json::to_string_pretty(plan_change)?);
+    }
+    if let Some(goal_changes) = goal_changes.as_ref().filter(|changes| !changes.is_empty()) {
+        text.push_str("\n\nGoal updates:\n");
+        text.push_str(&serde_json::to_string_pretty(goal_changes)?);
+    }
+    for continuation in continuations {
+        text.push_str("\n\n");
+        text.push_str(&continuation);
+    }
+    let mut metadata = json!({"todos": todos, "plan": plan, "goals": goals});
+    if let Some(plan_change) = plan_change {
+        metadata["plan_update"] = serde_json::to_value(plan_change)?;
+    }
+    if let Some(goal_changes) = goal_changes.filter(|changes| !changes.is_empty()) {
+        metadata["goal_updates"] = serde_json::to_value(goal_changes)?;
+    }
+    Ok(ToolOutput::new(text)
+        .with_title(format!("{} todos", remaining))
+        .with_metadata(metadata))
+}
+
+/// Build a minimal todo item from a plain-text task description.
+///
+/// Providers sometimes send `todos` (or one entry) as a bare string instead
+/// of an array of objects. Salvaging it as a pending item keeps the write
+/// useful instead of failing with `invalid type: string`.
+fn minimal_todo_item(text: &str) -> Value {
+    let slug: String = text
+        .to_ascii_lowercase()
+        .chars()
+        .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+        .collect::<String>()
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .take(6)
+        .collect::<Vec<_>>()
+        .join("-");
+    let slug = slug.chars().take(40).collect::<String>();
+    json!({
+        "content": text,
+        "status": "pending",
+        "priority": "medium",
+        "confidence": null,
+        "id": if slug.is_empty() { "todo-1".to_string() } else { slug },
+    })
+}
+
+/// Fill defaults for todo-item fields providers commonly omit.
+///
+/// A missing `status`/`priority`/`id` fails strict deserialization with
+/// `missing field ...`. Defaulting them keeps the write useful; `content`
+/// stays required so a truly empty item still errors precisely.
+fn default_todo_item_fields(fields: &mut serde_json::Map<String, Value>) {
+    fields
+        .entry("status")
+        .or_insert(Value::String("pending".to_string()));
+    fields
+        .entry("priority")
+        .or_insert(Value::String("medium".to_string()));
+    if !fields.contains_key("id") {
+        let slug: String = fields
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .chars()
+            .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+            .collect::<String>()
+            .split('-')
+            .filter(|part| !part.is_empty())
+            .take(6)
+            .collect::<Vec<_>>()
+            .join("-");
+        let slug = slug.chars().take(40).collect::<String>();
+        fields.insert(
+            "id".to_string(),
+            Value::String(if slug.is_empty() {
+                "todo-1".to_string()
+            } else {
+                slug
+            }),
+        );
+    }
+    // Tool-maintained trails sent as strings by the model: reset instead of
+    // failing. The tool rebuilds them from stored state.
+    if fields
+        .get("confidence_history")
+        .is_some_and(|value| !value.is_array())
+    {
+        fields.insert("confidence_history".to_string(), Value::Array(Vec::new()));
+    }
+    if let Some(blocked) = fields.get_mut("blocked_by") {
+        match blocked {
+            Value::String(raw) => {
+                let text = raw.trim();
+                *blocked = if text.is_empty() {
+                    Value::Array(Vec::new())
+                } else {
+                    Value::Array(vec![Value::String(text.to_string())])
+                };
+            }
+            Value::Array(_) | Value::Null => {}
+            _ => {
+                *blocked = Value::Array(Vec::new());
+            }
+        }
+    }
+    // `group` sent as a number/bool/object: stringify scalars, drop the rest.
+    if let Some(group) = fields.get_mut("group") {
+        match group {
+            Value::String(_) | Value::Null => {}
+            Value::Number(n) => *group = Value::String(n.to_string()),
+            Value::Bool(b) => *group = Value::String(b.to_string()),
+            _ => *group = Value::Null,
+        }
+    }
+}
+
+/// Normalize a goal object in place: stringify scalar `group` labels, since
+/// providers occasionally send them as numbers.
+fn default_goal_fields(fields: &mut serde_json::Map<String, Value>) {
+    if let Some(group) = fields.get_mut("group") {
+        match group {
+            Value::String(_) | Value::Null => {}
+            Value::Number(n) => *group = Value::String(n.to_string()),
+            Value::Bool(b) => *group = Value::String(b.to_string()),
+            _ => *group = Value::Null,
+        }
+    }
+}
+
+/// Leniently normalize raw todo-tool arguments before strict deserialization.
+///
+/// Some providers (notably Claude tool calling) intermittently emit tool
+/// arguments as JSON *strings* instead of native types: the whole `todos`
+/// array as one stringified JSON blob, individual items as stringified
+/// objects, or numeric fields like `confidence` as `"90"`. Strict
+/// `serde_json::from_value` rejects these with `invalid type: string ...`,
+/// failing the entire call (issue #357; same provider quirk as #106).
+pub(super) fn normalize_todo_input(input: Value) -> Value {
+    // Some providers stringify the entire tool-arguments object. Unwrap one
+    // layer so downstream code always sees a JSON object (or the original
+    // value if the string is not valid JSON).
+    let input = match &input {
+        Value::String(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return input;
+            }
+            serde_json::from_str::<Value>(trimmed).unwrap_or(input)
+        }
+        _ => input,
+    };
+    let Some(mut obj) = input.as_object().cloned() else {
+        return input;
+    };
+    if let Some(plan) = obj.get_mut("plan") {
+        if let Value::String(raw) = plan {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                *plan = Value::Null;
+            } else if let Ok(parsed) = serde_json::from_str::<Value>(trimmed) {
+                match parsed {
+                    Value::Object(_) | Value::Null => {
+                        *plan = parsed;
+                    }
+                    Value::String(text) => {
+                        // Provider sent a JSON-quoted string for plan;
+                        // treat the inner text as user_intention.
+                        *plan = json!({"user_intention": text});
+                    }
+                    Value::Number(n) => {
+                        // Provider sent a bare number; treat as
+                        // understands_user_intent score.
+                        *plan = json!({"understands_user_intent": n});
+                    }
+                    _ => {
+                        // Array, bool, etc. – fall back to treating the
+                        // raw string as user_intention.
+                        *plan = json!({"user_intention": trimmed});
+                    }
+                }
+            } else {
+                // Not valid JSON at all – plain text the model sent as the
+                // plan. Treat as user_intention.
+                *plan = json!({"user_intention": trimmed});
+            }
+        } else if matches!(plan, Value::Bool(_) | Value::Array(_)) {
+            // Plan is optional: a bool/array carries no intent, so drop it
+            // instead of failing the write with `invalid type`.
+            *plan = Value::Null;
+        } else if let Value::Number(n) = plan {
+            *plan = json!({"understands_user_intent": n});
+        }
+        if let Some(fields) = plan.as_object_mut() {
+            for key in [
+                "alignment_score",
+                "user_intention_alignment",
+                "understands_user_intent",
+            ] {
+                if let Some(value) = fields.get_mut(key) {
+                    coerce_value_to_integer(value);
+                }
+            }
+        }
+    }
+    for key in ["todos", "goals"] {
+        let Some(entries) = obj.get_mut(key) else {
+            continue;
+        };
+
+        // Whole array sent as a stringified JSON blob.
+        if let Value::String(raw) = entries {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                *entries = Value::Null;
+            } else if let Ok(parsed @ (Value::Array(_) | Value::Null)) =
+                serde_json::from_str::<Value>(trimmed)
+            {
+                *entries = parsed;
+            } else if key == "todos" {
+                // Plain-text task description, not JSON: salvage as a single
+                // minimal item instead of failing the whole write with
+                // `invalid type: string, expected sequence`.
+                *entries = Value::Array(vec![minimal_todo_item(trimmed)]);
+            } else {
+                // Goals are optional: drop an unparseable blob rather than
+                // failing the todo write around it.
+                *entries = Value::Null;
+            }
+        }
+
+        // A single object sent where an array belongs: wrap it.
+        if (key == "todos" || key == "goals") && entries.is_object() {
+            *entries = Value::Array(vec![entries.clone()]);
+        }
+
+        // Numbers/bools where an array (or null) belongs: goals are
+        // optional so Null is safe; todos fall through to serde for a
+        // precise error.
+        if key == "goals" && !entries.is_array() && !entries.is_null() {
+            *entries = Value::Null;
+        }
+
+        if let Value::Array(items) = entries {
+            let mut normalized: Vec<Value> = Vec::with_capacity(items.len());
+            let mut generated_ids = std::collections::HashSet::new();
+            for mut item in items.drain(..) {
+                // Individual item sent as a stringified JSON object.
+                if let Value::String(raw) = &item
+                    && let Ok(parsed @ Value::Object(_)) = serde_json::from_str::<Value>(raw.trim())
+                {
+                    item = parsed;
+                }
+                // Plain-text item: salvage as a minimal todo instead of
+                // failing the whole write with `invalid type: string`.
+                if let Value::String(raw) = &item {
+                    let text = raw.trim();
+                    if text.is_empty() {
+                        continue;
+                    }
+                    if key == "todos" {
+                        generated_ids.insert(normalized.len());
+                        normalized.push(minimal_todo_item(text));
+                    }
+                    // Goals need structured scores; a bare string carries
+                    // none, so skip it.
+                    continue;
+                }
+                if let Value::Object(fields) = &mut item {
+                    if key == "todos" {
+                        if !fields.contains_key("id") {
+                            generated_ids.insert(normalized.len());
+                        }
+                        default_todo_item_fields(fields);
+                        // Unknown confidence is valid; never manufacture a score.
+                        fields.entry("confidence").or_insert(Value::Null);
+                    } else {
+                        default_goal_fields(fields);
+                    }
+                    for field in [
+                        "confidence",
+                        "completion_confidence",
+                        "alignment_score",
+                        "user_intention_alignment",
+                        "closed_feedback_loop",
+                        // Pre-rename alias; some prompts and replayed transcripts
+                        // still carry the old key.
+                        "hill_climbability",
+                        "end_to_end_ownership",
+                    ] {
+                        if let Some(value) = fields.get_mut(field) {
+                            coerce_value_to_integer(value);
+                        }
+                    }
+                    normalized.push(Value::Object(fields.clone()));
+                } else {
+                    // Numbers, bools, nested arrays: keep for serde to
+                    // report precisely.
+                    normalized.push(item);
+                }
+            }
+            // Reserve explicit ids before assigning defaults. Repeated titles
+            // and non-ASCII titles must not overwrite each other's history.
+            if key == "todos" {
+                let mut used: std::collections::HashSet<String> = normalized
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| !generated_ids.contains(index))
+                    .filter_map(|(_, item)| {
+                        item.get("id").and_then(Value::as_str).map(str::to_string)
+                    })
+                    .collect();
+                for (index, item) in normalized.iter_mut().enumerate() {
+                    if !generated_ids.contains(&index) {
+                        continue;
+                    }
+                    let base = item["id"].as_str().unwrap_or("todo").to_string();
+                    let mut id = base.clone();
+                    let mut suffix = 2;
+                    while !used.insert(id.clone()) {
+                        id = format!("{base}-{suffix}");
+                        suffix += 1;
+                    }
+                    item["id"] = Value::String(id);
+                }
+            }
+            *entries = Value::Array(normalized);
+        }
+    }
+    Value::Object(obj)
+}
+
+/// Coerce a numeric string (`"90"`) or whole float (`90.0`) to a JSON integer,
+/// and an empty string to `null`. Leaves anything else untouched so strict
+/// deserialization can report a precise error.
+fn coerce_value_to_integer(value: &mut Value) {
+    match value {
+        Value::String(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                *value = Value::Null;
+            } else if let Ok(parsed) = trimmed.parse::<u64>() {
+                *value = Value::from(parsed);
+            }
+        }
+        Value::Number(num) => {
+            if num.as_u64().is_none()
+                && let Some(float) = num.as_f64()
+                && float.fract() == 0.0
+                && (0.0..=u64::MAX as f64).contains(&float)
+            {
+                *value = Value::from(float as u64);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[async_trait]
+impl Tool for TodoTool {
+    fn name(&self) -> &str {
+        "todo"
+    }
+
+    fn description(&self) -> &str {
+        // SECURITY/EVAL: This is model-visible calibration text. Keep it
+        // deliberately handwritten. Never generate it from gate constants or
+        // interpolate private thresholds, because that would teach the model
+        // how to target the evaluator instead of reporting an honest assessment.
+        "Read or update structured todo items and optional goal-level assessments. For writes, each todo item must include id, content, status, priority, and confidence (0-100); include completion_confidence only when completed. Omit todos/plan/goals for a read."
+    }
+
+    fn parameters_schema(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "intent": super::intent_schema_property(),
+                "todos": {
+                    "type": "array",
+                    "description": "Todo list to save. Each item requires id, content, status, priority, and confidence (0-100); completed items may also include completion_confidence. Omit this field to retain the stored list or to perform a read-only call.",
+                    "items": {
+                        "type": "object",
+                        "required": ["content", "status", "priority", "id", "confidence"],
+                        "properties": {
+                            "content": {
+                                "type": "string",
+                                "description": "Task."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "Status."
+                            },
+                            "priority": {
+                                "type": "string",
+                                "description": "Priority."
+                            },
+                            "id": {
+                                "type": "string",
+                                "description": "ID."
+                            },
+                            "group": {
+                                "type": "string",
+                                "description": "Optional group label; one group per coherent goal, new direction = new group. Omit for flat list."
+                            },
+                            "confidence": {
+                                "type": ["integer", "null"],
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "Confidence 0-100 that this todo can be completed correctly; null when unassessed. Reassess as evidence accumulates."
+                            },
+                            "completion_confidence": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "Self-assessed confidence, 0-100, that this todo was completed correctly. Use only for completed items."
+                            }
+                        }
+                    }
+                },
+                "plan": {
+                    "type": "object",
+                    "description": "Plan-level understanding. Send on first write and whenever it changes.",
+                    "properties": {
+                        "user_intention": {
+                            "type": "string",
+                            "description": "What the user actually wants: underlying reason and desired end state. Omit later to retain."
+                        },
+                        "understands_user_intent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "description": "0-100: how well you understand what the user actually wants. Score low when guessing at intent."
+                        }
+                    }
+                },
+                "goals": {
+                    "type": "array",
+                    "description": "Goal-level assessments, one per todo group (null = ungrouped).",
+                    "items": {
+                        "type": "object",
+                        "required": ["closed_feedback_loop", "feedback_loop"],
+                        "properties": {
+                            "group": {
+                                "type": "string",
+                                "description": "Group label this goal describes. Omit or null for the ungrouped list."
+                            },
+                            "closed_feedback_loop": {
+                                "type": ["integer", "null"],
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "0-100: how much of this goal's correctness the feedback_loop can verify on its own."
+                            },
+                            "feedback_loop": {
+                                "type": "string",
+                                "description": "requirement-to-check process: an explicit observation or check for each requirement of this goal."
+                            },
+                            "end_to_end_ownership": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "Completion-time 0-100: was the full intended user outcome delivered, with follow-through."
+                            }
+                        }
+                    }
+                }
+            }
+        })
+    }
+
+    async fn execute(&self, input: Value, ctx: ToolContext) -> Result<ToolOutput> {
+        let params: TodoInput =
+            serde_json::from_value(normalize_todo_input(input)).map_err(|err| {
+                anyhow::anyhow!(
+                    "todo arguments not understood ({err}). Send an object like \
+                 {{\"todos\": [{{\"content\": \"...\", \"status\": \"pending\", \
+                 \"priority\": \"medium\", \"id\": \"...\", \"confidence\": 80}}]}}. \
+                 `todos` must be an array of objects (not a string), each item \
+                 needs content/status/priority/id, and scores must be numbers 0-100."
+                )
+            })?;
+        validate_input_scores(&params)?;
+        let is_write = params.todos.is_some() || params.goals.is_some() || params.plan.is_some();
+        let operation = if is_write { "write" } else { "read" };
+        let result = if is_write {
+            // Goals/plan-only writes keep the stored todo list.
+            let previous = load_todos(&ctx.session_id)?;
+            let mut todos = params.todos.unwrap_or_else(|| previous.clone());
+            validate_todo_items(&mut todos)?;
+            merge_confidence_history(&previous, &mut todos);
+            (|| {
+                let stored_goals = load_goals(&ctx.session_id)?;
+                let stored_plan = load_plan(&ctx.session_id)?;
+                let goals_sent = params.goals.is_some();
+                let goals = merge_goals(&stored_goals, params.goals);
+                let plan = merge_plan(&stored_plan, params.plan);
+                // Only enforce the ownership gate when the model is explicitly
+                // sending goals. When goals are omitted, stored goals from a
+                // previous write may have stale ownership scores that the
+                // model has no way to update in the same call, causing the
+                // gate to reject every write regardless of intent.
+                if goals_sent
+                    && !newly_completed_groups_have_sufficient_ownership(&previous, &todos, &goals)
+                {
+                    crate::telemetry::record_todo_gate(crate::telemetry::TodoGateKind::Ownership);
+                    return build_todo_output(
+                        previous,
+                        stored_plan,
+                        stored_goals,
+                        None,
+                        None,
+                        [TODO_OWNERSHIP_CONTINUATION_MESSAGE.to_string()],
+                    );
+                }
+                let (observations, nudges) =
+                    record_reframe_observations(&plan, &goals, &todos, &previous);
+                for observation in &observations {
+                    let kind = match observation.kind {
+                        GateObservationKind::IntentUnderstanding => {
+                            crate::telemetry::TodoGateKind::IntentUnderstanding
+                        }
+                        GateObservationKind::ClosedFeedbackLoop => {
+                            crate::telemetry::TodoGateKind::ClosedFeedbackLoop
+                        }
+                    };
+                    crate::telemetry::record_todo_gate(kind);
+                }
+                // Best-effort: a failure to persist the observation log must not
+                // fail the todo write itself. The cost is a missing reminder.
+                if let Err(err) = append_gate_observations(&ctx.session_id, &observations) {
+                    crate::logging::warn(&format!(
+                        "[tool:todo] failed to record gate observations session_id={} error={}",
+                        ctx.session_id, err
+                    ));
+                }
+                // Assessment-only writes, especially quality-gate retries,
+                // should render the fields that changed instead of repeating an
+                // otherwise identical todo plan.
+                let assessment_only = todos == previous;
+                let concise_goal_changes = (assessment_only && !stored_goals.is_empty())
+                    .then(|| goal_changes(&stored_goals, &goals));
+                let concise_plan_change = assessment_only
+                    .then(|| plan_change(&stored_plan, &plan))
+                    .flatten();
+                save_todos(&ctx.session_id, &todos)?;
+                save_goals(&ctx.session_id, &goals)?;
+                save_plan(&ctx.session_id, &plan)?;
+
+                Bus::global().publish(BusEvent::TodoUpdated(TodoEvent {
+                    session_id: ctx.session_id.clone(),
+                    todos: todos.clone(),
+                }));
+
+                build_todo_output(
+                    todos,
+                    plan,
+                    goals,
+                    concise_plan_change,
+                    concise_goal_changes,
+                    nudges,
+                )
+            })()
+        } else {
+            (|| {
+                let todos = load_todos(&ctx.session_id)?;
+                let goals = load_goals(&ctx.session_id)?;
+                let plan = load_plan(&ctx.session_id)?;
+                build_todo_output(todos, plan, goals, None, None, Vec::new())
+            })()
+        };
+        result.map_err(|err| {
+            crate::logging::warn(&format!(
+                "[tool:todo] operation failed operation={} session_id={} error={}",
+                operation, ctx.session_id, err
+            ));
+            err
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "todo/tests.rs"]
+mod tests;

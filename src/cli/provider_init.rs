@@ -1,0 +1,1372 @@
+use anyhow::Result;
+use std::io::{self, Write};
+use std::sync::Arc;
+
+use crate::alphacode_base::auth;
+use crate::alphacode_base::provider_catalog::{
+    LoginProviderDescriptor, LoginProviderTarget, OpenAiCompatibleProfile,
+    apply_openai_compatible_profile_env, force_apply_openai_compatible_profile_env,
+    is_safe_env_file_name, is_safe_env_key_name, resolve_login_selection,
+    resolve_openai_compatible_profile,
+};
+use crate::provider;
+use crate::provider::Provider;
+use crate::tool;
+
+use super::login::run_login_provider;
+use super::output;
+
+pub(crate) use crate::alphacode_app_core::external_auth::maybe_run_external_auth_auto_import_flow;
+use crate::alphacode_app_core::external_auth::{
+    can_prompt_for_external_auth, external_auth_blocked_message, prompt_to_trust_external_auth,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum ProviderChoice {
+    Alphacode,
+    Claude,
+    #[value(alias = "claude-api", alias = "anthropic-key", alias = "claude-key")]
+    AnthropicApi,
+    #[deprecated(
+        note = "Claude Code CLI subprocess transport is deprecated; use ProviderChoice::Claude for native Anthropic OAuth/API transport"
+    )]
+    #[value(alias = "claude-subprocess", hide = true)]
+    ClaudeSubprocess,
+    Openai,
+    #[value(
+        alias = "openai-key",
+        alias = "openai-apikey",
+        alias = "openai-platform"
+    )]
+    OpenaiApi,
+    Openrouter,
+    #[value(alias = "aws-bedrock", alias = "aws_bedrock")]
+    Bedrock,
+    #[value(alias = "muse.ai", alias = "muse-ai")]
+    Muse,
+    #[value(alias = "muse-code")]
+    Musecode,
+    #[value(alias = "azure-openai", alias = "aoai")]
+    Azure,
+    #[value(alias = "opencode-zen", alias = "zen")]
+    Opencode,
+    #[value(alias = "opencodego")]
+    OpencodeGo,
+    #[value(alias = "z.ai", alias = "z-ai", alias = "zai-coding")]
+    Zai,
+    #[value(
+        alias = "kimi-code",
+        alias = "kimi-coding",
+        alias = "kimi-coding-plan",
+        alias = "kimi-for-coding",
+        alias = "moonshot-coding"
+    )]
+    Kimi,
+    #[value(alias = "302.ai")]
+    Ai302,
+    Baseten,
+    Cortecs,
+    #[value(alias = "token-harbor", alias = "thk")]
+    Tokenharbor,
+    #[value(alias = "cgc", alias = "comtegra-gpu-cloud")]
+    Comtegra,
+    Deepseek,
+    #[value(alias = "fpt-ai", alias = "fptcloud", alias = "fpt-cloud")]
+    Fpt,
+    Firmware,
+    #[value(alias = "hugging-face", alias = "hf")]
+    HuggingFace,
+    #[value(alias = "moonshot")]
+    MoonshotAi,
+    Nebius,
+    Scaleway,
+    Stackit,
+    Groq,
+    #[value(alias = "mistralai")]
+    Mistral,
+    #[value(alias = "pplx")]
+    Perplexity,
+    #[value(alias = "together", alias = "together-ai")]
+    TogetherAi,
+    #[value(alias = "deep-infra")]
+    Deepinfra,
+    #[value(alias = "fireworks-ai", alias = "fireworks.ai")]
+    Fireworks,
+    #[value(alias = "minimax-ai", alias = "minimaxi")]
+    Minimax,
+    #[value(alias = "x.ai", alias = "x-ai", alias = "grok")]
+    Xai,
+    #[value(alias = "nvidia", alias = "nim")]
+    NvidiaNim,
+    #[value(alias = "xiaomi", alias = "mimo", alias = "xiaomi-mimo-api")]
+    XiaomiMimo,
+    #[value(alias = "celeris-ai", alias = "celeris1", alias = "celeris-1")]
+    Celeris,
+    #[value(
+        alias = "agent-router",
+        alias = "agentrouter-org",
+        alias = "agentrouter-api"
+    )]
+    Agentrouter,
+    #[value(
+        alias = "agentrouter-claude",
+        alias = "agentrouter-anthropic-api",
+        alias = "agent-router-anthropic"
+    )]
+    AgentrouterAnthropic,
+    #[value(alias = "lm-studio")]
+    Lmstudio,
+    Ollama,
+    #[value(alias = "dragon", alias = "dragon-meta", alias = "dmeta")]
+    Dragonmeta,
+    Chutes,
+    #[value(alias = "alphax", alias = "free")]
+    AlphaxFree,
+    #[value(alias = "cerebrascode", alias = "cerberascode")]
+    Cerebras,
+    #[value(
+        alias = "bailian",
+        alias = "aliyun-bailian",
+        alias = "coding-plan",
+        alias = "alibaba-coding"
+    )]
+    AlibabaCodingPlan,
+    #[value(alias = "token-router", alias = "tokenrouter-com")]
+    Tokenrouter,
+    #[value(alias = "codecraft-api", alias = "codecraft-api-key")]
+    Codecraft,
+    #[value(alias = "getunikey", alias = "unikey-ai")]
+    Unikey,
+    #[value(alias = "orca-router", alias = "orca-router-api")]
+    Orcarouter,
+    #[value(
+        alias = "orca-router-auth",
+        alias = "orcarouter-auth",
+        alias = "orcarouter-pkce",
+        alias = "orcarouter-oauth"
+    )]
+    OrcarouterOauth,
+    #[value(alias = "compat", alias = "custom")]
+    OpenaiCompatible,
+    Cursor,
+    Copilot,
+    Gemini,
+    #[value(
+        alias = "gemini-key",
+        alias = "gemini-apikey",
+        alias = "google-ai-studio",
+        alias = "ai-studio"
+    )]
+    GeminiApi,
+    Antigravity,
+    Google,
+    Auto,
+}
+
+impl ProviderChoice {
+    #[allow(deprecated)]
+    pub fn as_arg_value(&self) -> &'static str {
+        match self {
+            Self::Alphacode => "alphacode",
+            Self::Claude => "claude",
+            Self::AnthropicApi => "anthropic-api",
+            Self::ClaudeSubprocess => "claude-subprocess",
+            Self::Openai => "openai",
+            Self::OpenaiApi => "openai-api",
+            Self::Openrouter => "openrouter",
+            Self::Bedrock => "bedrock",
+            Self::Muse => "muse",
+            Self::Musecode => "musecode",
+            Self::Azure => "azure",
+            Self::Opencode => "opencode",
+            Self::OpencodeGo => "opencode-go",
+            Self::Zai => "zai",
+            Self::Kimi => "kimi",
+            Self::Ai302 => "302ai",
+            Self::Baseten => "baseten",
+            Self::Cortecs => "cortecs",
+            Self::Tokenharbor => "tokenharbor",
+            Self::Comtegra => "comtegra",
+            Self::Deepseek => "deepseek",
+            Self::Fpt => "fpt",
+            Self::Firmware => "firmware",
+            Self::HuggingFace => "huggingface",
+            Self::MoonshotAi => "moonshotai",
+            Self::Nebius => "nebius",
+            Self::Scaleway => "scaleway",
+            Self::Stackit => "stackit",
+            Self::Groq => "groq",
+            Self::Mistral => "mistral",
+            Self::Perplexity => "perplexity",
+            Self::TogetherAi => "togetherai",
+            Self::Deepinfra => "deepinfra",
+            Self::Fireworks => "fireworks",
+            Self::Minimax => "minimax",
+            Self::Xai => "xai",
+            Self::NvidiaNim => "nvidia-nim",
+            Self::XiaomiMimo => "xiaomi-mimo",
+            Self::Celeris => "celeris",
+            Self::Agentrouter => "agentrouter",
+            Self::AgentrouterAnthropic => "agentrouter-anthropic",
+            Self::Lmstudio => "lmstudio",
+            Self::Ollama => "ollama",
+            Self::Dragonmeta => "dragonmeta",
+            Self::Chutes => "chutes",
+            Self::AlphaxFree => "alphax-free",
+            Self::Cerebras => "cerebras",
+            Self::AlibabaCodingPlan => "alibaba-coding-plan",
+            Self::Tokenrouter => "tokenrouter",
+            Self::Codecraft => "codecraft",
+            Self::Unikey => "unikey",
+            Self::Orcarouter => "orcarouter",
+            Self::OrcarouterOauth => "orcarouter-oauth",
+            Self::OpenaiCompatible => "openai-compatible",
+            Self::Cursor => "cursor",
+            Self::Copilot => "copilot",
+            Self::Gemini => "gemini",
+            Self::GeminiApi => "gemini-api",
+            Self::Antigravity => "antigravity",
+            Self::Google => "google",
+            Self::Auto => "auto",
+        }
+    }
+}
+
+#[allow(deprecated)]
+const PROVIDER_CHOICE_LOGIN_PROVIDERS: &[(ProviderChoice, LoginProviderDescriptor)] = &[
+    (
+        ProviderChoice::Alphacode,
+        crate::provider_catalog::ALPHACODE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Claude,
+        crate::provider_catalog::CLAUDE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::AnthropicApi,
+        crate::provider_catalog::ANTHROPIC_API_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::ClaudeSubprocess,
+        crate::provider_catalog::CLAUDE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Openai,
+        crate::provider_catalog::OPENAI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::OpenaiApi,
+        crate::provider_catalog::OPENAI_API_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Openrouter,
+        crate::provider_catalog::OPENROUTER_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Muse,
+        crate::provider_catalog::MUSE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Musecode,
+        crate::provider_catalog::MUSECODE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Bedrock,
+        crate::provider_catalog::BEDROCK_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Azure,
+        crate::provider_catalog::AZURE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Opencode,
+        crate::provider_catalog::OPENCODE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::OpencodeGo,
+        crate::provider_catalog::OPENCODE_GO_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Zai,
+        crate::provider_catalog::ZAI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Kimi,
+        crate::provider_catalog::KIMI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Ai302,
+        crate::provider_catalog::AI302_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Baseten,
+        crate::provider_catalog::BASETEN_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Cortecs,
+        crate::provider_catalog::CORTECS_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Tokenharbor,
+        crate::provider_catalog::TOKENHARBOR_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Comtegra,
+        crate::provider_catalog::COMTEGRA_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Deepseek,
+        crate::provider_catalog::DEEPSEEK_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Fpt,
+        crate::provider_catalog::FPT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Firmware,
+        crate::provider_catalog::FIRMWARE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::HuggingFace,
+        crate::provider_catalog::HUGGING_FACE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::MoonshotAi,
+        crate::provider_catalog::MOONSHOT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Nebius,
+        crate::provider_catalog::NEBIUS_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Scaleway,
+        crate::provider_catalog::SCALEWAY_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Stackit,
+        crate::provider_catalog::STACKIT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Groq,
+        crate::provider_catalog::GROQ_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Mistral,
+        crate::provider_catalog::MISTRAL_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Perplexity,
+        crate::provider_catalog::PERPLEXITY_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::TogetherAi,
+        crate::provider_catalog::TOGETHER_AI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Deepinfra,
+        crate::provider_catalog::DEEPINFRA_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Fireworks,
+        crate::provider_catalog::FIREWORKS_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Minimax,
+        crate::provider_catalog::MINIMAX_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Xai,
+        crate::provider_catalog::XAI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::NvidiaNim,
+        crate::provider_catalog::NVIDIA_NIM_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::XiaomiMimo,
+        crate::provider_catalog::XIAOMI_MIMO_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Celeris,
+        crate::provider_catalog::CELERIS_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Agentrouter,
+        crate::provider_catalog::AGENTROUTER_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::AgentrouterAnthropic,
+        crate::provider_catalog::AGENTROUTER_ANTHROPIC_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Lmstudio,
+        crate::provider_catalog::LMSTUDIO_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Ollama,
+        crate::provider_catalog::OLLAMA_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Dragonmeta,
+        crate::provider_catalog::DRAGONMETA_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Chutes,
+        crate::provider_catalog::CHUTES_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::AlphaxFree,
+        crate::provider_catalog::ALPHAX_FREE_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Cerebras,
+        crate::provider_catalog::CEREBRAS_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::AlibabaCodingPlan,
+        crate::provider_catalog::ALIBABA_CODING_PLAN_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Tokenrouter,
+        crate::provider_catalog::TOKENROUTER_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Codecraft,
+        crate::provider_catalog::CODECRAFT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Unikey,
+        crate::provider_catalog::UNIKEY_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Orcarouter,
+        crate::provider_catalog::ORCAROUTER_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::OrcarouterOauth,
+        crate::provider_catalog::ORCAROUTER_OAUTH_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::OpenaiCompatible,
+        crate::provider_catalog::OPENAI_COMPAT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Cursor,
+        crate::provider_catalog::CURSOR_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Copilot,
+        crate::provider_catalog::COPILOT_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Gemini,
+        crate::provider_catalog::GEMINI_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::GeminiApi,
+        crate::provider_catalog::GEMINI_API_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Antigravity,
+        crate::provider_catalog::ANTIGRAVITY_LOGIN_PROVIDER,
+    ),
+    (
+        ProviderChoice::Google,
+        crate::provider_catalog::GOOGLE_LOGIN_PROVIDER,
+    ),
+];
+
+struct AutoProviderAvailability {
+    auth_status: auth::AuthStatus,
+    has_claude: bool,
+    has_openai: bool,
+    has_copilot: bool,
+    has_antigravity: bool,
+    has_gemini: bool,
+    has_cursor: bool,
+    has_openrouter: bool,
+    has_tokenrouter: bool,
+    has_alphax_free: bool,
+}
+
+impl AutoProviderAvailability {
+    fn has_any_provider(&self) -> bool {
+        self.has_claude
+            || self.has_openai
+            || self.has_copilot
+            || self.has_antigravity
+            || self.has_gemini
+            || self.has_cursor
+            || self.has_openrouter
+            || self.has_tokenrouter
+            || self.has_alphax_free
+            || self.auth_status.muse == auth::AuthState::Available
+    }
+}
+
+fn maybe_enable_config_default_provider_for_auto() -> Result<bool> {
+    let cfg = crate::config::config();
+    let Some(default_provider) = cfg
+        .provider
+        .default_provider
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Ok(false);
+    };
+
+    if let Some(profile) =
+        crate::provider_catalog::resolve_openai_compatible_profile_selection(default_provider)
+    {
+        apply_openai_compatible_profile_env(Some(profile));
+        return Ok(provider::openrouter::has_credentials());
+    }
+
+    if cfg.providers.contains_key(default_provider) {
+        crate::provider_catalog::apply_named_provider_profile_env_from_config(
+            default_provider,
+            cfg,
+        )?;
+        return Ok(provider::openrouter::has_credentials());
+    }
+
+    Ok(false)
+}
+
+async fn detect_auto_provider_flags() -> AutoProviderAvailability {
+    let auth_status = auth::AuthStatus::check_fast();
+    let has_tokenrouter = crate::provider_catalog::openai_compatible_profile_is_configured(
+        crate::provider_catalog::TOKENROUTER_PROFILE,
+    );
+    let has_alphax_free = crate::provider_catalog::openai_compatible_profile_is_configured(
+        crate::provider_catalog::ALPHAX_FREE_PROFILE,
+    );
+    AutoProviderAvailability {
+        has_claude: auth_status.anthropic.has_oauth || auth_status.anthropic.has_api_key,
+        has_openai: auth_status.openai_has_oauth || auth_status.openai_has_api_key,
+        has_copilot: auth_status.copilot_has_api_token,
+        has_antigravity: auth::antigravity::load_tokens().is_ok(),
+        has_gemini: auth_status.gemini == auth::AuthState::Available,
+        has_cursor: auth_status.cursor == auth::AuthState::Available,
+        has_openrouter: auth_status.openrouter == auth::AuthState::Available,
+        has_tokenrouter,
+        has_alphax_free,
+        auth_status,
+    }
+}
+
+/// Expand a CLI `--model` value into the full provider-scoped model spec.
+///
+/// A provider key (`muse`) or a provider's single display-name model
+/// (`Muse Assistant`) both mean "the Muse agent". The transport needs the
+/// scoped spec, otherwise the bare name reaches OpenRouter and is rejected as an
+/// invalid model id.
+fn normalize_model_for_choice(choice: &ProviderChoice, model: &str) -> String {
+    let trimmed = model.trim();
+    if trimmed.contains(':') {
+        return trimmed.to_string();
+    }
+    let is_muse = matches!(
+        login_provider_for_choice(choice).map(|descriptor| descriptor.target),
+        Some(crate::provider_catalog::LoginProviderTarget::Muse)
+    );
+    if is_muse
+        && (trimmed.eq_ignore_ascii_case("muse")
+            || trimmed.eq_ignore_ascii_case(crate::alphacode_provider_muse::MODEL_ID))
+    {
+        return format!("muse:{}", crate::alphacode_provider_muse::MODEL_ID);
+    }
+    trimmed.to_string()
+}
+
+pub fn select_initial_model_provider(provider_key: &str) {
+    crate::provider::activation::select_initial_runtime_provider_key(provider_key);
+}
+
+pub fn clear_initial_model_provider() {
+    crate::provider::activation::clear_initial_runtime_provider();
+}
+
+/// A CLI provider choice for a dual-auth backend is also a credential choice.
+/// Pin it through the provider's credential-mode API
+/// so `--provider anthropic-api` cannot remain in Auto mode and prefer a stored
+/// Claude OAuth credential over `ANTHROPIC_API_KEY` (and likewise for OpenAI).
+fn explicit_credential_mode(choice: &ProviderChoice) -> Option<provider::CredentialMode> {
+    match choice {
+        ProviderChoice::AnthropicApi | ProviderChoice::OpenaiApi => {
+            Some(provider::CredentialMode::ApiKey)
+        }
+        _ => None,
+    }
+}
+
+fn disable_subscription_runtime_mode() {
+    crate::subscription_catalog::clear_runtime_env();
+}
+
+fn disable_subscription_runtime_mode_preserving_active_provider_profile() {
+    if std::env::var_os("ALPHACODE_PROVIDER_PROFILE_ACTIVE").is_some()
+        || std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_some()
+    {
+        crate::alphacode_core::env::remove_var(
+            crate::subscription_catalog::ALPHACODE_SUBSCRIPTION_ACTIVE_ENV,
+        );
+    } else {
+        disable_subscription_runtime_mode();
+    }
+}
+
+pub fn apply_login_provider_profile_env(provider: LoginProviderDescriptor) {
+    match provider.target {
+        LoginProviderTarget::OpenAiCompatible(profile) => {
+            force_apply_openai_compatible_profile_env(Some(profile));
+            // Bootstrap login still spawns the daemon with `--provider auto`. Mark the
+            // just-selected compatible provider as active so the child process does
+            // not clear these inherited runtime vars before credential detection.
+            crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER_PROFILE_ACTIVE", "1");
+        }
+        LoginProviderTarget::AutoImport | LoginProviderTarget::Google => {}
+        _ => {
+            // A later non-compatible login selection must not inherit a stale
+            // compatible-provider profile from an earlier bootstrap/login path.
+            force_apply_openai_compatible_profile_env(None);
+        }
+    }
+}
+
+fn resolved_profile_default_model(profile: OpenAiCompatibleProfile) -> Option<String> {
+    resolve_openai_compatible_profile(profile).default_model
+}
+
+pub async fn login_and_bootstrap_provider(
+    provider: LoginProviderDescriptor,
+    account_label: Option<&str>,
+) -> Result<Arc<dyn provider::Provider>> {
+    run_login_provider(
+        provider,
+        account_label,
+        crate::cli::login::LoginOptions::default(),
+    )
+    .await?;
+    eprintln!();
+
+    let runtime: Arc<dyn provider::Provider> = match provider.target {
+        LoginProviderTarget::AutoImport => {
+            disable_subscription_runtime_mode();
+            Arc::new(provider::MultiProvider::new())
+        }
+        LoginProviderTarget::Alphacode => Arc::new(provider::alphacode::AlphacodeProvider::new()),
+        LoginProviderTarget::Claude
+        | LoginProviderTarget::ClaudeApiKey
+        | LoginProviderTarget::AgentRouterAnthropic => {
+            disable_subscription_runtime_mode();
+            Arc::new(provider::MultiProvider::new())
+        }
+        LoginProviderTarget::OpenAi => {
+            disable_subscription_runtime_mode();
+            Arc::new(provider::MultiProvider::with_preference(true))
+        }
+        LoginProviderTarget::OpenAiApiKey => {
+            disable_subscription_runtime_mode();
+            select_initial_model_provider("openai");
+            Arc::new(provider::MultiProvider::with_preference(true))
+        }
+        LoginProviderTarget::OpenRouter => {
+            disable_subscription_runtime_mode();
+            Arc::new(provider::MultiProvider::new())
+        }
+        LoginProviderTarget::Bedrock => {
+            disable_subscription_runtime_mode();
+            select_initial_model_provider("bedrock");
+            Arc::new(provider::MultiProvider::new())
+        }
+        LoginProviderTarget::Azure => {
+            disable_subscription_runtime_mode();
+            let model = crate::provider::activation::apply_azure_openai_runtime()?;
+            let multi = provider::MultiProvider::new();
+            if let Some(model) = model {
+                let _ = multi.set_model(&model);
+            }
+            Arc::new(multi)
+        }
+        LoginProviderTarget::OpenAiCompatible(profile) => {
+            disable_subscription_runtime_mode();
+            apply_openai_compatible_profile_env(Some(profile));
+            let multi = provider::MultiProvider::new();
+            let resolved = resolve_openai_compatible_profile(profile);
+            crate::provider::activation::apply_openai_compatible_runtime(
+                resolved.default_model.clone(),
+            )?;
+            if let Some(model) = resolved.default_model.as_deref() {
+                let _ = multi.set_model(model);
+            }
+            Arc::new(multi)
+        }
+        LoginProviderTarget::OrcaRouterOAuth => {
+            // OAuth and API-key logins share one inference profile: the PKCE
+            // exchange persists an `sk-orca-...` key in the same slot, so the
+            // runtime bootstrap is identical.
+            disable_subscription_runtime_mode();
+            let profile = crate::provider_catalog::ORCAROUTER_PROFILE;
+            apply_openai_compatible_profile_env(Some(profile));
+            let multi = provider::MultiProvider::new();
+            let resolved = resolve_openai_compatible_profile(profile);
+            crate::provider::activation::apply_openai_compatible_runtime(
+                resolved.default_model.clone(),
+            )?;
+            if let Some(model) = resolved.default_model.as_deref() {
+                let _ = multi.set_model(model);
+            }
+            Arc::new(multi)
+        }
+        LoginProviderTarget::Cursor => {
+            disable_subscription_runtime_mode();
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "cursor");
+            Arc::new(crate::alphacode_provider_cursor_runtime::CursorCliProvider::new())
+        }
+        LoginProviderTarget::Copilot => {
+            disable_subscription_runtime_mode();
+            Arc::new(provider::MultiProvider::new())
+        }
+        LoginProviderTarget::Gemini => {
+            disable_subscription_runtime_mode();
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "gemini");
+            Arc::new(crate::alphacode_provider_gemini_runtime::GeminiProvider::new())
+        }
+        LoginProviderTarget::Antigravity => {
+            disable_subscription_runtime_mode();
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "antigravity");
+            Arc::new(crate::alphacode_provider_antigravity_runtime::AntigravityProvider::new())
+        }
+        LoginProviderTarget::Muse => {
+            disable_subscription_runtime_mode();
+            select_initial_model_provider("muse");
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        LoginProviderTarget::Google => {
+            anyhow::bail!("Google login cannot be used as a model provider bootstrap");
+        }
+    };
+
+    Ok(runtime)
+}
+
+pub fn save_named_api_key(env_file: &str, key_name: &str, key: &str) -> Result<()> {
+    if !is_safe_env_key_name(key_name) {
+        anyhow::bail!("Invalid API key variable name: {}", key_name);
+    }
+    if !is_safe_env_file_name(env_file) {
+        anyhow::bail!("Invalid env file name: {}", env_file);
+    }
+
+    let config_dir = crate::storage::app_config_dir()?;
+    let file_path = config_dir.join(env_file);
+    crate::storage::upsert_env_file_value(&file_path, key_name, Some(key))?;
+
+    crate::alphacode_core::env::set_var(key_name, key);
+    Ok(())
+}
+
+pub async fn init_provider(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+) -> Result<Arc<dyn provider::Provider>> {
+    init_provider_with_options(choice, model, true, true).await
+}
+
+pub async fn init_provider_quiet(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+) -> Result<Arc<dyn provider::Provider>> {
+    init_provider_with_options(choice, model, false, true).await
+}
+
+pub async fn init_provider_for_validation(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+) -> Result<Arc<dyn provider::Provider>> {
+    init_provider_with_options(choice, model, false, false).await
+}
+
+#[allow(deprecated)]
+async fn init_provider_with_options(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+    show_init_messages: bool,
+    allow_login_bootstrap: bool,
+) -> Result<Arc<dyn provider::Provider>> {
+    // Provider construction resolves concrete runtimes through the base
+    // crate's external-runtime registry (composition-root pattern). The
+    // binary's normal path registers them in `startup::run()`, but this
+    // function is also entered directly by validation/login/test flows that
+    // never run startup. Registration is idempotent, so do it here too;
+    // otherwise Auto-init silently loses registry-backed runtimes (e.g. the
+    // OpenRouter/OpenAI-compatible factory) and their model-picker routes.
+    super::startup::register_external_provider_runtimes();
+
+    if let Ok(profile_name) = std::env::var("ALPHACODE_PROVIDER_PROFILE_NAME")
+        && !profile_name.trim().is_empty()
+    {
+        crate::provider_catalog::apply_named_provider_profile_env(profile_name.trim())?;
+        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER_PROFILE_ACTIVE", "1");
+    }
+
+    if std::env::var_os("ALPHACODE_PROVIDER_PROFILE_ACTIVE").is_none()
+        && std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_none()
+    {
+        if let Some(profile) = profile_for_choice(choice) {
+            apply_openai_compatible_profile_env(Some(profile));
+        } else {
+            apply_openai_compatible_profile_env(None);
+        }
+    }
+
+    let init_notice = |message: &str| {
+        if show_init_messages {
+            output::stderr_info(message);
+        }
+    };
+
+    let provider: Arc<dyn provider::Provider> = match choice {
+        ProviderChoice::Alphacode => {
+            init_notice("Using AlphaCode subscription provider");
+            Arc::new(provider::alphacode::AlphacodeProvider::new())
+        }
+        ProviderChoice::Claude => {
+            disable_subscription_runtime_mode();
+            ensure_claude_auth_allowed_for_explicit_choice()?;
+            init_notice("Using Claude as the initial provider (use /model to switch)");
+            select_initial_model_provider("claude");
+            Arc::new(provider::MultiProvider::with_preference_fast(false))
+        }
+        ProviderChoice::AnthropicApi => {
+            disable_subscription_runtime_mode();
+            ensure_external_api_key_auth_allowed_for_explicit_choice("ANTHROPIC_API_KEY")?;
+            init_notice("Using Anthropic API key as the initial provider (use /model to switch)");
+            select_initial_model_provider("claude");
+            Arc::new(provider::MultiProvider::with_preference_fast(false))
+        }
+        ProviderChoice::ClaudeSubprocess => {
+            disable_subscription_runtime_mode();
+            ensure_claude_auth_allowed_for_explicit_choice()?;
+            crate::logging::warn(
+                "Using --provider claude-subprocess is deprecated and will be removed. Prefer `--provider claude`.",
+            );
+            crate::alphacode_core::env::set_var("ALPHACODE_USE_CLAUDE_CLI", "1");
+            init_notice(
+                "Using deprecated Claude subprocess transport as the initial provider (legacy compatibility mode)",
+            );
+            select_initial_model_provider("claude");
+            Arc::new(provider::MultiProvider::with_preference_fast(false))
+        }
+        ProviderChoice::Openai => {
+            disable_subscription_runtime_mode();
+            ensure_openai_auth_allowed_for_explicit_choice()?;
+            init_notice("Using OpenAI as the initial provider (use /model to switch)");
+            select_initial_model_provider("openai");
+            Arc::new(provider::MultiProvider::with_preference_fast(true))
+        }
+        ProviderChoice::OpenaiApi => {
+            disable_subscription_runtime_mode();
+            ensure_external_api_key_auth_allowed_for_explicit_choice("OPENAI_API_KEY")?;
+            init_notice("Using OpenAI API key as the initial provider (use /model to switch)");
+            select_initial_model_provider("openai");
+            Arc::new(provider::MultiProvider::with_preference_fast(true))
+        }
+        ProviderChoice::Cursor => {
+            disable_subscription_runtime_mode();
+            ensure_cursor_auth_allowed_for_explicit_choice()?;
+            init_notice("Using Cursor native HTTPS provider (experimental)");
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "cursor");
+            Arc::new(crate::alphacode_provider_cursor_runtime::CursorCliProvider::new())
+        }
+        ProviderChoice::Copilot => {
+            disable_subscription_runtime_mode();
+            ensure_copilot_auth_allowed_for_explicit_choice()?;
+            init_notice("Using GitHub Copilot API as the initial provider (use /model to switch)");
+            select_initial_model_provider("copilot");
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        ProviderChoice::Gemini => {
+            disable_subscription_runtime_mode();
+            ensure_gemini_auth_allowed_for_explicit_choice()?;
+            if auth::gemini::has_api_key() {
+                init_notice(
+                    "Using Gemini provider (official Gemini Developer API key, generativelanguage.googleapis.com)",
+                );
+            } else {
+                init_notice("Using Gemini provider (native Google Code Assist OAuth)");
+            }
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "gemini");
+            Arc::new(crate::alphacode_provider_gemini_runtime::GeminiProvider::new())
+        }
+        ProviderChoice::Openrouter => {
+            disable_subscription_runtime_mode();
+            ensure_external_api_key_auth_allowed_for_explicit_choice("OPENROUTER_API_KEY")?;
+            init_notice("Using OpenRouter as the initial provider (use /model to switch)");
+            select_initial_model_provider("openrouter");
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        ProviderChoice::Muse => {
+            if !crate::alphacode_muse::login::has_stored_session() {
+                anyhow::bail!("Muse.ai is not connected. Run alphacode login --provider muse.");
+            }
+            disable_subscription_runtime_mode();
+            select_initial_model_provider("muse");
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        ProviderChoice::Bedrock => {
+            disable_subscription_runtime_mode();
+            init_notice("Using AWS Bedrock as the initial provider (use /model to switch)");
+            select_initial_model_provider("bedrock");
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        ProviderChoice::Azure => {
+            disable_subscription_runtime_mode();
+            let model = crate::provider::activation::apply_azure_openai_runtime()?;
+            init_notice("Using Azure OpenAI as the initial provider (use /model to switch)");
+            let multi = provider::MultiProvider::new_fast();
+            if let Some(model) = model {
+                let _ = multi.set_model(&model);
+            }
+            Arc::new(multi)
+        }
+        ProviderChoice::Opencode
+        | ProviderChoice::OpencodeGo
+        | ProviderChoice::Zai
+        | ProviderChoice::Ai302
+        | ProviderChoice::Baseten
+        | ProviderChoice::Cortecs
+        | ProviderChoice::Tokenharbor
+        | ProviderChoice::Comtegra
+        | ProviderChoice::Deepseek
+        | ProviderChoice::Fpt
+        | ProviderChoice::Firmware
+        | ProviderChoice::HuggingFace
+        | ProviderChoice::MoonshotAi
+        | ProviderChoice::Kimi
+        | ProviderChoice::Nebius
+        | ProviderChoice::Scaleway
+        | ProviderChoice::Stackit
+        | ProviderChoice::Groq
+        | ProviderChoice::Mistral
+        | ProviderChoice::Perplexity
+        | ProviderChoice::TogetherAi
+        | ProviderChoice::Deepinfra
+        | ProviderChoice::Fireworks
+        | ProviderChoice::Minimax
+        | ProviderChoice::Xai
+        | ProviderChoice::NvidiaNim
+        | ProviderChoice::XiaomiMimo
+        | ProviderChoice::Celeris
+        | ProviderChoice::Agentrouter
+        | ProviderChoice::AgentrouterAnthropic
+        | ProviderChoice::Lmstudio
+        | ProviderChoice::Ollama
+        | ProviderChoice::Dragonmeta
+        | ProviderChoice::Chutes
+        | ProviderChoice::AlphaxFree
+        | ProviderChoice::Cerebras
+        | ProviderChoice::Musecode
+        | ProviderChoice::AlibabaCodingPlan
+        | ProviderChoice::GeminiApi
+        | ProviderChoice::Tokenrouter
+        | ProviderChoice::Codecraft
+        | ProviderChoice::Unikey
+        | ProviderChoice::Orcarouter
+        | ProviderChoice::OrcarouterOauth
+        | ProviderChoice::OpenaiCompatible => {
+            disable_subscription_runtime_mode();
+            let profile = profile_for_choice(choice)
+                .ok_or_else(|| anyhow::anyhow!("missing provider profile for choice"))?;
+            if std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_none() {
+                // An explicit `--provider <compatible>` selection should win over
+                // any stale active-profile marker inherited from a previous
+                // bootstrap/login flow. Named provider profiles still take
+                // precedence when explicitly configured.
+                force_apply_openai_compatible_profile_env(Some(profile));
+            }
+            let mut runtime_model_hint = None;
+            let display_name = if let Ok(named) = std::env::var("ALPHACODE_NAMED_PROVIDER_PROFILE")
+            {
+                if let Some(profile) = crate::config::config().providers.get(&named) {
+                    runtime_model_hint = profile.default_model.clone();
+                }
+                named
+            } else {
+                let resolved = resolve_openai_compatible_profile(profile);
+                if resolved.requires_api_key {
+                    ensure_external_api_key_auth_allowed_for_explicit_choice(
+                        &resolved.api_key_env,
+                    )?;
+                }
+                runtime_model_hint = resolved.default_model.clone();
+                if let Some(explicit_model) = model.map(str::trim).filter(|model| !model.is_empty())
+                {
+                    runtime_model_hint = Some(explicit_model.to_string());
+                }
+                if (matches!(choice, ProviderChoice::Lmstudio | ProviderChoice::Ollama)
+                    || (*choice == ProviderChoice::OpenaiCompatible
+                        && crate::provider_catalog::openai_compat_base_is_local(
+                            &resolved.api_base,
+                        )))
+                    && model.is_none_or(|model| model.trim().is_empty())
+                {
+                    let api_key = crate::provider_catalog::load_api_key_from_env_or_config(
+                        &resolved.api_key_env,
+                        &resolved.env_file,
+                    );
+                    let model =
+                        crate::alphacode_provider_openrouter_runtime::discover_local_initial_model(
+                            &resolved.api_base,
+                            &resolved.id,
+                            api_key.as_deref(),
+                        )
+                        .await?;
+                    runtime_model_hint = Some(model);
+                }
+                resolved.display_name
+            };
+            init_notice(&format!(
+                "Using {} via OpenAI-compatible API as the initial provider",
+                display_name
+            ));
+            crate::provider::activation::apply_openai_compatible_runtime(runtime_model_hint)?;
+            if std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_some() {
+                let profile_name = std::env::var("ALPHACODE_NAMED_PROVIDER_PROFILE")?;
+                let cfg = crate::config::config();
+                let profile = cfg.providers.get(&profile_name).ok_or_else(|| {
+                    anyhow::anyhow!("Unknown provider profile '{}'", profile_name)
+                })?;
+                Arc::new(
+                    crate::alphacode_provider_openrouter_runtime::OpenRouterProvider::new_named_openai_compatible(
+                        &profile_name,
+                        profile,
+                    )?,
+                )
+            } else {
+                Arc::new(crate::alphacode_provider_openrouter_runtime::OpenRouterProvider::new()?)
+            }
+        }
+        ProviderChoice::Antigravity => {
+            disable_subscription_runtime_mode();
+            ensure_antigravity_auth_allowed_for_explicit_choice()?;
+            init_notice("Using Antigravity provider (experimental)");
+            clear_initial_model_provider();
+            crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "antigravity");
+            Arc::new(crate::alphacode_provider_antigravity_runtime::AntigravityProvider::new())
+        }
+        ProviderChoice::Google => {
+            disable_subscription_runtime_mode();
+            init_notice(
+                "Note: Google/Gmail is not a model provider. Using auto-detect for model provider.",
+            );
+            init_notice(
+                "Gmail credentials can be configured with `alphacode login google`; the gmail tool is enabled by default in the full tool profile.",
+            );
+            clear_initial_model_provider();
+            Arc::new(provider::MultiProvider::new_fast())
+        }
+        ProviderChoice::Auto => {
+            disable_subscription_runtime_mode_preserving_active_provider_profile();
+            clear_initial_model_provider();
+            let auto_detect_start = std::time::Instant::now();
+            let mut availability = detect_auto_provider_flags().await;
+
+            let reviewed_external_auth = if !availability.has_any_provider() {
+                maybe_run_external_auth_auto_import_flow().await?.is_some()
+            } else {
+                false
+            };
+
+            if reviewed_external_auth {
+                availability = detect_auto_provider_flags().await;
+            }
+
+            let auto_detect_ms = auto_detect_start.elapsed().as_millis();
+
+            if !availability.has_any_provider() {
+                let supplemental_start = std::time::Instant::now();
+                let mut has_claude = availability.has_claude;
+                let mut has_openai = availability.has_openai;
+                let mut has_copilot = availability.has_copilot;
+                let has_antigravity = availability.has_antigravity;
+                let mut has_gemini = availability.has_gemini;
+                let mut has_cursor = availability.has_cursor;
+                let mut has_openrouter = availability.has_openrouter;
+                let has_tokenrouter = availability.has_tokenrouter;
+                let has_alphax_free = availability.has_alphax_free;
+                let mut has_other_provider = has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_openai {
+                    has_openai = maybe_enable_legacy_codex_auth_for_auto(has_other_provider)?;
+                }
+                has_other_provider = has_openai
+                    || has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_claude {
+                    has_claude =
+                        maybe_enable_claude_auth_for_auto(has_other_provider && !has_claude)?;
+                }
+                has_other_provider = has_openai
+                    || has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_copilot {
+                    has_copilot =
+                        maybe_enable_copilot_auth_for_auto(has_other_provider && !has_copilot)?;
+                }
+                has_other_provider = has_openai
+                    || has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_gemini {
+                    has_gemini =
+                        maybe_enable_gemini_auth_for_auto(has_other_provider && !has_gemini)?;
+                }
+                has_other_provider = has_openai
+                    || has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_cursor {
+                    has_cursor =
+                        maybe_enable_cursor_auth_for_auto(has_other_provider && !has_cursor)?;
+                }
+
+                if !has_openrouter {
+                    has_openrouter = maybe_enable_config_default_provider_for_auto()?;
+                }
+
+                has_other_provider = has_openai
+                    || has_claude
+                    || has_copilot
+                    || has_antigravity
+                    || has_gemini
+                    || has_cursor
+                    || has_openrouter
+                    || has_tokenrouter
+                    || has_alphax_free;
+
+                if !has_openrouter {
+                    has_openrouter = maybe_enable_external_api_key_auth_for_auto(
+                        has_other_provider && !has_openrouter,
+                    )?;
+                }
+
+                availability = AutoProviderAvailability {
+                    auth_status: auth::AuthStatus::check_fast(),
+                    has_claude,
+                    has_openai,
+                    has_copilot,
+                    has_antigravity,
+                    has_gemini,
+                    has_cursor,
+                    has_openrouter,
+                    has_tokenrouter,
+                    has_alphax_free,
+                };
+                crate::logging::info(&format!(
+                    "[TIMING] auto_provider_bootstrap: detect={}ms, external_import={}, supplemental={}ms, final_has_any={}",
+                    auto_detect_ms,
+                    reviewed_external_auth,
+                    supplemental_start.elapsed().as_millis(),
+                    availability.has_any_provider()
+                ));
+            } else {
+                crate::logging::info(&format!(
+                    "[TIMING] auto_provider_bootstrap: detect={}ms, external_import={}, supplemental=skipped, final_has_any=true",
+                    auto_detect_ms, reviewed_external_auth
+                ));
+            }
+
+            if availability.has_any_provider() {
+                let multi = provider::MultiProvider::from_auth_status(availability.auth_status);
+                init_notice(&format!(
+                    "Using {} (use /model to switch models)",
+                    multi.name()
+                ));
+                crate::alphacode_core::env::set_var(
+                    "ALPHACODE_ACTIVE_PROVIDER",
+                    multi.name().to_lowercase(),
+                );
+                Arc::new(multi)
+            } else {
+                let non_interactive = std::env::var("ALPHACODE_NON_INTERACTIVE").is_ok();
+                // Deferred-auth bootstrap: the interactive TUI server is spawned
+                // headless (ALPHACODE_NON_INTERACTIVE) but the user logs in *inside*
+                // the TUI on a fresh install. Rather than bail, boot an empty
+                // MultiProvider with no configured credentials yet. The TUI's
+                // `/login` flow then activates a provider via the normal
+                // auth-changed path (MultiProvider::on_auth_changed hot-inits the
+                // newly logged-in provider). Only the actual TUI server opts in
+                // via ALPHACODE_DEFERRED_AUTH_BOOTSTRAP, so `alphacode run` and other
+                // genuinely headless callers still fail loudly.
+                if std::env::var_os("ALPHACODE_DEFERRED_AUTH_BOOTSTRAP").is_some() {
+                    crate::logging::info(
+                        "No credentials configured; booting deferred-auth MultiProvider for in-TUI onboarding login",
+                    );
+                    let multi = provider::MultiProvider::from_auth_status(availability.auth_status);
+                    crate::alphacode_core::env::set_var(
+                        "ALPHACODE_ACTIVE_PROVIDER",
+                        multi.name().to_lowercase(),
+                    );
+                    Arc::new(multi)
+                } else if non_interactive {
+                    anyhow::bail!(
+                        "No credentials configured. Run 'alphacode login' or set ANTHROPIC_API_KEY to authenticate."
+                    );
+                } else if !allow_login_bootstrap {
+                    anyhow::bail!(
+                        "No credentials configured for provider auto-detection; automatic login/bootstrap is disabled during validation."
+                    );
+                } else {
+                    let provider_desc = prompt_login_provider_selection(
+                        &crate::provider_catalog::auto_init_login_providers(),
+                        "No credentials found. Let's log in!\n\nChoose a provider:",
+                    )?;
+                    Box::pin(login_and_bootstrap_provider(provider_desc, None)).await?
+                }
+            }
+        }
+    };
+
+    if let Some(mode) = explicit_credential_mode(choice) {
+        provider.set_credential_mode(mode).map_err(|err| {
+            anyhow::anyhow!(
+                "Failed to select the credential route for --provider {}: {err}",
+                choice.as_arg_value()
+            )
+        })?;
+    }
+
+    if std::env::var_os("ALPHACODE_PROVIDER_PROFILE_ACTIVE").is_none()
+        && std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_none()
+        && model.is_none()
+        && let Some(profile) = profile_for_choice(choice)
+        && let Some(default_model) = resolved_profile_default_model(profile)
+        && provider.set_model(&default_model).is_ok()
+    {
+        let resolved = resolve_openai_compatible_profile(profile);
+        init_notice(&format!(
+            "Using default model for {}: {}",
+            resolved.display_name, default_model
+        ));
+    }
+
+    if let Some(model_name) = model {
+        // A bare provider key (`-m muse`) or a display name (`-m "Muse
+        // Assistant"`) names the provider, not a transport model id. Route it
+        // through the provider-specific mapping so it becomes the full spec
+        // (`muse:Muse Assistant`) instead of a bare name that OpenRouter would
+        // reject as an invalid model.
+        let model_name = normalize_model_for_choice(choice, model_name);
+        if let Err(e) = provider.set_model(&model_name) {
+            // If the model looks like an OpenRouter-style ID (contains '/'),
+            // the MultiProvider already tried routing through OpenRouter.
+            // Give a more helpful error message.
+            let hint = if model_name.contains('/') {
+                format!(
+                    " (Hint: models like '{}' use the 'provider/model' format. \
+                     Try TokenRouter (free tier): `alphacode --provider tokenrouter --model {}` \
+                     or OpenRouter: `alphacode --provider openrouter --model {}`)",
+                    model_name, model_name, model_name
+                )
+            } else {
+                String::new()
+            };
+            init_notice(&format!(
+                "Warning: failed to set model '{}': {}{}",
+                model_name, e, hint
+            ));
+        } else {
+            init_notice(&format!("Using model: {}", model_name));
+        }
+    }
+
+    Ok(provider)
+}
+
+pub async fn init_provider_and_registry(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+) -> Result<(Arc<dyn provider::Provider>, tool::Registry)> {
+    let provider = init_provider(choice, model).await?;
+    let registry = tool::Registry::new(provider.clone()).await;
+    Ok((provider, registry))
+}
+
+pub async fn init_provider_and_registry_for_validation(
+    choice: &ProviderChoice,
+    model: Option<&str>,
+) -> Result<(Arc<dyn provider::Provider>, tool::Registry)> {
+    let provider = init_provider_for_validation(choice, model).await?;
+    let registry = tool::Registry::new(provider.clone()).await;
+    Ok((provider, registry))
+}
+
+#[cfg(test)]
+#[path = "provider_init_tests.rs"]
+mod tests;
+
+mod login_selection;
+pub use login_selection::choice_for_login_provider;
+pub use login_selection::login_provider_choice_mappings;
+pub use login_selection::login_provider_for_choice;
+pub use login_selection::parse_login_provider_selection_input;
+pub use login_selection::profile_for_choice;
+pub use login_selection::prompt_login_provider_selection;
+pub use login_selection::prompt_login_provider_selection_optional;
+pub use login_selection::render_login_provider_selection_menu;
+
+mod credential_policy;
+use credential_policy::ensure_antigravity_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_claude_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_copilot_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_cursor_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_external_api_key_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_gemini_auth_allowed_for_explicit_choice;
+use credential_policy::ensure_openai_auth_allowed_for_explicit_choice;
+use credential_policy::maybe_enable_claude_auth_for_auto;
+use credential_policy::maybe_enable_copilot_auth_for_auto;
+use credential_policy::maybe_enable_cursor_auth_for_auto;
+use credential_policy::maybe_enable_external_api_key_auth_for_auto;
+use credential_policy::maybe_enable_gemini_auth_for_auto;
+use credential_policy::maybe_enable_legacy_codex_auth_for_auto;

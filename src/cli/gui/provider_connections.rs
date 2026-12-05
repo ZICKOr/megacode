@@ -1,0 +1,516 @@
+//! Desktop authentication reuses the CLI in an isolated, cancellable child.
+//! Credentials travel over stdin, never command-line arguments or GUI settings.
+use anyhow::{Context, Result, bail};
+use clap::ValueEnum;
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::process::Stdio;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicU64, Ordering},
+};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
+use tokio::sync::mpsc;
+
+use crate::provider_catalog::{
+    LoginProviderAuthKind, LoginProviderDescriptor, LoginProviderTarget,
+};
+
+static AUTH_COMPLETED_EPOCH: AtomicU64 = AtomicU64::new(0);
+
+pub(super) fn auth_completed_epoch() -> u64 {
+    AUTH_COMPLETED_EPOCH.load(Ordering::Acquire)
+}
+
+pub(super) fn bump_auth_completed_epoch() {
+    AUTH_COMPLETED_EPOCH.fetch_add(1, Ordering::Release);
+}
+
+#[derive(Clone, Default, Serialize)]
+pub(super) struct ConnectionStatus {
+    pub provider: String,
+    pub phase: String,
+    pub detail: String,
+}
+
+#[derive(Default)]
+pub(super) struct ProviderConnections {
+    status: Arc<Mutex<ConnectionStatus>>,
+    input: Option<mpsc::Sender<String>>,
+    cancel: Option<mpsc::Sender<()>>,
+}
+
+fn provider_for_id(id: &str) -> Option<LoginProviderDescriptor> {
+    crate::provider_catalog::cli_login_providers()
+        .into_iter()
+        .find(|provider| provider.id == id && provider.target != LoginProviderTarget::AutoImport)
+}
+
+fn supports_key(provider: LoginProviderDescriptor) -> bool {
+    matches!(
+        provider.auth_kind,
+        LoginProviderAuthKind::ApiKey | LoginProviderAuthKind::Hybrid
+    ) || matches!(
+        provider.target,
+        LoginProviderTarget::OpenAi | LoginProviderTarget::Claude | LoginProviderTarget::Gemini
+    )
+}
+
+fn supports_browser(provider: LoginProviderDescriptor) -> bool {
+    matches!(
+        provider.auth_kind,
+        LoginProviderAuthKind::OAuth | LoginProviderAuthKind::DeviceCode
+    )
+}
+
+fn initial_answers(
+    provider: LoginProviderDescriptor,
+    method: &str,
+    key: &str,
+    base: Option<&str>,
+    setup: &str,
+) -> Result<String> {
+    if setup.len() > 1000
+        || setup.contains(['\r', '\n'])
+        || base.is_some_and(|v| v.contains(['\r', '\n']))
+    {
+        bail!("Enter single-line configuration values");
+    }
+    match provider.target {
+        LoginProviderTarget::Azure => {
+            let endpoint = base
+                .and_then(crate::alphacode_base::auth::azure::normalize_endpoint)
+                .context("Enter a valid Azure OpenAI endpoint")?;
+            if setup.trim().is_empty() {
+                bail!("Enter the Azure deployment/model name");
+            }
+            Ok(format!("{endpoint}\n{}\n2\n{key}\n", setup.trim()))
+        }
+        LoginProviderTarget::Bedrock => Ok(format!("{}\n{key}\n", setup.trim())),
+        LoginProviderTarget::OpenAiCompatible(profile)
+            if profile.id == crate::provider_catalog::OPENAI_COMPAT_PROFILE.id
+                && base.is_none_or(|v| v.trim().is_empty()) =>
+        {
+            bail!("Enter the API endpoint for this compatible provider")
+        }
+        _ if method == "oauth" => Ok(String::new()),
+        _ => Ok(format!("{key}\n")),
+    }
+}
+
+fn login_arguments(
+    provider: LoginProviderDescriptor,
+    method: &str,
+    base: Option<&str>,
+) -> Result<Vec<String>> {
+    use super::super::provider_init::{ProviderChoice, choice_for_login_provider};
+    let choice = match (provider.target, method) {
+        (LoginProviderTarget::OpenAi, "api_key") => ProviderChoice::OpenaiApi,
+        (LoginProviderTarget::Claude, "api_key") => ProviderChoice::AnthropicApi,
+        (_, "api_key") if supports_key(provider) => {
+            choice_for_login_provider(provider).context("This provider has no CLI login")?
+        }
+        (_, "oauth") if supports_browser(provider) => {
+            choice_for_login_provider(provider).context("This provider has no browser login")?
+        }
+        (_, "local") if provider.auth_kind == LoginProviderAuthKind::Local => {
+            choice_for_login_provider(provider).context("This endpoint has no CLI setup")?
+        }
+        _ => bail!("This sign-in method is not supported by the selected provider"),
+    };
+    let name = choice
+        .to_possible_value()
+        .context("Invalid provider")?
+        .get_name()
+        .to_owned();
+    let mut args = vec![
+        "--no-update".into(),
+        "--no-selfdev".into(),
+        "login".into(),
+        name,
+    ];
+    if let Some(base) = base.filter(|base| !base.trim().is_empty()) {
+        if !matches!(
+            provider.target,
+            LoginProviderTarget::OpenAiCompatible(_) | LoginProviderTarget::Azure
+        ) {
+            bail!("A custom endpoint is only supported by compatible providers");
+        }
+        let url = url::Url::parse(base.trim()).context("Enter a valid endpoint URL")?;
+        if !matches!(url.scheme(), "http" | "https")
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+        {
+            bail!("Use an HTTP(S) endpoint without embedded credentials");
+        }
+        if !matches!(provider.target, LoginProviderTarget::Azure) {
+            args.extend(["--api-base".into(), url.to_string()]);
+        }
+    }
+    Ok(args)
+}
+
+impl ProviderConnections {
+    pub fn status(&self) -> ConnectionStatus {
+        self.status
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
+    }
+
+    pub fn providers(&self) -> Value {
+        let status = crate::alphacode_base::auth::AuthStatus::check();
+        let providers: Vec<_> = crate::provider_catalog::cli_login_providers().into_iter()
+            .filter(|provider| provider.target != LoginProviderTarget::AutoImport)
+            .filter(|provider| super::super::provider_init::choice_for_login_provider(*provider).is_some())
+            .map(|provider| {
+                let assessment = status.assessment_for_provider(provider);
+                json!({"id": provider.id, "name": provider.display_name,
+                    "configured": assessment.is_configured(),
+                    "account": assessment.account_summary,
+                    "detail": assessment.health_summary(),
+                    "oauth": supports_browser(provider), "api_key": supports_key(provider),
+                    "local": provider.auth_kind == LoginProviderAuthKind::Local,
+                    "endpoint": matches!(provider.target, LoginProviderTarget::OpenAiCompatible(_) | LoginProviderTarget::Azure),
+                    "setup_label": match provider.target { LoginProviderTarget::Azure => "Deployment/model name (required)", LoginProviderTarget::Bedrock => "AWS region (default: us-east-2)", _ => "" }})
+            }).collect();
+        json!({"ok": true, "providers": providers, "connection": self.status()})
+    }
+
+    pub fn start(
+        &mut self,
+        id: &str,
+        method: &str,
+        key: String,
+        base: Option<&str>,
+        setup: &str,
+    ) -> Result<()> {
+        if self.status().phase == "connecting" {
+            bail!("Finish or cancel the current sign-in first");
+        }
+        let provider = provider_for_id(id).context("Unknown provider")?;
+        let args = login_arguments(provider, method, base)?;
+        if key.len() > 16_000 || key.contains(['\r', '\n']) {
+            bail!("Enter a single-line API key");
+        }
+        if method == "api_key" && key.trim().is_empty() {
+            bail!("Enter an API key");
+        }
+        let initial_input = initial_answers(provider, method, &key, base, setup)?;
+        let mut command = tokio::process::Command::new(std::env::current_exe()?);
+        command
+            .args(args)
+            .env("ALPHACODE_GUI_BROWSER_LOGIN", "1")
+            .env("ALPHACODE_GUI_LOGIN_METHOD", method)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        #[cfg(windows)]
+        command.creation_flags(0x0800_0000);
+        let mut child = command
+            .spawn()
+            .context("Could not start provider sign-in")?;
+        let mut stdin = child
+            .stdin
+            .take()
+            .context("Sign-in input pipe is unavailable")?;
+        let secrets = Arc::new(Mutex::new(vec![key.clone()]));
+        let stdout = child
+            .stdout
+            .take()
+            .context("Sign-in output pipe is unavailable")?;
+        let stderr = child
+            .stderr
+            .take()
+            .context("Sign-in output pipe is unavailable")?;
+        *self.status.lock().unwrap_or_else(|e| e.into_inner()) = ConnectionStatus {
+            provider: id.into(),
+            phase: "connecting".into(),
+            detail: if method == "oauth" {
+                "Complete sign-in in your browser. Device codes appear here."
+            } else {
+                "Connecting using the CLI credential store…"
+            }
+            .into(),
+        };
+        let mut out = tokio::spawn(read_progress(
+            stdout,
+            self.status.clone(),
+            secrets.clone(),
+            method != "api_key",
+        ));
+        let mut err = tokio::spawn(read_progress(
+            stderr,
+            self.status.clone(),
+            secrets.clone(),
+            method != "api_key",
+        ));
+        let (input, mut inputs) = mpsc::channel::<String>(4);
+        let (cancel, mut cancels) = mpsc::channel::<()>(1);
+        self.input = Some(input);
+        self.cancel = Some(cancel);
+        let status = self.status.clone();
+
+        tokio::spawn(async move {
+            if !initial_input.is_empty() {
+                let _ = stdin.write_all(initial_input.as_bytes()).await;
+                let _ = stdin.flush().await;
+            }
+            let timeout = tokio::time::sleep(std::time::Duration::from_secs(600));
+            tokio::pin!(timeout);
+            let (phase, detail) = loop {
+                tokio::select! {
+                    result = child.wait() => break match result {
+                        Ok(exit) if exit.success() => ("completed", "Sign-in finished. Review the refreshed provider status below."),
+                        _ => ("failed", "Sign-in did not complete. Review the provider message and try again."),
+                    },
+                    Some(value) = inputs.recv() => {
+                        secrets.lock().unwrap_or_else(|e| e.into_inner()).push(value.clone());
+                        if stdin.write_all(format!("{value}\n").as_bytes()).await.is_err() { break ("failed", "The sign-in input pipe closed."); }
+                        let _ = stdin.flush().await;
+                    },
+                    _ = cancels.recv() => { let _ = child.kill().await; break ("cancelled", "Sign-in cancelled."); },
+                    _ = &mut timeout => { let _ = child.kill().await; break ("failed", "Sign-in timed out. Start again when ready."); },
+                }
+            };
+            // A browser or helper may inherit the child's output pipes.
+            if tokio::time::timeout(std::time::Duration::from_secs(1), async {
+                let _ = tokio::join!(&mut out, &mut err);
+            })
+            .await
+            .is_err()
+            {
+                out.abort();
+                err.abort();
+            }
+            crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+            if phase == "completed" {
+                bump_auth_completed_epoch();
+            }
+            let mut status = status.lock().unwrap_or_else(|e| e.into_inner());
+            status.phase = phase.into();
+            if phase == "completed" || phase == "cancelled" {
+                status.detail = detail.into();
+            } else {
+                status.detail = format!("{detail}\n{}", status.detail);
+            }
+        });
+        Ok(())
+    }
+
+    pub async fn send_input(&self, value: &str) -> Result<()> {
+        if value.len() > 16_000 || value.contains(['\r', '\n']) {
+            bail!("Enter one verification code or answer");
+        }
+        if self.status().phase != "connecting" {
+            bail!("No sign-in is waiting for input");
+        }
+        self.input
+            .as_ref()
+            .context("No sign-in is active")?
+            .send(value.into())
+            .await
+            .context("Sign-in has finished")
+    }
+
+    pub async fn cancel(&self) {
+        if let Some(cancel) = &self.cancel {
+            let _ = cancel.send(()).await;
+        }
+    }
+
+    pub fn accounts(&self) -> Value {
+        let snapshots = crate::alphacode_base::auth::connected_oauth_accounts();
+        let mut active_map = serde_json::Map::new();
+        let accounts: Vec<Value> = snapshots
+            .into_iter()
+            .map(|acc| {
+                let identity = acc.primary_identity();
+                if acc.active && !active_map.contains_key(acc.provider_id) {
+                    active_map.insert(acc.provider_id.to_string(), json!(identity));
+                }
+                json!({
+                    "provider": acc.provider_id,
+                    "provider_name": acc.provider_name,
+                    "label": acc.label,
+                    "email": acc.email,
+                    "username": acc.username,
+                    "account_id": acc.account_id,
+                    "project_id": acc.project_id,
+                    "subscription_type": acc.subscription_type,
+                    "expires_at": acc.expires_at_ms.map(|ts| ts.to_string()),
+                    "active": acc.active,
+                    "valid": acc.valid,
+                    "switchable": acc.switchable,
+                })
+            })
+            .collect();
+        let alphacode_configured = crate::subscription_catalog::configured_api_key().is_some();
+
+        json!({
+            "ok": true,
+            "action": "account_list",
+            "accounts": accounts,
+            "active": active_map,
+            "alphacode_configured": alphacode_configured,
+        })
+    }
+
+    pub fn switch_account(&self, provider: &str, label: &str) -> Result<(String, Value)> {
+        let label = label.trim();
+        if label.is_empty() {
+            bail!("Account label is required");
+        }
+        let canonical = match provider.trim().to_ascii_lowercase().as_str() {
+            "claude" | "anthropic" => {
+                crate::alphacode_base::auth::claude::set_active_account(label)?;
+                "claude".to_string()
+            }
+            "openai" | "codex" => {
+                crate::alphacode_base::auth::codex::set_active_account(label)?;
+                "openai".to_string()
+            }
+            other => bail!("Multi-account switching is not supported for provider `{other}`"),
+        };
+        crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+        Ok((
+            canonical.clone(),
+            json!({
+                "ok": true,
+                "action": "account_switch",
+                "provider": canonical,
+                "label": label,
+            }),
+        ))
+    }
+
+    pub fn logout(&mut self, id: &str, label: Option<&str>) -> Result<Value> {
+        if self.status().phase == "connecting" && self.status().provider == id {
+            bail!("Cancel the active sign-in before signing out");
+        }
+        let provider = provider_for_id(id.trim()).context("Unknown provider")?;
+        let message = crate::alphacode_base::auth::logout_login_provider(provider, label)?;
+        bump_auth_completed_epoch();
+        {
+            let mut status = self
+                .status
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            if status.provider == provider.id {
+                *status = ConnectionStatus::default();
+            }
+        }
+        Ok(json!({
+            "ok": true,
+            "action": "provider_logout",
+            "provider": provider.id,
+            "label": label.map(str::trim).filter(|value| !value.is_empty()),
+            "message": message,
+        }))
+    }
+}
+
+async fn read_progress(
+    mut reader: impl AsyncRead + Unpin,
+    state: Arc<Mutex<ConnectionStatus>>,
+    secrets: Arc<Mutex<Vec<String>>>,
+    show_output: bool,
+) {
+    let mut buffer = [0; 1024];
+    while let Ok(size) = reader.read(&mut buffer).await {
+        if size == 0 {
+            break;
+        }
+        // API-key setup output is never forwarded: even partial echoed keys
+        // must not appear in UI status. OAuth/device prompts need their URLs/codes.
+        if !show_output {
+            continue;
+        }
+        let text =
+            crate::message::strip_ansi_escape_sequences(&String::from_utf8_lossy(&buffer[..size]));
+        let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut detail = format!("{}{}", state.detail, text);
+        for secret in secrets
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .filter(|s| !s.is_empty())
+        {
+            detail = detail.replace(secret, "[redacted]");
+        }
+        state.detail = crate::util::truncate_str(&detail, 8000).to_string();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn desktop_sign_in_rejects_unknown_providers_and_unsupported_methods() {
+        assert!(provider_for_id("unknown;command").is_none());
+        for provider in crate::provider_catalog::cli_login_providers() {
+            assert!(login_arguments(provider, "unknown", None).is_err());
+        }
+    }
+    #[test]
+    fn complex_provider_configuration_precedes_the_secret() {
+        let bedrock = provider_for_id("bedrock").unwrap();
+        assert_eq!(
+            initial_answers(bedrock, "api_key", "secret", None, "eu-west-1").unwrap(),
+            "eu-west-1\nsecret\n"
+        );
+        let azure = provider_for_id("azure").unwrap();
+        let input = initial_answers(
+            azure,
+            "api_key",
+            "secret",
+            Some("https://example.openai.azure.com"),
+            "deployment",
+        )
+        .unwrap();
+        assert!(input.ends_with("\ndeployment\n2\nsecret\n"));
+        assert!(initial_answers(azure, "api_key", "secret", None, "deployment").is_err());
+        assert!(initial_answers(bedrock, "api_key", "secret", None, "region\nanswer").is_err());
+    }
+
+    #[test]
+    fn api_keys_use_the_cli_key_provider_without_a_secret_argument() {
+        let provider = provider_for_id("openai").expect("OpenAI login exists");
+        let args = login_arguments(provider, "api_key", None).unwrap();
+        assert_eq!(args, ["--no-update", "--no-selfdev", "login", "openai-api"]);
+        assert!(!args.iter().any(|arg| arg.contains("api-key")));
+    }
+
+    #[test]
+    fn logout_clears_saved_antigravity_tokens_and_rejects_unknown_provider() {
+        let _lock = crate::storage::lock_test_env();
+        let temp = tempfile::TempDir::new().unwrap();
+        let prev = std::env::var_os("ALPHACODE_HOME");
+        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+
+        let path = crate::alphacode_base::auth::antigravity::tokens_path().unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"{"access_token":"at","refresh_token":"rt","expires_at":9999999999999,"email":"user@example.com","project_id":"proj-1"}"#,
+        )
+        .unwrap();
+        assert!(path.exists());
+
+        let mut conns = ProviderConnections::default();
+        assert!(conns.logout("unknown;provider", None).is_err());
+
+        let res = conns.logout("antigravity", None).unwrap();
+        assert_eq!(res["ok"], json!(true));
+        assert_eq!(res["action"], json!("provider_logout"));
+        assert!(!path.exists());
+
+        if let Some(prev) = prev {
+            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        } else {
+            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        }
+    }
+}

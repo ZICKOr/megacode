@@ -1,0 +1,2366 @@
+// AlphaCode Desktop Bridge Service
+// Connects directly to the real AlphaCode backend engine via WebSocket JSON-line protocol.
+// Zero mock data: live streaming responses, live tools execution, live sessions, live models.
+
+export type PromptImage = [mime: string, data: string];
+
+export interface ChatMessage {
+  id: string;
+  sessionId?: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+  thinking?: string;
+  thinkingActive?: boolean;
+  toolCalls?: ToolCall[];
+  images?: string[];
+  isStreaming?: boolean;
+  completed?: boolean;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+  result?: string;
+  status: 'pending' | 'running' | 'done' | 'error';
+  durationMs?: number;
+}
+
+export interface AgentStatus {
+  id: string;
+  name: string;
+  status: 'idle' | 'working' | 'done' | 'error';
+  model?: string;
+  role?: string;
+  detail?: string;
+  brief?: string;
+}
+
+export interface TodoItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface SwarmMessageItem {
+  seq: number;
+  agent: string;
+  text: string;
+  timestamp: number;
+  kind?: 'brief' | 'update' | 'handoff' | 'done';
+}
+
+export interface WorkflowState {
+  activity?: Array<{ id: string; name: string; status: string }>;
+  available?: boolean;
+  detail?: string;
+  todos: TodoItem[];
+  agents: AgentStatus[];
+  plan: string;
+  swarmMessages?: SwarmMessageItem[];
+}
+
+export interface BackendSession {
+  id: string;
+  title: string;
+  state: 'ready' | 'working' | 'attention' | 'offline';
+  detail: string;
+  working_dir: string;
+  saved?: boolean;
+}
+
+export interface StoredSession {
+  id: string;
+  title: string;
+  working_dir: string;
+  saved?: boolean;
+  modified?: number;
+  preview?: string;
+  source?: string;
+}
+
+export interface InputRequest {
+  request_id: string;
+  prompt: string;
+  is_password?: boolean;
+}
+
+export interface ModelRouteOption {
+  provider: string;
+  method: string;
+}
+
+export interface ModelOption {
+  id: string;
+  name?: string;
+  provider?: string;
+  routes?: ModelRouteOption[];
+}
+
+export interface ModelInfo {
+  model: string;
+  provider: string;
+  effort: string;
+  models: string[];
+  modelOptions?: ModelOption[];
+  catalogAvailable?: boolean;
+}
+
+export interface CapabilityToolDescriptor {
+  name: string;
+  description?: string;
+  input_schema?: Record<string, unknown>;
+  category?: string;
+}
+
+export interface CapabilitySkillDescriptor {
+  name: string;
+  description?: string;
+  path?: string;
+  aliases?: string[];
+  triggers?: string[];
+  auto_invoke?: boolean;
+}
+
+export interface CapabilityMcpDescriptor {
+  name: string;
+  command?: string;
+  args?: string[];
+  transport?: string;
+  url?: string;
+  enabled?: boolean;
+  project_local?: boolean;
+  connected?: boolean;
+  tools?: string[];
+}
+
+export interface CapabilitiesInfo {
+  tools: string[];
+  toolDefinitions?: CapabilityToolDescriptor[];
+  skills: string[];
+  skillItems?: CapabilitySkillDescriptor[];
+  mcpServers: string[];
+  mcpConfigured?: CapabilityMcpDescriptor[];
+  mcpConfigPath?: string;
+}
+
+export interface ProviderDescriptor {
+  id: string;
+  name: string;
+  configured: boolean;
+  account?: string | null;
+  detail: string;
+  oauth: boolean;
+  api_key: boolean;
+  local: boolean;
+  endpoint: boolean;
+  setup_label: string;
+}
+
+export interface ProviderConnectionStatus {
+  provider: string;
+  phase: string;
+  detail: string;
+}
+
+export interface TranscriptPayload {
+  sessionId: string;
+  messageCount: number;
+  messages: ChatMessage[];
+}
+
+export interface TokenMetrics {
+  tokensPerSec: number;
+  contextSize: number;
+  contextMax: number | null;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  sessionCostUsd: number | null;
+  lifetimeTokens: number;
+  lifetimeRequests: number;
+}
+
+export interface SlashCommandEntry {
+  name: string;
+  help: string;
+}
+
+export interface ShellExecResult {
+  ok: boolean;
+  command: string;
+  working_dir: string;
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  duration_ms: number;
+  timed_out?: boolean;
+  truncated?: boolean;
+}
+
+export interface GitActionResult {
+  ok: boolean;
+  git_op: string;
+  working_dir: string;
+  stdout: string;
+  stderr: string;
+  diff?: string;
+  status?: string;
+  git_branch?: string;
+}
+
+export interface DoctorCheck {
+  label: string;
+  status: 'ok' | 'warn' | 'info' | string;
+  detail: string;
+}
+
+export interface DoctorReconTool {
+  binary: string;
+  purpose: string;
+  present: boolean;
+  path?: string;
+  install_hint?: string;
+}
+
+export interface DoctorResult {
+  ok: boolean;
+  version: string;
+  checks: DoctorCheck[];
+  recon_tools: DoctorReconTool[];
+}
+
+export interface UsageResult {
+  ok: boolean;
+  providers: Array<{
+    provider_name: string;
+    limits: Array<{ name: string; usage_percent: number; resets_at?: string }>;
+    extra_info: Array<{ label: string; value: string }>;
+    hard_limit_reached: boolean;
+    error?: string;
+    last_used_unix_secs?: number;
+  }>;
+  lifetime: {
+    since?: string;
+    total_tokens: number;
+    total_requests: number;
+    estimated_cost_usd?: number | null;
+    models?: Array<{ provider?: string | null; model: string; requests: number; total_tokens: number; cost_usd?: number | null }>;
+    daily?: unknown[];
+  };
+  session: {
+    session_id?: string;
+    model: string;
+    provider: string;
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_tokens: number;
+    cache_creation_tokens: number;
+    total_tokens: number;
+    estimated_cost_usd?: number | null;
+    tokens_per_sec: number;
+    context_size: number;
+    context_max?: number | null;
+  };
+}
+
+export interface MemoryEntry {
+  id: string;
+  category: string;
+  content: string;
+  tags: string[];
+  created_at?: string;
+  updated_at?: string;
+  strength?: number;
+  confidence?: number;
+  active?: boolean;
+}
+
+export interface ConfigPayload {
+  ok?: boolean;
+  config_path?: string;
+  display?: {
+    alignment?: string;
+    centered?: boolean;
+    emoji?: boolean;
+    markdown_spacing?: string;
+    diff_mode?: string;
+    reasoning_display?: string;
+    compact_notifications?: boolean;
+    tool_call_details?: boolean;
+    pin_todos?: boolean;
+    pin_images?: boolean;
+    show_alphagrep_output?: boolean;
+    theme?: string;
+    preset?: string;
+    arabic_shaping_mode?: string;
+    native_shaping_supported?: boolean;
+    [key: string]: unknown;
+  };
+  provider?: {
+    default_model?: string;
+    default_provider?: string;
+    fast_mode?: boolean;
+    openai_service_tier?: string;
+    transport?: string;
+    openai_reasoning_effort?: string;
+    anthropic_reasoning_effort?: string;
+    copilot_premium?: string;
+    same_provider_account_failover?: boolean;
+    [key: string]: unknown;
+  };
+  agents?: {
+    swarm_model?: string;
+    memory_model?: string;
+    swarm_spawn_mode?: string;
+    swarm_strip_layout?: string;
+    memory_sidecar_enabled?: boolean;
+    swarm_max_concurrent_agents?: number;
+    plan_max_nodes?: number;
+    autoreview_enabled?: boolean;
+    autoreview_model?: string;
+    autojudge_enabled?: boolean;
+    autojudge_model?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+export interface AccountDescriptor {
+  provider: string;
+  provider_name?: string;
+  label: string;
+  email?: string;
+  username?: string;
+  subscription_type?: string;
+  account_id?: string;
+  project_id?: string;
+  expires_at?: string;
+  active: boolean;
+  valid?: boolean;
+  switchable?: boolean;
+}
+
+export interface AccountListResult {
+  ok: boolean;
+  accounts: AccountDescriptor[];
+  active: Record<string, string | undefined>;
+  alphacode_configured: boolean;
+}
+
+export interface ScheduleResult {
+  ok: boolean;
+  op?: string;
+  enabled?: boolean;
+  status?: string;
+  items: ScheduledJob[];
+}
+
+export interface ScheduledJob {
+  id: string;
+  task_description?: string;
+  scheduled_for?: string;
+  repeat_every_minutes?: number;
+  paused?: boolean;
+}
+
+export interface GuiStatePayload {
+  active_workspace?: string | null;
+  last_working_dir?: string | null;
+  workspaces?: string[];
+  pinned_workspaces?: string[];
+  collapsed_workspaces?: string[];
+  pinned_chats?: string[];
+  last_session_id?: string | null;
+  theme?: 'dark' | 'light';
+  lang?: 'en' | 'ar';
+  font_size?: number;
+  sidebar_open?: boolean;
+}
+
+export interface RunToolResult {
+  ok: boolean;
+  action: string;
+  tool: string;
+  title?: string;
+  output: string;
+  metadata?: Record<string, unknown>;
+  duration_ms: number;
+  working_dir?: string;
+  error?: string;
+}
+
+export interface SlashCommandExecResult {
+  ok: boolean;
+  action: string;
+  command: string;
+  kind?: string;
+  data?: unknown;
+  error?: string;
+}
+
+export interface RewindPoint {
+  index: number;
+  role: 'user' | 'assistant';
+  preview: string;
+}
+
+export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
+
+type MessageHandler = (msg: ChatMessage) => void;
+type StatusHandler = (s: ConnectionStatus) => void;
+type WorkflowHandler = (w: WorkflowState) => void;
+type SessionsHandler = (s: BackendSession[]) => void;
+type ActivityHandler = (a: string) => void;
+type InputRequestHandler = (req: InputRequest | null) => void;
+type ModelInfoHandler = (info: ModelInfo) => void;
+type WorkingDirHandler = (dir: string) => void;
+type CapabilitiesHandler = (cap: CapabilitiesInfo) => void;
+type ProvidersHandler = (providers: ProviderDescriptor[]) => void;
+type ProviderConnectionHandler = (status: ProviderConnectionStatus) => void;
+type TranscriptHandler = (transcript: TranscriptPayload) => void;
+type StoredSessionsHandler = (sessions: StoredSession[]) => void;
+type TokenMetricsHandler = (metrics: TokenMetrics) => void;
+export interface WorkspaceEntries {
+  files: string[];
+  folders: string[];
+  limited: boolean;
+}
+
+type WorkspaceFileCache = {
+  key: string;
+  expires: number;
+  promise: Promise<WorkspaceEntries>;
+};
+type SlashCommandsHandler = (cmds: SlashCommandEntry[]) => void;
+
+function safeParseJson(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : { raw };
+  } catch {
+    return raw ? { raw } : {};
+  }
+}
+
+class BridgeService {
+  private ws: WebSocket | null = null;
+  private status: ConnectionStatus = 'disconnected';
+  private activeSessionId = '__companion__';
+  private activeWorkingDir = '';
+  private pollingTimer: ReturnType<typeof setTimeout> | null = null;
+  private isBusy = false;
+
+  // Persistent assistant message tracking across polls
+  private activeAssistantMsgId: string | null = null;
+  private lastAssistantSignature = '';
+  private lastAssistantStreaming: boolean | null = null;
+  private statusSeq = 0;
+  private minValidStatusSeq = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempts = 0;
+
+  private pendingRequests = new Map<
+    string,
+    { resolve: (data: Record<string, unknown>) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >();
+
+  private messageHandlers = new Set<MessageHandler>();
+  private statusHandlers = new Set<StatusHandler>();
+  private workflowRequested = false;
+  private workflowState: WorkflowState = { todos: [], agents: [], plan: '' };
+  private workflowActivity: NonNullable<WorkflowState['activity']> = [];
+  private workflowSnapshot = '';
+  private modelSnapshot = '';
+  private sessionsSnapshot = '';
+  private storedSessionsSnapshot = '';
+  private workflowHandlers = new Set<WorkflowHandler>();
+  private sessionsHandlers = new Set<SessionsHandler>();
+  private activityHandlers = new Set<ActivityHandler>();
+  private inputRequestHandlers = new Set<InputRequestHandler>();
+  private modelInfoHandlers = new Set<ModelInfoHandler>();
+  private workingDirHandlers = new Set<WorkingDirHandler>();
+  private capabilitiesHandlers = new Set<CapabilitiesHandler>();
+  private providersHandlers = new Set<ProvidersHandler>();
+  private providerConnectionHandlers = new Set<ProviderConnectionHandler>();
+  private transcriptHandlers = new Set<TranscriptHandler>();
+  private storedSessionsHandlers = new Set<StoredSessionsHandler>();
+  private tokenMetricsHandlers = new Set<TokenMetricsHandler>();
+  private slashCommandsHandlers = new Set<SlashCommandsHandler>();
+
+  private modelInfo: ModelInfo = {
+    model: '',
+    provider: '',
+    effort: 'auto',
+    models: [],
+    modelOptions: [],
+    catalogAvailable: undefined,
+  };
+
+  private capabilities: CapabilitiesInfo = {
+    tools: [],
+    toolDefinitions: [],
+    skills: [],
+    skillItems: [],
+    mcpServers: [],
+    mcpConfigured: [],
+  };
+
+  private tokenMetrics: TokenMetrics = {
+    tokensPerSec: 0,
+    contextSize: 0,
+    contextMax: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+    sessionCostUsd: null,
+    lifetimeTokens: 0,
+    lifetimeRequests: 0,
+  };
+
+  private workspaceFileCache?: WorkspaceFileCache;
+
+  private providersList: ProviderDescriptor[] = [];
+  private providerConnection: ProviderConnectionStatus | null = null;
+  private storedSessionsList: StoredSession[] = [];
+  private slashCommandsList: SlashCommandEntry[] = [];
+  private gitBranch = '';
+  private gitBranchHandlers = new Set<(branch: string) => void>();
+  private ownedSessionIdHandlers = new Set<(sessionId: string) => void>();
+  private currentOwnedSessionId = '';
+  private providersRequest?: Promise<boolean>;
+  private accountsRequest?: Promise<AccountListResult>;
+  private activeStatusRequest?: { id: string; deadline: number };
+  private lastOwnedSnapshot = 0;
+  private liveUpdatesSupported = false;
+  private submittedPromptId?: string;
+
+  connect(url?: string) {
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
+    if (!url) {
+      const port = window.location.port || '9731';
+      const host = window.location.hostname || '127.0.0.1';
+      url = `ws://${host}:${port}/ws`;
+    }
+
+    this.setStatus('connecting');
+
+    try {
+      const socket = new WebSocket(url);
+      this.ws = socket;
+
+      socket.onopen = () => {
+        if (this.ws !== socket) return;
+        this.reconnectAttempts = 0;
+        this.lastOwnedSnapshot = 0;
+        this.liveUpdatesSupported = false;
+        this.submittedPromptId = undefined;
+        this.publishInputRequest(null);
+        this.sessionsSnapshot = '';
+        this.storedSessionsSnapshot = '';
+        this.modelSnapshot = '';
+
+        // Bind the chat before any stateful request. The backend records the
+        // workspace here so status/prompt calls arrive already attached to it.
+        const subscribePayload = {
+          action: 'subscribe',
+          working_dir: this.activeWorkingDir || undefined,
+        };
+        this.ws!.send(JSON.stringify(subscribePayload));
+
+        this.setStatus('connected');
+        if (this.reconnectTimer) {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = null;
+        }
+        this.pollStatus();
+        this.fetchStoredSessions();
+        this.fetchProviders();
+        this.fetchCapabilities();
+        this.scheduleNextPoll();
+      };
+
+      socket.onclose = () => {
+        if (this.ws !== socket) return;
+        this.ws = null;
+        this.publishInputRequest(null);
+        this.setStatus('disconnected');
+        this.stopPolling();
+        this.activeStatusRequest = undefined;
+        if (this.isBusy) this.failStreamingTurn('Connection interrupted. Check the chat before retrying.');
+        this.rejectAllPending(new Error('WebSocket disconnected'));
+        this.scheduleReconnect(url);
+      };
+
+      socket.onerror = () => {
+        if (this.ws === socket) this.setStatus('disconnected');
+      };
+
+      socket.onmessage = event => {
+        if (this.ws !== socket) return;
+        try {
+          const raw = String(event.data).trim();
+          if (!raw) return;
+          const data = JSON.parse(raw) as Record<string, unknown>;
+          this.handleBackendResponse(data);
+        } catch (err) {
+          console.warn('Failed to parse backend message:', err);
+        }
+      };
+    } catch {
+      this.setStatus('disconnected');
+      this.scheduleReconnect(url);
+    }
+  }
+
+  private rejectAllPending(err: Error) {
+    for (const [id, entry] of this.pendingRequests.entries()) {
+      clearTimeout(entry.timer);
+      entry.reject(err);
+      this.pendingRequests.delete(id);
+    }
+  }
+
+  private request<T extends Record<string, unknown> = Record<string, unknown>>(
+    payload: Record<string, unknown>,
+    timeoutMs = 30000,
+  ): Promise<T> {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error('Bridge is not connected'));
+    }
+
+    const requestId = crypto.randomUUID();
+    const wire = { ...payload, request_id: requestId };
+
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pendingRequests.delete(requestId);
+        reject(new Error(`Request timed out (${String(payload.action || 'unknown')})`));
+      }, timeoutMs);
+
+      this.pendingRequests.set(requestId, {
+        resolve: data => resolve(data as T),
+        reject,
+        timer,
+      });
+
+      try {
+        this.ws!.send(JSON.stringify(wire));
+      } catch (error) {
+        clearTimeout(timer);
+        this.pendingRequests.delete(requestId);
+        reject(error);
+      }
+    });
+  }
+
+  private scheduleReconnect(url: string) {
+    if (this.reconnectTimer) return;
+    const delay = Math.min(30000, 1000 * 2 ** Math.min(this.reconnectAttempts++, 5));
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect(url);
+    }, delay + Math.floor(Math.random() * delay * 0.2));
+  }
+
+  private notify<T>(handlers: Set<T>, deliver: (handler: T) => void) {
+    // A broken view must not stop later subscribers or interrupt transport
+    // cleanup, reconnect scheduling, and the rest of a backend update.
+    for (const handler of handlers) {
+      try {
+        deliver(handler);
+      } catch (error) {
+        console.error('AlphaCode update subscriber failed:', error);
+      }
+    }
+  }
+
+  private setStatus(s: ConnectionStatus) {
+    if (s === this.status) return;
+    this.status = s;
+    if (s === 'disconnected') {
+      this.workspaceFileCache = undefined;
+      if (this.workflowRequested) this.resetWorkflow();
+    }
+    this.notify(this.statusHandlers, h => h(s));
+  }
+
+  getStatus(): ConnectionStatus {
+    return this.status;
+  }
+
+  getModelInfo(): ModelInfo {
+    return this.modelInfo;
+  }
+
+  getCapabilities(): CapabilitiesInfo {
+    return this.capabilities;
+  }
+
+  getProviders(): ProviderDescriptor[] {
+    return this.providersList;
+  }
+
+  getProviderConnection(): ProviderConnectionStatus | null {
+    return this.providerConnection;
+  }
+
+  getStoredSessions(): StoredSession[] {
+    return this.storedSessionsList;
+  }
+
+  getSlashCommands(): SlashCommandEntry[] {
+    return this.slashCommandsList;
+  }
+
+  getTokenMetrics(): TokenMetrics {
+    return this.tokenMetrics;
+  }
+
+  getActiveSessionId(): string {
+    return this.activeSessionId;
+  }
+
+  setActiveSessionId(sessionId: string) {
+    if (this.activeSessionId !== sessionId) {
+      this.activeSessionId = sessionId;
+      this.submittedPromptId = undefined;
+      this.publishInputRequest(null);
+      this.resetWorkflow();
+      this.activeAssistantMsgId = null;
+      this.lastAssistantSignature = '';
+      this.lastAssistantStreaming = false;
+      this.modelInfo = {
+        model: '',
+        provider: '',
+        effort: 'auto',
+        models: [],
+        modelOptions: [],
+        catalogAvailable: undefined,
+      };
+      this.modelSnapshot = JSON.stringify(this.modelInfo);
+      this.notify(this.modelInfoHandlers, handler => handler(this.modelInfo));
+      this.minValidStatusSeq = this.statusSeq;
+      this.pollStatus();
+      this.fetchCapabilities(sessionId);
+    }
+  }
+
+  private resetWorkflow(detail?: string) {
+    this.workflowSnapshot = '';
+    this.workflowActivity = [];
+    const state: WorkflowState = {
+      todos: [],
+      agents: [],
+      plan: '',
+      ...(detail ? { available: false, detail } : {}),
+    };
+    this.workflowState = state;
+    this.notify(this.workflowHandlers, handler => handler(state));
+  }
+
+  setWorkflowRequested(requested: boolean) {
+    if (requested === this.workflowRequested) return;
+    this.workflowRequested = requested;
+    this.minValidStatusSeq = this.statusSeq;
+    this.resetWorkflow();
+    if (requested) this.pollStatus();
+    this.scheduleNextPoll();
+  }
+
+  private pollStatus() {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+    const now = Date.now();
+    if (this.activeStatusRequest) {
+      if (this.activeStatusRequest.deadline > now) return;
+      if (this.workflowRequested) {
+        this.resetWorkflow('Live workflow updates timed out. Retrying the current chat.');
+      }
+    }
+    const statusReqId = `status-${++this.statusSeq}`;
+    this.activeStatusRequest = { id: statusReqId, deadline: now + 10000 };
+    this.ws.send(
+      JSON.stringify({
+        action: 'status',
+        request_id: statusReqId,
+        session_id: this.activeSessionId,
+        include_workflow: this.workflowRequested,
+      }),
+    );
+  }
+
+  private scheduleNextPoll(delayMs?: number) {
+    if (this.pollingTimer) {
+      clearTimeout(this.pollingTimer);
+    }
+    const delay = delayMs ?? ((this.isBusy && !this.liveUpdatesSupported) ? 160 : this.workflowRequested ? 1500 : 3200);
+    this.pollingTimer = setTimeout(() => {
+      this.pollStatus();
+      this.scheduleNextPoll();
+    }, delay);
+  }
+
+  private stopPolling() {
+    if (this.pollingTimer) {
+      clearTimeout(this.pollingTimer);
+      this.pollingTimer = null;
+    }
+  }
+
+  private failStreamingTurn(message: string) {
+    this.isBusy = false;
+    this.lastAssistantStreaming = false;
+    if (!this.activeAssistantMsgId) return;
+    this.notify(this.messageHandlers, h =>
+      h({
+        id: this.activeAssistantMsgId!,
+        sessionId: this.activeSessionId,
+        role: 'assistant',
+        content: `⚠️ ${message}`,
+        timestamp: Date.now(),
+        isStreaming: false,
+      }),
+    );
+  }
+
+  private handleBackendResponse(data: Record<string, unknown>) {
+    // 1. Correlated request_id resolution
+    const reqId = typeof data.request_id === 'string' ? data.request_id : undefined;
+    if (data.action === 'prompt' && reqId?.startsWith('prompt-')) {
+      if (this.submittedPromptId === reqId && data.ok === false) {
+        this.failStreamingTurn(String(data.error || 'The prompt could not be sent.'));
+        this.submittedPromptId = undefined;
+      }
+      return;
+    }
+
+    if (data.action === 'model_catalog') {
+      if (typeof data.status_request_id !== 'string'
+        || data.status_request_id !== `status-${this.statusSeq}`
+        || this.statusSeq <= this.minValidStatusSeq) return;
+      this.applyBroadcastFields(data);
+      return;
+    }
+
+    if (data.action === 'live_status') {
+      if (!this.acceptOwnedTurnSnapshot(data)) return;
+      this.updateOwnedSessionId(data.owned_session_id);
+      this.publishInputRequest(data.input_request);
+      this.processLiveStatusTurn(data, Boolean(data.owned_busy));
+      return;
+    }
+
+    if (reqId && this.pendingRequests.has(reqId)) {
+      const pending = this.pendingRequests.get(reqId)!;
+      this.pendingRequests.delete(reqId);
+      clearTimeout(pending.timer);
+      if (data.ok === false) {
+        pending.reject(new Error(String(data.error || data.stderr || 'Backend request failed')));
+      } else {
+        // Apply side-effect updates if present (e.g. git_action returns diff/status/git_branch)
+        this.applyBroadcastFields(data);
+        pending.resolve(data);
+      }
+      return;
+    }
+
+    if (reqId && reqId.startsWith('status-')) {
+      if (this.activeStatusRequest?.id === reqId) this.activeStatusRequest = undefined;
+      const seq = Number(reqId.slice('status-'.length));
+      if (Number.isFinite(seq) && (seq <= this.minValidStatusSeq || seq < this.statusSeq)) {
+        if (!this.activeStatusRequest) this.pollStatus();
+        return;
+      }
+    }
+
+    if (data.ok === false && data.error) {
+      console.warn('Backend returned error:', data.error);
+      if (data.action === 'prompt') {
+        const targetSessionId =
+          typeof data.session_id === 'string' && data.session_id.trim()
+            ? data.session_id.trim()
+            : this.activeSessionId;
+        if (targetSessionId === this.activeSessionId) this.failStreamingTurn(String(data.error));
+      }
+      return;
+    }
+
+    if (
+      data.action === 'status' &&
+      typeof data.selected_session_id === 'string' &&
+      data.selected_session_id.trim() &&
+      data.selected_session_id.trim() !== this.activeSessionId
+    ) {
+      return;
+    }
+
+    this.applyBroadcastFields(data);
+  }
+
+  private matchesOwnedSession(ownedId: unknown) {
+    return this.activeSessionId === '__companion__' ||
+      (typeof ownedId === 'string' && ownedId === this.activeSessionId);
+  }
+
+  private acceptOwnedTurnSnapshot(data: Record<string, unknown>) {
+    if (!this.matchesOwnedSession(data.owned_session_id)) return false;
+    const seq = data.owned_snapshot_seq;
+    if (typeof seq !== 'number') return true;
+    this.liveUpdatesSupported = true;
+    if (seq <= this.lastOwnedSnapshot) return false;
+    if (this.submittedPromptId && data.client_prompt_id !== this.submittedPromptId) return false;
+    this.lastOwnedSnapshot = seq;
+    if (data.owned_busy === false) this.submittedPromptId = undefined;
+    return true;
+  }
+
+  private updateOwnedSessionId(id: unknown) {
+    if (typeof id !== 'string' || !id.trim() || id === this.currentOwnedSessionId) return;
+    this.currentOwnedSessionId = id;
+    if (this.activeSessionId === '__companion__') this.activeSessionId = id;
+    this.notify(this.ownedSessionIdHandlers, handler => handler(id));
+    if (this.activeSessionId === id && !this.modelInfo.model) this.pollStatus();
+  }
+
+  private lastInputRequest: InputRequest | null = null;
+
+  private publishInputRequest(value: unknown) {
+    if (value === undefined) return;
+    const input = value as InputRequest | null;
+    if (this.lastInputRequest?.request_id === input?.request_id) return;
+    this.lastInputRequest = input;
+    this.notify(this.inputRequestHandlers, handler => handler(input));
+  }
+
+  private applyBroadcastFields(data: Record<string, unknown>) {
+    if ((data.action === 'capabilities' || data.action === 'model_catalog' || data.action === 'model' || data.action === 'effort') &&
+        typeof data.selected_session_id === 'string' &&
+        data.selected_session_id !== this.activeSessionId &&
+        !(data.selected_session_id === '__companion__' && this.activeSessionId === this.currentOwnedSessionId)) {
+      return;
+    }
+
+    const ownedSelected = this.matchesOwnedSession(data.owned_session_id);
+    const currentOwnedTurn = ownedSelected && this.acceptOwnedTurnSnapshot(data);
+
+    // Model info
+    if ('model' in data || 'effort' in data || Array.isArray(data.models)) {
+      this.modelInfo = {
+        model: typeof data.model === 'string' ? data.model : this.modelInfo.model,
+        provider: typeof data.provider === 'string' ? data.provider : this.modelInfo.provider,
+        catalogAvailable: typeof data.model_catalog_available === 'boolean'
+          ? data.model_catalog_available
+          : this.modelInfo.catalogAvailable,
+        effort: String(data.effort || this.modelInfo.effort),
+        models: Array.isArray(data.models) ? (data.models as string[]) : this.modelInfo.models,
+        modelOptions: Array.isArray(data.model_options)
+          ? (data.model_options as ModelOption[])
+          : this.modelInfo.modelOptions,
+      };
+      const snapshot = JSON.stringify(this.modelInfo);
+      if (snapshot !== this.modelSnapshot) {
+        this.modelSnapshot = snapshot;
+        this.notify(this.modelInfoHandlers, h => h(this.modelInfo));
+      }
+    }
+
+    // Sessions & working_dir
+    if (typeof data.active_working_dir === 'string' && data.active_working_dir.trim()) {
+      const explicitDir = data.active_working_dir.trim();
+      if (!this.activeWorkingDir && explicitDir !== this.activeWorkingDir) {
+        this.activeWorkingDir = explicitDir;
+        this.notify(this.workingDirHandlers, h => h(explicitDir));
+      }
+    }
+
+    if (Array.isArray(data.sessions)) {
+      const firstDir = data.sessions[0]?.working_dir ? String(data.sessions[0].working_dir) : '';
+      if (data.active_working_dir === undefined && firstDir && !this.activeWorkingDir) {
+        this.activeWorkingDir = firstDir;
+        this.notify(this.workingDirHandlers, h => h(firstDir));
+      }
+
+      const sessionsWithDir: BackendSession[] = (data.sessions as Array<Record<string, unknown>>).map(s => ({
+        id: String(s.id || ''),
+        title: String(s.title || s.id || 'Conversation'),
+        state: (s.state || 'ready') as 'ready' | 'working' | 'attention' | 'offline',
+        detail: String(s.detail || ''),
+        working_dir: s.working_dir ? String(s.working_dir) : '',
+        saved: Boolean(s.saved),
+      }));
+
+      const snapshot = JSON.stringify(sessionsWithDir);
+      if (snapshot !== this.sessionsSnapshot) {
+        this.sessionsSnapshot = snapshot;
+        this.notify(this.sessionsHandlers, h => h(sessionsWithDir));
+      }
+    }
+
+    if (!ownedSelected || currentOwnedTurn) this.updateOwnedSessionId(data.owned_session_id);
+
+    // Stored sessions
+    if (data.stored && typeof data.stored === 'object') {
+      const storedObj = data.stored as Record<string, unknown>;
+      if (Array.isArray(storedObj.sessions)) {
+        this.storedSessionsList = (storedObj.sessions as Array<Record<string, unknown>>).map(s => {
+          let modified = typeof s.modified === 'number' ? s.modified : undefined;
+          if (!modified && typeof s.last_message_time === 'string') {
+            const parsedMs = Date.parse(s.last_message_time);
+            if (!Number.isNaN(parsedMs)) {
+              modified = Math.floor(parsedMs / 1000);
+            }
+          }
+          const preview = s.preview
+            ? String(s.preview)
+            : s.detail
+              ? String(s.detail)
+              : undefined;
+          return {
+            id: String(s.id || ''),
+            title: String(s.title || s.id || 'Saved Chat'),
+            working_dir: s.working_dir ? String(s.working_dir) : '',
+            saved: Boolean(s.saved),
+            modified,
+            preview,
+            source: s.source ? String(s.source) : undefined,
+          };
+        });
+        const snapshot = JSON.stringify(this.storedSessionsList);
+        if (snapshot !== this.storedSessionsSnapshot) {
+          this.storedSessionsSnapshot = snapshot;
+          this.notify(this.storedSessionsHandlers, h => h(this.storedSessionsList));
+        }
+      }
+    }
+
+    // Dynamic capabilities
+    if (data.tools && Array.isArray(data.tools)) {
+      const tools = (data.tools as unknown[]).map(String);
+      const toolDefinitions = Array.isArray(data.tool_definitions)
+        ? (data.tool_definitions as CapabilityToolDescriptor[])
+        : undefined;
+
+      let skills: string[] = [];
+      let skillItems: CapabilitySkillDescriptor[] | undefined;
+      if (data.skills && typeof data.skills === 'object' && !Array.isArray(data.skills)) {
+        const sObj = data.skills as Record<string, unknown>;
+        if (Array.isArray(sObj.skills)) skills = sObj.skills.map(String);
+        if (Array.isArray(sObj.items)) skillItems = sObj.items as CapabilitySkillDescriptor[];
+      } else if (Array.isArray(data.skills)) {
+        skills = (data.skills as unknown[]).map(String);
+      }
+
+      let mcpServers: string[] = [];
+      let mcpConfigured: CapabilityMcpDescriptor[] | undefined;
+      let mcpConfigPath: string | undefined;
+      if (data.mcp && typeof data.mcp === 'object' && !Array.isArray(data.mcp)) {
+        const mObj = data.mcp as Record<string, unknown>;
+        if (Array.isArray(mObj.servers)) mcpServers = mObj.servers.map(String);
+        if (Array.isArray(mObj.configured)) mcpConfigured = mObj.configured as CapabilityMcpDescriptor[];
+        if (typeof mObj.config_path === 'string') mcpConfigPath = mObj.config_path;
+      } else if (Array.isArray(data.mcp)) {
+        mcpServers = (data.mcp as unknown[]).map(String);
+      }
+
+      this.capabilities = {
+        tools,
+        toolDefinitions,
+        skills,
+        skillItems,
+        mcpServers,
+        mcpConfigured,
+        mcpConfigPath,
+      };
+      this.notify(this.capabilitiesHandlers, h => h(this.capabilities));
+    }
+
+    // Slash commands catalog
+    if (data.action === 'slash_commands' && Array.isArray(data.commands)) {
+      this.slashCommandsList = (data.commands as Array<Record<string, unknown>>).map(c => ({
+        name: String(c.name || ''),
+        help: String(c.help || ''),
+      }));
+      this.notify(this.slashCommandsHandlers, h => h(this.slashCommandsList));
+    }
+
+    // Real token_metrics
+    if (data.token_metrics && typeof data.token_metrics === 'object') {
+      const tm = data.token_metrics as Record<string, unknown>;
+      this.tokenMetrics = {
+        tokensPerSec: Number(tm.tokens_per_sec ?? 0),
+        contextSize: Number(tm.context_size ?? 0),
+        contextMax: typeof tm.context_max === 'number' ? tm.context_max : null,
+        inputTokens: Number(tm.input_tokens ?? 0),
+        outputTokens: Number(tm.output_tokens ?? 0),
+        cacheReadTokens: Number(tm.cache_read_tokens ?? 0),
+        cacheCreationTokens: Number(tm.cache_creation_tokens ?? 0),
+        sessionCostUsd: typeof tm.session_cost_usd === 'number' ? tm.session_cost_usd : null,
+        lifetimeTokens: Number(tm.lifetime_tokens ?? 0),
+        lifetimeRequests: Number(tm.lifetime_requests ?? 0),
+      };
+      this.notify(this.tokenMetricsHandlers, h => h(this.tokenMetrics));
+    } else if (data.tokens_per_sec !== undefined || data.context_size !== undefined) {
+      this.tokenMetrics = {
+        ...this.tokenMetrics,
+        tokensPerSec: Number(data.tokens_per_sec ?? 0),
+        contextSize: Number(data.context_size ?? 0),
+        contextMax: typeof data.context_max === 'number' ? data.context_max : this.tokenMetrics.contextMax,
+      };
+      this.notify(this.tokenMetricsHandlers, h => h(this.tokenMetrics));
+    }
+
+    // Diff response (from `diff` or `git_action`)
+
+    // Git branch
+    if (typeof data.git_branch === 'string' && data.git_branch.trim()) {
+      const branch = data.git_branch.trim();
+      if (branch !== this.gitBranch) {
+        this.gitBranch = branch;
+        this.notify(this.gitBranchHandlers, h => h(branch));
+      }
+    }
+
+    // Providers
+    if (Array.isArray(data.providers)) {
+      this.providersList = data.providers as ProviderDescriptor[];
+      this.notify(this.providersHandlers, h => h(this.providersList));
+    }
+
+    // Provider connection
+    const rawConn = (data.connection || data.provider_connection) as Record<string, unknown> | undefined;
+    if (rawConn && typeof rawConn === 'object') {
+      const prevPhase = this.providerConnection?.phase;
+      const nextPhase = String(rawConn.phase || 'idle');
+      const connection = {
+        provider: String(rawConn.provider || ''),
+        phase: nextPhase,
+        detail: String(rawConn.detail || ''),
+      };
+      if (connection.provider !== this.providerConnection?.provider ||
+          connection.phase !== prevPhase || connection.detail !== this.providerConnection?.detail) {
+        this.providerConnection = connection;
+        this.notify(this.providerConnectionHandlers, handler => handler(connection));
+      }
+      if ((nextPhase === 'completed' || nextPhase === 'succeeded') && prevPhase !== nextPhase) {
+        this.fetchProviders();
+        this.pollStatus();
+      }
+    }
+
+    // Transcript
+    const transcriptPayload = this.parseTranscriptPayload(data);
+    if (transcriptPayload) {
+      this.notify(this.transcriptHandlers, h => h(transcriptPayload));
+    }
+
+    // Activity banner
+    if (typeof data.activity === 'string') {
+      this.notify(this.activityHandlers, h => h(data.activity as string));
+    }
+
+    // Input/permission request
+    if (currentOwnedTurn) this.publishInputRequest(data.input_request);
+
+    // Workflow state
+    if (this.workflowRequested && data.workflow && typeof data.workflow === 'object') {
+      const wf = data.workflow as Record<string, unknown>;
+      const snapshot = JSON.stringify(wf);
+      if (snapshot !== this.workflowSnapshot) {
+        this.workflowSnapshot = snapshot;
+        const rawTodos = Array.isArray(wf.todos) ? wf.todos : [];
+        const rawSwarm = Array.isArray(wf.swarm) ? wf.swarm : [];
+        const rawMessages = Array.isArray(wf.messages) ? wf.messages : [];
+        const plan = wf.swarm_plan as { items?: Array<{ content?: string; status?: string }> } | null;
+        const planItems = Array.isArray(plan?.items)
+          ? plan.items.flatMap(item => typeof item?.content === 'string'
+            ? [`• ${item.content}${item.status ? ` (${item.status})` : ''}`]
+            : [])
+          : [];
+        const intention = typeof wf.intention === 'string' ? wf.intention.trim() : '';
+        const planStr = [intention, planItems.join('\n')].filter(Boolean).join('\n\n');
+
+        const workflowState: WorkflowState = {
+          available: wf.available !== false,
+          detail: typeof wf.detail === 'string' ? wf.detail : undefined,
+          todos: rawTodos.map((item: Record<string, unknown>, index: number) => ({
+            id: String(item.id ?? index),
+            title: String(item.content || item.title || ''),
+            done: item.status === 'completed' || item.done === true,
+          })),
+          agents: rawSwarm.map((member: Record<string, unknown>) => ({
+            id: String(member.session_id || member.id || ''),
+            name: String(member.friendly_name || member.name || member.session_id || 'Agent'),
+            status:
+              member.status === 'working' || member.status === 'running'
+                ? 'working'
+                : member.status === 'completed' || member.status === 'done'
+                  ? 'done'
+                  : member.status === 'error' || member.status === 'failed'
+                    ? 'error'
+                    : 'idle',
+            model: member.model ? String(member.model) : member.role ? String(member.role) : undefined,
+            role: member.role ? String(member.role) : undefined,
+            detail: member.detail ? String(member.detail) : undefined,
+            brief: member.brief ? String(member.brief) : undefined,
+          })),
+          plan: planStr || rawTodos.map((item: Record<string, unknown>) => `• ${String(item.content || item.title || '')}`).join('\n'),
+          activity: this.workflowActivity,
+          swarmMessages: rawMessages.map((m: Record<string, unknown>, idx: number) => ({
+            seq: Number(m.seq ?? idx + 1),
+            agent: String(m.agent || 'agent'),
+            text: String(m.text || ''),
+            timestamp: typeof m.timestamp === 'number' ? m.timestamp : Date.now(),
+            kind: m.kind as SwarmMessageItem['kind'],
+          })),
+        };
+
+        this.workflowState = workflowState;
+        this.notify(this.workflowHandlers, h => h(workflowState));
+      }
+    }
+
+    // Live transcript + structured live_thinking + live_tools + generated_images
+    if (data.action === 'status' || typeof data.reply === 'string' || data.live_thinking || data.live_tools) {
+      if (!ownedSelected || currentOwnedTurn) this.processLiveStatusTurn(data, Boolean(data.owned_busy));
+    }
+
+    this.scheduleNextPoll();
+  }
+
+  private processLiveStatusTurn(data: Record<string, unknown>, ownedBusy: boolean) {
+    const isOwnedActive =
+      this.activeSessionId === '__companion__' ||
+      (typeof data.owned_session_id === 'string' && data.owned_session_id === this.activeSessionId);
+    if (this.workflowRequested && isOwnedActive && Array.isArray(data.live_tools)) {
+      const activity = (data.live_tools as Array<Record<string, unknown>>).slice(-100).map((tool, index) => ({
+        id: String(tool.id || index), name: String(tool.name || 'tool'), status: String(tool.status || 'running'),
+      }));
+      if (JSON.stringify(activity) !== JSON.stringify(this.workflowActivity)) {
+        this.workflowActivity = activity;
+        this.workflowState = { ...this.workflowState, activity };
+        this.notify(this.workflowHandlers, handler => handler(this.workflowState));
+      }
+    }
+    const sessionsList = Array.isArray(data.sessions) ? (data.sessions as Array<Record<string, unknown>>) : [];
+    const activeBackendSession =
+      sessionsList.find(s => String(s.id || '') === this.activeSessionId) ??
+      (this.activeSessionId === '__companion__' ? sessionsList[0] : undefined);
+    const effectiveBusy = isOwnedActive ? ownedBusy : activeBackendSession?.state === 'working';
+    this.isBusy = effectiveBusy;
+    const reply = isOwnedActive
+      ? typeof data.reply === 'string'
+        ? data.reply
+        : ''
+      : typeof data.selected_reply === 'string'
+        ? data.selected_reply
+        : '';
+
+    // Parse structured live_thinking
+    const rawThinking = data.live_thinking as { text?: string; active?: boolean; duration_secs?: number } | undefined;
+    const thinkingText =
+      isOwnedActive && rawThinking && typeof rawThinking.text === 'string' && rawThinking.text.trim()
+        ? rawThinking.text.trim()
+        : undefined;
+    const thinkingActive = effectiveBusy && Boolean(thinkingText && rawThinking?.active);
+
+    // Parse structured live_tools
+    const rawTools =
+      isOwnedActive && Array.isArray(data.live_tools) ? (data.live_tools as Array<Record<string, unknown>>) : [];
+    const toolCalls: ToolCall[] | undefined =
+      rawTools.length > 0
+        ? rawTools.map((t, idx) => {
+            const outputStr = t.output ? String(t.output) : '';
+            const errorStr = t.error ? String(t.error) : '';
+            const combined = errorStr
+              ? outputStr
+                ? `${outputStr}\n\nERROR: ${errorStr}`
+                : `ERROR: ${errorStr}`
+              : outputStr || undefined;
+            const argsObj =
+              t.args && typeof t.args === 'object'
+                ? (t.args as Record<string, unknown>)
+                : typeof t.args_raw === 'string' && t.args_raw.trim()
+                  ? safeParseJson(t.args_raw)
+                  : {};
+            return {
+              id: String(t.id || `live-tool-${idx}`),
+              name: String(t.name || 'tool'),
+              args: argsObj,
+              result: combined,
+              status: (t.status as ToolCall['status']) || 'running',
+            };
+          })
+        : undefined;
+
+    // Extract images if present
+    const rawGenImgs =
+      isOwnedActive && Array.isArray(data.generated_images)
+        ? (data.generated_images as Array<Record<string, unknown>>)
+        : [];
+    const images = rawGenImgs
+      .map(img => (typeof img.path === 'string' ? img.path : undefined))
+      .filter((x): x is string => Boolean(x));
+
+    // Use backend-isolated current-turn `live_reply` when available so previous turns never leak into the active bubble.
+    let assistantText = '';
+    if (isOwnedActive && typeof data.live_reply === 'string') {
+      assistantText = data.live_reply;
+    } else if (reply.trim()) {
+      const lastAlphaIdx = reply.lastIndexOf('\nAlphaCode\n');
+      if (lastAlphaIdx !== -1) {
+        assistantText = reply.substring(lastAlphaIdx + '\nAlphaCode\n'.length);
+      } else if (reply.startsWith('AlphaCode\n')) {
+        assistantText = reply.substring('AlphaCode\n'.length);
+      } else {
+        assistantText = reply;
+      }
+    }
+
+    const ownedError = isOwnedActive && typeof data.owned_error === 'string' ? data.owned_error.trim() : '';
+    const sessionDetailError =
+      !ownedError &&
+      !data.input_request &&
+      activeBackendSession?.state === 'attention' &&
+      typeof activeBackendSession.detail === 'string'
+        ? activeBackendSession.detail.trim()
+        : '';
+    const turnError = !effectiveBusy ? ownedError || sessionDetailError : '';
+    const completed = isOwnedActive && !effectiveBusy && data.owned_completed === true;
+
+    let displayContent = assistantText;
+    if (turnError) {
+      if (!displayContent.trim()) {
+        displayContent = `⚠️ ${turnError}`;
+      } else if (!displayContent.includes(turnError)) {
+        displayContent = `${displayContent.trimEnd()}\n\n⚠️ ${turnError}`;
+      }
+    }
+
+    const msgSessionId = isOwnedActive
+      ? this.activeSessionId === '__companion__'
+        ? '__companion__'
+        : (typeof data.owned_session_id === 'string' && data.owned_session_id.trim()) || this.activeSessionId
+      : this.activeSessionId;
+
+    const hasAnything = Boolean(
+      displayContent.trim() || thinkingText || (toolCalls && toolCalls.length > 0) || images.length > 0,
+    );
+    if (!hasAnything && !effectiveBusy) {
+      if (this.activeAssistantMsgId && this.lastAssistantStreaming === true) {
+        this.lastAssistantStreaming = false;
+        this.notify(this.messageHandlers, h =>
+          h({
+            id: this.activeAssistantMsgId!,
+            sessionId: msgSessionId,
+            role: 'assistant',
+            content: '',
+            timestamp: Date.now(),
+            isStreaming: false,
+          }),
+        );
+      }
+      return;
+    }
+
+    const signature = JSON.stringify({
+      displayContent,
+      thinkingText,
+      thinkingActive,
+      toolCalls,
+      images,
+      effectiveBusy,
+      completed,
+    });
+
+    if (
+      this.activeAssistantMsgId &&
+      this.lastAssistantSignature === signature &&
+      this.lastAssistantStreaming === effectiveBusy
+    ) {
+      return;
+    }
+
+    if (effectiveBusy && this.lastAssistantStreaming === false) {
+      this.activeAssistantMsgId = crypto.randomUUID();
+      this.lastAssistantSignature = '';
+    }
+
+    if (!this.activeAssistantMsgId) {
+      this.activeAssistantMsgId = crypto.randomUUID();
+    }
+
+    this.lastAssistantSignature = signature;
+    this.lastAssistantStreaming = effectiveBusy;
+
+    const assistantMsg: ChatMessage = {
+      id: this.activeAssistantMsgId,
+      sessionId: msgSessionId,
+      role: 'assistant',
+      content: displayContent,
+      timestamp: Date.now(),
+      thinking: thinkingText,
+      thinkingActive,
+      toolCalls,
+      images: images.length > 0 ? images : undefined,
+      isStreaming: effectiveBusy,
+      completed,
+    };
+
+    this.notify(this.messageHandlers, h => h(assistantMsg));
+  }
+
+  sendMessage(content: string, model: string, effort: string, images?: PromptImage[]): ChatMessage {
+    const targetSessionId = this.activeSessionId || '__companion__';
+    const trimmed = content.trim();
+    const modelCmdMatch = trimmed.match(/^\/model(?:\s+(.+))?$/i);
+    if (modelCmdMatch) {
+      const requested = modelCmdMatch[1]?.trim();
+      if (requested) {
+        void this.switchModel(requested).catch(error => console.warn(error));
+      }
+      return {
+        id: crypto.randomUUID(),
+        sessionId: targetSessionId,
+        role: 'user',
+        content: trimmed,
+        timestamp: Date.now(),
+      };
+    }
+
+    const userMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      sessionId: targetSessionId,
+      role: 'user',
+      content,
+      timestamp: Date.now(),
+      images: images?.map(([mime, data]) => `data:${mime};base64,${data}`),
+    };
+
+    this.notify(this.messageHandlers, h => h(userMsg));
+
+    this.activeAssistantMsgId = crypto.randomUUID();
+    this.lastAssistantSignature = '';
+    this.lastAssistantStreaming = true;
+    this.minValidStatusSeq = this.statusSeq;
+    this.isBusy = true;
+
+    // Emit immediate streaming placeholder so typing/thinking animation starts on keypress
+    this.notify(this.messageHandlers, h =>
+      h({
+        id: this.activeAssistantMsgId!,
+        sessionId: targetSessionId,
+        role: 'assistant',
+        content: '',
+        timestamp: Date.now(),
+        isStreaming: true,
+      }),
+    );
+
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const id = 'prompt-' + crypto.randomUUID();
+      this.submittedPromptId = id;
+      const chosenEffort = effort.toLowerCase();
+      const currentEffort = this.modelInfo.effort.toLowerCase();
+      this.ws.send(JSON.stringify({
+        action: 'prompt', request_id: id, session_id: targetSessionId, prompt: content, images,
+        model: model && model !== this.modelInfo.model ? model : undefined,
+        effort: chosenEffort && chosenEffort !== 'auto' && chosenEffort !== currentEffort ? chosenEffort : undefined,
+      }));
+      if (!this.liveUpdatesSupported) this.scheduleNextPoll(60);
+    } else {
+      this.failStreamingTurn('AlphaCode is disconnected. Wait for it to reconnect before retrying.');
+    }
+
+    return userMsg;
+  }
+
+  async sendInput(requestId: string, answer: string): Promise<void> {
+    await this.request({ action: 'input', input_request_id: requestId, prompt: answer });
+  }
+
+  async cancelTurn(sessionId = this.activeSessionId): Promise<void> {
+    await this.request({ action: 'cancel', session_id: sessionId });
+    if (!this.liveUpdatesSupported) this.scheduleNextPoll(300);
+  }
+
+  cancel(sessionId?: string) {
+    void this.cancelTurn(sessionId).catch(error => console.warn('Unable to stop response:', error.message));
+  }
+
+  switchModel(model: string, sessionId = this.activeSessionId, route?: ModelRouteOption) {
+    return this.changeModelSettings({
+      action: 'model', session_id: sessionId, model,
+      value: route ? [route.provider, route.method] : undefined,
+    });
+  }
+
+  switchEffort(effort: string, sessionId = this.activeSessionId) {
+    return this.changeModelSettings({ action: 'effort', session_id: sessionId, effort });
+  }
+
+  private async changeModelSettings(payload: Record<string, unknown>) {
+    const result = await this.request(payload);
+    // Refresh the catalog after a route change, superseding earlier polls.
+    this.minValidStatusSeq = this.statusSeq;
+    this.pollStatus();
+    return result;
+  }
+
+  async newChat(workingDir?: string) {
+    const normalizedDir = workingDir?.trim() || undefined;
+    const result = await this.request<{ working_dir?: string | null }>({
+      action: 'new_chat',
+      working_dir: normalizedDir,
+    });
+    if (result.working_dir) this.setActiveWorkingDir(result.working_dir);
+    this.resetOwnedChat(true);
+    return result.working_dir || undefined;
+  }
+
+  private resetOwnedChat(selectReplacement: boolean) {
+    this.currentOwnedSessionId = '';
+    if (!selectReplacement) return;
+    this.activeSessionId = '__companion__';
+    this.submittedPromptId = undefined;
+    this.publishInputRequest(null);
+    this.resetWorkflow();
+    this.minValidStatusSeq = this.statusSeq;
+    this.activeAssistantMsgId = null;
+    this.lastAssistantSignature = '';
+    this.lastAssistantStreaming = false;
+    this.isBusy = false;
+    this.pollStatus();
+    this.fetchCapabilities('__companion__');
+  }
+
+  private parseTranscriptPayload(
+    data: Record<string, unknown>,
+    fallbackSessionId?: string,
+  ): TranscriptPayload | null {
+    if (!data.transcript || typeof data.transcript !== 'object') {
+      return null;
+    }
+    const sessionId =
+      typeof data.session_id === 'string' && data.session_id.trim()
+        ? data.session_id.trim()
+        : (fallbackSessionId || '').trim();
+    if (!sessionId) {
+      return null;
+    }
+    const tObj = data.transcript as Record<string, unknown>;
+    const rawMsgs = Array.isArray(tObj.messages) ? (tObj.messages as Array<Record<string, unknown>>) : [];
+    const messages: ChatMessage[] = rawMsgs.map((m, idx) => {
+      const role = m.role === 'assistant' ? 'assistant' : 'user';
+      const content = String(m.text || m.content || '');
+      const thinking =
+        typeof m.thinking === 'string' && m.thinking.trim() ? m.thinking.trim() : undefined;
+      const rawTools = Array.isArray(m.tools) ? m.tools : undefined;
+      const toolCalls: ToolCall[] | undefined = rawTools?.map((tc: Record<string, unknown>, tcIdx: number) => ({
+        id: String(tc.id || `${sessionId}-tool-${idx}-${tcIdx}`),
+        name: String(tc.name || tc.tool || 'tool'),
+        args: (tc.args && typeof tc.args === 'object' ? tc.args : {}) as Record<string, unknown>,
+        result: tc.result ? String(tc.result) : undefined,
+        status: (tc.status as ToolCall['status']) || 'done',
+      }));
+
+      return {
+        id: `${sessionId}-msg-${idx}`,
+        sessionId,
+        role,
+        content,
+        thinking,
+        timestamp: Date.now() - (rawMsgs.length - idx) * 1000,
+        toolCalls,
+        isStreaming: false,
+      };
+    });
+
+    return {
+      sessionId,
+      messageCount: typeof tObj.message_count === 'number' ? tObj.message_count : messages.length,
+      messages,
+    };
+  }
+
+  async resumeChat(sessionId: string): Promise<void> {
+    this.activeAssistantMsgId = null;
+    this.lastAssistantSignature = '';
+    this.lastAssistantStreaming = false;
+    this.minValidStatusSeq = this.statusSeq;
+    this.isBusy = false;
+    if (this.activeSessionId !== sessionId) this.resetWorkflow();
+    this.activeSessionId = sessionId;
+
+    const res = await this.request({ action: 'resume_chat', session_id: sessionId });
+    if (this.activeSessionId !== sessionId) return;
+    this.updateOwnedSessionId(sessionId);
+    this.minValidStatusSeq = this.statusSeq;
+    this.activeAssistantMsgId = null;
+    this.lastAssistantSignature = '';
+    this.lastAssistantStreaming = false;
+    this.isBusy = false;
+    if (res.transcript && !res.session_id) {
+      const payload = this.parseTranscriptPayload(res, sessionId);
+      if (payload) {
+        this.notify(this.transcriptHandlers, h => h(payload));
+      }
+    }
+    this.pollStatus();
+    this.fetchCapabilities(sessionId);
+    if (!res.transcript) {
+      await this.fetchTranscript(sessionId);
+    }
+  }
+
+  fetchStoredSessions(limit = 400) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ action: 'sessions', limit }));
+    }
+  }
+
+  fetchCapabilities(sessionId?: string) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ action: 'capabilities', session_id: sessionId || this.activeSessionId }));
+    }
+  }
+
+  async fetchTranscript(sessionId: string): Promise<TranscriptPayload> {
+    const res = await this.request({ action: 'transcript', session_id: sessionId });
+    const payload = this.parseTranscriptPayload(res, sessionId);
+    if (!payload) throw new Error('The conversation transcript was unavailable.');
+    if (!res.session_id) this.notify(this.transcriptHandlers, handler => handler(payload));
+    return payload;
+  }
+
+  async renameChat(sessionId: string, title: string): Promise<string> {
+    const response = await this.request<{ detail?: { display_title?: string } }>({
+      action: 'rename',
+      session_id: sessionId,
+      title,
+    });
+    this.pollStatus();
+    this.fetchStoredSessions();
+    return response.detail?.display_title || title;
+  }
+
+  async bookmarkChat(sessionId: string, saved: boolean, label?: string): Promise<void> {
+    await this.request({ action: 'archive', session_id: sessionId, saved, title: label });
+    this.pollStatus();
+    this.fetchStoredSessions();
+  }
+
+  fetchProviders(): Promise<boolean> {
+    if (!this.providersRequest) {
+      this.providersRequest = this.request({ action: 'providers' })
+        .then(response => Array.isArray(response.providers), () => false)
+        .finally(() => { this.providersRequest = undefined; });
+    }
+    return this.providersRequest;
+  }
+
+  connectProvider(
+    provider: string,
+    authMethod: 'api_key' | 'oauth' | 'local',
+    apiKey?: string,
+    apiBase?: string,
+    setupValue?: string,
+  ) {
+    return this.request({
+          action: 'provider_connect',
+          provider,
+          auth_method: authMethod,
+          api_key: apiKey,
+          api_base: apiBase,
+          setup_value: setupValue,
+    }).then(result => {
+      this.pollStatus();
+      return result;
+    });
+  }
+
+  sendProviderInput(prompt: string) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ action: 'provider_input', prompt }));
+      this.pollStatus();
+    }
+  }
+
+  cancelProviderConnect() {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ action: 'provider_cancel' }));
+      this.pollStatus();
+    }
+  }
+
+  providerConnect(params: {
+    provider: string;
+    auth_method?: string;
+    authMethod?: string;
+    api_key?: string;
+    apiKey?: string;
+    api_base?: string;
+    apiBase?: string;
+    setup_value?: string;
+    setupValue?: string;
+  }) {
+    const method = (params.auth_method || params.authMethod || 'api_key') as 'api_key' | 'oauth' | 'local';
+    return this.connectProvider(
+      params.provider,
+      method,
+      params.api_key || params.apiKey,
+      params.api_base || params.apiBase,
+      params.setup_value || params.setupValue,
+    );
+  }
+
+  providerInput(prompt: string) {
+    this.sendProviderInput(prompt);
+  }
+
+  providerCancel() {
+    this.cancelProviderConnect();
+  }
+
+  async fetchDiff(workingDir = this.activeWorkingDir): Promise<{ diff: string; status: string }> {
+    const response = await this.request<{ diff?: string; status?: string }>(
+      { action: 'diff', working_dir: workingDir || undefined, session_id: this.activeSessionId },
+      15000,
+    );
+    return { diff: response.diff ?? '', status: response.status ?? '' };
+  }
+
+  listWorkspaceEntries(workingDir = this.activeWorkingDir, refresh = false): Promise<WorkspaceEntries> {
+    const sessionId = this.activeSessionId;
+    const key = workingDir || sessionId;
+    const existing = this.workspaceFileCache;
+    if (!refresh && existing?.key === key && Date.now() < existing.expires) return existing.promise;
+
+    const entry: WorkspaceFileCache = {
+      key,
+      expires: Infinity,
+      promise: this.request<{ files?: string[]; folders?: string[]; limited?: boolean }>(
+        { action: 'files', working_dir: workingDir || undefined, session_id: sessionId },
+        10000,
+      ).then(response => {
+        entry.expires = Date.now() + 3000;
+        return {
+          files: response.files ?? [],
+          folders: response.folders ?? [],
+          limited: response.limited === true,
+        };
+      }).catch(error => {
+        if (this.workspaceFileCache === entry) this.workspaceFileCache = undefined;
+        throw error;
+      }),
+    };
+    this.workspaceFileCache = entry;
+    return entry.promise;
+  }
+
+  async fetchFiles(query: string, workingDir: string): Promise<string[]> {
+    const { files } = await this.listWorkspaceEntries(workingDir);
+    const needle = query.toLowerCase().trim().replace(/\\/g, '/');
+    if (!needle) return files.slice(0, 100);
+    const matches: string[] = [];
+    for (const path of files) {
+      if (path.toLowerCase().replace(/\\/g, '/').includes(needle)) matches.push(path);
+      if (matches.length === 100) break;
+    }
+    return matches;
+  }
+
+  async pickFolder(): Promise<string | null> {
+    const result = await this.request<{ cancelled?: boolean; path?: string }>({ action: 'pick_folder' }, 60000);
+    if (result.cancelled) return null;
+    if (result.path) return result.path;
+    throw new Error('The folder picker did not return a path.');
+  }
+
+  async previewMedia(path: string, workingDir: string, signal?: AbortSignal): Promise<Blob> {
+    if (signal?.aborted) throw new DOMException('Preview cancelled', 'AbortError');
+    const result = await this.request<{ mime: string; data: string }>({
+      action: 'preview_media',
+      path: path.replace(/\\/g, '/'),
+      working_dir: workingDir,
+      session_id: this.activeSessionId,
+    });
+    if (signal?.aborted) throw new DOMException('Preview cancelled', 'AbortError');
+    const binary = atob(result.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let offset = 0; offset < bytes.length; offset++) {
+      bytes[offset] = binary.charCodeAt(offset);
+    }
+    return new Blob([bytes], { type: result.mime });
+  }
+
+  async readFile(path: string, workingDir = this.activeWorkingDir): Promise<string> {
+    const res = await this.request<{ content?: string }>({
+      action: 'read_file',
+      path: path.replace(/\\/g, '/'),
+      working_dir: workingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return String(res.content ?? '');
+  }
+
+  async writeFile(path: string, content: string, expectedContent: string, workingDir: string): Promise<void> {
+    await this.request({
+      action: 'write_file',
+      path: path.replace(/\\/g, '/'),
+      content,
+      expected_content: expectedContent,
+      working_dir: workingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async createFile(path: string, content = ''): Promise<{ path: string; bytes_written: number }> {
+    const res = await this.request<{ path: string; bytes_written: number }>({
+      action: 'create_file',
+      path: path.replace(/\\/g, '/'),
+      content,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return { path: String(res.path), bytes_written: Number(res.bytes_written ?? 0) };
+  }
+
+  async createDir(path: string): Promise<{ path: string }> {
+    const res = await this.request<{ path: string }>({
+      action: 'create_dir',
+      path: path.replace(/\\/g, '/'),
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return { path: String(res.path) };
+  }
+
+  async deletePath(path: string): Promise<{ path: string; kind: 'file' | 'dir' }> {
+    const res = await this.request<{ path: string; kind: 'file' | 'dir' }>({
+      action: 'delete_path',
+      path: path.replace(/\\/g, '/'),
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return { path: String(res.path), kind: res.kind || 'file' };
+  }
+
+  async renamePath(path: string, newPath: string): Promise<{ path: string; new_path: string }> {
+    const res = await this.request<{ path: string; new_path: string }>({
+      action: 'rename_path',
+      path: path.replace(/\\/g, '/'),
+      new_path: newPath.replace(/\\/g, '/'),
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return { path: String(res.path), new_path: String(res.new_path) };
+  }
+
+  async gitAction(
+    gitOp: 'stage' | 'unstage' | 'discard' | 'commit',
+    path?: string,
+    message?: string,
+  ): Promise<GitActionResult> {
+    return this.request<GitActionResult & Record<string, unknown>>({
+      action: 'git_action',
+      git_op: gitOp,
+      path: path ? path.replace(/\\/g, '/') : undefined,
+      message,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async shellExec(command: string, workingDir?: string, timeoutMs = 30000): Promise<ShellExecResult> {
+    return this.request<ShellExecResult & Record<string, unknown>>(
+      {
+        action: 'shell_exec',
+        command,
+        working_dir: workingDir || this.activeWorkingDir || undefined,
+        session_id: this.activeSessionId,
+        timeout_ms: timeoutMs,
+      },
+      timeoutMs + 5000,
+    );
+  }
+
+  // ── CLI & Agent Parity Actions ──
+
+  async fetchSlashCommands(): Promise<SlashCommandEntry[]> {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return this.slashCommandsList;
+    }
+    try {
+      const res = await this.request<{ commands?: SlashCommandEntry[] }>({ action: 'slash_commands' });
+      const list = Array.isArray(res.commands) ? res.commands : [];
+      this.slashCommandsList = list;
+      this.notify(this.slashCommandsHandlers, h => h(list));
+      return list;
+    } catch {
+      return this.slashCommandsList;
+    }
+  }
+
+  onSlashCommands(h: SlashCommandsHandler) {
+    this.slashCommandsHandlers.add(h);
+    if (this.slashCommandsList.length > 0) h(this.slashCommandsList);
+    return () => {
+      this.slashCommandsHandlers.delete(h);
+    };
+  }
+
+  async executeSlashCommand(command: string, messageIndex?: number, sessionId = this.activeSessionId): Promise<SlashCommandExecResult> {
+    return this.request<SlashCommandExecResult & Record<string, unknown>>({
+      action: 'slash_command',
+      command,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: sessionId,
+      message_index: messageIndex,
+    });
+  }
+
+  async compactSession(sessionId: string): Promise<void> {
+    const response = await this.executeSlashCommand('/compact', undefined, sessionId);
+    const data = response.data as { success?: boolean; message?: string } | undefined;
+    if (!data?.success) throw new Error(data?.message || 'The session could not be compacted.');
+    this.pollStatus();
+  }
+
+  async listRewindPoints(sessionId: string): Promise<RewindPoint[]> {
+    const response = await this.executeSlashCommand('/rewind', undefined, sessionId);
+    const points = (response.data as { messages?: RewindPoint[] } | undefined)?.messages;
+    if (response.kind !== 'rewind_list' || !Array.isArray(points)) {
+      throw new Error('The rewind points could not be loaded.');
+    }
+    return points;
+  }
+
+  async runDoctor(): Promise<DoctorResult> {
+    return this.request<DoctorResult & Record<string, unknown>>({
+      action: 'doctor',
+      working_dir: this.activeWorkingDir || undefined,
+    });
+  }
+
+  async fetchUsage(): Promise<UsageResult> {
+    return this.request<UsageResult & Record<string, unknown>>({
+      action: 'usage',
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async listMemory(scope: 'project' | 'global' | 'all' = 'project'): Promise<MemoryEntry[]> {
+    const res = await this.request<{ entries?: MemoryEntry[] }>({
+      action: 'memory',
+      op: 'list',
+      scope,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    return Array.isArray(res.entries) ? res.entries : [];
+  }
+
+  async saveMemory(
+    content: string,
+    category = 'convention',
+    tags: string[] = [],
+    scope: 'project' | 'global' = 'project',
+  ): Promise<{ id?: string }> {
+    return this.request<{ id?: string }>({
+      action: 'memory',
+      op: 'save',
+      scope,
+      content,
+      category,
+      tags,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async deleteMemory(id: string, scope: 'project' | 'global' = 'project'): Promise<void> {
+    const result = await this.request({
+      action: 'memory',
+      op: 'delete',
+      scope,
+      id,
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+    if (result.deleted === false) throw new Error('This memory no longer exists. Refresh the list.');
+  }
+
+  async configGet(): Promise<ConfigPayload> {
+    return this.request<ConfigPayload>({
+      action: 'config_get',
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async configSet(updates: Record<string, unknown>, key?: string, value?: unknown): Promise<ConfigPayload> {
+    return this.request<ConfigPayload>({
+      action: 'config_set',
+      updates,
+      key,
+      value,
+      session_id: this.activeSessionId,
+    });
+  }
+
+  async copySession(): Promise<string> {
+    const res = await this.request<{ markdown?: string }>({
+      action: 'copy_session',
+      session_id: this.activeSessionId,
+    });
+    return String(res.markdown ?? '');
+  }
+
+  async runTool(tool: string, args: Record<string, unknown>, target?: string): Promise<RunToolResult> {
+    return this.request<RunToolResult & Record<string, unknown>>(
+      {
+        action: 'run_tool',
+        tool,
+        target,
+        args,
+        working_dir: this.activeWorkingDir || undefined,
+        session_id: this.activeSessionId,
+      },
+      60000,
+    );
+  }
+
+  async runRecon(tool: string, target: string, args?: Record<string, unknown>): Promise<RunToolResult> {
+    return this.request<RunToolResult & Record<string, unknown>>(
+      {
+        action: 'run_recon',
+        tool,
+        target,
+        args,
+        working_dir: this.activeWorkingDir || undefined,
+        session_id: this.activeSessionId,
+      },
+      120000,
+    );
+  }
+
+  async scheduleAction(op: 'list' | 'cancel' | 'pause' | 'resume' = 'list', id?: string): Promise<ScheduleResult> {
+    const result = await this.request<ScheduleResult & Record<string, unknown>>({
+      action: 'schedule',
+      op,
+      id,
+    });
+    if (op === 'list' && !Array.isArray(result.items)) {
+      throw new Error('The scheduler returned an invalid job list.');
+    }
+    if (result.removed === false || result.updated === false) {
+      throw new Error('This scheduled job no longer exists. Refresh the list.');
+    }
+    // AmbientState wraps a serde enum. Unit variants are strings and
+    // variants with fields are encoded as single-key objects.
+    const state = result.state;
+    const status = state && typeof state === 'object' && 'status' in state ? state.status : state;
+    return {
+      ...result,
+      status: typeof status === 'string'
+        ? status
+        : status && typeof status === 'object' && !Array.isArray(status)
+          ? Object.keys(status)[0]
+          : undefined,
+      items: Array.isArray(result.items)
+        ? result.items.filter(job => job && typeof job.id === 'string' && job.id.trim())
+        : [],
+    };
+  }
+
+  listAccounts(): Promise<AccountListResult> {
+    if (!this.accountsRequest) {
+      this.accountsRequest = this.request<AccountListResult & Record<string, unknown>>({
+        action: 'account_list',
+      }).finally(() => { this.accountsRequest = undefined; });
+    }
+    return this.accountsRequest;
+  }
+
+  async switchAccount(provider: string, label: string): Promise<void> {
+    await this.request({
+      action: 'account_switch',
+      provider,
+      label,
+    });
+  }
+
+  async logoutProvider(provider: string, label?: string): Promise<{ ok?: boolean; message?: string }> {
+    const res = await this.request<{ ok?: boolean; message?: string }>({
+      action: 'provider_logout',
+      provider,
+      label,
+    });
+    this.fetchProviders();
+    this.pollStatus();
+    return res;
+  }
+
+  async getGuiState(): Promise<{ ok?: boolean; state?: GuiStatePayload; active_working_dir?: string | null }> {
+    return this.request<{ ok?: boolean; state?: GuiStatePayload; active_working_dir?: string | null }>({
+      action: 'gui_state_get',
+    });
+  }
+
+  async saveGuiState(updates: GuiStatePayload): Promise<{ ok?: boolean; state?: GuiStatePayload }> {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return {};
+    }
+    return this.request<{ ok?: boolean; state?: GuiStatePayload }>({
+      action: 'gui_state_set',
+      updates,
+    });
+  }
+
+  async deleteChat(sessionId: string): Promise<{ reset_owned?: boolean; working_dir?: string | null }> {
+    const result = await this.request<{ reset_owned?: boolean; working_dir?: string | null }>({
+      action: 'delete_chat',
+      session_id: sessionId,
+    });
+    if (result.reset_owned) {
+      const selectReplacement = this.activeSessionId === sessionId || this.activeSessionId === '__companion__';
+      this.resetOwnedChat(selectReplacement);
+    }
+    this.fetchStoredSessions();
+    return result;
+  }
+
+  async revealPath(path: string): Promise<void> {
+    await this.request({
+      action: 'reveal_path',
+      path,
+    });
+  }
+
+  getInitialMessages(): ChatMessage[] {
+    return [];
+  }
+
+  onMessage(h: MessageHandler) {
+    this.messageHandlers.add(h);
+    return () => {
+      this.messageHandlers.delete(h);
+    };
+  }
+
+  onStatus(h: StatusHandler) {
+    this.statusHandlers.add(h);
+    return () => {
+      this.statusHandlers.delete(h);
+    };
+  }
+
+  onWorkflow(h: WorkflowHandler) {
+    this.workflowHandlers.add(h);
+    h(this.workflowState);
+    return () => {
+      this.workflowHandlers.delete(h);
+    };
+  }
+
+  onSessions(h: SessionsHandler) {
+    this.sessionsHandlers.add(h);
+    return () => {
+      this.sessionsHandlers.delete(h);
+    };
+  }
+
+  onActivity(h: ActivityHandler) {
+    this.activityHandlers.add(h);
+    return () => {
+      this.activityHandlers.delete(h);
+    };
+  }
+
+  onInputRequest(h: InputRequestHandler) {
+    this.inputRequestHandlers.add(h);
+    return () => {
+      this.inputRequestHandlers.delete(h);
+    };
+  }
+
+  onModelInfo(h: ModelInfoHandler) {
+    this.modelInfoHandlers.add(h);
+    return () => {
+      this.modelInfoHandlers.delete(h);
+    };
+  }
+
+  onCapabilities(h: CapabilitiesHandler) {
+    this.capabilitiesHandlers.add(h);
+    if (this.capabilities.tools.length > 0 || this.capabilities.skills.length > 0) {
+      h(this.capabilities);
+    }
+    return () => {
+      this.capabilitiesHandlers.delete(h);
+    };
+  }
+
+  onProviders(h: ProvidersHandler) {
+    this.providersHandlers.add(h);
+    if (this.providersList.length > 0) {
+      h(this.providersList);
+    }
+    return () => {
+      this.providersHandlers.delete(h);
+    };
+  }
+
+  onProviderConnection(h: ProviderConnectionHandler) {
+    this.providerConnectionHandlers.add(h);
+    if (this.providerConnection) {
+      h(this.providerConnection);
+    }
+    return () => {
+      this.providerConnectionHandlers.delete(h);
+    };
+  }
+
+  onTranscript(h: TranscriptHandler) {
+    this.transcriptHandlers.add(h);
+    return () => {
+      this.transcriptHandlers.delete(h);
+    };
+  }
+
+  onStoredSessions(h: StoredSessionsHandler) {
+    this.storedSessionsHandlers.add(h);
+    if (this.storedSessionsList.length > 0) {
+      h(this.storedSessionsList);
+    }
+    return () => {
+      this.storedSessionsHandlers.delete(h);
+    };
+  }
+
+  onTokenMetrics(h: TokenMetricsHandler) {
+    this.tokenMetricsHandlers.add(h);
+    h(this.tokenMetrics);
+    return () => {
+      this.tokenMetricsHandlers.delete(h);
+    };
+  }
+
+  getGitBranch(): string {
+    return this.gitBranch;
+  }
+
+  onGitBranch(h: (branch: string) => void) {
+    this.gitBranchHandlers.add(h);
+    if (this.gitBranch) h(this.gitBranch);
+    return () => {
+      this.gitBranchHandlers.delete(h);
+    };
+  }
+
+  onOwnedSessionId(h: (sessionId: string) => void) {
+    this.ownedSessionIdHandlers.add(h);
+    if (this.currentOwnedSessionId) h(this.currentOwnedSessionId);
+    return () => {
+      this.ownedSessionIdHandlers.delete(h);
+    };
+  }
+
+  getActiveWorkingDir(): string {
+    return this.activeWorkingDir;
+  }
+
+  setActiveWorkingDir(workingDir: string) {
+    const next = workingDir.trim();
+    if (this.activeWorkingDir !== next) {
+      this.activeWorkingDir = next;
+      this.notify(this.workingDirHandlers, h => h(next));
+    }
+  }
+
+  onWorkingDir(h: WorkingDirHandler) {
+    this.workingDirHandlers.add(h);
+    if (this.activeWorkingDir) {
+      h(this.activeWorkingDir);
+    }
+    return () => {
+      this.workingDirHandlers.delete(h);
+    };
+  }
+
+  /**
+   * Bind the bridge to a workspace before any stateful request. The backend
+   * records the workspace here so the first prompt arrives already attached to
+   * it. It replies with `needs_workspace` when it has nothing to bind yet, so a
+   * fresh chat is never silently bound to the home or install directory.
+   */
+  async subscribe(workingDir = this.activeWorkingDir, sessionId?: string): Promise<{
+    subscribed?: boolean;
+    needs_workspace?: boolean;
+    working_dir?: string | null;
+  }> {
+    const result = await this.request<{
+      subscribed?: boolean;
+      needs_workspace?: boolean;
+      working_dir?: string | null;
+    }>(
+      {
+        action: 'subscribe',
+        working_dir: workingDir || undefined,
+        session_id: sessionId || undefined,
+      },
+      15000,
+    );
+    const bound = result.working_dir;
+    if (typeof bound === 'string' && bound && bound !== this.activeWorkingDir) {
+      this.workspaceFileCache = undefined;
+      this.setActiveWorkingDir(bound);
+    }
+    return result;
+  }
+
+  async selectWorkspace(workingDir: string): Promise<string> {
+    const result = await this.request<{ working_dir?: string }>({ action: 'workspace_select', working_dir: workingDir });
+    const path = result.working_dir || workingDir;
+    this.setActiveWorkingDir(path);
+    return path;
+  }
+
+  async removeWorkspace(workingDir: string): Promise<Record<string, unknown>> {
+    return this.request({ action: 'workspace_remove', working_dir: workingDir });
+  }
+
+  async pinWorkspace(workingDir: string, pinned: boolean): Promise<Record<string, unknown>> {
+    return this.request({ action: 'workspace_pin', working_dir: workingDir, pinned });
+  }
+
+  async collapseWorkspace(workingDir: string, collapsed: boolean): Promise<Record<string, unknown>> {
+    return this.request({ action: 'workspace_collapse', working_dir: workingDir, collapsed });
+  }
+
+  disconnect() {
+    this.reconnectAttempts = 0;
+    this.workspaceFileCache = undefined;
+    this.stopPolling();
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    const socket = this.ws;
+    this.ws = null;
+    socket?.close();
+    this.activeStatusRequest = undefined;
+    this.isBusy = false;
+    this.rejectAllPending(new Error('WebSocket disconnected'));
+    this.publishInputRequest(null);
+    this.setStatus('disconnected');
+  }
+}
+
+export const bridge = new BridgeService();

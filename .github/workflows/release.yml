@@ -1,0 +1,826 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      announce_discord:
+        description: "Post the published release announcement to Discord"
+        type: boolean
+        default: false
+# Only one release build may publish a given ref at a time. Without this, two
+# runs for the same tag race: moving the tag to a newer commit while the
+# previous run is still uploading starts a second run, and the two then attach
+# assets for the same tag from *different* commits - leaving a release whose
+# platforms disagree on which commit they were built from (and, if the older
+# run is cancelled mid-publish, a release with missing assets).
+#
+# `cancel-in-progress` is deliberate: the newest run for a ref is the only one
+# whose commit is still tagged, so the superseded run must not publish.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Match main-branch release builds so Cargo fingerprints are reusable.
+  RUSTFLAGS: "-D warnings"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  create-release:
+    name: create github release
+    runs-on: ubuntu-24.04
+    # The build jobs below attach their archives + checksums to the release
+    # this job creates. Doing it here (instead of in each parallel build job)
+    # avoids a race where all six jobs try to create the same release at once.
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify release tag and package versions
+        shell: bash
+        env:
+          RELEASE_REF_TYPE: ${{ github.ref_type }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_REF_TYPE" != "tag" || "$RELEASE_TAG" != v[0-9]*.*.* ]]; then
+            echo "::error::Run this workflow on a version tag."
+            exit 1
+          fi
+          version="${RELEASE_TAG#v}"
+          manifest_version="$(awk -F '"' '/^version = / { print $2; exit }' Cargo.toml)"
+          lock_version="$(awk -F '"' '
+            /^\[\[package\]\]$/ { package_name = "" }
+            /^name = / { package_name = $2 }
+            /^version = / && package_name == "alphacode" { print $2; exit }
+          ' Cargo.lock)"
+          if [[ "$version" != "$manifest_version" || "$version" != "$lock_version" ]]; then
+            echo "::error::Release tag $RELEASE_TAG must match Cargo.toml ($manifest_version) and Cargo.lock ($lock_version)."
+            exit 1
+          fi
+      - name: Extract changelog for this release
+        id: changelog
+        shell: bash
+        env:
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/alphacode-release-notes.md"
+          awk -v heading="## [${RELEASE_REF#v}]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          if grep -q '[^[:space:]]' "$notes"; then
+            printf 'path=%s\n' "$notes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          body_path: ${{ steps.changelog.outputs.path }}
+          generate_release_notes: ${{ steps.changelog.outputs.path == '' }}
+          draft: true
+          fail_on_unmatched_files: false
+
+  build:
+    name: build ${{ matrix.archive }}
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # install.sh expects: alphacode-{linux,macos}-{x86_64,arm64}.tar.gz
+          # Linux artifacts are built on 22.04 (glibc 2.35), not 24.04 (glibc
+          # 2.39). The runner's glibc is a *floor* for everyone who runs the
+          # binary: a 24.04 build refuses to start on Ubuntu 22.04 LTS / Debian
+          # 12 with "GLIBC_2.39 not found", which is what the previous releases
+          # shipped. Only raise these labels when the dependency tree really
+          # needs a newer glibc.
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+            archive: alphacode-linux-x86_64
+          # Build arm64 natively on GitHub's arm64 runner. It used to run on
+          # ubuntu-24.04, where `upload-rust-binary-action` silently switched
+          # to `cross` for this target — i.e. the build happened inside
+          # ghcr.io/cross-rs/aarch64-unknown-linux-gnu:0.2.5, an Ubuntu 16.04
+          # container that has no libxkbcommon (the same hard link-time dep
+          # that broke x86_64) and whose apt sources are long EOL, so it cannot
+          # simply `apt-get install` the missing lib. Native also means the
+          # binary can be smoke-tested by the version check below, which the
+          # x64 host could never run.
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+            archive: alphacode-linux-arm64
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            archive: alphacode-macos-x86_64
+          # ARM hosted runners can exhaust their queue-acquisition window.
+          # Apple's Intel SDK can cross-compile ARM64 with ordinary Cargo;
+          # verify the Mach-O architecture and embedded build identity below.
+          - target: aarch64-apple-darwin
+            os: macos-15-intel
+            archive: alphacode-macos-arm64
+          # install.ps1 expects: alphacode-windows-{x86_64,arm64}.zip
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: alphacode-windows-x86_64
+          - target: aarch64-pc-windows-msvc
+            os: windows-latest
+            archive: alphacode-windows-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # `xa11y`'s Linux accessibility backend links the system libxkbcommon, so
+      # every Linux build here needs the -dev package (it provides the
+      # `libxkbcommon.so` symlink that `-lxkbcommon` looks for). Without it the
+      # build dies in the link step with:
+      #   rust-lld: error: unable to find library -lxkbcommon
+      # Both Linux targets build natively (x86_64 on ubuntu-22.04, arm64 on
+      # ubuntu-22.04-arm), so one `runner.os` check covers both.
+      - name: Install Linux system deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          # Pin to the highest MSRV required by our current dependency tree.
+          # As of 2026-09: the aws-sdk/bedrock stack (aws-config 1.9+,
+          # aws-sdk-bedrock 1.148+, aws-smithy-* ) requires 1.94.1, so pin
+          # 1.94.1 (mdwright-latex 0.1.3 only needs 1.91). Keep this in sync
+          # with rust-toolchain.toml. If a dep pushes MSRV higher, bump both.
+          toolchain: 1.94.1
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+              ~/.cargo/registry
+              ~/.cargo/git
+              target
+          key: release-v2-${{ runner.os }}-${{ matrix.target }}-1.94.1-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            release-v2-${{ runner.os }}-${{ matrix.target }}-1.94.1-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}-
+            release-v2-${{ runner.os }}-${{ matrix.target }}-1.94.1-
+
+      - name: Setup Node.js for GUI frontend build
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: src/cli/gui/ui/package-lock.json
+
+      - name: Install GUI frontend dependencies
+        working-directory: src/cli/gui/ui
+        run: npm ci
+
+      - name: Build GUI frontend assets
+        working-directory: src/cli/gui/ui
+        run: npm run build
+
+      # Extract the release version from the git tag and expose it as
+      # ALPHACODE_BUILD_SEMVER so the build script embeds the *exact* tag
+      # version (e.g. 1.0.28) into the binary instead of computing a
+      # phantom patch number from commit count (the old behavior produced
+      # v1.0.34 when the release tag was v1.0.27).
+      - name: Set build version from tag
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "ALPHACODE_BUILD_SEMVER=$VERSION" >> "$GITHUB_ENV"
+          echo "Release version: $VERSION"
+
+      # Every target here now builds natively (the matrix pairs each triple
+      # with a matching runner), so the action never reaches for `cross` —
+      # macOS/Windows cross-arch targets are handled by cargo/the MSVC
+      # toolchain, which cross doesn't support anyway. It produces:
+      #   - $archive.tar.gz on Linux/macOS runners
+      #   - $archive.zip    on Windows runners
+      #   - $archive.sha256 (containing the .tar.gz or .zip hash)
+      #   - and uploads the archive + checksum to the GitHub release.
+      #
+      # Release artifacts must use the committed dependency graph exactly.
+      # Cargo lockfiles include target-specific dependencies, so the same lock
+      # is valid across every target in this matrix. Never let a release mutate
+      # Cargo.lock in CI: doing so makes source archives non-reproducible and
+      # can publish dependencies that were never reviewed in CI.
+      #
+      # `env: ALPHACODE_RELEASE_BUILD=1` makes the embedded version string
+      # the clean `v{version} ({git_hash})` form (see build.rs::emit_build_environment)
+      # instead of the dev-tagged `v{version}-dev ({git_hash}, dirty)` form.
+      # Without this, a tagged release still embedded `-dev` and `(dirty)` into
+      # the binary, so `alphacode --version` reported e.g.
+      #   `v1.0.2-dev (579910d, dirty)` on a real release.
+      # `ALPHACODE_BUILD_GIT_DIRTY=0` is belt-and-suspenders: the build script
+      # also auto-detects dirtiness via `git status --porcelain`, and we don't
+      # want a stray untracked file in the build checkout to leak into the
+      # version string even after the release flag is set.
+      # Windows: build a two-file archive instead of letting the generic action
+      # zip only `alphacode.exe`.
+      #
+      # Why this matters. The 1.0.92 Windows release shipped as a single
+      # unsigned 94 MB PE, and two things made generic engines score it:
+      #   * `alphacode.exe` carried the former Windows GUI host as a *nested* PE
+      #     (`include_bytes!`) and unpacked + executed it on first run - the
+      #     packer/dropper shape BitDefender reports as `Gen:Variant.Barys`
+      #     (resold as ALYac/Arcibit/eScan/Emsisoft/GData/VIPRE). The host is
+      #     now a sibling shortcut launcher, so the main binary
+      #     contains no second executable.
+      #   * a lone unattributed .exe looks like a dropped payload; a program
+      #     directory with a published checksum reads as a product.
+      # The generic action cannot express a two-file Windows payload, so the
+      # archive is assembled explicitly.
+      - name: Build Windows binary
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          ALPHACODE_RELEASE_BUILD: "1"
+          ALPHACODE_BUILD_GIT_DIRTY: "0"
+          TARGET: ${{ matrix.target }}
+        # Plain cargo rather than the release action: that action exists to
+        # archive and upload one binary, whereas Windows needs a two-file
+        # archive plus a structural check before anything is published.
+        # `checksum: none` is not a valid value for it, and `archive: none`
+        # would still try to upload the bare exe.
+        run: |
+          set -euo pipefail
+          # Strip the build machine's absolute paths out of the binary.
+          #
+          # A release build used to embed thousands of `C:\Users\<builder>\...`
+          # strings: std formats a panic location and every dependency emits
+          # `file!()` breadcrumbs, and `strip = true` only removes the symbol
+          # table, not those string literals. The shipped 1.1.20 binary carried
+          # the maintainer's account name 2,121 times. That is both a privacy
+          # leak and a reputation signal: an unsigned, debuggable-looking PE
+          # full of one person's home directory paths is a common
+          # false-positive trigger.
+          #
+          # Remapping to a stable virtual prefix keeps panic messages useful
+          # (`src/alphacode_tui/ui.rs:1234`) while removing the host layout.
+          # `--remap-path-prefix` is applied to the local registry and the
+          # workspace separately: the registry path is what most of the leaked
+          # strings came from (`...\.cargo\registry\src\index.crates.io-...`).
+          # Append to the workflow's RUSTFLAGS rather than replacing it: the
+          # top-level `-D warnings` must still apply to the Windows release.
+          #
+          # Both paths must go through `cygpath -m`. This step runs under the
+          # MSYS bash that ships with Git for Windows, where `$HOME` is a POSIX
+          # path (`/c/Users/runneradmin`), while rustc records native Windows
+          # paths (`C:\Users\runneradmin\...`) in `file!()`. Remapping a POSIX
+          # prefix matches nothing: measured 2,076 surviving occurrences of the
+          # runner's profile path with `registry="$HOME/.cargo/registry"`. That
+          # is precisely the "unsigned PE full of one account's paths" signal
+          # the remap exists to remove, and `verify-pe-metadata.py` fails the
+          # build over it -- so this defeated the guard it was meant to satisfy.
+          # scripts/release-build.sh already used cygpath for both paths.
+          workspace="$(cygpath -m "$PWD")"
+          registry="$(cygpath -m "$HOME/.cargo/registry")"
+          export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${workspace}=/alphacode --remap-path-prefix=${registry}=/cargo/registry"
+          cargo build --release --locked --target "$TARGET" --bin alphacode
+
+      - name: Package Windows archive (binary + GUI host)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          BIN="target/$TARGET/release/alphacode.exe"
+          HOST="target/$TARGET/release/AlphaCode.Desktop.exe"
+          test -f "$BIN"  || { echo "::error::$BIN was not produced"; exit 1; }
+          test -f "$HOST" || { echo "::error::$HOST was not produced - the GUI host must ship beside the binary"; exit 1; }
+          # Do not shell out to `zip`/`sha256sum` here. This step runs under the
+          # bash that ships with Git for Windows, which has no `zip` binary at
+          # all, and whose `sha256sum ... > file` intermittently fails with
+          # "failed to set file descriptor text/binary mode: Bad file
+          # descriptor" and then leaves a zero-byte .sha256 beside a valid
+          # archive - a silent release defect. scripts/release-build.sh
+          # packages the Windows archive in Python for exactly these reasons;
+          # keep the two paths identical. Writing with arcname=basename keeps
+          # `zip -j` semantics, so both files land at the archive root and
+          # The desktop shortcut launcher starts its sibling alphacode.exe.
+          python - "$BIN" "$HOST" "${ARCHIVE_BASE}.zip" <<'PY'
+          import os, sys, zipfile
+
+          bin_path, host_path, out = sys.argv[1:4]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for path in (bin_path, host_path):
+                  zf.write(path, arcname=os.path.basename(path))
+          PY
+          unzip -l "${ARCHIVE_BASE}.zip"
+          python - "${ARCHIVE_BASE}.zip" "${ARCHIVE_BASE}.sha256" <<'PY'
+          import hashlib, os, sys
+
+          archive, out = sys.argv[1], sys.argv[2]
+          digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+          with open(out, "w", encoding="ascii", newline="\n") as fh:
+              fh.write(f"{digest}  {os.path.basename(archive)}\n")
+          PY
+          cat "${ARCHIVE_BASE}.sha256"
+
+      # Structural AV guard. `alphacode.exe` must not carry a second executable
+      # in its data section; that shape (embed, drop, execute) is what generic
+      # engines grade as a dropper and what produced the 1.0.92
+      # `Gen:Variant.Barys` verdict. The GUI host must ship as a sibling file,
+      # and the archive must actually contain it.
+      - name: Reject nested-executable layouts
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          python scripts/verify-pe-single-image.py "target/$TARGET/release/alphacode.exe"
+          # The 1.1.20 release was flagged by 4 engines and matched 13
+          # crowdsourced YARA rules purely because it embedded ~4 MiB of
+          # security-methodology documentation as plaintext. The corpus is now
+          # deflated (build.rs::configure_bundled_skills); this fails the
+          # release if any of those literals come back.
+          python scripts/verify-no-av-triggers.py "target/$TARGET/release/alphacode.exe"
+          python scripts/verify-pe-single-image.py "target/$TARGET/release/AlphaCode.Desktop.exe"
+          # The GUI host is its own PE and gets its own structural checks. The
+          # 1.1.21 host (sha256 f61b747a...) was flagged by VirusTotal as
+          # `overlay` + dropper: build.rs appended a VERSIONINFO .res past the
+          # last section, which left 684 bytes of overlay and made Windows
+          # report ProductName/CompanyName/LegalCopyright as empty. Both defects
+          # are gone now, and these checks keep them gone. The host must also be
+          # scanned for AV trigger strings alongside the CLI.
+          python scripts/verify-pe-metadata.py "target/$TARGET/release/AlphaCode.Desktop.exe"
+          python scripts/verify-pe-metadata.py "target/$TARGET/release/alphacode.exe"
+          python scripts/verify-no-av-triggers.py "target/$TARGET/release/AlphaCode.Desktop.exe"
+          # The archive must carry both files at its root as siblings.
+          listing="$(unzip -Z1 "${ARCHIVE_BASE}.zip")"
+          for required in alphacode.exe AlphaCode.Desktop.exe; do
+            if ! grep -qx "$required" <<<"$listing"; then
+              echo "::error::${ARCHIVE_BASE}.zip is missing $required at the archive root"
+              exit 1
+            fi
+          done
+          echo "OK: single-PE alphacode.exe with the GUI host shipped separately"
+
+
+      # --- Code signing (opt-in) ------------------------------------------------
+      #
+      # Authenticode-sign the Windows archive before it is published, so the
+      # release carries signed bytes with no unsigned window.
+      #
+      # Signing runs only when BOTH conditions hold:
+      #   * SIGNPATH_API_TOKEN exists -- the `secrets` context is not available in
+      #     a step-level `if:` (GitHub rejects the workflow at load time), so
+      #     presence is detected in a step and published as an output the later
+      #     steps gate on;
+      #   * SIGNPATH_SIGNING_POLICY_SLUG names a *production* policy (anything
+      #     other than the self-signed test policy).
+      #
+      # Anything else publishes the archive unsigned with a warning, and never
+      # fails the release: a signing misconfiguration must not block shipping a
+      # build that passed every other gate. In particular, a release is never
+      # signed with the self-signed test certificate -- Windows reads that as
+      # "Unknown publisher", the same as unsigned, but it *looks* signed, so it
+      # is worse than shipping nothing. `test-signing` is rejected explicitly.
+      # See docs/engineering/code-signing.md.
+      #
+      # Why the archive is replaced and its checksum recomputed here: install.ps1
+      # verifies the downloaded zip against the published .sha256 and SHA256SUMS
+      # and hard-fails on a mismatch, so signing must leave the archive, its
+      # sidecar and the merged manifest mutually consistent. The recompute below
+      # runs before the asset-upload step and the publish job's SHA256SUMS merge,
+      # so both describe the signed bytes.
+      #
+      # Required repository configuration:
+      #   secret  SIGNPATH_API_TOKEN
+      #   var     SIGNPATH_ORGANIZATION_ID
+      #   var     SIGNPATH_PROJECT_SLUG
+      #   var     SIGNPATH_SIGNING_POLICY_SLUG      (production policy, e.g. release-signing)
+      #   var     SIGNPATH_ARTIFACT_CONFIGURATION_SLUG      (optional)
+      - name: Detect SignPath configuration
+        id: signpath
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          set -euo pipefail
+          emit() { echo "$1" >> "$GITHUB_OUTPUT"; }
+          if [ -z "${TOKEN:-}" ]; then
+            emit "enabled=false"
+            echo "::notice::SIGNPATH_API_TOKEN is not set; publishing the Windows archive unsigned."
+          elif [ -z "${POLICY:-}" ]; then
+            emit "enabled=false"
+            echo "::warning::SIGNPATH_SIGNING_POLICY_SLUG is not set; publishing the Windows archive unsigned. Set it to the production policy (e.g. release-signing) once SignPath issues the certificate."
+          elif [ "${POLICY}" = "test-signing" ]; then
+            emit "enabled=false"
+            echo "::warning::SIGNPATH_SIGNING_POLICY_SLUG is 'test-signing'. A release must not ship a self-signed test signature (Windows reads it as Unknown publisher while it looks signed). Publishing unsigned instead; switch to the production policy when the certificate is issued."
+          else
+            emit "enabled=true"
+            echo "SignPath is configured with policy '${POLICY}'; the Windows archive will be signed."
+          fi
+
+      # archive:false stores the zip as-is instead of wrapping it in a second
+      # zip, so the artifact SignPath receives has exactly the structure
+      # scripts/signpath/artifact-configuration.xml describes (a zip-file root
+      # with the two pe-files).
+      - name: Upload unsigned archive for signing
+        id: signpath-upload
+        if: runner.os == 'Windows' && steps.signpath.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-${{ matrix.archive }}
+          path: ${{ matrix.archive }}.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Submit SignPath signing request
+        id: signpath-sign
+        if: runner.os == 'Windows' && steps.signpath.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'test-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.signpath-upload.outputs.artifact-id }}
+          wait-for-completion: true
+          skip-decompress: true
+          output-artifact-directory: signed-win
+
+      - name: Verify signed binaries
+        if: runner.os == 'Windows' && steps.signpath.outputs.enabled == 'true'
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          signed="signed-win/${ARCHIVE_BASE}.zip"
+          [ -f "$signed" ] || { echo "::error::SignPath produced no ${ARCHIVE_BASE}.zip"; exit 1; }
+          mkdir -p signed-check
+          python scripts/signpath/archive-tool.py "$signed" --extract signed-check >/dev/null
+          # The same structural guards the unsigned archive passed, now applied
+          # to the signed bytes. verify-pe-metadata.py tolerates the Authenticode
+          # certificate table while still failing a genuine packer overlay.
+          for binary in alphacode.exe AlphaCode.Desktop.exe; do
+            path="signed-check/$binary"
+            [ -f "$path" ] || { echo "::error::$signed is missing $binary after signing"; exit 1; }
+            python scripts/verify-pe-metadata.py "$path"
+            python scripts/verify-pe-single-image.py "$path"
+            python scripts/verify-no-av-triggers.py "$path"
+          done
+
+      - name: Verify Authenticode trust
+        if: runner.os == 'Windows' && steps.signpath.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('alphacode.exe', 'AlphaCode.Desktop.exe')) {
+            $sig = Get-AuthenticodeSignature -LiteralPath "signed-check/$name"
+            Write-Host ("{0}: {1} signer={2}" -f $name, $sig.Status, $sig.SignerCertificate.Subject)
+            if ($sig.Status -ne 'Valid') {
+              Write-Host "::error::signed-check/$name failed Authenticode verification: $($sig.StatusMessage)"
+              exit 1
+            }
+          }
+          Write-Host "Signed archive verified."
+
+      - name: Replace archive with the signed build
+        if: runner.os == 'Windows' && steps.signpath.outputs.enabled == 'true'
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          cp "signed-win/${ARCHIVE_BASE}.zip" "${ARCHIVE_BASE}.zip"
+          # Recompute the sidecar from Python: sha256sum under Git for Windows
+          # intermittently corrupts the redirected file (see the packaging step).
+          python scripts/signpath/archive-tool.py "${ARCHIVE_BASE}.zip" --sha256 "${ARCHIVE_BASE}.sha256"
+          echo "Signed Windows archive and checksum are ready to publish."
+
+
+      # Non-Windows targets keep using the generic action (a single tar.gz).
+      - name: Build + archive + checksum + upload
+        if: runner.os != 'Windows'
+        uses: taiki-e/upload-rust-binary-action@v1
+        env:
+          ALPHACODE_RELEASE_BUILD: "1"
+          ALPHACODE_BUILD_GIT_DIRTY: "0"
+        with:
+          bin: alphacode
+          target: ${{ matrix.target }}
+          archive: ${{ matrix.archive }}
+          checksum: sha256
+          locked: true
+          profile: release
+
+      # Surface the per-target files as workflow artifacts so the publish
+      # job below can also merge the per-asset SHA256SUMS into one file.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: |
+            ${{ matrix.archive }}.tar.gz
+            ${{ matrix.archive }}.zip
+            ${{ matrix.archive }}.sha256
+          if-no-files-found: ignore
+
+      # Regression guard: every published alphacode binary must contain the
+      # bundled `/bugbounty` skill (and its key subskills) embedded at
+      # compile time so users on any machine/working directory can invoke it.
+      # If this fails the release artifact is broken even if cargo build
+      # succeeded — typically because a contributor deleted a SKILL.md,
+      # removed an `include_str!` entry from `bundled_skills.rs`, or a
+      # platform-conditional cfg stripped the module.
+      - name: Verify bundled /bugbounty skill is in the release binary
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          if [ -f "${ARCHIVE_BASE}.zip" ]; then
+            unzip -q "${ARCHIVE_BASE}.zip" -d "$TMP_DIR"
+          elif [ -f "${ARCHIVE_BASE}.tar.gz" ]; then
+            tar -xzf "${ARCHIVE_BASE}.tar.gz" -C "$TMP_DIR"
+          else
+            echo "::error::no archive found for ${ARCHIVE_BASE}"
+            exit 1
+          fi
+          # The action unpacks binaries straight into the archive root or one
+          # level deep; find whatever alphacode-named executable landed.
+          BIN="$(find "$TMP_DIR" -maxdepth 3 -type f \( -name alphacode -o -name alphacode.exe \) -print -quit)"
+          if [ -z "$BIN" ]; then
+            echo "::error::could not locate alphacode binary inside ${ARCHIVE_BASE} archive"
+            exit 1
+          fi
+          echo "Checking $BIN for bundled /bugbounty skill content ..."
+          for needle in bugbounty pentest-ops knowledge-broker findings-lifecycle evidence-locker tool-doctor runbook network-cloud-triage redteam-ops advanced-techniques hunt-sqli hunt-xss hunt-ssrf hunt-idor hunt-api hunt-graphql hunt-oauth hunt-memory credential-attack client-reverse recon llm-redteam web3-audit security-arsenal report; do
+            if ! grep -aq -- "$needle" "$BIN"; then
+              echo "::error file=src/alphacode_base/bundled_skills/bugbounty/SKILL.md::bundled subskill '$needle' missing from $BIN — the /bugbounty skill is incomplete in this release"
+              exit 1
+            fi
+          done
+          echo "OK: bundled /bugbounty skill is present in the release binary ($BIN)"
+          # Positive guard: verify the compiled React GUI frontend was actually
+          # embedded (not the empty dev fallback) so released binaries never
+          # open a blank desktop window.
+          for ui_needle in ALPHACODE_EMBEDDED_GUI_UI_V1 index.html; do
+            if ! grep -aq -- "$ui_needle" "$BIN"; then
+              echo "::error file=build.rs::embedded GUI marker '$ui_needle' missing from $BIN — GUI frontend assets were not built before cargo build"
+              exit 1
+            fi
+          done
+          echo "OK: embedded GUI frontend bundle is present in the release binary ($BIN)"
+
+      - name: Verify cross-compiled macOS ARM64 identity
+        if: matrix.target == 'aarch64-apple-darwin' && runner.arch == 'X64'
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          tar -xzf "${ARCHIVE_BASE}.tar.gz" -C "$TMP_DIR"
+          BIN="$(find "$TMP_DIR" -maxdepth 3 -type f -name alphacode -print -quit)"
+          test -n "$BIN"
+          lipo "$BIN" -verify_arch arm64
+          file "$BIN"
+          # An Intel host cannot execute ARM64. Check the actual packaged
+          # binary's embedded version and revision without claiming a launch.
+          strings -a "$BIN" > "$TMP_DIR/binary-strings.txt"
+          grep -F -- "${RELEASE_TAG#v}" "$TMP_DIR/binary-strings.txt" > /dev/null
+          grep -F -- "${GITHUB_SHA:0:7}" "$TMP_DIR/binary-strings.txt" > /dev/null
+
+      # Verify the binary version matches the release tag. The build script
+      # derives the version from the git tag (via ALPHACODE_BUILD_SEMVER or
+      # `git tag --points-at HEAD`), but this guard catches mismatches early.
+      #
+      # Cross-compiled Windows and macOS ARM64 cannot run on an Intel host.
+      # macOS ARM64 gets the architecture/build-identity gate above.
+      - name: Verify binary version matches release tag
+        if: matrix.target != 'aarch64-pc-windows-msvc' && !(matrix.target == 'aarch64-apple-darwin' && runner.arch == 'X64')
+        shell: bash
+        env:
+          ARCHIVE_BASE: ${{ matrix.archive }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          if [ -f "${ARCHIVE_BASE}.zip" ]; then
+            unzip -q "${ARCHIVE_BASE}.zip" -d "$TMP_DIR"
+          elif [ -f "${ARCHIVE_BASE}.tar.gz" ]; then
+            tar -xzf "${ARCHIVE_BASE}.tar.gz" -C "$TMP_DIR"
+          else
+            echo "::error::no archive found for ${ARCHIVE_BASE}"
+            exit 1
+          fi
+          BIN="$(find "$TMP_DIR" -maxdepth 3 -type f \( -name alphacode -o -name alphacode.exe \) -print -quit)"
+          if [ -z "$BIN" ]; then
+            echo "::error::no binary found for version check"
+            exit 1
+          fi
+          # Run --version and extract the version number. Unlike the parse
+          # check below, *running* the artifact is a hard gate: a binary that
+          # links but cannot start (missing shared library, wrong CPU arch,
+          # a glibc newer than the target machine) is a broken release, and we
+          # would rather fail the release job than ship it.
+          set +e
+          VERSION_OUTPUT="$("$BIN" --version 2>&1)"
+          VERSION_STATUS=$?
+          set -e
+          echo "Binary version output: $VERSION_OUTPUT"
+          if [ "$VERSION_STATUS" -ne 0 ]; then
+            echo "::error::${ARCHIVE_BASE}: 'alphacode --version' exited ${VERSION_STATUS} on the build runner — the packaged binary does not run"
+            exit 1
+          fi
+          # Extract version: expect v{semver} ... — strip the 'v' prefix
+          BIN_VERSION="$(echo "$VERSION_OUTPUT" | sed -n 's/.*v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)"
+          EXPECTED_VERSION="$(echo "$RELEASE_TAG" | sed 's/^v//')"
+          if [ -z "$BIN_VERSION" ]; then
+            echo "::warning::Could not parse version from binary output: $VERSION_OUTPUT"
+          elif [ "$BIN_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "::error::Version mismatch: binary reports v${BIN_VERSION} but release tag is ${RELEASE_TAG}"
+            exit 1
+          else
+            echo "OK: binary version v${BIN_VERSION} matches release tag ${RELEASE_TAG}"
+          fi
+
+
+      # Publish the verified archive. This replaces the upload the release
+      # action used to perform for Windows; it runs only after the structural
+      # guard, so an artifact with a nested executable can never be attached.
+      - name: Upload Windows release assets
+        if: runner.os == 'Windows'
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: |
+            ${{ matrix.archive }}.zip
+            ${{ matrix.archive }}.sha256
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  alpine:
+    name: Alpine release builds
+    needs: create-release
+    uses: ./.github/workflows/build-alpine.yml
+    secrets: inherit
+
+  clean-install:
+    name: packaged clean install (${{ matrix.archive }})
+    needs: [build, alpine]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, archive: alphacode-linux-x86_64}
+          - {os: ubuntu-22.04-arm, archive: alphacode-linux-arm64}
+          - {os: ubuntu-22.04, archive: alphacode-linux-musl-x86_64}
+          - {os: ubuntu-22.04-arm, archive: alphacode-linux-musl-aarch64}
+          - {os: macos-15-intel, archive: alphacode-macos-x86_64}
+          - {os: macos-15, archive: alphacode-macos-arm64}
+          - {os: windows-latest, archive: alphacode-windows-x86_64}
+          - {os: windows-11-arm, archive: alphacode-windows-arm64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.archive }}
+          path: package
+      - name: Verify checksum and run packaged client in empty home
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir extracted
+          cp package/*.sha256 SHA256SUMS
+          ARCHIVE="$(find package -maxdepth 1 -type f \( -name '*.zip' -o -name '*.tar.gz' \) -print -quit)"
+          test -n "$ARCHIVE"
+          if [[ "$ARCHIVE" == *.zip ]]; then
+            unzip -q "$ARCHIVE" -d extracted
+          else
+            tar -xzf "$ARCHIVE" -C extracted
+          fi
+          BIN="$(find extracted -type f \( -name alphacode -o -name alphacode.exe \) -print -quit)"
+          test -n "$BIN"
+          python scripts/smoke-clean-install.py "$BIN" --archive "$ARCHIVE" --sha256sums SHA256SUMS --expected-version "${{ github.ref_name }}"
+
+  release:
+    name: publish release
+    needs: [build, alpine, clean-install]
+    runs-on: ubuntu-24.04
+      # Attach every verified platform artifact here. Non-Windows builds only
+      # produce workflow artifacts, so relying on per-build release uploads
+      # leaves the release without its glibc Linux downloads.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Merge per-asset SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          : > SHA256SUMS
+          for f in artifacts/*/*.sha256; do
+            [ -f "$f" ] || continue
+            cat "$f" >> SHA256SUMS
+          done
+          sort -o SHA256SUMS SHA256SUMS
+          if ! awk 'NF != 2 || length($1) != 64 || $1 !~ /^[[:xdigit:]]+$/ { exit 1 }' SHA256SUMS; then
+            echo "::error::Each checksum must contain a SHA-256 digest and one filename."
+            exit 1
+          fi
+          expected="$(printf '%s\n' \
+            alphacode-linux-{arm64,x86_64}.tar.gz \
+            alphacode-linux-musl-{aarch64,x86_64}.tar.gz \
+            alphacode-macos-{arm64,x86_64}.tar.gz \
+            alphacode-windows-{arm64,x86_64}.zip | sort)"
+          actual="$(awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS | sort)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Expected exactly one checksum for each of the eight release archives."
+            exit 1
+          fi
+      # Platform builds may run alongside main-branch CI, but publishing must
+      # wait for the exact source revision to pass every CI check.
+      - name: Require green CI for this source revision
+        timeout-minutes: 65
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ci_run=""
+          for attempt in $(seq 1 20); do
+            # A successful manual retry verifies the same source as a push run.
+            # Prefer it over a delayed duplicate push run that is still queued.
+            ci_run="$(gh run list --workflow ci.yml --commit "$RELEASE_SHA" --branch main --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // .[0].databaseId // empty')" || {
+              sleep 10
+              continue
+            }
+            [ -n "$ci_run" ] && break
+            sleep 10
+          done
+          if [ -z "$ci_run" ]; then
+            echo "::error::No main-branch CI run exists for release source $RELEASE_SHA"
+            exit 1
+          fi
+          gh run watch "$ci_run" --exit-status --interval 30
+
+      - name: Stage all verified archives and checksums on the draft
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          draft: true
+          files: |
+            artifacts/**/*.tar.gz
+            artifacts/**/*.zip
+            artifacts/**/*.sha256
+            SHA256SUMS
+          fail_on_unmatched_files: true
+      - name: Publish the verified draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release edit "$RELEASE_TAG" --draft=false --latest
+
+      - name: Post release announcement to Discord
+        if: github.event_name == 'push' || inputs.announce_discord
+        shell: bash
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ready=1
+          test -n "${WEBHOOK_URL:-}" || ready=0
+          test "$ready" = "1" || { echo "::error::DISCORD_WEBHOOK_URL is not set, so the release announcement cannot be sent. Add the webhook as a repository secret under Settings -> Secrets and variables -> Actions."; exit 1; }
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          gh release view "$RELEASE_TAG" --json body --jq '.body // ""' > "$notes_file" || : > "$notes_file"
+          test -s "$notes_file" || echo "No release notes were published with this release." > "$notes_file"
+          python3 scripts/discord-release-announce.py --tag "$RELEASE_TAG" --repo "$REPO" --notes-file "$notes_file" --webhook-url "$WEBHOOK_URL"

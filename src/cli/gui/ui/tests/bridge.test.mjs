@@ -1,0 +1,610 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../src/services/bridge.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+});
+
+async function loadBridge(testName) {
+  const url = 'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64');
+  return (await import(url + '#' + testName)).bridge;
+}
+
+test('file mention search matches Windows separators and caps results in source order', async () => {
+  const bridge = await loadBridge('file-search');
+  bridge.listWorkspaceEntries = async () => ({ files: ['src/One.rs', 'src\\Two.rs', 'other.rs'], folders: [], limited: false });
+  assert.deepEqual(await bridge.fetchFiles('SRC\\', '/workspace'), ['src/One.rs', 'src\\Two.rs']);
+  const files = Array.from({ length: 105 }, (_, index) => `src/${index}.rs`);
+  Object.defineProperty(files, 100, { get() { throw new Error('scanned beyond the result limit'); } });
+  bridge.listWorkspaceEntries = async () => ({ files, folders: [], limited: false });
+  const matches = await bridge.fetchFiles('src/', '/workspace');
+  assert.equal(matches.length, 100);
+  assert.equal(matches[0], 'src/0.rs');
+  assert.equal(matches[99], 'src/99.rs');
+});
+
+test('abandoned media previews skip request or decoding as appropriate', async () => {
+  const bridge = await loadBridge('cancelled-preview');
+  const alreadyCancelled = new AbortController();
+  alreadyCancelled.abort();
+  let requests = 0;
+  bridge.request = async () => { requests++; throw new Error('should not request'); };
+  await assert.rejects(bridge.previewMedia('image.png', '/workspace', alreadyCancelled.signal), { name: 'AbortError' });
+  assert.equal(requests, 0);
+
+  const cancelledDuringRequest = new AbortController();
+  bridge.request = async () => {
+    cancelledDuringRequest.abort();
+    return { mime: 'image/png', data: 'invalid base64: must not decode' };
+  };
+  await assert.rejects(bridge.previewMedia('image.png', '/workspace', cancelledDuringRequest.signal), { name: 'AbortError' });
+});
+
+test('active media previews preserve bytes and MIME type', async () => {
+  const bridge = await loadBridge('preview-bytes');
+  bridge.request = async () => ({ mime: 'image/png', data: 'AAH/' });
+  const blob = await bridge.previewMedia('image.png', '/workspace');
+  assert.equal(blob.type, 'image/png');
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), new Uint8Array([0, 1, 255]));
+});
+
+test('a failed view subscriber does not interrupt later status or stream updates', async t => {
+  const bridge = await loadBridge('subscriber-isolation');
+  t.after(() => bridge.stopPolling());
+  const errors = [];
+  t.mock.method(console, 'error', (...args) => errors.push(args));
+  const statuses = [];
+  bridge.onStatus(() => { throw new Error('view failed'); });
+  bridge.onStatus(status => statuses.push(status));
+  bridge.setStatus('connected');
+  bridge.setStatus('connected');
+  bridge.setStatus('disconnected');
+  assert.deepEqual(statuses, ['connected', 'disconnected']);
+
+  const messages = [];
+  bridge.onMessage(() => { throw new Error('message view failed'); });
+  bridge.onMessage(message => messages.push(message));
+  bridge.activeAssistantMsgId = 'turn-1';
+  bridge.isBusy = true;
+  bridge.failStreamingTurn('Connection interrupted');
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].isStreaming, false);
+  assert.equal(bridge.isBusy, false);
+  assert.equal(errors.length, 3);
+});
+
+test('reconnect backs off, caps delays, and cancels on explicit disconnect', async t => {
+  const bridge = await loadBridge('reconnect-backoff');
+  const delays = [];
+  t.mock.method(globalThis, 'setTimeout', (_callback, delay) => {
+    delays.push(delay);
+    return 123;
+  });
+  const cleared = [];
+  t.mock.method(globalThis, 'clearTimeout', timer => cleared.push(timer));
+  for (let attempt = 0; attempt < 10; attempt++) {
+    bridge.scheduleReconnect('ws://localhost/ws');
+    bridge.scheduleReconnect('ws://localhost/ws');
+    assert.equal(delays.length, attempt + 1, 'only one reconnect timer is queued');
+    const base = Math.min(30000, 1000 * 2 ** Math.min(attempt, 5));
+    assert.ok(delays[attempt] >= base && delays[attempt] < base * 1.2);
+    bridge.reconnectTimer = null;
+  }
+  bridge.scheduleReconnect('ws://localhost/ws');
+  bridge.disconnect();
+  assert.deepEqual(cleared, [123]);
+  assert.equal(bridge.reconnectTimer, null);
+  assert.equal(bridge.reconnectAttempts, 0);
+});
+
+test('a slow status response does not queue additional polls', async t => {
+  const bridge = await loadBridge('polling');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => sent.push(JSON.parse(wire)),
+  };
+
+  bridge.pollStatus();
+  bridge.pollStatus();
+  bridge.pollStatus();
+  assert.equal(sent.length, 1);
+
+  bridge.handleBackendResponse({ request_id: sent[0].request_id, ok: true });
+  bridge.pollStatus();
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[0].request_id, sent[1].request_id);
+});
+
+test('model snapshots clear stale choices and distinguish an unavailable catalog', async t => {
+  const bridge = await loadBridge('catalog');
+  t.after(() => bridge.stopPolling());
+  bridge.handleBackendResponse({
+    model: 'example',
+    provider: 'local',
+    models: ['example'],
+    model_catalog_available: true,
+  });
+  assert.equal(bridge.getModelInfo().model, 'example');
+  assert.equal(bridge.getModelInfo().catalogAvailable, true);
+
+  bridge.handleBackendResponse({
+    model: '',
+    provider: '',
+    models: [],
+    model_catalog_available: false,
+  });
+  assert.equal(bridge.getModelInfo().model, '');
+  assert.deepEqual(bridge.getModelInfo().models, []);
+  assert.equal(bridge.getModelInfo().catalogAvailable, false);
+});
+
+test('sending during a disconnect ends the placeholder with an explanation', async t => {
+  const bridge = await loadBridge('disconnect');
+  t.after(() => bridge.stopPolling());
+  const messages = [];
+  bridge.onMessage(message => messages.push(message));
+
+  bridge.sendMessage('hi', '', '');
+
+  assert.equal(messages[0].content, 'hi');
+  assert.equal(messages[1].isStreaming, true);
+  assert.equal(messages[2].id, messages[1].id);
+  assert.equal(messages[2].isStreaming, false);
+  assert.match(messages[2].content, /disconnected/);
+});
+
+test('workflow polling is opt-in and repeated snapshots emit once', async t => {
+  const bridge = await loadBridge('workflow');
+  t.after(() => bridge.stopPolling());
+  const workflow = [];
+  const requests = [];
+  bridge.onWorkflow(state => workflow.push(state));
+  assert.deepEqual(workflow[0].todos, []);
+  workflow.length = 0;
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => requests.push(JSON.parse(wire)),
+  };
+
+  bridge.pollStatus();
+  assert.equal(requests[0].include_workflow, false);
+  const snapshot = {
+    workflow: {
+      available: true,
+      intention: '',
+      swarm: [{ session_id: 'worker-1', status: 'running' }],
+      swarm_plan: { items: [{ content: 'Check formatting', status: 'ready' }] },
+    },
+  };
+  bridge.handleBackendResponse({ ...snapshot, request_id: requests[0].request_id });
+  assert.equal(workflow.length, 0);
+
+  bridge.setWorkflowRequested(true);
+  assert.equal(requests[1].include_workflow, true);
+  bridge.handleBackendResponse({ ...snapshot, request_id: requests[1].request_id });
+  bridge.handleBackendResponse(snapshot);
+  assert.equal(workflow.length, 2);
+  assert.equal(workflow[1].agents[0].status, 'working');
+  assert.equal(workflow[1].plan, '• Check formatting (ready)');
+
+  bridge.setActiveSessionId('another-chat');
+  assert.deepEqual(workflow[2].agents, []);
+});
+
+test('identical status snapshots avoid republishing chat and model state', async t => {
+  const bridge = await loadBridge('deduplicate-status');
+  t.after(() => bridge.stopPolling());
+  const sessions = [];
+  const models = [];
+  bridge.onSessions(state => sessions.push(state));
+  bridge.onModelInfo(state => models.push(state));
+  const status = { sessions: [{ id: 'chat-1', title: 'Demo' }], model: 'local', models: ['local'] };
+  bridge.handleBackendResponse(status);
+  const sessionCount = sessions.length;
+  const modelCount = models.length;
+  bridge.handleBackendResponse(status);
+  assert.equal(sessions.length, sessionCount);
+  assert.equal(models.length, modelCount);
+  bridge.handleBackendResponse({ ...status, sessions: [{ id: 'chat-1', title: 'Renamed' }] });
+  assert.equal(sessions.length, sessionCount + 1);
+});
+
+test('a late workflow response cannot overwrite the current subscription', async t => {
+  const bridge = await loadBridge('workflow-race');
+  t.after(() => bridge.stopPolling());
+  const requests = [];
+  const workflow = [];
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => requests.push(JSON.parse(wire)),
+  };
+  bridge.onWorkflow(state => workflow.push(state));
+
+  bridge.setWorkflowRequested(true);
+  const stale = requests[0].request_id;
+  bridge.setWorkflowRequested(false);
+  bridge.setWorkflowRequested(true);
+  bridge.handleBackendResponse({
+    action: 'status',
+    request_id: stale,
+    workflow: { swarm: [{ session_id: 'old-worker', status: 'running' }] },
+  });
+
+  assert.deepEqual(workflow.at(-1).agents, []);
+  assert.equal(requests.length, 2);
+  bridge.handleBackendResponse({
+    action: 'status',
+    request_id: requests[1].request_id,
+    workflow: { swarm: [{ session_id: 'new-worker', status: 'running' }] },
+  });
+  assert.equal(workflow.at(-1).agents[0].id, 'new-worker');
+});
+
+test('concurrent provider and account loads each send one request', async t => {
+  const bridge = await loadBridge('settings-requests');
+  t.after(() => bridge.stopPolling());
+  const requests = [];
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => requests.push(JSON.parse(wire)),
+  };
+
+  const providers = bridge.fetchProviders();
+  assert.equal(bridge.fetchProviders(), providers);
+  const accounts = bridge.listAccounts();
+  assert.equal(bridge.listAccounts(), accounts);
+
+  assert.deepEqual(requests.map(request => request.action), ['providers', 'account_list']);
+  bridge.handleBackendResponse({ request_id: requests[0].request_id, providers: [] });
+  bridge.handleBackendResponse({ request_id: requests[1].request_id, accounts: [] });
+  assert.equal(await providers, true);
+  assert.deepEqual((await accounts).accounts, []);
+});
+
+test('transcript errors reach the chat instead of looking like empty history', async t => {
+  const bridge = await loadBridge('transcript-error');
+  t.after(() => bridge.stopPolling());
+  const requests = [];
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => requests.push(JSON.parse(wire)),
+  };
+  const transcript = bridge.fetchTranscript('saved-chat');
+  bridge.handleBackendResponse({
+    request_id: requests[0].request_id,
+    ok: false,
+    error: 'Session storage unavailable',
+  });
+  await assert.rejects(transcript, /Session storage unavailable/);
+});
+
+test('a status timeout removes the cached running worker until a fresh update', async t => {
+  const bridge = await loadBridge('workflow-timeout');
+  t.after(() => bridge.stopPolling());
+  const requests = [];
+  const workflow = [];
+  bridge.ws = {
+    readyState: WebSocket.OPEN,
+    send: wire => requests.push(JSON.parse(wire)),
+  };
+  bridge.onWorkflow(state => workflow.push(state));
+  bridge.setWorkflowRequested(true);
+  bridge.handleBackendResponse({
+    action: 'status',
+    request_id: requests[0].request_id,
+    workflow: { swarm: [{ session_id: 'worker-1', status: 'running' }] },
+  });
+  assert.equal(workflow.at(-1).agents[0].status, 'working');
+
+  bridge.pollStatus();
+  bridge.activeStatusRequest.deadline = 0;
+  bridge.pollStatus();
+  assert.equal(requests.length, 3);
+  assert.equal(workflow.at(-1).available, false);
+  assert.deepEqual(workflow.at(-1).agents, []);
+  assert.match(workflow.at(-1).detail, /timed out/);
+});
+
+test('live reasoning publishes while the slow status request is still pending', async t => {
+  const bridge = await loadBridge('live-reasoning');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  const messages = [];
+  bridge.onMessage(message => messages.push(message));
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  bridge.pollStatus();
+  bridge.sendMessage('Explain this project', '', 'Auto');
+
+  assert.deepEqual(sent.map(request => request.action), ['status', 'prompt']);
+  const sample = {
+    owned_session_id: 'local-session',
+    client_prompt_id: sent[1].request_id,
+    live_reply: '',
+    owned_busy: true,
+  };
+  bridge.handleBackendResponse({
+    ...sample,
+    client_prompt_id: 'previous-turn',
+    action: 'live_status',
+    owned_snapshot_seq: 1,
+    live_thinking: { text: 'Stale', active: true },
+  });
+  assert.equal(messages.length, 2);
+
+  bridge.handleBackendResponse({
+    ...sample,
+    action: 'live_status',
+    owned_snapshot_seq: 3,
+    live_thinking: { text: 'Reviewing the workspace', active: true },
+  });
+  const thinking = messages.at(-1);
+  assert.equal(thinking.thinking, 'Reviewing the workspace');
+  assert.equal(thinking.thinkingActive, true);
+  assert.equal(thinking.isStreaming, true);
+  assert.equal(thinking.content, '');
+
+  bridge.handleBackendResponse({
+    ...sample,
+    action: 'status',
+    request_id: sent[0].request_id,
+    owned_snapshot_seq: 2,
+    live_thinking: { text: 'Out of order', active: true },
+  });
+  assert.equal(messages.at(-1), thinking);
+
+  bridge.handleBackendResponse({
+    ...sample,
+    action: 'live_status',
+    owned_snapshot_seq: 4,
+    live_thinking: { text: 'Reviewing the workspace', active: false },
+    live_reply: 'The project starts here.',
+  });
+  const writing = messages.at(-1);
+  assert.equal(writing.id, thinking.id);
+  assert.equal(writing.thinkingActive, false);
+  assert.equal(writing.isStreaming, true);
+
+  bridge.handleBackendResponse({
+    ...sample,
+    action: 'live_status',
+    owned_snapshot_seq: 5,
+    owned_busy: false,
+    live_thinking: { text: thinking.thinking, active: false },
+    live_reply: 'The project starts here.',
+  });
+  assert.equal(messages.at(-1).id, thinking.id);
+  assert.equal(messages.at(-1).isStreaming, false);
+});
+
+test('file listings share one request and late responses stay in their original workspace', async t => {
+  const bridge = await loadBridge('workspace-files');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+
+  const first = bridge.listWorkspaceEntries('workspace-a');
+  assert.equal(bridge.listWorkspaceEntries('workspace-a'), first);
+  const second = bridge.listWorkspaceEntries('workspace-b');
+  assert.equal(sent.length, 2);
+  bridge.handleBackendResponse({ request_id: sent[1].request_id, files: ['b.txt'], folders: ['empty'] });
+  bridge.handleBackendResponse({ request_id: sent[0].request_id, files: ['a.txt'], limited: true });
+  assert.deepEqual(await first, { files: ['a.txt'], folders: [], limited: true });
+  assert.deepEqual(await second, { files: ['b.txt'], folders: ['empty'], limited: false });
+  assert.deepEqual(await bridge.fetchFiles('', 'workspace-b'), ['b.txt']);
+  assert.equal(sent.length, 2);
+});
+
+test('a rejected workspace leaves the active directory intact', async t => {
+  const bridge = await loadBridge('workspace-error');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  bridge.setActiveWorkingDir('good-workspace');
+
+  const invalid = bridge.selectWorkspace('missing-workspace');
+  bridge.handleBackendResponse({ request_id: sent[0].request_id, ok: false, error: 'Missing directory' });
+  await assert.rejects(invalid, /Missing directory/);
+  assert.equal(bridge.getActiveWorkingDir(), 'good-workspace');
+
+  const valid = bridge.selectWorkspace('other-workspace');
+  bridge.handleBackendResponse({ request_id: sent[1].request_id, ok: true, working_dir: 'canonical-workspace' });
+  assert.equal(await valid, 'canonical-workspace');
+  assert.equal(bridge.getActiveWorkingDir(), 'canonical-workspace');
+});
+
+test('command replies carry a separate prompt ID and surface delivery failures', async () => {
+  const bridge = await loadBridge('command-input');
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+
+  const pending = bridge.sendInput('command-prompt-1', '');
+  assert.equal(sent[0].action, 'input');
+  assert.equal(sent[0].input_request_id, 'command-prompt-1');
+  assert.equal(sent[0].prompt, '');
+  assert.notEqual(sent[0].request_id, sent[0].input_request_id);
+  bridge.handleBackendResponse({ request_id: sent[0].request_id, ok: false, error: 'The command no longer needs input' });
+  await assert.rejects(pending, /no longer needs input/);
+});
+
+test('scheduler normalizes daemon state and rejects an invalid list', async t => {
+  const bridge = await loadBridge('schedule-state');
+  t.after(() => bridge.stopPolling());
+  let request;
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => { request = JSON.parse(wire); } };
+
+  const list = bridge.scheduleAction();
+  const job = { id: 'job-1', task_description: 'Review notes', paused: true };
+  bridge.handleBackendResponse({
+    action: 'schedule',
+    request_id: request.request_id,
+    ok: true,
+    state: { status: { Paused: { reason: 'manual' } }, total_cycles: 1 },
+    items: [job, null, { task_description: 'Missing ID' }],
+  });
+  const result = await list;
+  assert.equal(result.status, 'Paused');
+  assert.deepEqual(result.items, [job]);
+
+  const malformed = bridge.scheduleAction();
+  bridge.handleBackendResponse({ action: 'schedule', request_id: request.request_id, ok: true });
+  await assert.rejects(malformed, /invalid job list/);
+});
+
+test('model and effort switches publish only acknowledged changes in the selected chat', async t => {
+  const bridge = await loadBridge('switch-settings');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  const route = { provider: 'Provider A', method: 'openai-oauth' };
+
+  const change = bridge.switchModel('shared-model', '__companion__', route);
+  assert.deepEqual(sent[0].value, ['Provider A', 'openai-oauth']);
+  assert.equal(bridge.getModelInfo().model, '');
+  bridge.handleBackendResponse({
+    action: 'model', request_id: sent[0].request_id, ok: true,
+    selected_session_id: '__companion__', model: 'shared-model', provider: 'Provider A',
+  });
+  await change;
+  assert.equal(bridge.getModelInfo().model, 'shared-model');
+  assert.equal(bridge.getModelInfo().provider, 'Provider A');
+
+  const effort = bridge.switchEffort('high');
+  bridge.handleBackendResponse({
+    action: 'effort', request_id: sent.at(-1).request_id, ok: true,
+    selected_session_id: '__companion__', effort: 'high',
+  });
+  await effort;
+  assert.equal(bridge.getModelInfo().effort, 'high');
+
+  const rejected = bridge.switchModel('wrong-model');
+  bridge.handleBackendResponse({
+    action: 'model', request_id: sent.at(-1).request_id, ok: false, error: 'Route is unavailable',
+  });
+  await assert.rejects(rejected, /Route is unavailable/);
+  assert.equal(bridge.getModelInfo().model, 'shared-model');
+
+  const other = bridge.switchModel('other-model', 'other-chat');
+  bridge.handleBackendResponse({
+    action: 'model', request_id: sent.at(-1).request_id, ok: true,
+    selected_session_id: 'other-chat', model: 'other-model',
+  });
+  await other;
+  assert.equal(bridge.getModelInfo().model, 'shared-model');
+
+  bridge.setActiveSessionId('other-chat');
+  assert.equal(bridge.getModelInfo().model, '');
+  assert.equal(bridge.getModelInfo().catalogAvailable, undefined);
+});
+
+test('provider sign-in surfaces an immediate rejection', async t => {
+  const bridge = await loadBridge('provider-connect-rejected');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  const pending = bridge.providerConnect({ provider: 'test-provider', auth_method: 'api_key' });
+  assert.equal(sent[0].action, 'provider_connect');
+  bridge.handleBackendResponse({
+    action: 'provider_connect', request_id: sent[0].request_id,
+    ok: false, error: 'Enter an API key',
+  });
+  await assert.rejects(pending, /Enter an API key/);
+});
+
+test('desktop prompts carry image attachments separately from message text', async t => {
+  const bridge = await loadBridge('image-attachments');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  const images = [['image/png', 'aW1hZ2U=']];
+
+  const message = bridge.sendMessage('Review the screenshot.', 'vision-model', 'High', images);
+
+  assert.equal(message.content, 'Review the screenshot.');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].action, 'prompt');
+  assert.equal(sent[0].model, 'vision-model');
+  assert.equal(sent[0].effort, 'high');
+  assert.equal(sent[0].prompt, message.content);
+  assert.deepEqual(sent[0].images, images);
+});
+
+test('model choices arrive before session discovery and reject a stale status request', async t => {
+  const bridge = await loadBridge('early-models');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  bridge.pollStatus();
+  const id = sent[0].request_id;
+  bridge.handleBackendResponse({
+    action: 'model_catalog', status_request_id: id, selected_session_id: '__companion__',
+    model: 'ready-model', models: ['ready-model'], model_catalog_available: true,
+  });
+  assert.equal(bridge.getModelInfo().model, 'ready-model');
+  bridge.handleBackendResponse({ action: 'status', request_id: id, ok: true });
+  bridge.pollStatus();
+  bridge.handleBackendResponse({
+    action: 'model_catalog', status_request_id: id, selected_session_id: '__companion__', model: 'stale',
+  });
+  assert.equal(bridge.getModelInfo().model, 'ready-model');
+});
+
+test('workspace media requests carry workspace context and decode a typed blob', async t => {
+  const bridge = await loadBridge('workspace-media');
+  t.after(() => bridge.stopPolling());
+  let wire;
+  bridge.ws = { readyState: WebSocket.OPEN, send: payload => { wire = JSON.parse(payload); } };
+  const result = bridge.previewMedia('docs\\sample.pdf', 'C:/workspace');
+  assert.equal(wire.path, 'docs/sample.pdf');
+  assert.equal(wire.working_dir, 'C:/workspace');
+  bridge.handleBackendResponse({
+    request_id: wire.request_id, ok: true, mime: 'application/pdf', data: 'JVBERi0=',
+  });
+  const blob = await result;
+  assert.equal(blob.type, 'application/pdf');
+  assert.equal(await blob.text(), '%PDF-');
+});
+
+ test('a catalog arriving after its fast status response still confirms the model', async t => {
+  const bridge = await loadBridge('late-catalog');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  bridge.pollStatus();
+  const id = sent[0].request_id;
+  bridge.handleBackendResponse({ action: 'status', request_id: id, ok: true, selected_session_id: '__companion__' });
+  bridge.handleBackendResponse({ action: 'model_catalog', status_request_id: id, selected_session_id: '__companion__', model: 'ready', provider: 'free', models: ['ready'], model_catalog_available: true });
+  assert.equal(bridge.getModelInfo().model, 'ready');
+});
+
+test('workflow shows observed tool activity even without a saved todo plan', async t => {
+  const bridge = await loadBridge('workflow-live-activity');
+  t.after(() => bridge.stopPolling());
+  const states = [];
+  bridge.onWorkflow(state => states.push(state));
+  bridge.setWorkflowRequested(true);
+  bridge.handleBackendResponse({ action: 'live_status', owned_session_id: 'owned', owned_snapshot_seq: 1, owned_busy: true,
+    live_tools: [{ id: 'write-one', name: 'write', status: 'running' }] });
+  assert.deepEqual(states.at(-1).activity, [{ id: 'write-one', name: 'write', status: 'running' }]);
+  assert.deepEqual(states.at(-1).todos, []);
+  bridge.handleBackendResponse({ action: 'live_status', owned_session_id: 'owned', owned_snapshot_seq: 2, owned_busy: false,
+    live_tools: [{ id: 'write-one', name: 'write', status: 'completed' }] });
+  assert.equal(states.at(-1).activity[0].status, 'completed');
+});
+
+test('configured free chat can queue its first prompt before catalog discovery', async t => {
+  const bridge = await loadBridge('instant-free-chat');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  bridge.handleBackendResponse({ action: 'subscribe', model: 'Alphax Free', provider: 'alphax-free', subscribed: true });
+  assert.equal(bridge.getModelInfo().model, 'Alphax Free');
+  assert.equal(bridge.getModelInfo().catalogAvailable, undefined);
+  bridge.sendMessage('Write a Python script.', '', '');
+  assert.equal(sent[0].action, 'prompt');
+  assert.equal(sent[0].prompt, 'Write a Python script.');
+});
