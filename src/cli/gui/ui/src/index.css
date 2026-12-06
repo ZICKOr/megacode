@@ -1,51 +1,51 @@
 @import "tailwindcss";
 
 /* ============================================================
-   AlphaCode Design System — Graphite and gold
+   MegaCode Design System — Midnight Cobalt & Electric Cyan
    ============================================================ */
 :root {
   color-scheme: dark;
 
   /* -- Brand Palette -- */
-  --ac-gold:            #F5C451;
-  --ac-gold-bright:     #FFD666;
-  --ac-gold-soft:       rgba(245, 196, 81, 0.16);
-  --ac-gold-text:       #1E1605;
+  --ac-gold:            #38BDF8;
+  --ac-gold-bright:     #67E8F9;
+  --ac-gold-soft:       rgba(56, 189, 248, 0.16);
+  --ac-gold-text:       #04131E;
 
-  /* -- Backgrounds (dark graphite) -- */
-  --ac-bg-window:       #16191F;
-  --ac-bg-sidebar:      #191D25;
-  --ac-bg-canvas:       #12151B;
-  --ac-bg-surface:      #20252F;
-  --ac-bg-elevated:     #242A35;
-  --ac-bg-code:         #141820;
-  --ac-bg-user-msg:     #272A32;
+  /* -- Backgrounds (Midnight Cobalt) -- */
+  --ac-bg-window:       #0B1120;
+  --ac-bg-sidebar:      #0E1629;
+  --ac-bg-canvas:       #080D19;
+  --ac-bg-surface:      #131D33;
+  --ac-bg-elevated:     #192642;
+  --ac-bg-code:         #0A1020;
+  --ac-bg-user-msg:     #162440;
 
   /* -- Text -- */
-  --ac-text:            #F3F3ED;
-  --ac-text-muted:      #C5CAD4;
-  --ac-text-dim:        #A4ADBD;
+  --ac-text:            #F0F6FC;
+  --ac-text-muted:      #B6C6DF;
+  --ac-text-dim:        #7F93B5;
 
   /* -- Borders & Glows -- */
-  --ac-border:          rgba(255, 255, 255, 0.10);
-  --ac-border-subtle:   rgba(255, 255, 255, 0.06);
-  --ac-border-glow:     rgba(245, 196, 81, 0.34);
+  --ac-border:          rgba(148, 189, 255, 0.14);
+  --ac-border-subtle:   rgba(148, 189, 255, 0.08);
+  --ac-border-glow:     rgba(56, 189, 248, 0.42);
   --ac-surface-sheen:   none;
-  --ac-composer-glow:   0 8px 22px rgba(8, 12, 24, 0.27);
+  --ac-composer-glow:   0 10px 28px rgba(4, 10, 26, 0.45);
 
   /* -- Status -- */
-  --ac-success:         #5CE0A8;
-  --ac-info:            #8BC8FF;
-  --ac-violet:          #C4A7FF;
-  --ac-warning:         #F5C451;
+  --ac-success:         #34D399;
+  --ac-info:            #60A5FA;
+  --ac-violet:          #A78BFA;
+  --ac-warning:         #FBBF24;
   --ac-danger:          #FB7185;
   --ac-danger-solid:    #E11D48;
   --ac-danger-bg:       rgba(225, 29, 72, 0.14);
   --ac-danger-border:   rgba(251, 113, 133, 0.42);
 
   /* -- Controls -- */
-  --ac-control:         rgba(255, 255, 255, 0.06);
-  --ac-control-hover:   rgba(255, 255, 255, 0.11);
+  --ac-control:         rgba(148, 189, 255, 0.07);
+  --ac-control-hover:   rgba(148, 189, 255, 0.13);
 
   /* -- Typography -- */
   --ac-font-ui:         'Segoe UI Variable Text', system-ui, 'Segoe UI', Tahoma, sans-serif;
@@ -54,7 +54,7 @@
   --ac-radius:          12px;
   --ac-motion-fast:     140ms;
   --ac-focus-ring:      0 0 0 3px var(--ac-gold-soft);
-  --ac-shadow:          rgba(5, 8, 18, 0.55);
+  --ac-shadow:          rgba(2, 6, 18, 0.62);
 }
 
 /* Light theme overrides */
@@ -62,26 +62,26 @@ html.light,
 body.light {
   color-scheme: light;
 
-  --ac-gold:            #845505;
-  --ac-gold-bright:     #9E6809;
-  --ac-gold-soft:       rgba(200, 138, 18, 0.14);
+  --ac-gold:            #0284C7;
+  --ac-gold-bright:     #0369A1;
+  --ac-gold-soft:       rgba(2, 132, 199, 0.12);
   --ac-gold-text:       #FFFFFF;
 
-  --ac-bg-window:       #F1F2F6;
-  --ac-bg-sidebar:      #ECEEF4;
-  --ac-bg-canvas:       #F7F8FB;
+  --ac-bg-window:       #EEF3F9;
+  --ac-bg-sidebar:      #E6EEF7;
+  --ac-bg-canvas:       #F6F9FC;
   --ac-bg-surface:      #FFFFFF;
-  --ac-bg-elevated:     #EBEDF3;
-  --ac-bg-code:         #F0F2F7;
-  --ac-bg-user-msg:     #EAEFF8;
+  --ac-bg-elevated:     #E9F0F8;
+  --ac-bg-code:         #EDF2F8;
+  --ac-bg-user-msg:     #E1EEFA;
 
-  --ac-text:            #161B26;
-  --ac-text-muted:      #4B5568;
-  --ac-text-dim:        #5F6358;
+  --ac-text:            #0F172A;
+  --ac-text-muted:      #475569;
+  --ac-text-dim:        #64748B;
 
-  --ac-border:          rgba(15, 23, 42, 0.10);
+  --ac-border:          rgba(15, 23, 42, 0.11);
   --ac-border-subtle:   rgba(15, 23, 42, 0.06);
-  --ac-border-glow:     rgba(200, 138, 18, 0.36);
+  --ac-border-glow:     rgba(2, 132, 199, 0.36);
   --ac-surface-sheen:   none;
   --ac-composer-glow:   0 6px 18px rgba(15, 23, 42, 0.09);
 

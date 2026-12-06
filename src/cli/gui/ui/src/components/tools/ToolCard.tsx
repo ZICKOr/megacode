@@ -543,7 +543,7 @@ function VulnAlertRenderer({ toolCall, isAr }: { toolCall: ToolCall; isAr: boole
     MEDIUM: {
       bg: 'rgba(241, 200, 106, 0.12)',
       border: 'rgba(241, 200, 106, 0.3)',
-      text: '#F1C86A',
+      text: '#38BDF8',
       pillBg: '#EAB308',
       pillText: '#000000',
     },

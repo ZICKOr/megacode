@@ -82,7 +82,7 @@ pub(super) fn pick_folder_windows() -> Result<Option<String>> {
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
         dialog.SetOptions(dialog.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)?;
-        dialog.SetTitle(w!("Select AlphaCode Workspace Folder"))?;
+        dialog.SetTitle(w!("Select MegaCode Workspace Folder"))?;
         match dialog.Show(None) {
             Err(error) if error.code() == HRESULT::from_win32(ERROR_CANCELLED.0) => {
                 return Ok(None);

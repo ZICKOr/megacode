@@ -119,7 +119,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'تشغيل مهمة برمجية ذاتية ومستمرة حتى اكتمال الهدف تماماً',
         slash: '/goal',
         category: 'Slash Commands',
-        icon: <Target size={15} className="text-[#FFD34D]" />,
+        icon: <Target size={15} className="text-[#67E8F9]" />,
         requiresArg: true,
         action: (arg?: string) => {
           if (arg && arg.trim()) {
@@ -158,7 +158,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'نسخ سجل المحادثة الحالية بصيغة Markdown',
         slash: '/copy',
         category: 'Slash Commands',
-        icon: <FileDown size={15} className="text-[#F1C86A]" />,
+        icon: <FileDown size={15} className="text-[#38BDF8]" />,
         action: async () => {
           setCopyError('');
           const result = await copySessionMarkdown(() => bridge.copySession(), copyTextToClipboard);
@@ -211,7 +211,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'حفظ المحادثة الحالية كإشارة مرجعية',
         slash: '/save',
         category: 'Slash Commands',
-        icon: <Bookmark size={15} className="text-[#F1C86A]" />,
+        icon: <Bookmark size={15} className="text-[#38BDF8]" />,
         action: (arg?: string) => {
           const sessionId = bridge.getActiveSessionId();
           const title = arg || window.prompt(isAr ? 'أدخل اسم الإشارة المرجعية:' : 'Enter bookmark label:');
@@ -261,7 +261,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'تبديل نموذج الذكاء الاصطناعي النشط',
         slash: '/model',
         category: 'Slash Commands',
-        icon: <Cpu size={15} className="text-[#F1C86A]" />,
+        icon: <Cpu size={15} className="text-[#38BDF8]" />,
         action: (arg?: string) => {
           if (arg && arg.trim()) {
             void bridge.switchModel(arg.trim()).catch(error => onError(String(error)));
@@ -293,7 +293,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'إدارة مفاتيح API وتسجيل الدخول وتبديل الحسابات',
         slash: '/auth',
         category: 'Slash Commands',
-        icon: <Key size={15} className="text-[#FFD34D]" />,
+        icon: <Key size={15} className="text-[#67E8F9]" />,
         action: () => {
           openSettingsSection('providers');
           onClose();
@@ -457,7 +457,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descEn: 'Search workspace files and open directly in Code Editor',
         descAr: 'البحث عن ملف وفتحه مباشرة في المحرر',
         category: 'Navigation',
-        icon: <FolderTree size={15} className="text-[#F1C86A]" />,
+        icon: <FolderTree size={15} className="text-[#38BDF8]" />,
         shortcut: 'Ctrl+P',
         action: () => {
           onClose();
@@ -485,7 +485,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'فحص تعديلات الكود وتجهيز والالتزام بتغييرات Git',
         slash: '/diff',
         category: 'Navigation',
-        icon: <GitCompare size={15} className="text-[#F1C86A]" />,
+        icon: <GitCompare size={15} className="text-[#38BDF8]" />,
         action: () => {
           setActiveTab('diff');
           onClose();
@@ -568,7 +568,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         descAr: 'فتح الدرج الجانبي لقائمة المهام وخطة التنفيذ',
         slash: '/todos',
         category: 'Navigation',
-        icon: <Workflow size={15} className="text-[#F1C86A]" />,
+        icon: <Workflow size={15} className="text-[#38BDF8]" />,
         action: () => {
           setWorkflowOpen(!workflowOpen);
           onClose();
@@ -608,7 +608,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         id: 'sys-theme',
         nameEn: 'Toggle Theme (Dark / Light)',
         nameAr: 'تبديل المظهر (داكن / فاتح)',
-        descEn: 'Switch between MegaCode Obsidian Dark and Light palettes',
+        descEn: 'Switch between MegaCode Midnight Cobalt and Light palettes',
         descAr: 'التبديل بين المظهر الداكن والفاتح',
         category: 'System',
         icon: <Sun size={15} className="text-[var(--ac-warning)]" />,

@@ -297,7 +297,7 @@ impl Bridge {
         // 3) Fallback to current in-memory owned transcript + reply.
         let owned = self.owned.lock().unwrap_or_else(|e| e.into_inner());
         let mut md = String::new();
-        let title = owned.title.as_deref().unwrap_or("AlphaCode Session");
+        let title = owned.title.as_deref().unwrap_or("MegaCode Session");
         if !owned.transcript.trim().is_empty() || !owned.reply.trim().is_empty() {
             md.push_str(&format!("# {title}\n\n"));
             if let Some(sid) = &owned.session_id {

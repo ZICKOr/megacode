@@ -884,7 +884,7 @@ export function ToolsCatalogModal({
                   disabled={isExecuting}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                   style={{
-                    background: 'linear-gradient(135deg, #FFD34D 0%, #F1C86A 100%)',
+                    background: 'linear-gradient(135deg, #67E8F9 0%, #38BDF8 100%)',
                     color: '#211909',
                     boxShadow: '0 4px 14px rgba(241, 200, 106, 0.3)',
                   }}

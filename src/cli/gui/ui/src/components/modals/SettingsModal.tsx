@@ -1288,7 +1288,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
 
                 {/* Real Usage & Cost Breakdown */}
                 <div className="p-4 rounded-xl border space-y-3" style={{ background: 'var(--ac-bg-surface)', borderColor: 'var(--ac-border)' }}>
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#F1C86A]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#38BDF8]">
                     <BarChart3 size={14} />
                     <span>{isAr ? 'الاستهلاك وحدود المزودين (/usage & /info)' : 'Session & Lifetime Usage Breakdown'}</span>
                   </div>
@@ -1371,7 +1371,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                                   </div>
                                   <div className="w-full h-1.5 rounded-full bg-[var(--ac-control-hover)] overflow-hidden">
                                     <div
-                                      className="h-full bg-[#F1C86A]"
+                                      className="h-full bg-[#38BDF8]"
                                       style={{ width: `${Math.min(100, Math.max(0, lim.usage_percent))}%` }}
                                     />
                                   </div>
@@ -1480,7 +1480,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
 
                 {/* Add Memory Form */}
                 <div className="p-4 rounded-xl border space-y-3" style={{ background: 'var(--ac-bg-surface)', borderColor: 'var(--ac-border)' }}>
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#F1C86A]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#38BDF8]">
                     <Brain size={14} />
                     <span>{isAr ? 'إضافة ذاكرة (/memory)' : 'Add Memory Entry'}</span>
                   </div>
@@ -1541,7 +1541,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                         <div key={m.id} className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-[var(--ac-bg-window)] border border-[var(--ac-border-subtle)] text-xs">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-[#F1C86A]">{m.category}</span>
+                              <span className="font-mono font-bold text-[#38BDF8]">{m.category}</span>
                               {m.tags?.map(tag => (
                                 <span key={tag} className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--ac-control)] text-[var(--ac-text-muted)] font-mono">
                                   #{tag}

@@ -785,6 +785,7 @@ pub(super) async fn run_owned_chat(
                     let tr = t.trim();
                     tr.is_empty()
                         || tr.eq_ignore_ascii_case("New Conversation")
+                        || tr.eq_ignore_ascii_case("MegaCode chat")
                         || tr.eq_ignore_ascii_case("AlphaCode chat")
                         || tr.eq_ignore_ascii_case("AlphaCode Companion")
                         || tr.eq_ignore_ascii_case("New Chat")

@@ -1,12 +1,12 @@
 :root {
-  --bg: #0b0d12;
-  --surface: #13161e;
-  --surface-raised: #191d28;
-  --border: rgba(255, 255, 255, 0.09);
-  --text: #f4f5f7;
-  --text-muted: #9ba3b4;
-  --accent: #e5b54a;
-  --accent-ink: #0b0d12;
+  --bg: #080d19;
+  --surface: #0e1629;
+  --surface-raised: #142038;
+  --border: rgba(148, 189, 255, 0.14);
+  --text: #f0f6fc;
+  --text-muted: #9eb2cf;
+  --accent: #38bdf8;
+  --accent-ink: #04131e;
   --text-heading: clamp(1.75rem, 3vw, 2.5rem);
   --text-body: 1.0625rem;
   --text-sm: 0.9375rem;
@@ -55,7 +55,7 @@ a {
 }
 
 .site-header.is-scrolled {
-  background-color: rgba(11, 13, 18, 0.88);
+  background-color: rgba(8, 13, 25, 0.88);
   backdrop-filter: blur(12px);
   border-bottom-color: var(--border);
 }
@@ -107,7 +107,7 @@ a {
 .hero-backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(65% 55% at 50% 0%, rgba(229, 181, 74, 0.16), transparent 72%);
+  background: radial-gradient(65% 55% at 50% 0%, rgba(56, 189, 248, 0.18), transparent 72%);
   pointer-events: none;
 }
 

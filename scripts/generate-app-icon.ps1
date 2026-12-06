@@ -3,10 +3,10 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 [xml]$markup = @'
 <Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="512" Height="512">
- <Rectangle Canvas.Left="12" Canvas.Top="12" Width="488" Height="488" RadiusX="132" RadiusY="132"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3A2F20"/><GradientStop Color="#171511" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
- <Path Data="M256 63 444 181 400 376 256 461 112 376 68 181Z" Fill="#2B241A" StrokeThickness="13" StrokeLineJoin="Round"><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint=".8,1"><GradientStop Color="#F7D88C"/><GradientStop Color="#D7A93F" Offset=".55"/><GradientStop Color="#A77424" Offset="1"/></LinearGradientBrush></Path.Stroke></Path>
- <Path Data="M154 342 256 139 358 342 M190 276 322 276" StrokeThickness="30" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint=".8,1"><GradientStop Color="#F7D88C"/><GradientStop Color="#D7A93F" Offset=".55"/><GradientStop Color="#A77424" Offset="1"/></LinearGradientBrush></Path.Stroke></Path>
- <Path Data="M239 328 262 350 239 372 M287 372 314 372" Stroke="#FFF0C9" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+ <Rectangle Canvas.Left="12" Canvas.Top="12" Width="488" Height="488" RadiusX="132" RadiusY="132"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0E1A2B" Offset="0"/><GradientStop Color="#070B14" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+ <Path Data="M256 62 436 164 436 348 256 450 76 348 76 164Z" Fill="#0B1526" StrokeThickness="14" StrokeLineJoin="Round"><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0.9,1"><GradientStop Color="#38BDF8" Offset="0"/><GradientStop Color="#22D3EE" Offset="0.55"/><GradientStop Color="#10B981" Offset="1"/></LinearGradientBrush></Path.Stroke></Path>
+ <Path Data="M148 344 V168 L256 276 L364 168 V344" StrokeThickness="32" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"><Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0.9,1"><GradientStop Color="#38BDF8" Offset="0"/><GradientStop Color="#22D3EE" Offset="0.55"/><GradientStop Color="#10B981" Offset="1"/></LinearGradientBrush></Path.Stroke></Path>
+ <Path Data="M222 356 H290" Stroke="#E0F2FE" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
 </Canvas>
 '@
 $visual = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $markup))

@@ -292,7 +292,7 @@ export function TerminalPane({
       <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--ac-bg-code)] border-b border-[var(--ac-border)] shrink-0 select-none">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ac-text)] min-w-0">
-            <Terminal size={14} className="text-[#F1C86A] shrink-0" />
+            <Terminal size={14} className="text-[#38BDF8] shrink-0" />
             <span>{isAr ? 'طرفية مساحة العمل الحية' : 'Workspace Terminal'}</span>
             <span className="text-[11px] font-mono text-[var(--ac-text-dim)] truncate">
               ({workingDir || 'workspace'})
@@ -425,7 +425,7 @@ const TerminalOutput = memo(function TerminalOutput({ item, isAr }: { item: Comm
     <div className="ac-terminal-output space-y-1">
       <div className="flex items-center gap-2 text-[var(--ac-text-muted)]">
       <span className="text-[var(--ac-success)] font-bold select-none">➜</span>
-      <span className="text-[#F1C86A] font-semibold select-none">megacode:</span>
+      <span className="text-[#38BDF8] font-semibold select-none">megacode:</span>
       <span className="min-w-0 break-all text-[var(--ac-text)] font-semibold">{item.command}</span>
       <div className="ml-auto shrink-0 flex items-center gap-2 text-[10px] select-none">
         {item.exitCode >= 0 && (
@@ -444,7 +444,7 @@ const TerminalOutput = memo(function TerminalOutput({ item, isAr }: { item: Comm
 
     {item.exitCode === -1 ? (
       <div className="flex items-center gap-2 text-[var(--ac-text-dim)] py-1 pl-4">
-        <Loader2 size={13} className="animate-spin text-[#F1C86A]" />
+        <Loader2 size={13} className="animate-spin text-[#38BDF8]" />
         <span>{isAr ? 'جاري التنفيذ…' : 'Running…'} {item.workingDir}</span>
       </div>
     ) : (

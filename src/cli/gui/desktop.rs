@@ -173,7 +173,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
         .with_resizable(true)
         .with_decorations(false)
         .with_window_icon(app_icon.clone())
-        .with_background_color((12, 14, 20, 255));
+        .with_background_color((11, 17, 32, 255));
 
     #[cfg(target_os = "windows")]
     {
@@ -234,7 +234,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
         .origin();
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_url(url)
-        .with_background_color((12, 14, 20, 255))
+        .with_background_color((11, 17, 32, 255))
         .with_new_window_req_handler(|target| {
             open_desktop_link(&target);
             false

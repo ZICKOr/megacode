@@ -701,7 +701,7 @@ impl Bridge {
                     .map(str::trim)
                     .filter(|t| !t.is_empty())
                     .map(str::to_string)
-                    .unwrap_or_else(|| "AlphaCode chat".to_string()),
+                    .unwrap_or_else(|| "MegaCode chat".to_string()),
                 state: if owned.error.is_some() || owned.input_request.is_some() {
                     "attention"
                 } else if owned.busy {

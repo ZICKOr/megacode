@@ -14,8 +14,8 @@
 
 <br>
 
-[![Website](https://img.shields.io/badge/Website-zickor.github.io%2Fmegacode-0B0D12?style=for-the-badge&logo=githubpages&labelColor=0d1017&color=E5B54A)](https://zickor.github.io/megacode/)
-[![GitHub repo](https://img.shields.io/badge/GitHub-ZICKOr%2Fmegacode-181717?style=for-the-badge&logo=github&labelColor=0d1017&color=D7A93F)](https://github.com/ZICKOr/megacode)
+[![Website](https://img.shields.io/badge/Website-zickor.github.io%2Fmegacode-0B0D12?style=for-the-badge&logo=githubpages&labelColor=0d1017&color=38BDF8)](https://zickor.github.io/megacode/)
+[![GitHub repo](https://img.shields.io/badge/GitHub-ZICKOr%2Fmegacode-181717?style=for-the-badge&logo=github&labelColor=0d1017&color=22D3EE)](https://github.com/ZICKOr/megacode)
 [![Rust](https://img.shields.io/badge/Built_in-Rust-DEA584?style=for-the-badge&logo=rust&labelColor=0d1017)](Cargo.toml)
 [![License](https://img.shields.io/badge/License-MIT-F5A623?style=for-the-badge&labelColor=0d1017)](LICENSE)
 [![FreeLLMAPI](https://img.shields.io/badge/Routing-FreeLLMAPI_Engine-2CBB5D?style=for-the-badge&labelColor=0d1017)](#freellmapi-multi-provider-free-routing)

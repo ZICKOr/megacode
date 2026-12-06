@@ -585,7 +585,7 @@ export function FileExplorer({ className, active, workingDir, connectionStatus, 
                     onClick={() => setIsEditMode(false)}
                     className={cn(
                       'flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer',
-                      !isEditMode ? 'bg-[var(--ac-bg-elevated)] text-[#F1C86A]' : 'text-[var(--ac-text-muted)] hover:text-[var(--ac-text)]',
+                      !isEditMode ? 'bg-[var(--ac-bg-elevated)] text-[#38BDF8]' : 'text-[var(--ac-text-muted)] hover:text-[var(--ac-text)]',
                     )}
                   >
                     <Eye size={12} />
@@ -597,7 +597,7 @@ export function FileExplorer({ className, active, workingDir, connectionStatus, 
                     onClick={() => setIsEditMode(true)}
                     className={cn(
                       'flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer',
-                      isEditMode ? 'bg-[var(--ac-bg-elevated)] text-[#F1C86A]' : 'text-[var(--ac-text-muted)] hover:text-[var(--ac-text)]',
+                      isEditMode ? 'bg-[var(--ac-bg-elevated)] text-[#38BDF8]' : 'text-[var(--ac-text-muted)] hover:text-[var(--ac-text)]',
                     )}
                   >
                     <Edit3 size={12} />
@@ -708,7 +708,7 @@ export function FileExplorer({ className, active, workingDir, connectionStatus, 
                   onChange={e => setEditorContent(e.target.value)}
                   spellCheck={false}
                   dir="ltr"
-                  className="w-full h-full p-4 bg-[var(--ac-bg-window)] text-[var(--ac-text)] font-mono text-xs leading-relaxed outline-none resize-none selection:bg-[#F1C86A]/30"
+                  className="w-full h-full p-4 bg-[var(--ac-bg-window)] text-[var(--ac-text)] font-mono text-xs leading-relaxed outline-none resize-none selection:bg-[#38BDF8]/30"
                   style={{ fontFamily: 'var(--ac-font-code)', tabSize: 2 }}
                 />
               ) : htmlSelected && renderHtml && originalContent !== null ? (

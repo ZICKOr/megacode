@@ -597,7 +597,7 @@ impl Bridge {
                     && !crate::session::user_session_presence()
                         .iter()
                         .any(|presence| presence.session_id == id),
-                "Close this chat in its other AlphaCode window before deleting it"
+                "Close this chat in its other MegaCode window before deleting it"
             );
         }
 

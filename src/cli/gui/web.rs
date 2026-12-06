@@ -952,7 +952,7 @@ pub async fn run(no_update: bool, open_browser: bool) -> Result<()> {
     let bound_port = addr.port();
     let url = format!("http://127.0.0.1:{bound_port}");
 
-    println!("AlphaCode Desktop GUI → {url}");
+    println!("MegaCode Desktop GUI → {url}");
     if !EMBEDDED_UI_ASSETS_GZIP.is_empty() {
         println!(
             "Serving UI: embedded gzip ({} asset(s), {})",
@@ -1007,7 +1007,7 @@ pub async fn run(no_update: bool, open_browser: bool) -> Result<()> {
         }
         Ok(())
     } else {
-        println!("Launching AlphaCode Native Desktop Window...");
+        println!("Launching MegaCode Native Desktop Window...");
         tokio::task::block_in_place(|| crate::cli::gui::desktop::run_desktop_window(&url))
     }
 }
