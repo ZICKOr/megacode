@@ -66,6 +66,7 @@ mod jwt;
 mod katana;
 mod kxss;
 mod ls;
+pub(crate) mod lsp;
 pub mod mcp;
 mod meg;
 mod memory;
@@ -76,10 +77,12 @@ mod nmap;
 mod nuclei;
 mod open;
 mod patch;
+pub(crate) mod permissions;
 mod plan;
 mod project_map;
 mod python;
 mod qsreplace;
+mod question;
 mod read;
 mod recall;
 pub mod recon_common;
@@ -94,6 +97,7 @@ mod session_search;
 pub(crate) mod session_search_index;
 mod side_panel;
 mod skill;
+pub(crate) mod snapshots;
 mod sqlmap;
 mod subfinder;
 mod todo;
@@ -1227,6 +1231,13 @@ impl Registry {
             Self::insert_tool_timed(
                 &mut m,
                 &mut timings,
+                "question",
+                question::QuestionTool::new,
+            );
+            Self::insert_tool_timed(&mut m, &mut timings, "lsp", lsp::LspTool::new);
+            Self::insert_tool_timed(
+                &mut m,
+                &mut timings,
                 "tool_help",
                 tool_help::ToolHelpTool::new,
             );
@@ -2037,6 +2048,30 @@ impl Registry {
             );
             return Err(anyhow::anyhow!("{reason}"));
         }
+
+        if let Err(err) = permissions::enforce_tool_policy(&ctx, resolved_name, &input) {
+            let reason = err.to_string();
+            repeat_guard::record_failure_with_error(
+                &ctx.session_id,
+                resolved_name,
+                true,
+                &input,
+                Some(&reason),
+            );
+            return Err(err);
+        }
+
+        if matches!(
+            resolved_name,
+            "write" | "edit" | "apply_patch" | "multiedit" | "patch"
+        ) && let Some(raw_path) = input
+            .get("file_path")
+            .or_else(|| input.get("path"))
+            .and_then(Value::as_str)
+        {
+            let resolved_path = ctx.resolve_path_for_read(std::path::Path::new(raw_path));
+            snapshots::capture_before_mutation(&ctx.session_id, &resolved_path);
+        }
         let checkpoint_due = matches!(
             ctx.execution_mode,
             crate::alphacode_tool_core::ToolExecutionMode::AgentTurn
@@ -2220,6 +2255,34 @@ impl Registry {
                 &ctx.session_id,
                 &resolved_path,
             );
+            crate::alphacode_token_saver::read_cache::record_file_written(
+                &ctx.session_id,
+                &resolved_path,
+            );
+        }
+
+        if crate::hooks::post_tool_blocking_enabled() && crate::hooks::hook_configured("post_tool")
+        {
+            let working_dir = ctx
+                .working_dir
+                .as_ref()
+                .map(|dir| dir.display().to_string());
+            let input_json = input.to_string();
+            if let Some(feedback) = crate::hooks::run_post_tool_feedback(
+                &ctx.session_id,
+                working_dir.as_deref(),
+                resolved_name,
+                &input_json,
+                "ok",
+                latency_ms,
+                output.output.len(),
+            )
+            .await
+            {
+                output
+                    .output
+                    .push_str(&format!("\n\n[post_tool hook feedback]\n{feedback}"));
+            }
         }
 
         if crate::alphacode_token_saver::is_enabled()

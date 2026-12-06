@@ -48,8 +48,9 @@ pub use crate::alphacode_session_types::{
     StoredDisplayRole, StoredMemoryInjection, StoredMessage, StoredTokenUsage,
 };
 pub use crash::{
-    CrashedSessionsInfo, detect_crashed_sessions, find_recent_crashed_sessions,
-    find_session_by_name_or_id, recover_crashed_sessions, recover_crashed_sessions_by_ids,
+    CrashedSessionsInfo, detect_crashed_sessions, find_latest_session_for_dir,
+    find_recent_crashed_sessions, find_session_by_name_or_id, recover_crashed_sessions,
+    recover_crashed_sessions_by_ids,
 };
 use journal::{
     PersistVectorMode, ProviderMessagesCacheMode, SessionJournalMeta, SessionPersistState,

@@ -130,9 +130,17 @@ impl HookEvent {
 }
 
 /// The configured command for `event`, if any.
+/// Checks `MEGACODE_HOOK_<EVENT>` env override first, then `[hooks]` config.
 pub fn hook_command(event: &str) -> Option<String> {
     if hooks_suppressed() {
         return None;
+    }
+    let env_name = format!("MEGACODE_HOOK_{}", event.to_ascii_uppercase());
+    if let Ok(env_cmd) = std::env::var(&env_name) {
+        let trimmed = env_cmd.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
     }
     let hooks = &crate::config::config().hooks;
     let raw = match event {
@@ -157,7 +165,8 @@ pub fn hook_configured(event: &str) -> bool {
 
 /// True when running inside a hook process (recursion guard).
 fn hooks_suppressed() -> bool {
-    std::env::var_os("ALPHACODE_HOOKS_DISABLED").is_some()
+    std::env::var_os("MEGACODE_HOOKS_DISABLED").is_some()
+        || std::env::var_os("ALPHACODE_HOOKS_DISABLED").is_some()
 }
 
 fn expand_home(program: &str) -> PathBuf {
@@ -225,18 +234,25 @@ fn apply_client_terminal_env(cmd: &mut std::process::Command, event: &HookEvent)
 
 fn apply_event_env(cmd: &mut std::process::Command, event: &HookEvent) {
     apply_client_terminal_env(cmd, event);
+    let payload = payload_json(event);
+    cmd.env("MEGACODE_HOOKS_DISABLED", "1");
     cmd.env("ALPHACODE_HOOKS_DISABLED", "1");
+    cmd.env("MEGACODE_HOOK_EVENT", event.event);
     cmd.env("ALPHACODE_HOOK_EVENT", event.event);
     if let Some(session_id) = &event.session_id {
+        cmd.env("MEGACODE_HOOK_SESSION_ID", session_id);
         cmd.env("ALPHACODE_HOOK_SESSION_ID", session_id);
     }
     if let Some(cwd) = &event.cwd {
+        cmd.env("MEGACODE_HOOK_CWD", cwd);
         cmd.env("ALPHACODE_HOOK_CWD", cwd);
     }
     for (key, value) in &event.fields {
+        cmd.env(format!("MEGACODE_HOOK_{key}"), value);
         cmd.env(format!("ALPHACODE_HOOK_{key}"), value);
     }
-    cmd.env("ALPHACODE_HOOK_PAYLOAD", payload_json(event));
+    cmd.env("MEGACODE_HOOK_PAYLOAD", &payload);
+    cmd.env("ALPHACODE_HOOK_PAYLOAD", payload);
 }
 
 fn build_hook_process(
@@ -393,6 +409,80 @@ pub async fn run_pre_tool_gate(
     }
 }
 
+/// Returns whether synchronous post-tool feedback is enabled via config or env.
+pub fn post_tool_blocking_enabled() -> bool {
+    if let Ok(raw) = std::env::var("MEGACODE_HOOK_POST_TOOL_BLOCKING") {
+        let v = raw.trim().to_ascii_lowercase();
+        if matches!(v.as_str(), "1" | "true" | "yes" | "on") {
+            return true;
+        }
+        if matches!(v.as_str(), "0" | "false" | "no" | "off") {
+            return false;
+        }
+    }
+    crate::config::config().hooks.post_tool_blocking
+}
+
+/// Run the `post_tool` hook synchronously when blocking feedback is enabled,
+/// returning bounded diagnostic feedback if the hook exits non-zero or writes stderr.
+pub async fn run_post_tool_feedback(
+    session_id: &str,
+    working_dir: Option<&str>,
+    tool_name: &str,
+    tool_input_json: &str,
+    status: &str,
+    duration_ms: u64,
+    output_bytes: usize,
+) -> Option<String> {
+    let command_line = hook_command("post_tool")?;
+    let mut event = HookEvent::new("post_tool")
+        .session_id(session_id)
+        .field("TOOL_NAME", tool_name)
+        .field("STATUS", status)
+        .field("DURATION_MS", duration_ms.to_string())
+        .field("OUTPUT_BYTES", output_bytes.to_string());
+    if let Some(cwd) = working_dir {
+        event = event.cwd(cwd);
+    }
+
+    let std_cmd = build_hook_process(&command_line, &event).ok()?;
+    let mut cmd = tokio::process::Command::from(std_cmd);
+    cmd.stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+
+    let mut child = cmd.spawn().ok()?;
+    if let Some(mut stdin) = child.stdin.take() {
+        use tokio::io::AsyncWriteExt;
+        let _ = stdin.write_all(tool_input_json.as_bytes()).await;
+        drop(stdin);
+    }
+
+    let timeout =
+        std::time::Duration::from_millis(crate::config::config().hooks.pre_tool_timeout_ms.max(1));
+    let output = tokio::time::timeout(timeout, child.wait_with_output())
+        .await
+        .ok()?
+        .ok()?;
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if output.status.success() && stderr.is_empty() {
+        return None;
+    }
+    let detail = if !stderr.is_empty() {
+        stderr
+    } else if !stdout.is_empty() {
+        stdout
+    } else {
+        format!(
+            "post_tool hook exited with status {:?}",
+            output.status.code()
+        )
+    };
+    Some(truncate_bytes(&detail, BLOCK_REASON_LIMIT).to_string())
+}
+
 #[cfg(test)]
 #[allow(clippy::await_holding_lock)]
 mod tests {
@@ -411,6 +501,37 @@ mod tests {
         assert_eq!(payload["cwd"], "/work");
         assert_eq!(payload["status"], "ok");
         assert_eq!(payload["duration_ms"], "1200");
+    }
+
+    #[test]
+    fn megacode_hook_env_mirrors_event_fields() {
+        let mut cmd = std::process::Command::new("echo");
+        let event = HookEvent::new("post_tool")
+            .session_id("ses_mc")
+            .cwd("/repo")
+            .field("TOOL_NAME", "edit");
+        apply_event_env(&mut cmd, &event);
+        let envs: HashMap<String, String> = cmd
+            .get_envs()
+            .filter_map(|(k, v)| {
+                Some((
+                    k.to_string_lossy().into_owned(),
+                    v?.to_string_lossy().into_owned(),
+                ))
+            })
+            .collect();
+        assert_eq!(
+            envs.get("MEGACODE_HOOK_EVENT").map(String::as_str),
+            Some("post_tool")
+        );
+        assert_eq!(
+            envs.get("MEGACODE_HOOK_TOOL_NAME").map(String::as_str),
+            Some("edit")
+        );
+        assert_eq!(
+            envs.get("MEGACODE_HOOKS_DISABLED").map(String::as_str),
+            Some("1")
+        );
     }
 
     #[test]

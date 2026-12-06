@@ -1883,6 +1883,40 @@ class BridgeService {
     });
   }
 
+  async setAgentMode(mode: 'build' | 'plan'): Promise<{ mode: 'build' | 'plan' }> {
+    const res = await this.request<{ mode?: 'build' | 'plan' }>({
+      action: 'set_agent_mode',
+      mode,
+      session_id: this.activeSessionId,
+    });
+    return { mode: res.mode === 'plan' ? 'plan' : 'build' };
+  }
+
+  async undoEdit(): Promise<{ message: string }> {
+    const res = await this.request<{ message?: string }>({
+      action: 'undo_edit',
+      session_id: this.activeSessionId,
+    });
+    return { message: res.message || 'Undid last edit' };
+  }
+
+  async redoEdit(): Promise<{ message: string }> {
+    const res = await this.request<{ message?: string }>({
+      action: 'redo_edit',
+      session_id: this.activeSessionId,
+    });
+    return { message: res.message || 'Redid edit' };
+  }
+
+  async revertFile(path: string): Promise<GitActionResult> {
+    return this.request<GitActionResult & Record<string, unknown>>({
+      action: 'revert_file',
+      path: path.replace(/\\/g, '/'),
+      working_dir: this.activeWorkingDir || undefined,
+      session_id: this.activeSessionId,
+    });
+  }
+
   async shellExec(command: string, workingDir?: string, timeoutMs = 30000): Promise<ShellExecResult> {
     return this.request<ShellExecResult & Record<string, unknown>>(
       {

@@ -239,6 +239,12 @@ impl Tool for WriteTool {
             tokio::fs::create_dir_all(parent).await?;
         }
         let existed = path.exists();
+        if existed && !params.append {
+            crate::alphacode_token_saver::read_cache::verify_not_stale_for_edit(
+                &ctx.session_id,
+                &path,
+            )?;
+        }
         // Check if file existed before and read old content for diff.
         //
         // The previous content is only used to render a human-readable diff, and

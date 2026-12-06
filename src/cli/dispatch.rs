@@ -73,7 +73,40 @@ fn arm_debug_client_parent_death_signal() {}
 
 pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     arm_debug_client_parent_death_signal();
+
+    if let Some(ref mode) = args.agent_mode {
+        crate::alphacode_core::env::set_var("MEGACODE_AGENT_MODE", mode);
+    }
+
+    if let Some(ref wt_name) = args.worktree {
+        let worktree_dir = setup_git_worktree(wt_name.trim())?;
+        let display = worktree_dir.display().to_string();
+        std::env::set_current_dir(&worktree_dir)
+            .with_context(|| format!("Failed to enter git worktree directory '{}'", display))?;
+        args.cwd = Some(display.clone());
+        if args.remote_working_dir.is_none() {
+            args.remote_working_dir = Some(display);
+        }
+    }
+
     resolve_resume_arg(&mut args)?;
+
+    if let Some(prompt) = args.print_prompt.take()
+        && args.command.is_none()
+    {
+        let fmt = args
+            .output_format
+            .as_deref()
+            .unwrap_or("text")
+            .to_ascii_lowercase();
+        args.command = Some(Command::Run {
+            json: fmt == "json",
+            ndjson: fmt == "stream-json",
+            prompt_file: None,
+            stdin: false,
+            message: Some(prompt),
+        });
+    }
 
     // One-time config migration: users whose config.toml still carries the old
     // baked-in `swarm_spawn_mode = "visible"` default get flipped to the
@@ -659,6 +692,23 @@ fn auth_doctor_provider_arg<'a>(
 }
 
 fn resolve_resume_arg(args: &mut Args) -> Result<()> {
+    if args.continue_latest && args.resume.is_none() {
+        let cwd = args
+            .cwd
+            .as_deref()
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::current_dir().ok());
+        match session::find_latest_session_for_dir(cwd.as_deref()) {
+            Ok(id) => {
+                args.resume = Some(id);
+            }
+            Err(e) => {
+                eprintln!("Error: {}", e);
+                std::process::exit(1);
+            }
+        }
+    }
+
     if let Some(ref resume_id) = args.resume {
         if resume_id.is_empty() {
             return tui_launch::list_sessions();
@@ -727,6 +777,71 @@ where
     } else {
         ResumeResolutionFailureAction::Exit
     }
+}
+
+fn setup_git_worktree(raw_name: &str) -> Result<std::path::PathBuf> {
+    let cwd = std::env::current_dir()?;
+    let root_out = ProcessCommand::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .current_dir(&cwd)
+        .output()
+        .context("Failed to invoke git for --worktree")?;
+    if !root_out.status.success() {
+        anyhow::bail!("--worktree requires running inside a git repository");
+    }
+    let repo_root = std::path::PathBuf::from(String::from_utf8_lossy(&root_out.stdout).trim());
+    let sanitized: String = raw_name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string();
+    let slug = if sanitized.is_empty() {
+        format!("wt-{}", &uuid::Uuid::new_v4().simple().to_string()[..8])
+    } else {
+        sanitized
+    };
+    let worktrees_dir = repo_root.join(".megacode").join("worktrees");
+    std::fs::create_dir_all(&worktrees_dir)?;
+    let target = worktrees_dir.join(&slug);
+    if target.join(".git").exists() {
+        return Ok(target);
+    }
+
+    let branch = format!("megacode/{slug}");
+    let create_new = ProcessCommand::new("git")
+        .args(["worktree", "add", "-b", &branch])
+        .arg(&target)
+        .current_dir(&repo_root)
+        .output()?;
+    if create_new.status.success() {
+        return Ok(target);
+    }
+
+    let attach_existing = ProcessCommand::new("git")
+        .args(["worktree", "add"])
+        .arg(&target)
+        .arg(&branch)
+        .current_dir(&repo_root)
+        .output()?;
+    if attach_existing.status.success() {
+        return Ok(target);
+    }
+
+    let err_new = String::from_utf8_lossy(&create_new.stderr);
+    let err_attach = String::from_utf8_lossy(&attach_existing.stderr);
+    anyhow::bail!(
+        "Failed to create git worktree '{}': {}\n{}",
+        target.display(),
+        err_new.trim(),
+        err_attach.trim()
+    );
 }
 
 fn resolve_resume_id(resume_id: &str) -> Result<String> {

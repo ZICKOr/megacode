@@ -271,6 +271,9 @@ struct BridgeRequest {
     /// Optional display name for `workspace_add`.
     #[serde(default)]
     name: Option<String>,
+    /// Agent execution mode for `set_agent_mode` ("build" | "plan").
+    #[serde(default)]
+    mode: Option<String>,
 }
 
 struct DesktopInput {
@@ -813,6 +816,13 @@ impl Bridge {
             "selected_reply": selected_reply,
             "activity": self.activity,
             "dictation_available": dictation_available,
+            "agent_mode": crate::alphacode_app_core::tool::permissions::session_agent_mode(
+                owned_session_id
+                    .as_deref()
+                    .or(selected)
+                    .unwrap_or(OWN_CHAT),
+            )
+            .as_str(),
             "workflow": workflow,
             "provider_connection": self.connections.status(),
             "git_branch": git_branch,

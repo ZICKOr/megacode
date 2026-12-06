@@ -828,8 +828,13 @@ pub struct HooksConfig {
     pub pre_tool: Option<String>,
     /// Runs after each tool call completes.
     /// Fields: TOOL_NAME, STATUS ("ok"/"error"), DURATION_MS, OUTPUT_BYTES.
-    /// Env override: ALPHACODE_HOOK_POST_TOOL.
+    /// Env override: ALPHACODE_HOOK_POST_TOOL / MEGACODE_HOOK_POST_TOOL.
     pub post_tool: Option<String>,
+    /// When true, wait for `post_tool` (using `pre_tool_timeout_ms`) and append
+    /// non-zero/stderr diagnostics directly to the tool output so linters and
+    /// formatters feed back immediately to the model.
+    #[serde(default)]
+    pub post_tool_blocking: bool,
     /// Max milliseconds to wait for the pre_tool gate before failing open
     /// (default: 5000). Env override: ALPHACODE_HOOK_PRE_TOOL_TIMEOUT_MS.
     pub pre_tool_timeout_ms: u64,
@@ -844,6 +849,7 @@ impl Default for HooksConfig {
             session_end: None,
             pre_tool: None,
             post_tool: None,
+            post_tool_blocking: false,
             pre_tool_timeout_ms: 5000,
         }
     }

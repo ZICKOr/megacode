@@ -405,6 +405,87 @@ impl Bridge {
             "run_tool" => self.run_tool(&request, false).await,
             "run_recon" => self.run_tool(&request, true).await,
             "schedule" => self.schedule_action(&request).await,
+            "set_agent_mode" => {
+                let target_sid = request
+                    .session_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && *s != OWN_CHAT)
+                    .map(str::to_string)
+                    .or_else(|| {
+                        self.owned
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .session_id
+                            .clone()
+                    })
+                    .unwrap_or_else(|| OWN_CHAT.to_string());
+                let raw_mode = request.mode.as_deref().unwrap_or("build");
+                match crate::alphacode_app_core::tool::permissions::parse_agent_mode(raw_mode) {
+                    Some(parsed) => {
+                        crate::alphacode_app_core::tool::permissions::set_session_agent_mode(
+                            &target_sid,
+                            parsed,
+                        );
+                        json!({"ok": true, "action": "set_agent_mode", "mode": parsed.as_str()})
+                    }
+                    None => {
+                        json!({"ok": false, "action": "set_agent_mode", "error": format!("Unsupported mode '{raw_mode}'; expected 'build' or 'plan'")})
+                    }
+                }
+            }
+            "undo_edit" => {
+                let target_sid = request
+                    .session_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && *s != OWN_CHAT)
+                    .map(str::to_string)
+                    .or_else(|| {
+                        self.owned
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .session_id
+                            .clone()
+                    })
+                    .unwrap_or_else(|| OWN_CHAT.to_string());
+                match crate::alphacode_app_core::tool::snapshots::undo_last_edit(&target_sid) {
+                    Ok(message) => json!({"ok": true, "action": "undo_edit", "message": message}),
+                    Err(error) => {
+                        json!({"ok": false, "action": "undo_edit", "error": format!("{error:#}")})
+                    }
+                }
+            }
+            "redo_edit" => {
+                let target_sid = request
+                    .session_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && *s != OWN_CHAT)
+                    .map(str::to_string)
+                    .or_else(|| {
+                        self.owned
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .session_id
+                            .clone()
+                    })
+                    .unwrap_or_else(|| OWN_CHAT.to_string());
+                match crate::alphacode_app_core::tool::snapshots::redo_last_edit(&target_sid) {
+                    Ok(message) => json!({"ok": true, "action": "redo_edit", "message": message}),
+                    Err(error) => {
+                        json!({"ok": false, "action": "redo_edit", "error": format!("{error:#}")})
+                    }
+                }
+            }
+            "revert_file" => {
+                let req = BridgeRequest {
+                    action: "git_action".to_string(),
+                    git_op: Some("discard".to_string()),
+                    ..request
+                };
+                self.git_action(&req).await
+            }
             _ => json!({"ok": false, "error": "Unknown or unsupported bridge action"}),
         }
     }

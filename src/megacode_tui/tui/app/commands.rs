@@ -480,7 +480,7 @@ fn handle_verify_command(app: &mut App) {
 // ---------------------------------------------------------------------------
 
 fn handle_init_command(app: &mut App) {
-    let prompt = "Create an ALPHACODE.md file in the project root with: 1. A brief project description 2. Build/test commands 3. Code style conventions 4. Key architectural decisions. Check if ALPHACODE.md already exists first.".to_string();
+    let prompt = "Inspect the current workspace and create a concise MEGACODE.md file in the project root with: 1. A brief project description and folder layout 2. Exact build, lint, and test commands 3. Code style and architectural conventions. Check if MEGACODE.md or CLAUDE.md already exists first and preserve useful existing rules.".to_string();
     if app.is_processing {
         interrupt_and_queue_synthetic_message(
             app,

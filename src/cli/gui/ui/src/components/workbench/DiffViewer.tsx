@@ -493,7 +493,7 @@ export function DiffViewer({
           <div className="mt-4 flex items-center gap-2">
             <button
               onClick={refreshDiffs}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--ac-gold-soft)] text-[var(--ac-gold)] border border-[rgba(241,200,106,0.3)] hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--ac-gold-soft)] text-[var(--ac-gold)] border border-[var(--ac-border-glow)] hover:brightness-110 transition-all cursor-pointer"
             >
               <RefreshCw size={14} />
               <span>{isAr ? 'إعادة الفحص الآن' : 'Check Git Status Again'}</span>

@@ -1268,7 +1268,7 @@ const MessageBubble = React.memo(function MessageBubble({
                 isUser
                   ? {
                       background: 'var(--ac-bg-user-msg)',
-                      border: '1px solid rgba(245, 196, 81, 0.24)',
+                      border: '1px solid var(--ac-border-glow)',
                       boxShadow: 'var(--ac-surface-sheen)',
                       color: 'var(--ac-text)',
                       borderTopRightRadius: '4px',
@@ -1342,13 +1342,88 @@ const MessageBubble = React.memo(function MessageBubble({
   );
 });
 
+const QUESTION_BLOCK_RE = /\[MEGACODE_QUESTION_JSON\]([\s\S]*?)\[\/MEGACODE_QUESTION_JSON\]/g;
+
+interface ParsedQuestionPayload {
+  question: string;
+  multi_select?: boolean;
+  options?: Array<{ label: string; description?: string }>;
+}
+
+function InteractiveQuestionCard({ payload }: { payload: ParsedQuestionPayload }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const options = Array.isArray(payload.options) ? payload.options : [];
+  return (
+    <div
+      className="my-2.5 rounded-xl p-3 space-y-2"
+      style={{
+        background: 'var(--ac-bg-elevated)',
+        border: '1px solid var(--ac-border-glow)',
+      }}
+    >
+      <div className="text-xs font-bold text-[var(--ac-text)]">{payload.question}</div>
+      {options.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {options.map((opt, idx) => {
+            const active = chosen === opt.label;
+            return (
+              <button
+                key={`${opt.label}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setChosen(opt.label);
+                  dispatchPrefillPrompt(opt.label);
+                }}
+                className="text-start px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer border"
+                style={{
+                  background: active ? 'var(--ac-gold-soft)' : 'var(--ac-control)',
+                  borderColor: active ? 'var(--ac-border-glow)' : 'var(--ac-border)',
+                  color: active ? 'var(--ac-gold)' : 'var(--ac-text)',
+                }}
+                title={opt.description || opt.label}
+              >
+                <span className="font-mono text-[10px] opacity-70 me-1">{idx + 1}.</span>
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MarkdownContent({ content, highlightQuery }: { content: string; highlightQuery?: string }) {
-  const parts = useMemo(() => parseMarkdownParts(content), [content]);
+  const questionMatches = useMemo(() => {
+    const cards: ParsedQuestionPayload[] = [];
+    let match: RegExpExecArray | null;
+    const regex = new RegExp(QUESTION_BLOCK_RE.source, 'g');
+    while ((match = regex.exec(content)) !== null) {
+      try {
+        const parsed = JSON.parse(match[1]) as ParsedQuestionPayload;
+        if (parsed && typeof parsed.question === 'string') {
+          cards.push(parsed);
+        }
+      } catch {
+        // Ignore malformed marker blocks cleanly.
+      }
+    }
+    return cards;
+  }, [content]);
+
+  const cleanedContent = useMemo(
+    () => (questionMatches.length > 0 ? content.replace(QUESTION_BLOCK_RE, '').trim() : content),
+    [content, questionMatches.length],
+  );
+  const parts = useMemo(() => parseMarkdownParts(cleanedContent), [cleanedContent]);
   return (
     <div className="ac-markdown min-w-0 w-full">
       {parts.map((part, index) => part.kind === 'code'
         ? <CodeBlock key={index} lang={part.language} code={part.code} />
         : <MarkdownHtml key={index} html={part.html} highlightQuery={highlightQuery} />)}
+      {questionMatches.map((card, idx) => (
+        <InteractiveQuestionCard key={`q-${idx}`} payload={card} />
+      ))}
     </div>
   );
 }

@@ -19,6 +19,9 @@ import {
   AtSign,
   FolderOpen,
   Paperclip,
+  Shield,
+  Hammer,
+  Undo2,
   X,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -937,6 +940,12 @@ ${detail.prompt}` : detail.prompt;
             <span>{toolCount > 0 ? `${toolCount} ${isAr ? 'أداة' : 'Tools'}` : (isAr ? 'الأدوات' : 'Tools')}</span>
           </button>
 
+          {/* Build / Plan Harness Mode Toggle */}
+          <AgentModeTogglePill isAr={isAr} />
+
+          {/* Quick Undo Last Edit */}
+          <QuickUndoButton isAr={isAr} disabled={!hasWorkspace || isStreaming} />
+
           {/* History prompt indicator hint */}
           {promptHistory.length > 0 && !text && (
             <span className="hidden sm:inline-block text-[10px] font-mono" style={{ color: 'var(--ac-text-dim)' }}>
@@ -1121,5 +1130,82 @@ ${detail.prompt}` : detail.prompt;
         </div>
       </div>
     </div>
+  );
+}
+
+function AgentModeTogglePill({ isAr }: { isAr: boolean }) {
+  const [mode, setMode] = useState<'build' | 'plan'>('build');
+  const [busy, setBusy] = useState(false);
+
+  const toggle = async () => {
+    if (busy) return;
+    const next: 'build' | 'plan' = mode === 'build' ? 'plan' : 'build';
+    setBusy(true);
+    try {
+      const res = await bridge.setAgentMode(next);
+      setMode(res.mode);
+    } catch {
+      // Keep UI responsive even while bridge reconnects.
+      setMode(next);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isPlan = mode === 'plan';
+  return (
+    <button
+      type="button"
+      onClick={() => void toggle()}
+      disabled={busy}
+      aria-pressed={isPlan}
+      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer hover:brightness-110 disabled:opacity-50"
+      style={{
+        background: isPlan ? 'rgba(167, 139, 250, 0.14)' : 'var(--ac-control)',
+        borderColor: isPlan ? 'var(--ac-violet)' : 'var(--ac-border)',
+        color: isPlan ? 'var(--ac-violet)' : 'var(--ac-text-muted)',
+      }}
+      title={
+        isPlan
+          ? (isAr ? 'وضع الخطة (قراءة فقط) — انقر للتبديل إلى البناء' : 'Plan mode (read-only) — click to switch to Build')
+          : (isAr ? 'وضع البناء (تعديل كامل) — انقر للتبديل إلى الخطة' : 'Build mode (full edits) — click to switch to Plan')
+      }
+    >
+      {isPlan ? <Shield size={11} aria-hidden="true" /> : <Hammer size={11} aria-hidden="true" />}
+      <span>{isPlan ? (isAr ? 'خطة' : 'Plan') : (isAr ? 'بناء' : 'Build')}</span>
+    </button>
+  );
+}
+
+function QuickUndoButton({ isAr, disabled }: { isAr: boolean; disabled: boolean }) {
+  const [statusNote, setStatusNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handleUndo = async () => {
+    if (disabled || busy) return;
+    setBusy(true);
+    try {
+      const res = await bridge.undoEdit();
+      setStatusNote(res.message);
+    } catch (err) {
+      setStatusNote(err instanceof Error ? err.message : 'Nothing to undo');
+    } finally {
+      setBusy(false);
+      window.setTimeout(() => setStatusNote(''), 2500);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleUndo()}
+      disabled={disabled || busy}
+      className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-all border border-[var(--ac-border)] bg-[var(--ac-control)] text-[var(--ac-text-muted)] hover:text-[var(--ac-text)] hover:bg-[var(--ac-control-hover)] disabled:opacity-40 cursor-pointer"
+      title={statusNote || (isAr ? 'التراجع عن آخر تعديل ملف' : 'Undo last agent file edit')}
+      aria-label={isAr ? 'تراجع عن آخر تعديل' : 'Undo last edit'}
+    >
+      <Undo2 size={11} aria-hidden="true" />
+      <span className="hidden md:inline">{statusNote ? (isAr ? 'تم' : 'Done') : (isAr ? 'تراجع' : 'Undo')}</span>
+    </button>
   );
 }

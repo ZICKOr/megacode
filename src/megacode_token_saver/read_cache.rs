@@ -34,6 +34,52 @@ struct ReadCacheState {
 static READ_CACHE: LazyLock<Mutex<ReadCacheState>> =
     LazyLock::new(|| Mutex::new(ReadCacheState::default()));
 
+/// Always-on FileTime tracking: remembers `(mtime_nanos, byte_len)` for each
+/// file read in a session so external edits on disk never get silently overwritten.
+static FILE_TIME_STAMPS: LazyLock<Mutex<HashMap<(String, PathBuf), (u128, u64)>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+pub fn record_file_read(session_id: &str, path: &Path, metadata: &std::fs::Metadata) {
+    let key = (session_id.to_string(), canonical_or_owned(path));
+    let stamp = stamp_for_metadata(metadata, 0);
+    let mut guard = FILE_TIME_STAMPS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.insert(key, (stamp.mtime_nanos, stamp.byte_len));
+}
+
+pub fn record_file_written(session_id: &str, path: &Path) {
+    if let Ok(meta) = std::fs::metadata(path) {
+        record_file_read(session_id, path, &meta);
+    }
+}
+
+pub fn verify_not_stale_for_edit(session_id: &str, path: &Path) -> anyhow::Result<()> {
+    let key = (session_id.to_string(), canonical_or_owned(path));
+    let recorded = {
+        let guard = FILE_TIME_STAMPS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.get(&key).copied()
+    };
+    let Some((prev_mtime, prev_len)) = recorded else {
+        return Ok(());
+    };
+    let Ok(meta) = std::fs::metadata(path) else {
+        return Ok(());
+    };
+    let current = stamp_for_metadata(&meta, 0);
+    if current.mtime_nanos != prev_mtime || current.byte_len != prev_len {
+        anyhow::bail!(
+            "File `{}` was modified on disk since you last read it (expected {} bytes, found {} bytes). Run `read` on it again before editing so you don't overwrite newer changes.",
+            path.display(),
+            prev_len,
+            current.byte_len
+        );
+    }
+    Ok(())
+}
+
 fn stamp_for_metadata(meta: &std::fs::Metadata, output_chars: usize) -> FileStamp {
     let mtime_nanos = meta
         .modified()
@@ -123,6 +169,10 @@ pub fn clear_session(session_id: &str) {
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     guard.entries.retain(|k, _| k.session_id != session_id);
     guard.order.retain(|k| k.session_id != session_id);
+    let mut time_guard = FILE_TIME_STAMPS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    time_guard.retain(|(sid, _), _| sid != session_id);
 }
 
 #[cfg(test)]
@@ -146,5 +196,24 @@ mod tests {
 
         invalidate_path(sid, &file);
         assert!(check_unchanged_or_record(sid, &file, "sample.rs", "L1-40", &meta, None).is_none());
+    }
+
+    #[test]
+    fn file_time_guard_blocks_stale_edits_until_refreshed() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let file = temp.path().join("tracked.rs");
+        std::fs::write(&file, "let x = 1;").expect("write");
+        let meta = std::fs::metadata(&file).expect("meta");
+        let sid = "filetime_test_session";
+        clear_session(sid);
+
+        record_file_read(sid, &file, &meta);
+        assert!(verify_not_stale_for_edit(sid, &file).is_ok());
+
+        std::fs::write(&file, "let x = 2222;").expect("external write");
+        assert!(verify_not_stale_for_edit(sid, &file).is_err());
+
+        record_file_written(sid, &file);
+        assert!(verify_not_stale_for_edit(sid, &file).is_ok());
     }
 }

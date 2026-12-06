@@ -644,13 +644,6 @@ impl Bridge {
         if !self.stored_ids.contains(id) && !on_disk {
             bail!("Select a local MegaCode chat from saved history to resume it");
         }
-        {
-            let state = self.owned.lock().unwrap_or_else(|error| error.into_inner());
-            if state.busy {
-                bail!("Finish or cancel the current desktop turn before resuming another chat");
-            }
-        }
-
         let id = id.to_string();
         let (mut restored, transcript_json) = tokio::task::spawn_blocking(move || {
             let session = crate::session::Session::load(&id)?;

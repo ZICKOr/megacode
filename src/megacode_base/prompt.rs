@@ -999,55 +999,90 @@ fn load_prompt_file(
     Some((formatted, len))
 }
 
-/// Load AGENTS.md files from a specific working directory
+/// Load project instruction files (AGENTS.md, MEGACODE.md, CLAUDE.md, ALPHACODE.md)
+/// from `working_dir` (walking up to the nearest `.git` root) plus global user files.
 pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<String>, ContextInfo) {
     let mut contents = vec![];
     let mut info = ContextInfo::default();
+    let mut seen_paths = std::collections::HashSet::<PathBuf>::new();
 
-    // Project-level files (from specified working directory or current directory)
+    // Collect ancestor chain up to the nearest `.git` directory (max 8 levels),
+    // stopping before $HOME and ordered root -> leaf so repository-wide rules
+    // precede subdirectory overrides. If no `.git` ancestor is found, scan only
+    // `start_dir` so temp folders never pick up unrelated parent files.
     let project_dir = working_dir.unwrap_or(Path::new("."));
-    if let Some((content, size)) = load_prompt_file(
-        &project_dir.join("AGENTS.md"),
-        "Project Instructions (AGENTS.md)",
-        Some(project_dir),
-    ) {
-        info.has_project_agents_md = true;
-        info.project_agents_md_chars = size;
-        contents.push(content);
+    let start_dir =
+        std::fs::canonicalize(project_dir).unwrap_or_else(|_| project_dir.to_path_buf());
+    let home_canonical = dirs::home_dir().and_then(|h| std::fs::canonicalize(&h).ok());
+    let mut dirs_leaf_to_root = Vec::new();
+    let mut found_git_root = false;
+    let mut cursor: Option<&Path> = Some(start_dir.as_path());
+    for _ in 0..8 {
+        let Some(dir) = cursor else { break };
+        if home_canonical.as_deref() == Some(dir) && !dirs_leaf_to_root.is_empty() {
+            break;
+        }
+        dirs_leaf_to_root.push(dir.to_path_buf());
+        if dir.join(".git").exists() {
+            found_git_root = true;
+            break;
+        }
+        cursor = dir.parent();
+    }
+    if !found_git_root {
+        dirs_leaf_to_root.truncate(1);
+    }
+    dirs_leaf_to_root.reverse();
+
+    let project_candidates = [
+        ("AGENTS.md", "Project Instructions (AGENTS.md)"),
+        ("MEGACODE.md", "Project Context (MEGACODE.md)"),
+        ("CLAUDE.md", "Project Context (CLAUDE.md)"),
+        ("ALPHACODE.md", "Project Context (ALPHACODE.md)"),
+    ];
+    for dir in &dirs_leaf_to_root {
+        for (filename, label) in project_candidates {
+            let candidate = dir.join(filename);
+            let dedup_key = std::fs::canonicalize(&candidate).unwrap_or_else(|_| candidate.clone());
+            if !seen_paths.insert(dedup_key) {
+                continue;
+            }
+            if let Some((content, size)) = load_prompt_file(&candidate, label, Some(dir)) {
+                info.has_project_agents_md = true;
+                info.project_agents_md_chars += size;
+                contents.push(content);
+            }
+        }
     }
 
-    // ALPHACODE.md - project-specific context file (like CLAUDE.md)
-    if let Some((content, size)) = load_prompt_file(
-        &project_dir.join("ALPHACODE.md"),
-        "Project Context (ALPHACODE.md)",
-        Some(project_dir),
-    ) {
-        info.has_project_agents_md = true; // reuse flag for project context
-        info.project_agents_md_chars += size;
-        contents.push(content);
-    }
-
-    // Home directory files
-    if let Ok(global_agents_md) = crate::storage::user_home_path("AGENTS.md")
-        && let Some((content, size)) =
-            load_prompt_file(&global_agents_md, "Global Instructions (~/AGENTS.md)", None)
-    {
-        info.has_global_agents_md = true;
-        info.global_agents_md_chars = size;
-        contents.push(content);
-    }
-
-    // ~/.alphacode/ALPHACODE.md - global user preferences
-    if let Ok(global_ac_md) = crate::storage::user_home_path(".alphacode/ALPHACODE.md")
-        && let Some((content, size)) = load_prompt_file(
-            &global_ac_md,
+    // Home / global instruction files (deduplicated in case working_dir == $HOME).
+    let global_candidates = [
+        ("AGENTS.md", "Global Instructions (~/AGENTS.md)"),
+        (
+            ".megacode/MEGACODE.md",
+            "User Preferences (~/.megacode/MEGACODE.md)",
+        ),
+        (
+            ".claude/CLAUDE.md",
+            "User Preferences (~/.claude/CLAUDE.md)",
+        ),
+        (
+            ".alphacode/ALPHACODE.md",
             "User Preferences (~/.alphacode/ALPHACODE.md)",
-            None,
-        )
-    {
-        info.has_global_agents_md = true;
-        info.global_agents_md_chars += size;
-        contents.push(content);
+        ),
+    ];
+    for (rel_path, label) in global_candidates {
+        if let Ok(global_path) = crate::storage::user_home_path(rel_path) {
+            let dedup_key =
+                std::fs::canonicalize(&global_path).unwrap_or_else(|_| global_path.clone());
+            if seen_paths.insert(dedup_key)
+                && let Some((content, size)) = load_prompt_file(&global_path, label, None)
+            {
+                info.has_global_agents_md = true;
+                info.global_agents_md_chars += size;
+                contents.push(content);
+            }
+        }
     }
 
     if contents.is_empty() {
@@ -1057,31 +1092,48 @@ pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<Stri
     }
 }
 
-/// Load optional prompt overlay markdown from ~/.alphacode/ and ./.alphacode/
+/// Load optional prompt overlay markdown from ~/.megacode/, ~/.alphacode/, ./.megacode/, and ./.alphacode/
 fn load_prompt_overlay_files_from_dir(working_dir: Option<&Path>) -> (Option<String>, usize) {
     let mut contents = vec![];
     let mut total_chars = 0usize;
+    let mut seen_paths = std::collections::HashSet::<PathBuf>::new();
 
     let project_dir = working_dir.unwrap_or(Path::new("."));
-    if let Some((content, size)) = load_prompt_file(
-        &project_dir.join(".alphacode").join("prompt-overlay.md"),
-        "Project Prompt Overlay (.alphacode/prompt-overlay.md)",
-        Some(project_dir),
-    ) {
-        total_chars += size;
-        contents.push(content);
+    for (folder, label) in [
+        (
+            ".megacode",
+            "Project Prompt Overlay (.megacode/prompt-overlay.md)",
+        ),
+        (
+            ".alphacode",
+            "Project Prompt Overlay (.alphacode/prompt-overlay.md)",
+        ),
+    ] {
+        let candidate = project_dir.join(folder).join("prompt-overlay.md");
+        let dedup_key = std::fs::canonicalize(&candidate).unwrap_or_else(|_| candidate.clone());
+        if seen_paths.insert(dedup_key)
+            && let Some((content, size)) = load_prompt_file(&candidate, label, Some(project_dir))
+        {
+            total_chars += size;
+            contents.push(content);
+        }
     }
 
     if let Ok(global_overlay) =
         crate::storage::alphacode_dir().map(|dir| dir.join("prompt-overlay.md"))
-        && let Some((content, size)) = load_prompt_file(
-            &global_overlay,
-            "Global Prompt Overlay (~/.alphacode/prompt-overlay.md)",
-            None,
-        )
     {
-        total_chars += size;
-        contents.push(content);
+        let dedup_key =
+            std::fs::canonicalize(&global_overlay).unwrap_or_else(|_| global_overlay.clone());
+        if seen_paths.insert(dedup_key)
+            && let Some((content, size)) = load_prompt_file(
+                &global_overlay,
+                "Global Prompt Overlay (~/.megacode/prompt-overlay.md)",
+                None,
+            )
+        {
+            total_chars += size;
+            contents.push(content);
+        }
     }
 
     if contents.is_empty() {
@@ -1424,6 +1476,28 @@ mod tests {
         let (text, _) = load_prompt_file(&path, "Project", Some(project.path())).unwrap();
         assert!(text.contains("outside workspace"));
         assert!(!text.contains("synthetic-private-content"));
+    }
+
+    #[test]
+    fn loads_megacode_and_claude_md_walking_ancestors_to_git_root() {
+        let root = tempfile::tempdir().unwrap();
+        let outside_marker = root.path().join("CLAUDE.md");
+        std::fs::write(&outside_marker, "OUTSIDE_REPO_MARKER").unwrap();
+
+        let repo = root.path().join("repo");
+        let sub = repo.join("packages").join("app");
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(repo.join("MEGACODE.md"), "REPO_MEGACODE_RULE").unwrap();
+        std::fs::write(sub.join("CLAUDE.md"), "SUB_CLAUDE_RULE").unwrap();
+
+        let (combined, info) = load_agents_md_files_from_dir(Some(&sub));
+        let text = combined.expect("expected repo and sub instructions");
+        assert!(info.has_project_agents_md);
+        assert!(text.contains("REPO_MEGACODE_RULE"));
+        assert!(text.contains("SUB_CLAUDE_RULE"));
+        assert!(!text.contains("OUTSIDE_REPO_MARKER"));
+        assert!(text.find("REPO_MEGACODE_RULE") < text.find("SUB_CLAUDE_RULE"));
     }
 
     #[test]

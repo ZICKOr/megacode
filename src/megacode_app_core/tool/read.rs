@@ -266,6 +266,11 @@ impl Tool for ReadTool {
             "Cannot read special file {}",
             path.display()
         );
+        crate::alphacode_token_saver::read_cache::record_file_read(
+            &ctx.session_id,
+            &path,
+            &metadata,
+        );
 
         // Check for image files and display in terminal if supported
         if is_image_file(&path) {

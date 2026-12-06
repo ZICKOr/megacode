@@ -96,6 +96,69 @@ pub(super) async fn handle(
         return Ok(true);
     }
 
+    if trimmed == "/mode" || trimmed.starts_with("/mode ") || trimmed == "/plan-mode" {
+        let sid = crate::alphacode_tui::tui::app::commands::active_session_id(app);
+        let arg = if trimmed == "/plan-mode" {
+            "plan"
+        } else {
+            trimmed.strip_prefix("/mode").unwrap_or_default().trim()
+        };
+        let next = if arg.is_empty() {
+            match crate::alphacode_app_core::tool::permissions::session_agent_mode(&sid) {
+                crate::alphacode_app_core::tool::permissions::AgentMode::Build => {
+                    crate::alphacode_app_core::tool::permissions::AgentMode::Plan
+                }
+                crate::alphacode_app_core::tool::permissions::AgentMode::Plan => {
+                    crate::alphacode_app_core::tool::permissions::AgentMode::Build
+                }
+            }
+        } else if let Some(parsed) =
+            crate::alphacode_app_core::tool::permissions::parse_agent_mode(arg)
+        {
+            parsed
+        } else {
+            app.push_display_message(DisplayMessage::error(
+                "Usage: /mode [build|plan] or /plan-mode".to_string(),
+            ));
+            return Ok(true);
+        };
+        crate::alphacode_app_core::tool::permissions::set_session_agent_mode(&sid, next);
+        let label = next.as_str();
+        app.push_display_message(DisplayMessage::system(format!(
+            "Harness execution mode switched to `{label}`."
+        )));
+        app.set_status_notice(format!("Mode: {label}"));
+        return Ok(true);
+    }
+
+    if trimmed == "/undo" {
+        let sid = crate::alphacode_tui::tui::app::commands::active_session_id(app);
+        match crate::alphacode_app_core::tool::snapshots::undo_last_edit(&sid) {
+            Ok(msg) => {
+                app.push_display_message(DisplayMessage::system(msg));
+                app.set_status_notice("Undid last edit");
+            }
+            Err(err) => {
+                app.push_display_message(DisplayMessage::error(format!("{err}")));
+            }
+        }
+        return Ok(true);
+    }
+
+    if trimmed == "/redo" {
+        let sid = crate::alphacode_tui::tui::app::commands::active_session_id(app);
+        match crate::alphacode_app_core::tool::snapshots::redo_last_edit(&sid) {
+            Ok(msg) => {
+                app.push_display_message(DisplayMessage::system(msg));
+                app.set_status_notice("Redid edit");
+            }
+            Err(err) => {
+                app.push_display_message(DisplayMessage::error(format!("{err}")));
+            }
+        }
+        return Ok(true);
+    }
+
     if trimmed == "/unsave" {
         if let Err(e) = persist_remote_session_metadata(app, |session| {
             session.unmark_saved();

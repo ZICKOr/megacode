@@ -641,6 +641,70 @@ pub fn find_session_by_name_or_id(name_or_id: &str) -> Result<String> {
     Ok(matches[0].0.clone())
 }
 
+fn working_dirs_match(a: &std::path::Path, b: &std::path::Path) -> bool {
+    let ca = std::fs::canonicalize(a).unwrap_or_else(|_| a.to_path_buf());
+    let cb = std::fs::canonicalize(b).unwrap_or_else(|_| b.to_path_buf());
+    #[cfg(windows)]
+    {
+        ca.to_string_lossy()
+            .eq_ignore_ascii_case(&cb.to_string_lossy())
+    }
+    #[cfg(not(windows))]
+    {
+        ca == cb
+    }
+}
+
+/// Find the most recently updated non-debug session matching `working_dir`,
+/// falling back to the most recent non-debug session overall if none match.
+pub fn find_latest_session_for_dir(working_dir: Option<&std::path::Path>) -> Result<String> {
+    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    if !sessions_dir.exists() {
+        anyhow::bail!("No sessions found");
+    }
+
+    let mut dir_matches: Vec<(String, chrono::DateTime<chrono::Utc>)> = Vec::new();
+    let mut all_matches: Vec<(String, chrono::DateTime<chrono::Utc>)> = Vec::new();
+
+    for entry in std::fs::read_dir(&sessions_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if !path.extension().map(|e| e == "json").unwrap_or(false) {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if stem.ends_with(".journal") || stem.starts_with("tmp") {
+            continue;
+        }
+        let Ok(session) = Session::load_startup_stub(stem).or_else(|_| Session::load(stem)) else {
+            continue;
+        };
+        if session.is_debug {
+            continue;
+        }
+        let stamp = session.updated_at;
+        if let (Some(target_dir), Some(sess_dir)) = (working_dir, session.working_dir.as_deref())
+            && working_dirs_match(target_dir, std::path::Path::new(sess_dir))
+        {
+            dir_matches.push((stem.to_string(), stamp));
+        }
+        all_matches.push((stem.to_string(), stamp));
+    }
+
+    let pool = if !dir_matches.is_empty() {
+        &mut dir_matches
+    } else {
+        &mut all_matches
+    };
+    if pool.is_empty() {
+        anyhow::bail!("No previous session found to continue");
+    }
+    pool.sort_by(|a, b| b.1.cmp(&a.1));
+    Ok(pool[0].0.clone())
+}
+
 #[cfg(test)]
 mod batch_crash_tests {
     use super::*;

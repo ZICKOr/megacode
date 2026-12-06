@@ -68,6 +68,26 @@ pub(crate) struct Args {
     #[arg(long, global = true, num_args = 0..=1, default_missing_value = "")]
     pub(crate) resume: Option<String>,
 
+    /// Continue the most recent session in the current workspace (or latest overall)
+    #[arg(short = 'c', long = "continue", global = true)]
+    pub(crate) continue_latest: bool,
+
+    /// Create or reuse an isolated git worktree under `.megacode/worktrees/<name>`
+    #[arg(short = 'w', long = "worktree", global = true, num_args = 0..=1, default_missing_value = "", value_name = "NAME")]
+    pub(crate) worktree: Option<String>,
+
+    /// Run a single non-interactive prompt and print the response cleanly to stdout
+    #[arg(long = "print", alias = "prompt", global = true, value_name = "PROMPT")]
+    pub(crate) print_prompt: Option<String>,
+
+    /// Output format when used with `--print`: text, json, or stream-json
+    #[arg(long = "output-format", global = true, value_parser = ["text", "json", "stream-json"])]
+    pub(crate) output_format: Option<String>,
+
+    /// Initial agent execution mode: build (full edits) or plan (read-only analysis)
+    #[arg(long = "mode", global = true, value_parser = ["build", "plan"])]
+    pub(crate) agent_mode: Option<String>,
+
     /// Internal: launched as a freshly spawned window, so skip heavy local resume bootstrap.
     #[arg(long, global = true, hide = true)]
     pub(crate) fresh_spawn: bool,

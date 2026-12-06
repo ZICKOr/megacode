@@ -107,6 +107,11 @@ impl Tool for EditTool {
             return Err(anyhow::anyhow!("File not found: {}", params.file_path));
         }
 
+        crate::alphacode_token_saver::read_cache::verify_not_stale_for_edit(
+            &ctx.session_id,
+            &path,
+        )?;
+
         let content = tokio::fs::read_to_string(&path).await?;
 
         // Resolve which slice of the file to replace. An exact match is used
