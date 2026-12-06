@@ -18,13 +18,13 @@ cd "$REPO"
 SKIP_BUILD=0
 [ "${1:-}" = "--skip-build" ] && SKIP_BUILD=1
 
-: "${CARGO_TARGET_DIR:=${TMPDIR:-/tmp}/alphacode-target}"
+: "${CARGO_TARGET_DIR:=${TMPDIR:-/tmp}/megacode-target}"
 export CARGO_TARGET_DIR
 
 VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
 [ -n "$VERSION" ] || { echo "error: could not read version from Cargo.toml" >&2; exit 1; }
 
-echo "==> AlphaCode $VERSION"
+echo "==> MegaCode $VERSION"
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
     echo "==> building GUI frontend (src/cli/gui/ui)"
@@ -48,9 +48,9 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
         # release binary carries the builder's home directory ~2,000 times -- a
         # privacy leak and an "unsigned PE full of one account's paths"
         # reputation signal. Verified: 2,097 occurrences before, 0 after.
-        echo "set RUSTFLAGS=${RUSTFLAGS:-} --remap-path-prefix=$(cygpath -m "$REPO")=/alphacode --remap-path-prefix=$(cygpath -m "$HOME/.cargo/registry")=/cargo/registry"
+        echo "set RUSTFLAGS=${RUSTFLAGS:-} --remap-path-prefix=$(cygpath -m "$REPO")=/megacode --remap-path-prefix=$(cygpath -m "$HOME/.cargo/registry")=/cargo/registry"
         echo "cd /d \"$(cygpath -w "$REPO")\""
-        echo "cargo build --release --locked --bin alphacode"
+        echo "cargo build --release --locked --bin megacode"
     } > "$script"
     MSYS_NO_PATHCONV=1 cmd.exe /C "$(cygpath -w "$script")"
     status=$?
@@ -59,8 +59,8 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
 fi
 
 PROFILE_DIR="$CARGO_TARGET_DIR/release"
-BIN="$PROFILE_DIR/alphacode.exe"
-HOST="$PROFILE_DIR/AlphaCode.Desktop.exe"
+BIN="$PROFILE_DIR/megacode.exe"
+HOST="$PROFILE_DIR/MegaCode.Desktop.exe"
 
 echo "==> verifying build outputs"
 for path in "$BIN" "$HOST"; do
@@ -98,19 +98,19 @@ done
 echo "    OK: embedded GUI assets present in $BIN"
 
 echo "==> package"
-ARCHIVE="alphacode-windows-x86_64"
+ARCHIVE="megacode-windows-x86_64"
 mkdir -p dist
 rm -f "dist/${ARCHIVE}.zip" "dist/${ARCHIVE}.sha256"
 # -j: both files at the archive root, so the GUI host is a sibling of the binary
 # and the desktop launcher starts the adjacent CLI directly.
 if command -v zip >/dev/null 2>&1; then
-    ( cd "$PROFILE_DIR" && zip -j -9 "$REPO/dist/${ARCHIVE}.zip" alphacode.exe AlphaCode.Desktop.exe )
+    ( cd "$PROFILE_DIR" && zip -j -9 "$REPO/dist/${ARCHIVE}.zip" megacode.exe MegaCode.Desktop.exe )
 else
     python3 - "$PROFILE_DIR" "$REPO/dist/${ARCHIVE}.zip" <<'PY'
 import sys, zipfile, os
 profile, out = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-    for name in ('alphacode.exe', 'AlphaCode.Desktop.exe'):
+    for name in ('megacode.exe', 'MegaCode.Desktop.exe'):
         zf.write(os.path.join(profile, name), arcname=name)
 PY
 fi
@@ -122,7 +122,7 @@ with zipfile.ZipFile(sys.argv[1]) as zf:
     for info in zf.infolist():
         print(f"    {info.filename}  ({info.file_size} bytes)")
     names = {i.filename for i in zf.infolist()}
-    missing = {'alphacode.exe', 'AlphaCode.Desktop.exe'} - names
+    missing = {'megacode.exe', 'MegaCode.Desktop.exe'} - names
     if missing:
         raise SystemExit(f"error: archive is missing {sorted(missing)}")
 PY

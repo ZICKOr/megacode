@@ -1313,9 +1313,14 @@ class BridgeService {
     if (isOwnedActive && typeof data.live_reply === 'string') {
       assistantText = data.live_reply;
     } else if (reply.trim()) {
+      const lastMegaIdx = reply.lastIndexOf('\nMegaCode\n');
       const lastAlphaIdx = reply.lastIndexOf('\nAlphaCode\n');
-      if (lastAlphaIdx !== -1) {
+      if (lastMegaIdx !== -1) {
+        assistantText = reply.substring(lastMegaIdx + '\nMegaCode\n'.length);
+      } else if (lastAlphaIdx !== -1) {
         assistantText = reply.substring(lastAlphaIdx + '\nAlphaCode\n'.length);
+      } else if (reply.startsWith('MegaCode\n')) {
+        assistantText = reply.substring('MegaCode\n'.length);
       } else if (reply.startsWith('AlphaCode\n')) {
         assistantText = reply.substring('AlphaCode\n'.length);
       } else {
@@ -1475,7 +1480,7 @@ class BridgeService {
       }));
       if (!this.liveUpdatesSupported) this.scheduleNextPoll(60);
     } else {
-      this.failStreamingTurn('AlphaCode is disconnected. Wait for it to reconnect before retrying.');
+      this.failStreamingTurn('MegaCode is disconnected. Wait for it to reconnect before retrying.');
     }
 
     return userMsg;

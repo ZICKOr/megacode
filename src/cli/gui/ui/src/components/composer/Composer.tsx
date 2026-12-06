@@ -574,7 +574,7 @@ ${detail.prompt}` : detail.prompt;
   const modelStatus = connection === 'disconnected'
     ? (isAr ? 'غير متصل بالمحرك' : 'Engine disconnected')
     : connection === 'connecting'
-      ? (isAr ? 'جارٍ الاتصال بـ AlphaCode' : 'Connecting to AlphaCode…')
+      ? (isAr ? 'جارٍ الاتصال بـ ميجاكود' : 'Connecting to MegaCode…')
     : modelInfo.catalogAvailable === undefined
       ? (isAr ? 'جاري تحميل النماذج…' : 'Loading models…')
       : !modelInfo.catalogAvailable
@@ -931,7 +931,7 @@ ${detail.prompt}` : detail.prompt;
               borderColor: 'var(--ac-border-glow)',
               color: 'var(--ac-gold)',
             }}
-            title={isAr ? 'تصفح أدوات ومهارات AlphaCode (Ctrl+T)' : 'Browse AlphaCode Tools & Skills (Ctrl+T)'}
+            title={isAr ? 'تصفح أدوات ومهارات ميجاكود (Ctrl+T)' : 'Browse MegaCode Tools & Skills (Ctrl+T)'}
           >
             <Wrench size={11} />
             <span>{toolCount > 0 ? `${toolCount} ${isAr ? 'أداة' : 'Tools'}` : (isAr ? 'الأدوات' : 'Tools')}</span>

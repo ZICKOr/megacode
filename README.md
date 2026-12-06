@@ -14,6 +14,7 @@
 
 <br>
 
+[![Website](https://img.shields.io/badge/Website-zickor.github.io%2Fmegacode-0B0D12?style=for-the-badge&logo=githubpages&labelColor=0d1017&color=E5B54A)](https://zickor.github.io/megacode/)
 [![GitHub repo](https://img.shields.io/badge/GitHub-ZICKOr%2Fmegacode-181717?style=for-the-badge&logo=github&labelColor=0d1017&color=D7A93F)](https://github.com/ZICKOr/megacode)
 [![Rust](https://img.shields.io/badge/Built_in-Rust-DEA584?style=for-the-badge&logo=rust&labelColor=0d1017)](Cargo.toml)
 [![License](https://img.shields.io/badge/License-MIT-F5A623?style=for-the-badge&labelColor=0d1017)](LICENSE)
@@ -108,10 +109,40 @@ megacode github pr --title "Implement feature"
 
 ---
 
+## One-Line Install
+
+Install MegaCode CLI and the Desktop workbench from [zickor.github.io/megacode/#install](https://zickor.github.io/megacode/#install):
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 | iex
+```
+
+**macOS, Linux, & Termux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
+```
+
+Both installers verify `SHA256SUMS` digests when present, configure `PATH` automatically, and create Start Menu / Desktop shortcuts (`MegaCode.Desktop.exe`) on Windows.
+
+---
+
+## Desktop App
+
+Launch the built-in React + WebView2 / WKWebView desktop workbench anytime:
+
+```powershell
+megacode --gui     # native desktop window (or `MegaCode` Desktop shortcut)
+megacode gui --web # open the same UI in your default browser
+```
+
+---
+
 ## Quick Start & Build from Source
 
 ### Prerequisites
 - Rust toolchain (`stable`, `>= 1.94.1`)
+- Node.js (`>= 22`) for embedding the Desktop GUI frontend (`src/cli/gui/ui`)
 - Windows: Visual Studio 2022 Build Tools (MSVC x64) + Python 3 (for bundled skills compression)
 
 ### Build (Windows PowerShell)

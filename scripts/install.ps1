@@ -1,15 +1,15 @@
 #!/usr/bin/env pwsh
-# install.ps1 -- PowerShell installer for AlphaCode (Windows)
+# install.ps1 -- PowerShell installer for MegaCode (Windows)
 #
 # QUICK INSTALL (default settings):
-#   irm https://raw.githubusercontent.com/dragonked2/alphacode/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 | iex
 #
 # INSTALL WITH OPTIONS
 #   `iex` cannot take parameters, so either load the script as a script block:
 #
-#     $i = [scriptblock]::Create((irm https://raw.githubusercontent.com/dragonked2/alphacode/main/scripts/install.ps1))
+#     $i = [scriptblock]::Create((irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1))
 #     & $i -Version v1.0.0
-#     & $i -Prefix "$env:LOCALAPPDATA\Programs\alphacode"
+#     & $i -Prefix "$env:LOCALAPPDATA\Programs\megacode"
 #     & $i -FromSource                 # skip the release, build locally
 #     & $i -FromSource -SourceRef main # build a specific branch/tag
 #     & $i -NoPath                     # do not touch PATH
@@ -18,35 +18,32 @@
 #
 #   ...or use environment variables, which work with the plain one-liner:
 #
-#     $env:ALPHACODE_VERSION = 'v1.0.0'; irm <url> | iex
+#     $env:MEGACODE_VERSION = 'v1.1.35'; irm <url> | iex
 #
-#   Variables: ALPHACODE_VERSION, ALPHACODE_REPO, ALPHACODE_PREFIX,
-#   Review-28 (supply-chain pinning): ALPHACODE_VERSION defaults to the
-#   floating 'latest' tag because this script is fetched from the moving
-#   main branch. Pin a version for a reproducible install, e.g.
-#   $env:ALPHACODE_VERSION = 'v1.1.26' (Cargo.toml version at review-28).
-#   A checksum cannot be pinned in-script (it differs per release/asset);
-#   it is fetched from the same release (SHA256SUMS) and verified below.
-#   Set $env:ALPHACODE_REQUIRE_CHECKSUM = '1' to make a missing checksum a
+#   Variables: MEGACODE_VERSION, MEGACODE_REPO, MEGACODE_PREFIX,
+#   (legacy ALPHACODE_* variables are also read as fallback).
+#   MEGACODE_VERSION defaults to the floating 'latest' tag because this script
+#   is fetched from the moving main branch. Pin a version for a reproducible install.
+#   Set $env:MEGACODE_REQUIRE_CHECKSUM = '1' to make a missing checksum a
 #   hard failure instead of a warning.
-#   ALPHACODE_BIN_DIR, ALPHACODE_SCOPE (User|Machine), ALPHACODE_SOURCE_REF,
-#   ALPHACODE_ARCH (x86_64|arm64, forces the architecture).
+#   MEGACODE_BIN_DIR, MEGACODE_SCOPE (User|Machine), MEGACODE_SOURCE_REF,
+#   MEGACODE_ARCH (x86_64|arm64, forces the architecture).
 #
 # WHAT IT DOES
 #   1. Downloads the prebuilt release for your CPU (x64 or ARM64) and verifies
 #      its SHA-256 checksum. If there is no release or asset, it falls back to
-#      building from source (needs git, cargo, rustc >= 1.91, a C toolchain).
-#   2. Installs alphacode.exe (replacing a running copy safely when updating).
+#      building from source (needs git, cargo, rustc >= 1.94, a C toolchain).
+#   2. Installs megacode.exe and MegaCode.Desktop.exe (replacing running copies safely).
 #   3. Puts the install directory on PATH so you never have to edit
 #      Environment Variables by hand:
 #        * persistent  : HKCU\Environment\Path (or HKLM with -Scope Machine);
-#        * this window : the current session PATH, so `alphacode` works at once;
+#        * this window : the current session PATH, so `megacode` works at once;
 #        * running apps: broadcasts WM_SETTINGCHANGE so Explorer and new
 #                        terminals pick the change up without signing out;
 #        * verification: reads the registry back and launches a fresh process
 #                        with the real registry PATH to prove that a NEW
-#                        terminal will find this exact alphacode.exe, and warns
-#                        if a different alphacode would win.
+#                        terminal will find this exact megacode.exe, and warns
+#                        if a different megacode would win.
 #
 # PATH SAFETY RULES
 #   * User scope writes ONLY HKCU\Environment\Path. Machine scope is opt-in and
@@ -60,12 +57,12 @@
 
 [CmdletBinding()]
 param(
-  [string]$Version   = $env:ALPHACODE_VERSION,
-  [string]$Repo      = $env:ALPHACODE_REPO,
-  [string]$Prefix    = $env:ALPHACODE_PREFIX,
-  [string]$BinDir    = $env:ALPHACODE_BIN_DIR,
+  [string]$Version   = $(if ($env:MEGACODE_VERSION) { $env:MEGACODE_VERSION } else { $env:ALPHACODE_VERSION }),
+  [string]$Repo      = $(if ($env:MEGACODE_REPO) { $env:MEGACODE_REPO } else { $env:ALPHACODE_REPO }),
+  [string]$Prefix    = $(if ($env:MEGACODE_PREFIX) { $env:MEGACODE_PREFIX } else { $env:ALPHACODE_PREFIX }),
+  [string]$BinDir    = $(if ($env:MEGACODE_BIN_DIR) { $env:MEGACODE_BIN_DIR } else { $env:ALPHACODE_BIN_DIR }),
   [ValidateSet('User', 'Machine')]
-  [string]$Scope     = $(if ($env:ALPHACODE_SCOPE) { $env:ALPHACODE_SCOPE } else { 'User' }),
+  [string]$Scope     = $(if ($env:MEGACODE_SCOPE) { $env:MEGACODE_SCOPE } elseif ($env:ALPHACODE_SCOPE) { $env:ALPHACODE_SCOPE } else { 'User' }),
   [switch]$NoPath,
   # No-op compatibility alias: PATH is applied by default, so older
   # instructions and wrappers that still pass -AddPath keep working.
@@ -73,7 +70,7 @@ param(
   [switch]$PathDryRun,
   [switch]$FromSource,
   [switch]$SourceOnly,
-  [string]$SourceRef = $env:ALPHACODE_SOURCE_REF,
+  [string]$SourceRef = $(if ($env:MEGACODE_SOURCE_REF) { $env:MEGACODE_SOURCE_REF } else { $env:ALPHACODE_SOURCE_REF }),
   # Desktop / Start-menu shortcuts for the Windows GUI. On by default: a user
   # who installs an app with a GUI expects to be able to find it the ordinary
   # way, and having to discover `alphacode gui` in a terminal is a worse
@@ -191,11 +188,11 @@ function Get-AlphacodeDefaultPrefix {
     # uninstall that wipes user data does not also wipe the binary.
     if ($InstallScope -eq 'Machine') {
       $pf = if ($env:ProgramFiles) { $env:ProgramFiles } else { 'C:\Program Files' }
-      return (Join-Path $pf 'alphacode')
+      return (Join-Path $pf 'megacode')
     }
     $lad = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA }
            else { [Environment]::GetFolderPath('LocalApplicationData') }
-    return (Join-Path $lad 'Programs\alphacode')
+    return (Join-Path $lad 'Programs\megacode')
   }
   return "$HOME/.local"
 }
@@ -485,7 +482,7 @@ function Test-AlphacodeFreshShell {
   try {
     $where = Join-Path $env:SystemRoot 'System32\where.exe'
     if (-not (Test-Path -LiteralPath $where)) { return [pscustomobject]@{ Status = 'unknown'; First = $null } }
-    $r = Invoke-AlphacodeNative -FilePath $where -Arguments 'alphacode.exe' `
+    $r = Invoke-AlphacodeNative -FilePath $where -Arguments 'megacode.exe' `
           -Environment @{ Path = (Get-AlphacodeFreshPath) } -WorkingDirectory $env:SystemRoot
     if ($r.ExitCode -ne 0) { return [pscustomobject]@{ Status = 'not-found'; First = $null } }
     $first = @($r.Stdout -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)[0]
@@ -511,7 +508,7 @@ function Get-AlphacodeInstalledVersion {
       Write-AlphacodeWarn "Binary installed but could not verify its version: $detail"
       return $null
     }
-    $m = [regex]::Match($r.Stdout, 'alphacode\s+v?(\d[\w.\-+]*)', 'IgnoreCase')
+    $m = [regex]::Match($r.Stdout, '(?:megacode|alphacode)\s+v?(\d[\w.\-+]*)', 'IgnoreCase')
     if ($m.Success) { return $m.Groups[1].Value }
     Write-AlphacodeWarn "Installed, but the version output was not recognised: $($r.Stdout.Trim())"
     return $null
@@ -746,7 +743,7 @@ function Get-AlphacodeReleaseStage {
     $tag = $null
     try {
       $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" `
-              -UserAgent 'alphacode-installer' -TimeoutSec 20 -ErrorAction Stop
+              -UserAgent 'megacode-installer' -TimeoutSec 20 -ErrorAction Stop
       if ($rel -and $rel.tag_name) { $tag = [string]$rel.tag_name }
     } catch { $tag = $null }
     if ($tag) {
@@ -800,8 +797,8 @@ function Get-AlphacodeReleaseStage {
       if ($name -eq $Asset) { $expectedHash = $parts[0].ToLowerInvariant(); break }
     }
   } catch {
-    if ($env:ALPHACODE_REQUIRE_CHECKSUM) {
-      Stop-AlphacodeInstall 'Could not fetch SHA256SUMS and ALPHACODE_REQUIRE_CHECKSUM is set; refusing to install an unverifiable download.'
+    if ($env:MEGACODE_REQUIRE_CHECKSUM -or $env:ALPHACODE_REQUIRE_CHECKSUM) {
+      Stop-AlphacodeInstall 'Could not fetch SHA256SUMS and REQUIRE_CHECKSUM is set; refusing to install an unverifiable download.'
     }
     Write-AlphacodeWarn 'Could not fetch SHA256SUMS (offline or proxy?); continuing unverified.'
   }
@@ -815,8 +812,8 @@ function Get-AlphacodeReleaseStage {
     }
     Write-AlphacodeOk 'Checksum verified.'
   } else {
-    if ($env:ALPHACODE_REQUIRE_CHECKSUM) {
-      Stop-AlphacodeInstall "No published checksum found for $Asset and ALPHACODE_REQUIRE_CHECKSUM is set; refusing to install an unverified download."
+    if ($env:MEGACODE_REQUIRE_CHECKSUM -or $env:ALPHACODE_REQUIRE_CHECKSUM) {
+      Stop-AlphacodeInstall "No published checksum found for $Asset and REQUIRE_CHECKSUM is set; refusing to install an unverified download."
     }
     Write-AlphacodeWarn "No published checksum found for $Asset; this download is unverified."
   }
@@ -828,18 +825,17 @@ function Get-AlphacodeReleaseStage {
   try { Expand-AlphacodeZip -ZipPath $zipPath -Destination $extract }
   catch { Stop-AlphacodeInstall "Extract failed: $($_.Exception.Message)" }
 
-  $exe = Get-ChildItem -Path $extract -Recurse -Filter 'alphacode.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $exe) { Stop-AlphacodeInstall "The extracted archive did not contain 'alphacode.exe'." }
+  $exe = Get-ChildItem -Path $extract -Recurse -Filter 'megacode.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $exe) { Stop-AlphacodeInstall "The extracted archive did not contain 'megacode.exe'." }
 
   # Release wrapper scripts may ship .bin payload files that must sit beside the exe.
   $payload = @(Get-ChildItem -Path $extract -Recurse -Filter '*.bin' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
 
-  # The Windows GUI host ships as a sibling file, not embedded in alphacode.exe.
-  # An embedded copy meant the main binary contained a second complete PE that it
-  # wrote to disk and launched, which generic AV heuristics score as a dropper
-  # (BitDefender `Gen:Variant.Barys`). Keep the two files together: the launcher
-  # looks for `AlphaCode.Desktop.exe` in its own directory first.
-  $desktopHost = Get-ChildItem -Path $extract -Recurse -Filter 'AlphaCode.Desktop.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  # The Windows GUI host ships as a sibling file, not embedded in megacode.exe.
+  $desktopHost = Get-ChildItem -Path $extract -Recurse -Filter 'MegaCode.Desktop.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $desktopHost) {
+    $desktopHost = Get-ChildItem -Path $extract -Recurse -Filter 'AlphaCode.Desktop.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  }
   $hostPath = if ($desktopHost) { $desktopHost.FullName } else { $null }
 
   return [pscustomobject]@{ Ok = $true; ExePath = $exe.FullName; HostPath = $hostPath; Payload = $payload; Tag = $chosen.Tag; Source = 'release' }
@@ -880,20 +876,20 @@ function Build-FromSource {
     Stop-AlphacodeInstall "git clone failed$refNote"
   }
 
-  Write-AlphacodeInfo 'Compiling alphacode (this can take 5-30 minutes on a first build) ...'
+  Write-AlphacodeInfo 'Compiling megacode (this can take 5-30 minutes on a first build) ...'
   # No --locked on purpose: the committed Cargo.lock does not list
   # platform-conditional deps for every target triple, and CI builds without it.
-  & cargo build --release --manifest-path (Join-Path $srcDir 'Cargo.toml')
+  & cargo build --release --bin megacode --manifest-path (Join-Path $srcDir 'Cargo.toml')
   if ($LASTEXITCODE -ne 0) {
     Stop-AlphacodeInstall 'cargo build failed (on Windows this usually needs the Visual Studio C++ Build Tools).'
   }
 
-  $built = Join-Path $srcDir 'target\release\alphacode.exe'
+  $built = Join-Path $srcDir 'target\release\megacode.exe'
   if (-not (Test-Path -LiteralPath $built)) {
-    Stop-AlphacodeInstall 'The build succeeded but target\release\alphacode.exe was not produced.'
+    Stop-AlphacodeInstall 'The build succeeded but target\release\megacode.exe was not produced.'
   }
   # `build.rs` stages the GUI host beside the binary in the same profile dir.
-  $builtHost = Join-Path $srcDir 'target\release\AlphaCode.Desktop.exe'
+  $builtHost = Join-Path $srcDir 'target\release\MegaCode.Desktop.exe'
   $builtHostPath = if (Test-Path -LiteralPath $builtHost) { $builtHost } else { $null }
   return [pscustomobject]@{ Ok = $true; ExePath = $built; HostPath = $builtHostPath; Payload = @(); Tag = 'source'; Source = 'source' }
 }
@@ -920,7 +916,7 @@ function Copy-AlphacodeFileReplacing {
         Move-Item -LiteralPath $Destination -Destination $old -Force -ErrorAction Stop
       } catch {
         Stop-AlphacodeInstall ("Cannot replace $Destination because it is in use. Close every running " +
-                               'alphacode window (and any editor terminal using it), then re-run the installer.')
+                               'megacode window (and any editor terminal using it), then re-run the installer.')
       }
     }
   }
@@ -948,7 +944,7 @@ function Copy-AlphacodeFileReplacing {
 # The AppUserModelID has to agree between the shortcut and the running process.
 # Keep it in one place: the GUI host reads `ALPHACODE_APP_USER_MODEL_ID` if it
 # is ever changed here.
-$script:AlphacodeAppId = 'AlphaCode.Terminal'
+$script:AlphacodeAppId = 'MegaCode.Terminal'
 
 # Folder that holds the per-user Start-menu programs tree.
 function Get-AlphacodeStartMenuPrograms {
@@ -973,7 +969,7 @@ function New-AlphacodeShortcut {
     [Parameter(Mandatory)][string]$LinkPath,
     [Parameter(Mandatory)][string]$HostPath,
     [Parameter(Mandatory)][string]$CliExe,
-    [string]$Description = 'AlphaCode - terminal coding agent'
+    [string]$Description = 'MegaCode - AI coding agent & desktop workspace'
   )
 
   try {
@@ -1032,8 +1028,8 @@ function Install-AlphacodeShortcuts {
 
   if (-not (Test-AlphacodeWindows)) { return }
 
-  $cliExe = Join-Path $BinDir 'alphacode.exe'
-  $hostExe = Join-Path $BinDir 'AlphaCode.Desktop.exe'
+  $cliExe = Join-Path $BinDir 'megacode.exe'
+  $hostExe = Join-Path $BinDir 'MegaCode.Desktop.exe'
   if (-not (Test-Path -LiteralPath $hostExe)) {
     # No host means no GUI to launch. Say so once instead of writing a shortcut
     # that opens an error dialog.
@@ -1044,14 +1040,14 @@ function Install-AlphacodeShortcuts {
   Set-AlphacodeAppUserModelId -ExePath $hostExe
   Set-AlphacodeAppUserModelId -ExePath $cliExe
 
-  $startMenu = Join-Path (Get-AlphacodeStartMenuPrograms) 'AlphaCode'
+  $startMenu = Join-Path (Get-AlphacodeStartMenuPrograms) 'MegaCode'
   $made = @()
-  $lnk = New-AlphacodeShortcut -LinkPath (Join-Path $startMenu 'AlphaCode.lnk') -HostPath $hostExe -CliExe $cliExe
+  $lnk = New-AlphacodeShortcut -LinkPath (Join-Path $startMenu 'MegaCode.lnk') -HostPath $hostExe -CliExe $cliExe
   if ($lnk) { $made += $lnk }
 
   if (-not $NoDesktop) {
     $desktop = Get-AlphacodeDesktopDirectory
-    $lnk = New-AlphacodeShortcut -LinkPath (Join-Path $desktop 'AlphaCode.lnk') -HostPath $hostExe -CliExe $cliExe
+    $lnk = New-AlphacodeShortcut -LinkPath (Join-Path $desktop 'MegaCode.lnk') -HostPath $hostExe -CliExe $cliExe
     if ($lnk) { $made += $lnk }
   }
 
@@ -1068,13 +1064,13 @@ function Install-AlphacodeFiles {
   param([Parameter(Mandatory)]$Stage, [Parameter(Mandatory)][string]$BinDir)
 
   New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-  $installedExe = Join-Path $BinDir 'alphacode.exe'
+  $installedExe = Join-Path $BinDir 'megacode.exe'
   Copy-AlphacodeFileReplacing -Source $Stage.ExePath -Destination $installedExe
 
-  # Ship the GUI host next to the binary. `alphacode gui` resolves it as a
+  # Ship the GUI host next to the binary. `megacode gui` resolves it as a
   # sibling first, so no extracted copy is written at runtime.
   if ($Stage.HostPath) {
-    Copy-AlphacodeFileReplacing -Source $Stage.HostPath -Destination (Join-Path $BinDir 'AlphaCode.Desktop.exe')
+    Copy-AlphacodeFileReplacing -Source $Stage.HostPath -Destination (Join-Path $BinDir 'MegaCode.Desktop.exe')
   }
 
   foreach ($p in $Stage.Payload) {
@@ -1115,19 +1111,18 @@ function Invoke-AlphacodeInstall {
                            'administrator rights. Re-run from an elevated PowerShell, or omit -Scope for a per-user install.')
   }
 
-  $repoName = if ($Repo)    { $Repo }    else { 'dragonked2/alphacode' }
+  $repoName = if ($Repo)    { $Repo }    else { 'ZICKOr/megacode' }
   $wanted   = if ($Version) { $Version } else { 'latest' }
 
-  # --- Architecture: the ALPHACODE_ARCH override is applied BEFORE the
-  # "unsupported" check, otherwise the error's own advice could never work.
+  $archOverride = if ($env:MEGACODE_ARCH) { $env:MEGACODE_ARCH } else { $env:ALPHACODE_ARCH }
   $arch = $null
-  if ($env:ALPHACODE_ARCH) {
-    $forced = $env:ALPHACODE_ARCH.Trim().ToLowerInvariant()
+  if ($archOverride) {
+    $forced = $archOverride.Trim().ToLowerInvariant()
     if ($forced -eq 'x86_64' -or $forced -eq 'arm64') {
       $arch = $forced
-      Write-AlphacodeInfo "Architecture forced to $arch via ALPHACODE_ARCH."
+      Write-AlphacodeInfo "Architecture forced to $arch via MEGACODE_ARCH."
     } else {
-      Write-AlphacodeWarn "Ignoring ALPHACODE_ARCH='$($env:ALPHACODE_ARCH)' (expected x86_64 or arm64)."
+      Write-AlphacodeWarn "Ignoring MEGACODE_ARCH='$archOverride' (expected x86_64 or arm64)."
     }
   }
   if (-not $arch) {
@@ -1142,16 +1137,16 @@ function Invoke-AlphacodeInstall {
   if (-not $arch) {
     Stop-AlphacodeInstall ("Unsupported architecture (PROCESSOR_ARCHITECTURE='$env:PROCESSOR_ARCHITECTURE' " +
       "PROCESSOR_ARCHITEW6432='$env:PROCESSOR_ARCHITEW6432' PROCESSOR_ARCHITECTURE_WINDOWS='$env:PROCESSOR_ARCHITECTURE_WINDOWS'). " +
-      'Set $env:ALPHACODE_ARCH = ''x86_64'' (or ''arm64'') and re-run, or download the asset manually.')
+      'Set $env:MEGACODE_ARCH = ''x86_64'' (or ''arm64'') and re-run, or download the asset manually.')
   }
-  $asset = "alphacode-windows-$arch.zip"
+  $asset = "megacode-windows-$arch.zip"
 
   # --- Locations ---------------------------------------------------------------
   $prefixDir = if ($Prefix) { Resolve-AlphacodePath $Prefix } else { Get-AlphacodeDefaultPrefix -InstallScope $Scope }
   $binDir    = if ($BinDir) { Resolve-AlphacodePath $BinDir } else { Join-Path $prefixDir 'bin' }
 
   # --- Get the binary ----------------------------------------------------------
-  $work = Join-Path ([System.IO.Path]::GetTempPath()) ('alphacode-install-' + [System.Guid]::NewGuid().ToString('N'))
+  $work = Join-Path ([System.IO.Path]::GetTempPath()) ('megacode-install-' + [System.Guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Force -Path $work | Out-Null
 
   try {
@@ -1211,19 +1206,19 @@ function Invoke-AlphacodeInstall {
   if ($pathReady) {
     $fresh = Test-AlphacodeFreshShell -ExpectedExe $installedExe
     switch ($fresh.Status) {
-      'ok'        { Write-AlphacodeOk 'Verified: a new terminal will find this alphacode.exe.' }
+      'ok'        { Write-AlphacodeOk 'Verified: a new terminal will find this megacode.exe.' }
       'shadowed'  {
-        Write-AlphacodeWarn "A different alphacode takes priority in new terminals: $($fresh.First)"
+        Write-AlphacodeWarn "A different megacode takes priority in new terminals: $($fresh.First)"
         Write-AlphacodeWarn "Delete it or remove its folder from PATH so the one at $installedExe is used."
       }
-      'not-found' { Write-AlphacodeWarn 'The PATH entry was written but a fresh process could not find alphacode.exe.' }
+      'not-found' { Write-AlphacodeWarn 'The PATH entry was written but a fresh process could not find megacode.exe.' }
       default     { }
     }
   }
 
   # --- Summary -------------------------------------------------------------------
   Write-Host ''
-  Write-Host '  ALPHACODE' -ForegroundColor Cyan
+  Write-Host '  MEGACODE' -ForegroundColor Cyan
   if ($PathDryRun) {
     Write-Host '  Installation complete - PATH dry run' -ForegroundColor Yellow
   } else {
@@ -1235,7 +1230,7 @@ function Invoke-AlphacodeInstall {
     Write-Host '  Add this folder by hand: Settings > System > About > Advanced system settings'
     Write-Host '  > Environment Variables > user Path > New:'
     Write-Host "    $binDir"
-    if ($sessionOk) { Write-Host '  alphacode already works in THIS window; only new terminals need it.' }
+    if ($sessionOk) { Write-Host '  megacode already works in THIS window; only new terminals need it.' }
   } elseif ($NoPath) {
     Write-Host "PATH was left alone (-NoPath). Run it by full path: $installedExe" -ForegroundColor Yellow
   } elseif ($sessionOk) {
@@ -1249,23 +1244,27 @@ function Invoke-AlphacodeInstall {
     Write-Host ''
     Write-Host '  Get started' -ForegroundColor White
     Write-Host ''
-    Write-Host '    alphacode' -ForegroundColor Cyan -NoNewline
-    Write-Host '          Launch the terminal app'
+    Write-Host '    megacode' -ForegroundColor Cyan -NoNewline
+    Write-Host '           Launch the terminal agent'
+    Write-Host '    megacode --gui' -ForegroundColor Cyan -NoNewline
+    Write-Host '     Launch the desktop app'
     Write-Host ''
 
-    if ((Test-AlphacodeWindows) -and (Test-Path -LiteralPath (Join-Path $binDir 'AlphaCode.Desktop.exe'))) {
+    if ((Test-AlphacodeWindows) -and (Test-Path -LiteralPath (Join-Path $binDir 'MegaCode.Desktop.exe'))) {
       Write-Host '  Desktop app' -ForegroundColor White
-      Write-Host '    Open "AlphaCode" from the Start menu or the Desktop shortcut.' -ForegroundColor DarkGray
+      Write-Host '    Open "MegaCode" from the Start menu or the Desktop shortcut.' -ForegroundColor DarkGray
       Write-Host '    Taskbar: right-click that entry and choose "Pin to taskbar"' -ForegroundColor DarkGray
       Write-Host '    (Windows does not let installers pin automatically).' -ForegroundColor DarkGray
       Write-Host ''
     }
 
     Write-Host '  Useful commands' -ForegroundColor White
-    Write-Host '    alphacode login' -ForegroundColor Cyan -NoNewline
-    Write-Host '    Connect a model provider'
-    Write-Host '    alphacode doctor' -ForegroundColor Cyan -NoNewline
-    Write-Host '   Check your setup'
+    Write-Host '    megacode free scan' -ForegroundColor Cyan -NoNewline
+    Write-Host '      Test & activate free-tier models'
+    Write-Host '    megacode github login' -ForegroundColor Cyan -NoNewline
+    Write-Host '   Connect GitHub repos & PRs'
+    Write-Host '    megacode doctor' -ForegroundColor Cyan -NoNewline
+    Write-Host '         Check your setup'
     Write-Host ''
   }
   if ($PathDryRun) { Write-AlphacodeInfo 'PATH dry run complete.' }
@@ -1275,9 +1274,8 @@ function Invoke-AlphacodeInstall {
 #   * `pwsh -File scripts/install.ps1`      -> non-zero exit code for CI/callers.
 #   * `irm ... | iex` / script block        -> red message and $LASTEXITCODE = 1;
 #                                              the user's terminal SURVIVES.
-# Set ALPHACODE_NO_AUTORUN=1 to dot-source the file (e.g. from tests) and use
-# its functions without running an install.
-if (-not $env:ALPHACODE_NO_AUTORUN) {
+# Set MEGACODE_NO_AUTORUN=1 (or ALPHACODE_NO_AUTORUN=1) to dot-source without running.
+if (-not $env:MEGACODE_NO_AUTORUN -and -not $env:ALPHACODE_NO_AUTORUN) {
   try {
     Invoke-AlphacodeInstall
     $global:LASTEXITCODE = 0

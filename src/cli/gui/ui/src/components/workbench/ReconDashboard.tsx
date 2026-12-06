@@ -430,8 +430,8 @@ export function ReconDashboard({
             {doctorError && <p role="status" className="text-xs text-[var(--ac-warning)]">{doctorError}</p>}
             <p className="text-xs text-[var(--ac-text-muted)]">
               {isAr
-                ? 'تشغيل مباشر لأدوات الاستطلاع المصرح بها عبر محرك AlphaCode'
-                : 'Tool availability is reported by the running AlphaCode process.'}
+                ? 'تشغيل مباشر لأدوات الاستطلاع المصرح بها عبر محرك ميجاكود'
+                : 'Tool availability is reported by the running MegaCode process.'}
             </p>
           </div>
         </div>
@@ -569,8 +569,8 @@ export function ReconDashboard({
         {selectedBinInfo?.present === false && (
           <p className="text-xs text-[var(--ac-warning)] basis-full">
             {isAr
-              ? `لم يعثر AlphaCode على ${selectedTool}. إذا كانت الأداة مثبتة، أعد فتح AlphaCode من طرفية تتعرف عليها.`
-              : `AlphaCode could not find ${selectedTool}. If it is installed, reopen AlphaCode from a terminal that can find it and refresh the tool list.`}
+              ? `لم يعثر ميجاكود على ${selectedTool}. إذا كانت الأداة مثبتة، أعد فتح ميجاكود من طرفية تتعرف عليها.`
+              : `MegaCode could not find ${selectedTool}. If it is installed, reopen MegaCode from a terminal that can find it and refresh the tool list.`}
           </p>
         )}
       </div>

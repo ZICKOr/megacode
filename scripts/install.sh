@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# install.sh -- one-line installer for AlphaCode (Linux, macOS and Termux)
+# install.sh -- one-line installer for MegaCode (Linux, macOS and Termux)
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/dragonked2/alphacode/main/scripts/install.sh | bash
-#   curl -fsSL ... | bash -s -- --version v1.0.0
+#   curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
+#   curl -fsSL ... | bash -s -- --version v1.1.35
 #   curl -fsSL ... | bash -s -- --prefix ~/.local
 #   curl -fsSL ... | sudo bash                  # system-wide, into /usr/local/bin
 #
 # Supported: Linux and macOS on x86_64 and arm64/aarch64 (glibc and musl), and
 # Termux on Android.
 #
-# TERMUX NOTE: The installer builds natively on Android so AlphaCode uses
+# TERMUX NOTE: The installer builds natively on Android so MegaCode uses
 # Android's Bionic resolver. A Linux musl prebuilt can start but fail DNS
 # lookups because Android does not provide /etc/resolv.conf. The build needs:
 #   pkg install -y rust git clang pkg-config libxkbcommon
@@ -26,7 +26,7 @@
 #          shells actually read (bash, zsh, fish, nushell, csh/tcsh, ksh/sh),
 #          including macOS's login-shell files and ~/.profile for GUI sessions;
 #        * starts a clean shell and checks that a NEW terminal finds this exact
-#          binary, and warns if a different `alphacode` would win;
+#          binary, and warns if a different `megacode` would win;
 #        * falls back to a symlink in /usr/local/bin when no startup file can
 #          be edited (needs write access, or re-run with sudo).
 #
@@ -40,34 +40,24 @@
 
 set -euo pipefail
 
-REPO="${ALPHACODE_REPO:-dragonked2/alphacode}"
-# Review-28 (supply-chain pinning): the default remains the floating
-# "latest" tag because this script is fetched from the moving `main` branch
-# and must install the newest release. For a reproducible install, PIN a
-# version explicitly, e.g. `ALPHACODE_VERSION=v1.1.26` (the version in
-# Cargo.toml at the time of the review-28 pass) or `--version v1.1.26`.
-# A checksum cannot be pinned in this script: the digest differs per
-# release and per platform asset, so it is fetched from the SAME release
-# (SHA256SUMS / <asset>.sha256) and verified in verify_checksum() below.
-# Set ALPHACODE_REQUIRE_CHECKSUM=1 to make a missing checksum (or a missing
-# local SHA-256 tool) a hard failure instead of a warning.
-VERSION="${ALPHACODE_VERSION:-latest}"
-REQUIRE_CHECKSUM="${ALPHACODE_REQUIRE_CHECKSUM:-}"
-PREFIX="${ALPHACODE_PREFIX:-}"
-BIN_DIR="${ALPHACODE_BIN_DIR:-}"
+REPO="${MEGACODE_REPO:-${ALPHACODE_REPO:-ZICKOr/megacode}}"
+VERSION="${MEGACODE_VERSION:-${ALPHACODE_VERSION:-latest}}"
+REQUIRE_CHECKSUM="${MEGACODE_REQUIRE_CHECKSUM:-${ALPHACODE_REQUIRE_CHECKSUM:-}}"
+PREFIX="${MEGACODE_PREFIX:-${ALPHACODE_PREFIX:-}}"
+BIN_DIR="${MEGACODE_BIN_DIR:-${ALPHACODE_BIN_DIR:-}}"
 # If set to 1, never fall back to building from source (force release-only).
-SOURCE_ONLY="${ALPHACODE_SOURCE_ONLY:-}"
+SOURCE_ONLY="${MEGACODE_SOURCE_ONLY:-${ALPHACODE_SOURCE_ONLY:-}}"
 # If set to 1, never try the release path -- always build from source.
-NEVER_RELEASE="${ALPHACODE_NEVER_RELEASE:-}"
+NEVER_RELEASE="${MEGACODE_NEVER_RELEASE:-${ALPHACODE_NEVER_RELEASE:-}}"
 # Branch / tag / sha to check out when building from source.
-SOURCE_REF="${ALPHACODE_SOURCE_REF:-}"
-NO_PATH="${ALPHACODE_NO_PATH:-}"
+SOURCE_REF="${MEGACODE_SOURCE_REF:-${ALPHACODE_SOURCE_REF:-}}"
+NO_PATH="${MEGACODE_NO_PATH:-${ALPHACODE_NO_PATH:-}}"
 LINK_BIN=""
 PATH_DRY_RUN=""
 
-BLOCK_BEGIN='# >>> alphacode >>>'
-BLOCK_END='# <<< alphacode <<<'
-LEGACY_MARKER='# added by alphacode install.sh'   # written by older versions
+BLOCK_BEGIN='# >>> megacode >>>'
+BLOCK_END='# <<< megacode <<<'
+LEGACY_MARKER='# added by megacode install.sh'   # written by older versions
 
 WORK=""
 PLATFORM=""
@@ -121,7 +111,7 @@ Flags:
   --prefix <dir>    Install prefix (default: ~/.local, or /usr/local as root)
   --bin-dir <dir>   Override the binary directory (default: <prefix>/bin)
   --add-path        (the default; kept for compatibility) Add the bin dir to
-                    your shell startup files so `alphacode` is on PATH in new
+                    your shell startup files so `megacode` is on PATH in new
                     terminals. Detects bash/zsh/fish/nushell/csh/ksh and is
                     idempotent across re-runs.
   --no-path         Do not touch PATH at all: no startup-file edits
@@ -137,20 +127,19 @@ Flags:
 Flags that take a value also accept --flag=value.
 
 Environment:
-  ALPHACODE_REPO=<owner>/<repo>    Default: dragonked2/alphacode
-  ALPHACODE_VERSION=<v>            Default: latest (pin e.g. v1.1.26 for a
-                                   reproducible install; see header note)
-  ALPHACODE_REQUIRE_CHECKSUM=1     Fail if no published checksum can be
+  MEGACODE_REPO=<owner>/<repo>     Default: ZICKOr/megacode
+  MEGACODE_VERSION=<v>             Default: latest (or ALPHACODE_* fallbacks)
+  MEGACODE_REQUIRE_CHECKSUM=1      Fail if no published checksum can be
                                    verified (default: warn and continue)
-  ALPHACODE_PREFIX=<dir>           Default: ~/.local (/usr/local as root)
-  ALPHACODE_BIN_DIR=<dir>          Default: <prefix>/bin
-  ALPHACODE_LINK_DIR=<dir>         Default: /usr/local/bin (used by --link)
-  ALPHACODE_ARCH=x86_64|arm64      Force the architecture
-  ALPHACODE_NO_PATH=1              Alias for --no-path
-  ALPHACODE_NEVER_RELEASE=1        Alias for --from-source
-  ALPHACODE_SOURCE_ONLY=1          Alias for --source-only
-  ALPHACODE_SOURCE_REF=<ref>       Alias for --source-ref
-  ALPHACODE_SKIP_VERIFY=1          Skip the fresh-shell PATH check
+  MEGACODE_PREFIX=<dir>            Default: ~/.local (/usr/local as root)
+  MEGACODE_BIN_DIR=<dir>           Default: <prefix>/bin
+  MEGACODE_LINK_DIR=<dir>          Default: /usr/local/bin (used by --link)
+  MEGACODE_ARCH=x86_64|arm64       Force the architecture
+  MEGACODE_NO_PATH=1               Alias for --no-path
+  MEGACODE_NEVER_RELEASE=1         Alias for --from-source
+  MEGACODE_SOURCE_ONLY=1           Alias for --source-only
+  MEGACODE_SOURCE_REF=<ref>        Alias for --source-ref
+  MEGACODE_SKIP_VERIFY=1           Skip the fresh-shell PATH check
   NO_COLOR=1                       Disable colored output
 
 Exit codes:
@@ -281,11 +270,12 @@ detect_platform() {
     fi
   fi
 
-  if [ -n "${ALPHACODE_ARCH:-}" ]; then
-    case "$(lower "$ALPHACODE_ARCH")" in
+  local arch_override="${MEGACODE_ARCH:-${ALPHACODE_ARCH:-}}"
+  if [ -n "$arch_override" ]; then
+    case "$(lower "$arch_override")" in
       x86_64|amd64)  ARCH=x86_64 ;;
       arm64|aarch64) ARCH=arm64 ;;
-      *) warn "ignoring ALPHACODE_ARCH='$ALPHACODE_ARCH' (expected x86_64 or arm64)" ;;
+      *) warn "ignoring MEGACODE_ARCH='$arch_override' (expected x86_64 or arm64)" ;;
     esac
   fi
 
@@ -377,13 +367,13 @@ build_candidates() {
     # musl build launches on most Termux setups -- try it first, and let the
     # post-install runtime check fall back to a source build if this device
     # refuses to exec it.
-    CANDIDATES=("alphacode-linux-musl-${musl_arch}.tar.gz" "alphacode-linux-${ARCH}.tar.gz")
+    CANDIDATES=("megacode-linux-musl-${musl_arch}.tar.gz" "megacode-linux-${ARCH}.tar.gz")
     info "Termux detected; trying the static musl build first (glibc cannot run under Android's Bionic libc)."
   elif is_musl && [ -n "$musl_arch" ]; then
-    CANDIDATES=("alphacode-linux-musl-${musl_arch}.tar.gz" "alphacode-linux-${ARCH}.tar.gz")
+    CANDIDATES=("megacode-linux-musl-${musl_arch}.tar.gz" "megacode-linux-${ARCH}.tar.gz")
     info "musl libc detected; preferring the static musl build."
   else
-    CANDIDATES=("alphacode-${PLATFORM}-${ARCH}.tar.gz")
+    CANDIDATES=("megacode-${PLATFORM}-${ARCH}.tar.gz")
   fi
 }
 
@@ -398,7 +388,7 @@ resolve_release_bases() {
     info "Resolving latest release from $REPO ..."
     local api="$WORK/api.json" tag=""
     # Download to a file first: `curl | grep -m1` made curl die of SIGPIPE.
-    if curl -fsSL --retry 2 --connect-timeout 15 -H 'User-Agent: alphacode-installer' \
+    if curl -fsSL --retry 2 --connect-timeout 15 -H 'User-Agent: megacode-installer' \
          -o "$api" "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null; then
       tag="$(grep -m1 '"tag_name"' "$api" \
         | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)"
@@ -486,8 +476,8 @@ stage_release() {
   mkdir -p "$ex"
   tar -xzf "$WORK/$ASSET" -C "$ex" || fail "failed to extract $ASSET"
   # `find ... | sed -n 1p` instead of `-quit`: BSD find on older macOS lacks it.
-  STAGED_BIN="$(find "$ex" -maxdepth 3 -type f -name alphacode | sed -n '1p')"
-  [ -n "$STAGED_BIN" ] || fail "the extracted archive did not contain an 'alphacode' binary"
+  STAGED_BIN="$(find "$ex" -maxdepth 3 -type f -name megacode | sed -n '1p')"
+  [ -n "$STAGED_BIN" ] || fail "the extracted archive did not contain a 'megacode' binary"
   # Release wrapper scripts may ship .bin payload files that must sit beside it.
   STAGED_PAYLOAD="$(find "$ex" -maxdepth 3 -type f -name '*.bin' || true)"
 }
@@ -510,7 +500,7 @@ install_atomic() {  # src dest [mode]
 }
 
 install_staged() {
-  install_atomic "$STAGED_BIN" "$BIN_DIR/alphacode" 0755
+  install_atomic "$STAGED_BIN" "$BIN_DIR/megacode" 0755
   local f
   if [ -n "$STAGED_PAYLOAD" ]; then
     while IFS= read -r f; do
@@ -575,14 +565,14 @@ build_from_source() {
       || fail "git clone failed"
   fi
 
-  info "Compiling alphacode (this can take 5-30 minutes on a first build) ..."
+  info "Compiling megacode (this can take 5-30 minutes on a first build) ..."
   # No --locked on purpose: the committed Cargo.lock does not list
   # platform-conditional deps for every target triple, and CI builds without it.
-  ( cd "$src" && cargo build --release --target-dir "$src/target" ) \
+  ( cd "$src" && cargo build --release --bin megacode --target-dir "$src/target" ) \
     || fail "cargo build failed"
 
-  local built="$src/target/release/alphacode"
-  [ -f "$built" ] || fail "the build succeeded but target/release/alphacode was not produced"
+  local built="$src/target/release/megacode"
+  [ -f "$built" ] || fail "the build succeeded but target/release/megacode was not produced"
   STAGED_BIN="$built"
   STAGED_PAYLOAD=""
   BUILT_FROM_SOURCE=1
@@ -595,9 +585,9 @@ build_from_source() {
 # unsigned or invalidly signed binaries with "Killed: 9".
 macos_fixups() {
   [ "$PLATFORM" = macos ] || return 0
-  xattr -d com.apple.quarantine "$BIN_DIR/alphacode" 2>/dev/null || true
-  if command -v codesign >/dev/null 2>&1 && ! codesign -v "$BIN_DIR/alphacode" >/dev/null 2>&1; then
-    codesign --force --sign - "$BIN_DIR/alphacode" >/dev/null 2>&1 || true
+  xattr -d com.apple.quarantine "$BIN_DIR/megacode" 2>/dev/null || true
+  if command -v codesign >/dev/null 2>&1 && ! codesign -v "$BIN_DIR/megacode" >/dev/null 2>&1; then
+    codesign --force --sign - "$BIN_DIR/megacode" >/dev/null 2>&1 || true
   fi
   return 0
 }
@@ -606,11 +596,11 @@ macos_fixups() {
 # it; minimal server and container images often do not, and the binary then dies
 # at startup. Say what is actually wrong so the install does not look broken.
 diagnose_start_failure() {
-  warn "alphacode was installed but cannot start: $(printf '%s' "$1" | sed -n '1p')"
+  warn "megacode was installed but cannot start: $(printf '%s' "$1" | sed -n '1p')"
   START_FAILED=1
   if [ "$PLATFORM" = linux ] && command -v ldd >/dev/null 2>&1; then
     local missing
-    missing="$(ldd "$BIN_DIR/alphacode" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')" || true
+    missing="$(ldd "$BIN_DIR/megacode" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')" || true
     if [ -n "$missing" ]; then
       warn "missing shared libraries: ${missing% }"
       if   command -v apt-get >/dev/null 2>&1; then warn "  sudo apt-get install -y libxkbcommon0"
@@ -640,13 +630,13 @@ binary_still_broken() {
 
 check_installed() {
   local out rc=0
-  out="$("$BIN_DIR/alphacode" --version 2>&1)" || rc=$?
+  out="$("$BIN_DIR/megacode" --version 2>&1)" || rc=$?
   if [ "$rc" -ne 0 ]; then
     diagnose_start_failure "$out"
     return 0
   fi
   INSTALLED_VERSION="$(printf '%s\n' "$out" \
-    | sed -nE 's/.*alphacode[[:space:]]+v?([0-9][0-9A-Za-z.+-]*).*/\1/p' | sed -n '1p')"
+    | sed -nE 's/.*(megacode|alphacode)[[:space:]]+v?([0-9][0-9A-Za-z.+-]*).*/\2/p' | sed -n '1p')"
   if [ -n "$INSTALLED_VERSION" ]; then
     ok "Installed version: $INSTALLED_VERSION"
   else
@@ -744,7 +734,7 @@ collect_targets() {  # primary-shell-name
   [ -f "$HOME/.bashrc" ]       && add_target posix "$HOME/.bashrc"
   [ -f "$zdot/.zshrc" ]        && add_target posix "$zdot/.zshrc"
   [ -f "$zdot/.zprofile" ]     && add_target posix "$zdot/.zprofile"
-  [ -d "$xdg/fish" ]           && add_target fish  "$xdg/fish/conf.d/alphacode.fish"
+  [ -d "$xdg/fish" ]           && add_target fish  "$xdg/fish/conf.d/megacode.fish"
   return 0
 }
 
@@ -764,7 +754,7 @@ dir_expr() {
 block_posix() {
   local d; d="$(dir_expr)"
   printf '%s\n' "$BLOCK_BEGIN" \
-    '# Added by the AlphaCode installer. Delete this block to undo.' \
+    '# Added by the MegaCode installer. Delete this block to undo.' \
     'case ":$PATH:" in' \
     "  *\":$d:\"*) ;;" \
     "  *) export PATH=\"$d:\$PATH\" ;;" \
@@ -775,7 +765,7 @@ block_posix() {
 block_fish() {
   local d; d="$(dir_expr)"
   printf '%s\n' "$BLOCK_BEGIN" \
-    '# Added by the AlphaCode installer. Delete this block to undo.' \
+    '# Added by the MegaCode installer. Delete this block to undo.' \
     "if not contains -- \"$d\" \$PATH" \
     "    set -gx PATH \"$d\" \$PATH" \
     'end' \
@@ -785,14 +775,14 @@ block_fish() {
 block_nu() {
   local d; d="$(printf '%s' "$BIN_DIR" | sed -e 's/[\\"]/\\&/g')"
   printf '%s\n' "$BLOCK_BEGIN" \
-    '# Added by the AlphaCode installer. Delete this block to undo.' \
+    '# Added by the MegaCode installer. Delete this block to undo.' \
     "if not (\"$d\" in \$env.PATH) { \$env.PATH = (\$env.PATH | prepend \"$d\") }" \
     "$BLOCK_END"
 }
 
 block_csh() {
   printf '%s\n' "$BLOCK_BEGIN" \
-    '# Added by the AlphaCode installer. Delete this block to undo.' \
+    '# Added by the MegaCode installer. Delete this block to undo.' \
     "if ( \"\$PATH\" !~ *$BIN_DIR* ) setenv PATH \"$BIN_DIR:\$PATH\"" \
     "$BLOCK_END"
 }
@@ -842,7 +832,8 @@ write_block() {  # kind file
 }
 
 pick_link_dir() {
-  if [ -n "${ALPHACODE_LINK_DIR:-}" ]; then printf '%s\n' "$ALPHACODE_LINK_DIR"; return 0; fi
+  local link_override="${MEGACODE_LINK_DIR:-${ALPHACODE_LINK_DIR:-}}"
+  if [ -n "$link_override" ]; then printf '%s\n' "$link_override"; return 0; fi
   local d
   for d in /usr/local/bin /opt/homebrew/bin; do
     if [ -d "$d" ] && [ -w "$d" ]; then printf '%s\n' "$d"; return 0; fi
@@ -850,12 +841,12 @@ pick_link_dir() {
   printf '%s\n' /usr/local/bin
 }
 
-# Symlink into a system bin dir so `alphacode` resolves with no PATH edit at all,
+# Symlink into a system bin dir so `megacode` resolves with no PATH edit at all,
 # including for GUI apps, cron and non-interactive ssh.
 link_into_system_bin() {  # quiet?
   local quiet="${1:-}" target link
   target="$(pick_link_dir)"
-  link="$target/alphacode"
+  link="$target/megacode"
   [ "$target" != "$BIN_DIR" ] || return 0
   if [ ! -d "$target" ]; then
     [ -n "$quiet" ] || warn "$target does not exist; create it, or use the PATH edit instead"
@@ -866,12 +857,12 @@ link_into_system_bin() {  # quiet?
     return 1
   fi
   if [ ! -w "$target" ]; then
-    [ -n "$quiet" ] || { warn "$target is not writable. To link it, run:"; warn "  sudo ln -sf \"$BIN_DIR/alphacode\" \"$link\""; }
+    [ -n "$quiet" ] || { warn "$target is not writable. To link it, run:"; warn "  sudo ln -sf \"$BIN_DIR/megacode\" \"$link\""; }
     return 1
   fi
-  ln -sf "$BIN_DIR/alphacode" "$link"
+  ln -sf "$BIN_DIR/megacode" "$link"
   LINK_PATH="$link"
-  info "linked $link -> $BIN_DIR/alphacode"
+  info "linked $link -> $BIN_DIR/megacode"
 }
 
 configure_path() {
@@ -923,8 +914,8 @@ VERIFY_MSG=""
 # This proves the startup-file edit works instead of assuming it does. A shell
 # that fails to start is reported as "unknown", never as an install failure.
 verify_new_shells() {
-  [ -z "${ALPHACODE_SKIP_VERIFY:-}" ] || return 0
-  local name="$PRIMARY_SHELL" sp flag out found bad="" ran=0 ours="$BIN_DIR/alphacode"
+  [ -z "${MEGACODE_SKIP_VERIFY:-${ALPHACODE_SKIP_VERIFY:-}}" ] || return 0
+  local name="$PRIMARY_SHELL" sp flag out found bad="" ran=0 ours="$BIN_DIR/megacode"
   case "$name" in bash|zsh|fish) ;; *) return 0 ;; esac
   sp="$(command -v "$name" 2>/dev/null || true)"
   [ -n "$sp" ] || return 0
@@ -934,14 +925,14 @@ verify_new_shells() {
       HOME="$HOME" USER="$(id -un)" LOGNAME="$(id -un)" SHELL="$sp" TERM=dumb \
       PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
       ${ZDOTDIR:+"ZDOTDIR=$ZDOTDIR"} ${XDG_CONFIG_HOME:+"XDG_CONFIG_HOME=$XDG_CONFIG_HOME"} \
-      "$sp" "$flag" 'printf "__AC_START__\n"; command -v alphacode; printf "__AC_END__\n"' \
+      "$sp" "$flag" 'printf "__MC_START__\n"; command -v megacode; printf "__MC_END__\n"' \
       </dev/null 2>/dev/null || true)"
-    case "$out" in *__AC_START__*) ran=1 ;; *) continue ;; esac
-    found="$(printf '%s\n' "$out" | sed -n '/__AC_START__/,/__AC_END__/p' | grep '^/' | sed -n '1p' || true)"
+    case "$out" in *__MC_START__*) ran=1 ;; *) continue ;; esac
+    found="$(printf '%s\n' "$out" | sed -n '/__MC_START__/,/__MC_END__/p' | grep '^/' | sed -n '1p' || true)"
     if [ -z "$found" ]; then
       bad="${bad} ${name} ${flag}: not found;"
     elif [ "$found" != "$ours" ] && [ "$found" != "$LINK_PATH" ]; then
-      bad="${bad} ${name} ${flag}: a different alphacode wins ($found);"
+      bad="${bad} ${name} ${flag}: a different megacode wins ($found);"
     fi
   done
 
@@ -960,10 +951,10 @@ verify_new_shells() {
 print_summary() {
   local existing
   echo
-  existing="$(command -v alphacode 2>/dev/null || true)"
-  if [ -n "$existing" ] && [ "$existing" != "$BIN_DIR/alphacode" ] && [ "$existing" != "$LINK_PATH" ] \
+  existing="$(command -v megacode 2>/dev/null || true)"
+  if [ -n "$existing" ] && [ "$existing" != "$BIN_DIR/megacode" ] && [ "$existing" != "$LINK_PATH" ] \
      && [ "${PATH_STATE:-}" = "already" ]; then
-    warn "Another alphacode is earlier on your PATH: $existing"
+    warn "Another megacode is earlier on your PATH: $existing"
     warn "It will run instead of the one just installed. Remove it, or put $BIN_DIR first."
   fi
 
@@ -985,22 +976,22 @@ EOF
     dry-run)
       info "[dry-run] nothing was written." ;;
     skipped)
-      warn "PATH was left alone (--no-path). Run it by full path: $BIN_DIR/alphacode" ;;
+      warn "PATH was left alone (--no-path). Run it by full path: $BIN_DIR/megacode" ;;
     failed)
       warn "Could not update your shell startup files automatically."
       printf '%sAdd this line to your shell profile, then open a new terminal:%s\n' "$C_DIM" "$C_OFF"
       printf '  export PATH="%s:$PATH"\n' "$BIN_DIR"
       printf '%sOr link it into a directory that is already on PATH:%s\n' "$C_DIM" "$C_OFF"
-      printf '  sudo ln -sf "%s/alphacode" /usr/local/bin/alphacode\n' "$BIN_DIR" ;;
+      printf '  sudo ln -sf "%s/megacode" /usr/local/bin/megacode\n' "$BIN_DIR" ;;
   esac
 
   case "$VERIFY_STATE" in
     ok)  ok "$VERIFY_MSG" ;;
-    bad) warn "$VERIFY_MSG"; warn "Open a new terminal and run: command -v alphacode" ;;
+    bad) warn "$VERIFY_MSG"; warn "Open a new terminal and run: command -v megacode" ;;
   esac
 
   # An installer is a child process and cannot change its parent shell, so say
-  # exactly how to get alphacode in the terminal the user is standing in.
+  # exactly how to get megacode in the terminal the user is standing in.
   case "$PATH_STATE" in
     configured|up-to-date|linked)
       echo
@@ -1016,9 +1007,10 @@ EOF
 
   echo
   info "Next:"
-  printf '  alphacode login    # connect a model provider\n'
-  printf '  alphacode          # start the TUI\n'
-  printf '  alphacode doctor   # check your setup\n'
+  printf '  megacode free scan     # test & activate free-tier models\n'
+  printf '  megacode github login  # connect GitHub repos & PRs\n'
+  printf '  megacode               # start the TUI (or `megacode --gui` for desktop)\n'
+  printf '  megacode doctor        # check your setup\n'
 }
 
 parse_args() {
@@ -1056,7 +1048,7 @@ main() {
 
   local tmpbase="${TMPDIR:-/tmp}"
   tmpbase="${tmpbase%/}"
-  WORK="$(mktemp -d "$tmpbase/alphacode-install.XXXXXX")" || fail "cannot create a temporary directory in $tmpbase"
+  WORK="$(mktemp -d "$tmpbase/megacode-install.XXXXXX")" || fail "cannot create a temporary directory in $tmpbase"
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -1092,7 +1084,7 @@ main() {
   fi
 
   install_staged
-  ok "Installed -> $(tilde "$BIN_DIR")/alphacode$([ -n "$BUILT_FROM_SOURCE" ] && printf ' (built from source)')"
+  ok "Installed -> $(tilde "$BIN_DIR")/megacode$([ -n "$BUILT_FROM_SOURCE" ] && printf ' (built from source)')"
   macos_fixups
   check_installed
 
@@ -1105,7 +1097,7 @@ main() {
     warn "Termux cannot run the prebuilt download; building from source on-device instead ..."
     build_from_source
     install_staged
-    ok "Installed -> $(tilde "$BIN_DIR")/alphacode (built from source)"
+    ok "Installed -> $(tilde "$BIN_DIR")/megacode (built from source)"
     START_FAILED=""
     check_installed
   fi
@@ -1125,7 +1117,7 @@ main() {
   return 0
 }
 
-# ALPHACODE_NO_AUTORUN=1 lets tests source this file and call its functions.
-if [ "${ALPHACODE_NO_AUTORUN:-}" != "1" ]; then
+# MEGACODE_NO_AUTORUN=1 (or ALPHACODE_NO_AUTORUN=1) lets tests source this file.
+if [ "${MEGACODE_NO_AUTORUN:-${ALPHACODE_NO_AUTORUN:-}}" != "1" ]; then
   main "$@"
 fi

@@ -48,13 +48,13 @@ jobs:
           # The musl asset name must match the Rust target triple, which is also
           # what scripts/install.sh derives from $ARCH — keep the two in step.
           - triple: aarch64-unknown-linux-musl
-            archive: alphacode-linux-musl-aarch64
+            archive: megacode-linux-musl-aarch64
             os: ubuntu-22.04-arm
           # Alpine/postmarketOS x86_64 hosts hit the same "ld-linux-x86-64.so.2:
             # No such file or directory" failure; without this target the
             # installer's musl branch has nothing to fall back to on x86_64.
           - triple: x86_64-unknown-linux-musl
-            archive: alphacode-linux-musl-x86_64
+            archive: megacode-linux-musl-x86_64
             os: ubuntu-22.04
     runs-on: ${{ matrix.os }}
     steps:
@@ -84,7 +84,7 @@ jobs:
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building alphacode v$VERSION for aarch64-unknown-linux-musl"
+          echo "Building megacode v$VERSION for ${{ matrix.triple }}"
 
       # The build runs inside an alpine:3.22 container (see
       # scripts/build-alpine.sh): musl libc + libxkbcommon from Alpine 3.22 —
@@ -155,7 +155,7 @@ jobs:
             -w /src \
             alpine:3.22 \
             sh -c "apk add --no-cache libxkbcommon >/dev/null \
-              && ./target/release/alphacode --version" 2>&1)"
+              && ./target/release/megacode --version" 2>&1)"
           STATUS=$?
           set -e
           echo "Binary version output: $OUTPUT"
@@ -181,13 +181,13 @@ jobs:
       - name: Show dynamic dependencies
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE":/src alpine:3.22 \
-            readelf -d /src/target/release/alphacode | grep NEEDED || true
+            readelf -d /src/target/release/megacode | grep NEEDED || true
 
       - name: Archive + checksum
         if: github.event_name != 'push' || github.ref_type == 'tag'
         shell: bash
         run: |
-          tar -czf "$ARCHIVE.tar.gz" -C target/release alphacode
+          tar -czf "$ARCHIVE.tar.gz" -C target/release megacode
           sha256sum "$ARCHIVE.tar.gz" > "$ARCHIVE.sha256"
           ls -la "$ARCHIVE".*
         env:

@@ -797,11 +797,11 @@ fn configure_windows_desktop(root: &Path, info: &BuildInfo) {
             .join("Framework64")
             .join("v4.0.30319")
             .join("csc.exe");
-        let host = out.join("AlphaCode.Desktop.exe");
+        let host = out.join("MegaCode.Desktop.exe");
         compile_windows_gui_host(&compiler, &host, &icon, &manifest, &host_source, info);
         // OUT_DIR is <profile>/build/<package>/out.
         if let Some(profile_dir) = out.ancestors().nth(3) {
-            let sibling = profile_dir.join("AlphaCode.Desktop.exe");
+            let sibling = profile_dir.join("MegaCode.Desktop.exe");
             if fs::read(&sibling).ok() != fs::read(&host).ok() {
                 fs::copy(&host, &sibling).expect("stage Windows desktop launcher");
             }
@@ -912,7 +912,7 @@ fn compile_windows_gui_host(
         .expect("start desktop host compiler");
     assert!(
         result.status.success(),
-        "AlphaCode.Desktop.exe build failed: {} {}",
+        "MegaCode.Desktop.exe build failed: {} {}",
         String::from_utf8_lossy(&result.stdout),
         String::from_utf8_lossy(&result.stderr)
     );

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MegaCode | Free Multi-Provider AI Coding Agent</title>
+    <meta
+      name="description"
+      content="Rust coding agent with automatic free-tier routing across 28+ providers, built-in token compression, native GitHub auth, and a desktop app."
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/megacode-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header" id="top-nav">
+      <div class="nav-inner">
+        <a class="brand" href="#top" aria-label="MegaCode home">
+          <img src="assets/megacode-mark.svg" width="26" height="26" alt="" />
+          <span>MegaCode</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#install">Install</a>
+          <a href="#routing">Free Routing</a>
+          <a href="#tokens">Token Saver</a>
+          <a href="#desktop">Desktop</a>
+          <a href="#github">GitHub</a>
+          <a href="https://github.com/ZICKOr/megacode" target="_blank" rel="noopener noreferrer">Repo</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-backdrop" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <h1 id="hero-heading">Code free on every model</h1>
+          <p class="hero-copy">
+            Rust coding agent with automatic free-tier routing across 28+ providers, native token compression, and a built-in desktop app.
+          </p>
+
+          <div class="install-dock" id="install">
+            <div class="dock-top">
+              <div class="segmented" role="tablist" aria-label="Choose install platform">
+                <button
+                  type="button"
+                  role="tab"
+                  class="seg-btn is-active"
+                  aria-selected="true"
+                  data-platform="windows"
+                >
+                  Windows PowerShell
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="seg-btn"
+                  aria-selected="false"
+                  data-platform="unix"
+                >
+                  macOS &amp; Linux
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="seg-btn"
+                  aria-selected="false"
+                  data-platform="source"
+                >
+                  From Source
+                </button>
+              </div>
+              <a class="dock-release-link" href="https://github.com/ZICKOr/megacode/releases" target="_blank" rel="noopener noreferrer">
+                All releases
+              </a>
+            </div>
+
+            <div class="command-row">
+              <code id="install-command">irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 | iex</code>
+              <button type="button" class="copy-btn" id="copy-command-btn" aria-label="Copy install command">
+                Copy
+              </button>
+            </div>
+
+            <div class="dock-foot">
+              <span id="install-note">Installs megacode CLI, updates PATH, and adds the MegaCode Desktop app shortcut. Launch GUI anytime with megacode --gui.</span>
+              <span class="sr-live" id="copy-feedback" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-section" aria-labelledby="stage-heading">
+        <div class="container">
+          <div class="stage-frame">
+            <img
+              src="assets/megacode-hero.jpg"
+              alt="MegaCode multi-provider routing and terminal workbench illustration"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="workflow-stage">
+            <div class="stage-header">
+              <h2 id="stage-heading">One runtime from terminal to desktop</h2>
+              <div class="segmented" role="tablist" aria-label="Inspect MegaCode workflows">
+                <button type="button" role="tab" class="seg-btn is-active" aria-selected="true" data-workflow="routing">
+                  Free Routing
+                </button>
+                <button type="button" role="tab" class="seg-btn" aria-selected="false" data-workflow="tokens">
+                  Token Saver
+                </button>
+                <button type="button" role="tab" class="seg-btn" aria-selected="false" data-workflow="github">
+                  GitHub Auth
+                </button>
+                <button type="button" role="tab" class="seg-btn" aria-selected="false" data-workflow="desktop">
+                  Desktop App
+                </button>
+              </div>
+            </div>
+
+            <pre class="terminal-screen" id="workflow-preview" aria-live="polite"><code>$ megacode free scan
+Probing 28 configured endpoints and custom OpenAI-compatible hosts...
+  groq        llama-3.3-70b-versatile          184 ms   verified
+  cerebras    qwen-3-coder-480b                212 ms   verified
+  nvidia-nim  mistralai/mistral-large-4-1t     340 ms   verified
+  github-models  gpt-4o                        390 ms   verified
+Active chain locked: groq -> cerebras -> nvidia-nim -> openrouter (:free)</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature-split" id="routing" aria-labelledby="routing-heading">
+        <div class="container split-grid">
+          <div class="split-text">
+            <h2 id="routing-heading">Never stall on a rate limit</h2>
+            <p>
+              Import FreeLLMAPI JSON key exports in one command or add keys per provider. MegaCode scans every endpoint with real chat checks and switches the active default immediately.
+            </p>
+            <ul class="clean-list">
+              <li>Automatic failover across 28+ built-in free providers, Ollama, LM Studio, llama.cpp, and custom baseUrl hosts.</li>
+              <li>Recovers mid-stream from 401, 402, 403, 413, 429, and 5xx errors by putting failing endpoints in cooldown and rotating keys.</li>
+              <li>Routes background compaction and summaries to fast free models so sessions stay uninterrupted.</li>
+            </ul>
+          </div>
+          <div class="split-panel">
+            <pre class="terminal-screen"><code>$ megacode free import freellmapi-keys.json
+Imported 11 provider keys + 4 custom endpoints.
+
+$ megacode free strategy fastest
+Strategy set to: fastest
+Failover mode: live stream error recovery enabled</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature-split feature-split-alt" id="tokens" aria-labelledby="tokens-heading">
+        <div class="container split-grid">
+          <div class="split-panel">
+            <pre class="terminal-screen"><code>$ megacode tokens
+NoBleed Token Saver: active (style: lite -> full @ 20k -> ultra @ 60k)
+  RTK command filter     saved 18,420 tok
+  >16 KB disk spill      saved 14,900 tok
+  Outline &amp; dedup read   saved 11,310 tok
+Total context preserved  44,630 tok (68% lean)</code></pre>
+          </div>
+          <div class="split-text">
+            <h2 id="tokens-heading">Keep context lean automatically</h2>
+            <p>
+              NoBleed compression runs natively in Rust across every tool call, shrinking noisy build logs, diffs, and repeated file reads before tokens reach the model.
+            </p>
+            <ul class="clean-list">
+              <li>Compacts Cargo output, test runs, git diffs, and grep matches while keeping every error line intact.</li>
+              <li>Spills outputs larger than 16 KB to session storage with head and tail previews, searchable via the recall tool.</li>
+              <li>Reads file symbol outlines before full slices and avoids re-reading unchanged files within a session.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-band" id="desktop" aria-labelledby="desktop-heading">
+        <div class="container">
+          <div class="band-grid">
+            <div class="band-lead">
+              <h2 id="desktop-heading">Terminal speed or native desktop window</h2>
+              <p>
+                Run MegaCode in your terminal or launch the built-in React desktop workbench powered by Edge WebView2 on Windows, WKWebView on macOS, or a local loopback browser view on Linux.
+              </p>
+              <a class="primary-cta" href="#install">Install CLI &amp; Desktop</a>
+            </div>
+            <div class="band-points">
+              <div class="point-item">
+                <h3>Single binary install</h3>
+                <p>The Windows installer includes MegaCode.Desktop.exe alongside megacode.exe and creates Start Menu and Desktop shortcuts automatically.</p>
+              </div>
+              <div class="point-item">
+                <h3>Full workbench tabs</h3>
+                <p>Switch seamlessly between streaming Chat with Thinking cards, Workspace Files, Git Diffs, and the live shell Terminal.</p>
+              </div>
+              <div class="point-item">
+                <h3>Launch anywhere</h3>
+                <p>Start the desktop window from any repository with megacode --gui, megacode gui, or megacode gui --web.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature-split" id="github" aria-labelledby="github-heading">
+        <div class="container split-grid">
+          <div class="split-text">
+            <h2 id="github-heading">Sign in once and ship from any repo</h2>
+            <p>
+              Authenticate via browser OAuth device flow or a personal access token. MegaCode unlocks GitHub repository workflows without ever writing secrets into .git/config.
+            </p>
+            <ul class="clean-list">
+              <li>Automatic ephemeral GIT_CONFIG headers authenticate git clone, fetch, push, and PR creation inside agent sessions.</li>
+              <li>Works cleanly with public and private repositories via list, clone, create, and pull request commands.</li>
+              <li>Automatically seeds github-models credentials so free GitHub Models join your FreeLLMAPI rotation.</li>
+            </ul>
+          </div>
+          <div class="split-panel">
+            <pre class="terminal-screen"><code>$ megacode github login
+Logged in to GitHub as @ZICKOr (repo, read:user, workflow)
+Agent git auto-auth: active
+FreeLLMAPI github-models: ready
+
+$ megacode github create my-app --private
+$ megacode github pr --title "Ship desktop mode"</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="assets/megacode-mark.svg" width="22" height="22" alt="" />
+          <span>MegaCode</span>
+        </div>
+        <p class="footer-meta">Built in Rust by ZieDev2026</p>
+        <div class="footer-links">
+          <a href="https://github.com/ZICKOr/megacode" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/ZICKOr/megacode/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+          <a href="https://github.com/ZICKOr/megacode/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-//! AlphaCode Native Desktop Window Host using `tao` + `wry`
+//! MegaCode Native Desktop Window Host using `tao` + `wry`
 //!
 //! Provides a dedicated native desktop window embedding Microsoft Edge WebView2
 //! on Windows and WKWebView on macOS.
@@ -6,7 +6,7 @@
 //! Characteristics:
 //! - Native window with dedicated title, icon, and sizing (1320x840)
 //! - Zero browser chrome (no tabs, no URL bar, no browser menus)
-//! - Isolated WebView2 profile in `%LOCALAPPDATA%\AlphaCode\webview_data`
+//! - Isolated WebView2 profile in `%LOCALAPPDATA%\MegaCode\webview_data`
 
 #[cfg(any(windows, target_os = "macos"))]
 use anyhow::Context;
@@ -55,8 +55,8 @@ pub fn hide_console_if_standalone() {}
 fn get_webview_data_dir() -> PathBuf {
     dirs::data_local_dir()
         .filter(|path| path.is_absolute())
-        .map(|path| path.join("AlphaCode").join("webview_data"))
-        .unwrap_or_else(|| std::env::temp_dir().join("alphacode-webview-data"))
+        .map(|path| path.join("MegaCode").join("webview_data"))
+        .unwrap_or_else(|| std::env::temp_dir().join("megacode-webview-data"))
 }
 
 #[cfg(any(windows, target_os = "macos", test))]
@@ -87,7 +87,7 @@ fn open_desktop_link(raw: &str) {
     }
     let url = raw.to_owned();
     if let Err(error) = std::thread::Builder::new()
-        .name("alphacode-open-link".to_string())
+        .name("megacode-open-link".to_string())
         .spawn(move || {
             if let Err(error) = open::that(url) {
                 crate::logging::warn(&format!("could not open desktop link: {error}"));
@@ -164,7 +164,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
 
     let app_icon = load_desktop_icon();
     let mut window_builder = WindowBuilder::new()
-        .with_title("AlphaCode")
+        .with_title("MegaCode")
         .with_inner_size(LogicalSize::new(initial_width, initial_height))
         .with_min_inner_size(LogicalSize::new(
             480.0_f64.min(initial_width),

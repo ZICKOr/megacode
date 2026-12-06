@@ -1,7 +1,7 @@
 #!/bin/sh
-# Build alphacode for aarch64-unknown-linux-musl inside an Alpine 3.22 docker
+# Build megacode for musl inside an Alpine 3.22 docker container.
 # container. Run by .github/workflows/build-alpine.yml with the repo mounted
-# at /src; produces target/release/alphacode (musl-linked, NEEDED: libxkbcommon
+# at /src; produces target/release/megacode (musl-linked, NEEDED: libxkbcommon
 # + libc.musl-aarch64) that runs on AlpineTerm/Alpine 3.2x aarch64 hosts.
 #
 # Runs inside the container as root:
@@ -35,14 +35,14 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
   sh -s -- -y --default-toolchain 1.94.1 --profile minimal
 . "${CARGO_HOME:-$HOME/.cargo}/env"
 
-cargo build --release --locked --bin alphacode
+cargo build --release --locked --bin megacode
 
 # Hard gate: must actually start inside the container.
-./target/release/alphacode --version
+./target/release/megacode --version
 
 # Informational: NEEDED should only be libxkbcommon + libc.musl-aarch64; a
 # glibc library here means the musl build silently broke.
-readelf -d target/release/alphacode | grep NEEDED || true
+readelf -d target/release/megacode | grep NEEDED || true
 
 # Give the artifacts back to the runner user before unmounting.
-chown "$(stat -c %u /src):$(stat -c %g /src)" target/release/alphacode
+chown "$(stat -c %u /src):$(stat -c %g /src)" target/release/megacode

@@ -170,7 +170,7 @@ export function ConversationView({
     const result = await copySessionMarkdown(async () => {
       const markdown = await bridge.copySession();
       return markdown || messages
-        .map(m => `## ${m.role === 'user' ? 'You' : 'AlphaCode'}\n\n${m.content}`)
+        .map(m => `## ${m.role === 'user' ? 'You' : 'MegaCode'}\n\n${m.content}`)
         .join('\n\n---\n\n');
     }, copyTextToClipboard);
     if (result === 'copied') {
@@ -1303,7 +1303,7 @@ const MessageBubble = React.memo(function MessageBubble({
                   <span>
                     {structuredThinking
                       ? isAr ? 'يفكر في الإجابة…' : 'Thinking…'
-                      : isAr ? 'جاري التحضير والكتابة…' : 'AlphaCode is typing…'}
+                      : isAr ? 'جاري التحضير والكتابة…' : 'MegaCode is typing…'}
                   </span>
                 </div>
               )}

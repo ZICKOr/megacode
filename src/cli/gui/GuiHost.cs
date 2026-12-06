@@ -31,9 +31,9 @@ internal static class GuiHost
     {
         try
         {
-            var executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "alphacode.exe");
+            var executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "megacode.exe");
             if (!File.Exists(executable))
-                throw new FileNotFoundException("Reinstall AlphaCode to restore alphacode.exe.", executable);
+                throw new FileNotFoundException("Reinstall MegaCode to restore megacode.exe.", executable);
 
             var start = new ProcessStartInfo
             {
@@ -46,7 +46,7 @@ internal static class GuiHost
             using (var child = Process.Start(start))
             {
                 if (child == null)
-                    throw new InvalidOperationException("Could not start alphacode.exe.");
+                    throw new InvalidOperationException("Could not start megacode.exe.");
                 // Drain stderr continuously without retaining a desktop
                 // session's entire lifetime of logs in the launcher process.
                 var details = ReadErrorTail(child.StandardError);
@@ -60,7 +60,7 @@ internal static class GuiHost
         }
         catch (Exception error)
         {
-            MessageBox(IntPtr.Zero, error.Message, "Could not open AlphaCode Desktop", 0x10);
+            MessageBox(IntPtr.Zero, error.Message, "Could not open MegaCode Desktop", 0x10);
             return 1;
         }
     }

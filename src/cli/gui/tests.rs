@@ -9,7 +9,7 @@ use super::*;
 #[cfg(windows)]
 #[test]
 fn desktop_host_filename_matches_build_and_installer() {
-    const DESKTOP_HOST_FILENAME: &str = "AlphaCode.Desktop.exe";
+    const DESKTOP_HOST_FILENAME: &str = "MegaCode.Desktop.exe";
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let build_rs = std::fs::read_to_string(root.join("build.rs"))
         .expect("build.rs is part of the source tree");
@@ -51,7 +51,7 @@ fn desktop_host_filename_matches_build_and_installer() {
 #[cfg(windows)]
 #[test]
 fn release_guards_cover_the_gui_host_too() {
-    const DESKTOP_HOST_FILENAME: &str = "AlphaCode.Desktop.exe";
+    const DESKTOP_HOST_FILENAME: &str = "MegaCode.Desktop.exe";
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     assert!(
         root.join("scripts").join("verify-pe-metadata.py").is_file(),
