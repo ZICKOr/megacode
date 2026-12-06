@@ -119,7 +119,7 @@ export function Sidebar({
   const contextMenuRef = usePopupMenu(contextMenu, () => setContextMenu(null));
   const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
-  const [unassignedCollapsed, setUnassignedCollapsed] = useState(true);
+  const [unassignedCollapsed, setUnassignedCollapsed] = useState(false);
   const [isPickingFolder, setIsPickingFolder] = useState(false);
 
   const openKeyboardMenu = (
@@ -405,7 +405,7 @@ export function Sidebar({
           style={{
             background: 'var(--ac-gold-soft)',
             color: 'var(--ac-gold)',
-            border: '1px solid rgba(241,200,106,0.3)',
+            border: '1px solid var(--ac-border-glow)',
           }}
         >
           <MessageSquarePlus size={15} />
@@ -602,7 +602,7 @@ export function Sidebar({
                           className={cn(
                             'group relative flex items-start justify-between px-2.5 py-2 rounded-lg text-start transition-all cursor-pointer',
                             isActive
-                              ? 'bg-[var(--ac-bg-elevated)] border border-[rgba(241,200,106,0.3)] text-[var(--ac-text)] font-semibold shadow-sm'
+                              ? 'bg-[var(--ac-bg-elevated)] border border-[var(--ac-border-glow)] text-[var(--ac-text)] font-semibold shadow-sm'
                               : 'border border-transparent text-[var(--ac-text-muted)] hover:bg-[var(--ac-control)] hover:text-[var(--ac-text)]'
                           )}
                         >
@@ -764,7 +764,7 @@ export function Sidebar({
                       className={cn(
                         'group relative flex items-start justify-between px-2.5 py-2 rounded-lg text-start transition-all cursor-pointer',
                         isActive
-                          ? 'bg-[var(--ac-bg-elevated)] border border-[rgba(241,200,106,0.3)] text-[var(--ac-text)] font-semibold shadow-sm'
+                          ? 'bg-[var(--ac-bg-elevated)] border border-[var(--ac-border-glow)] text-[var(--ac-text)] font-semibold shadow-sm'
                           : 'border border-transparent text-[var(--ac-text-muted)] hover:bg-[var(--ac-control)] hover:text-[var(--ac-text)]'
                       )}
                     >

@@ -265,9 +265,18 @@ body.light {
   scrollbar-gutter: stable both-edges;
   overscroll-behavior-block: contain;
 }
+.ac-composer-editor {
+  border: none;
+  transition: background-color var(--ac-motion-fast), box-shadow var(--ac-motion-fast);
+}
 .ac-composer-editor:focus-within {
-  border-color: var(--ac-gold) !important;
-  box-shadow: var(--ac-focus-ring), var(--ac-composer-glow) !important;
+  background: var(--ac-bg-elevated) !important;
+  box-shadow: 0 14px 36px rgba(2, 6, 18, 0.58) !important;
+}
+html.light .ac-composer-editor:focus-within,
+body.light .ac-composer-editor:focus-within {
+  background: var(--ac-bg-surface) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.13) !important;
 }
 .ac-composer-editor :disabled { cursor: not-allowed; }
 .ac-settings-dialog { min-block-size: min(42rem, 88dvh); }

@@ -641,8 +641,8 @@ impl Bridge {
     pub(super) async fn resume_stored_chat(&mut self, id: &str) -> Result<Value> {
         let id = id.trim();
         let on_disk = is_safe_session_id(id) && crate::session::session_exists(id);
-        if (!self.stored_ids.contains(id) && !on_disk) || self.sessions.contains_key(id) {
-            bail!("Select a local AlphaCode chat from saved history to resume it");
+        if !self.stored_ids.contains(id) && !on_disk {
+            bail!("Select a local MegaCode chat from saved history to resume it");
         }
         {
             let state = self.owned.lock().unwrap_or_else(|error| error.into_inner());
@@ -667,7 +667,7 @@ impl Bridge {
             for message in history.into_iter().skip(count.saturating_sub(40)) {
                 let role = match message.role.as_str() {
                     "user" => "You",
-                    "assistant" => "AlphaCode",
+                    "assistant" => "MegaCode",
                     _ => "Session",
                 };
                 let body = display_text(&message.content, 4000);

@@ -66,6 +66,9 @@ function isPlaceholderChatTitle(title: string | undefined, id: string, workingDi
     !trimmed ||
     trimmed === id ||
     trimmed === 'New Conversation' ||
+    trimmed === 'MegaCode Companion' ||
+    trimmed === 'MegaCode chat' ||
+    trimmed === 'MegaCode Chat' ||
     trimmed === 'AlphaCode Companion' ||
     trimmed === 'AlphaCode chat' ||
     trimmed === 'AlphaCode Chat' ||

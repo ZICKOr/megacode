@@ -733,10 +733,10 @@ ${detail.prompt}` : detail.prompt;
       )}
 
       <div
-        className="ac-composer-editor rounded-2xl overflow-visible transition-colors"
+        className="ac-composer-editor rounded-3xl overflow-visible transition-all"
         style={{
           background: 'var(--ac-bg-surface)',
-          border: '1px solid var(--ac-border)',
+          border: 'none',
           boxShadow: 'var(--ac-composer-glow)',
         }}
       >
@@ -1031,9 +1031,9 @@ ${detail.prompt}` : detail.prompt;
               'placeholder:text-[var(--ac-text-dim)]',
               !hasWorkspace && 'opacity-50 cursor-not-allowed'
             )}
-            style={{
+              style={{
               color: 'var(--ac-text)',
-              minHeight: '38px',
+              minHeight: '42px',
               maxHeight: '200px',
               fontFamily: 'var(--ac-font-ui)',
             }}
@@ -1041,10 +1041,7 @@ ${detail.prompt}` : detail.prompt;
         </div>
 
         {/* Send row */}
-        <div
-          className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1.5"
-          style={{ borderTop: '1px solid var(--ac-border-subtle)' }}
-        >
+        <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
           <input
             ref={attachmentInput}
             type="file"
@@ -1107,12 +1104,12 @@ ${detail.prompt}` : detail.prompt;
                     ? {
                         background: 'var(--ac-gold)',
                         color: 'var(--ac-gold-text)',
-                        boxShadow: '0 4px 16px rgba(245, 196, 81, 0.28)',
+                        boxShadow: '0 4px 16px rgba(56, 189, 248, 0.28)',
                       }
                     : {
                         background: 'var(--ac-bg-elevated)',
                         color: 'var(--ac-text-dim)',
-                        border: '1px solid var(--ac-border)',
+                        border: 'none',
                       }
                 }
               >

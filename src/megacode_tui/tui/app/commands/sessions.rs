@@ -295,6 +295,38 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
         return true;
     }
 
+    if trimmed.starts_with("/resume ") || trimmed.starts_with("/session ") {
+        let arg = trimmed
+            .split_once(char::is_whitespace)
+            .map(|(_, rest)| rest.trim())
+            .unwrap_or_default();
+        if arg.is_empty() {
+            app.open_session_picker();
+            app.record_keybinding_slow(super::super::shortcut_hints::LearnableAction::Resume);
+            return true;
+        }
+        match crate::session::find_session_by_name_or_id(arg) {
+            Ok(target_id) => {
+                if target_id == active_session_id(app) {
+                    app.set_status_notice("Already in this session");
+                    return true;
+                }
+                let label = crate::id::extract_session_name(&target_id)
+                    .map(|name| name.to_string())
+                    .unwrap_or_else(|| target_id.clone());
+                app.workspace_client.queue_resume_session(target_id);
+                app.set_status_notice(format!("Switching → {}", label));
+            }
+            Err(err) => {
+                app.push_display_message(DisplayMessage::error(format!(
+                    "Failed to resume session '{}': {} (use /resume to browse sessions)",
+                    arg, err
+                )));
+            }
+        }
+        return true;
+    }
+
     if trimmed == "/active" {
         app.open_active_sessions_picker();
         return true;

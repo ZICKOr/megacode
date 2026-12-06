@@ -14,6 +14,41 @@ pub(super) async fn handle(
         return Ok(true);
     }
 
+    if trimmed.starts_with("/resume ") || trimmed.starts_with("/session ") {
+        let arg = trimmed
+            .split_once(char::is_whitespace)
+            .map(|(_, rest)| rest.trim())
+            .unwrap_or_default();
+        if arg.is_empty() {
+            app.open_session_picker();
+            app.record_keybinding_slow(
+                crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::Resume,
+            );
+            return Ok(true);
+        }
+        let target_id =
+            crate::session::find_session_by_name_or_id(arg).unwrap_or_else(|_| arg.to_string());
+        if target_id == crate::alphacode_tui::tui::app::commands::active_session_id(app) {
+            app.set_status_notice("Already in this session");
+            return Ok(true);
+        }
+        let label = crate::id::extract_session_name(&target_id)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| target_id.clone());
+        match remote.resume_session(&target_id).await {
+            Ok(()) => {
+                app.set_status_notice(format!("Switching → {}", label));
+            }
+            Err(err) => {
+                app.push_display_message(DisplayMessage::error(format!(
+                    "Failed to resume session '{}': {}",
+                    arg, err
+                )));
+            }
+        }
+        return Ok(true);
+    }
+
     if trimmed == "/active" {
         app.open_active_sessions_picker();
         return Ok(true);

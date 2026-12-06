@@ -317,14 +317,14 @@ impl ChannelIndex {
 
         // Slow fallback: session not in by_session index (corrupted state or
         // partial cleanup). This is O(swarms * channels) and should be rare.
-        // In normal operation the by_session index is always consistent with
-        // by_swarm_channel, so this path is defensive code only.
-        debug_assert!(
-            false,
-            "remove_session fallback: session_id='{}' not in by_session index — possible inconsistency",
-            session_id
-        );
+        // Note: ordinary non-swarm sessions are legitimately absent from both
+        // maps; only assert when an orphan entry is actually found in
+        // by_swarm_channel without a matching by_session entry.
+        if self.by_swarm_channel.is_empty() {
+            return;
+        }
 
+        let mut found_orphan = false;
         let swarm_ids: Vec<String> = self.by_swarm_channel.keys().cloned().collect();
         for swarm_id in swarm_ids {
             let mut remove_swarm = false;
@@ -332,7 +332,9 @@ impl ChannelIndex {
                 let channel_names: Vec<String> = swarm_subs.keys().cloned().collect();
                 for channel_name in channel_names {
                     if let Some(members) = swarm_subs.get_mut(&channel_name) {
-                        members.remove(session_id);
+                        if members.remove(session_id) {
+                            found_orphan = true;
+                        }
                         if members.is_empty() {
                             swarm_subs.remove(&channel_name);
                         }
@@ -344,6 +346,11 @@ impl ChannelIndex {
                 self.by_swarm_channel.remove(&swarm_id);
             }
         }
+        debug_assert!(
+            !found_orphan,
+            "remove_session fallback: session_id='{}' found in by_swarm_channel without by_session entry",
+            session_id
+        );
     }
 
     pub fn members(&self, swarm_id: &str, channel: &str) -> Vec<String> {
@@ -920,6 +927,16 @@ mod tests {
         let label = derive_swarm_task_label(long).unwrap();
         assert!(label.chars().count() <= MAX_SWARM_TASK_LABEL_CHARS);
         assert!(label.ends_with('…'), "got: {label}");
+    }
+
+    #[test]
+    fn remove_session_is_noop_for_unsubscribed_session() {
+        let mut index = ChannelIndex::default();
+        index.remove_session("never-subscribed");
+
+        index.subscribe("worker-1", "swarm-a", "build");
+        index.remove_session("never-subscribed");
+        assert_eq!(index.members("swarm-a", "build"), vec!["worker-1"]);
     }
 
     #[test]

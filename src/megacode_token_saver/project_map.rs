@@ -161,7 +161,11 @@ fn build_map_uncached(root: &Path, level: ProjectMapLevel) -> String {
         out.push_str(&format!("Key files: {}\n", entry_files.join(", ")));
     }
     out.push_str("Tree:\n");
-    out.push_str(&tree_lines.join("\n"));
+    if tree_lines.is_empty() {
+        out.push_str("(empty directory)");
+    } else {
+        out.push_str(&tree_lines.join("\n"));
+    }
     out
 }
 

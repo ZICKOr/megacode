@@ -774,7 +774,8 @@ impl Agent {
             .session
             .working_dir
             .as_ref()
-            .map(std::path::PathBuf::from);
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::current_dir().ok());
 
         let (mut split, _context_info) = crate::prompt::build_system_prompt_split_with_tier(
             resolved_tier,
@@ -795,8 +796,8 @@ impl Agent {
             self.provider.reasoning_effort().as_deref(),
         );
 
+        let ts_cfg = crate::config::config().token_saver.clone();
         if crate::alphacode_token_saver::is_enabled() {
-            let ts_cfg = crate::config::config().token_saver.clone();
             let est_chars: usize = self
                 .session
                 .messages
@@ -820,31 +821,37 @@ impl Agent {
             if !directive.is_empty() {
                 split.dynamic_part.push_str(directive);
             }
-            if ts_cfg.auto_project_map
-                && matches!(
-                    resolved_tier,
-                    crate::prompt::PromptTier::Standard | crate::prompt::PromptTier::Compact
-                )
-                && let Some(ref wd) = working_dir
-            {
-                let map = crate::alphacode_token_saver::project_map::generate_project_map(
-                    wd,
-                    crate::alphacode_token_saver::project_map::ProjectMapLevel::Lite,
-                    false,
-                );
-                if !map.is_empty() {
-                    let mut clipped = map;
-                    if clipped.len() > 1500 {
-                        let mut cut = 1500;
-                        while cut > 0 && !clipped.is_char_boundary(cut) {
-                            cut -= 1;
-                        }
-                        clipped.truncate(cut);
-                        clipped.push_str("\n...");
+        }
+
+        let auto_map_allowed =
+            !crate::alphacode_token_saver::is_enabled() || ts_cfg.auto_project_map;
+        if auto_map_allowed
+            && matches!(
+                resolved_tier,
+                crate::prompt::PromptTier::Standard | crate::prompt::PromptTier::Compact
+            )
+            && let Some(ref wd) = working_dir
+        {
+            let map = crate::alphacode_token_saver::project_map::generate_project_map(
+                wd,
+                crate::alphacode_token_saver::project_map::ProjectMapLevel::Lite,
+                false,
+            );
+            if !map.is_empty() {
+                let mut clipped = map;
+                if clipped.len() > 1800 {
+                    let mut cut = 1800;
+                    while cut > 0 && !clipped.is_char_boundary(cut) {
+                        cut -= 1;
                     }
-                    split.dynamic_part.push_str("\n\n");
-                    split.dynamic_part.push_str(&clipped);
+                    clipped.truncate(cut);
+                    clipped.push_str("\n...");
                 }
+                split.dynamic_part.push_str("\n\n");
+                split.dynamic_part.push_str(&clipped);
+                split.dynamic_part.push_str(
+                    "\n\nWhen the user asks about the open folder, project, or its files, use this workspace overview and inspect files directly with read, ls, glob, or alphagrep in the active working directory.",
+                );
             }
         }
 

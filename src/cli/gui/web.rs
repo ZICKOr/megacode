@@ -712,6 +712,9 @@ async fn ws_bridge(
     let mut bridge_exe = exe.as_ref().clone();
     if let Some(parent) = exe.parent() {
         let candidates = [
+            parent.join("megacode.exe"),
+            parent.join("MegaCode.exe"),
+            parent.join("megacode"),
             parent.join("alphacode.exe"),
             parent.join("AlphaCode.exe"),
             parent.join("alphacode"),

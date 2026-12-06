@@ -44,6 +44,9 @@ fn is_placeholder_title(title: &str, id: &str) -> bool {
             | "alphacode"
             | "alphacode chat"
             | "alphacode companion"
+            | "megacode"
+            | "megacode chat"
+            | "megacode companion"
             | "untitled"
             | "__companion__"
     ) {
