@@ -709,6 +709,12 @@ export function ConversationView({
               <div className="flex items-center gap-4">
                 <BrandMark size={56} />
                 <div className="min-w-0">
+                  <p
+                    className="text-[11px] font-semibold tracking-wider uppercase mb-0.5"
+                    style={{ color: 'var(--ac-gold)' }}
+                  >
+                    MegaCode · By ZIED BOUGHDIR 2026
+                  </p>
                   <h1 className="ac-chat-welcome-title">
                     {effectiveHasWorkspace ? (isAr ? 'محادثة جديدة' : 'Start a conversation') : (isAr ? 'افتح مساحة عمل' : 'Open a workspace')}
                   </h1>

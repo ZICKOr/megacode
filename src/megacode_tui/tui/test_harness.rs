@@ -59,11 +59,19 @@ impl TestClock {
     /// Advance the clock by the given duration.
     pub fn advance(&self, duration: Duration) {
         let ms = duration.as_millis().min(u128::from(u64::MAX)) as u64;
-        self.current_ms
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |current| {
-                Some(current.saturating_add(ms))
-            })
-            .ok();
+        let mut current = self.current_ms.load(Ordering::SeqCst);
+        loop {
+            let next = current.saturating_add(ms);
+            match self.current_ms.compare_exchange_weak(
+                current,
+                next,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => break,
+                Err(actual) => current = actual,
+            }
+        }
     }
 
     /// Set the clock to a specific time.

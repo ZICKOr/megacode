@@ -612,8 +612,18 @@ fn configure_gui_assets(root: &Path, info: &BuildInfo) {
         .join("ui")
         .join("dist");
 
+    let prebuilt_zip = root
+        .join("src")
+        .join("cli")
+        .join("gui")
+        .join("ui")
+        .join("prebuilt-dist.zip");
+
     println!("cargo:rerun-if-env-changed={ENV_REQUIRE_GUI_ASSETS}");
     println!("cargo:rerun-if-changed={}", packer.display());
+    if prebuilt_zip.is_file() {
+        println!("cargo:rerun-if-changed={}", prebuilt_zip.display());
+    }
     if dist_dir.is_dir() {
         watch_gui_dist_files(&dist_dir);
     } else if let Some(ui_dir) = dist_dir.parent() {

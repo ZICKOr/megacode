@@ -1,6 +1,6 @@
 [package]
 name = "megacode"
-version = "1.1.35"
+version = "1.1.39"
 rust-version = "1.94.1"
 authors = ["ZieDev2026 <https://github.com/ZICKOr>"]
 description = "Terminal-native coding agent with multi-model free-tier orchestration, built-in token saving, swarm coordination, and 45+ tools."

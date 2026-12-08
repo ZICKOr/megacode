@@ -868,8 +868,17 @@ fn build_alpha_banner(width: usize) -> Vec<Line<'static>> {
     };
 
     let mut lines = BrandTheme::wordmark_lines(art);
-    // Separate the wordmark from the status rows below it.
-    lines.push(Line::from("").alignment(Alignment::Center));
+    if fit_width >= crate::alphacode_brand::BYLINE.len() {
+        lines.push(
+            Line::from(Span::styled(
+                crate::alphacode_brand::BYLINE,
+                Style::default().fg(BrandTheme::dim_bright()),
+            ))
+            .alignment(Alignment::Center),
+        );
+    } else {
+        lines.push(Line::from("").alignment(Alignment::Center));
+    }
     lines
 }
 

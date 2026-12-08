@@ -841,7 +841,13 @@ impl SplashScreen {
         // messy; the splash screen would rather drop it than show a torn
         // version.
         if with_features && max_width >= SplashScreen::elite_feature_row_width() {
-            lines.push(Line::from(""));
+            lines.push(
+                Line::from(Span::styled(
+                    crate::alphacode_brand::BYLINE,
+                    Style::default().fg(BrandTheme::dim_bright()),
+                ))
+                .alignment(Alignment::Center),
+            );
             lines.push(SplashScreen::elite_feature_row());
         }
         // Chip and tagline rows carry no explicit alignment, so the

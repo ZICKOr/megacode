@@ -41,6 +41,9 @@ pub const MARK: &str = "\u{25c6}"; // ◆
 /// Project homepage, shown in the header on wide terminals.
 pub const HOMEPAGE: &str = "https://github.com/ZICKOr";
 
+/// Creator byline shown under the MegaCode wordmark banner.
+pub const BYLINE: &str = "By ZIED BOUGHDIR 2026";
+
 /// Shared warm-gold identity used by banners, focus and session chrome.
 pub const GOLD: (u8, u8, u8) = (212, 175, 55);
 /// Selected surfaces keep gold quiet enough for readable body text.

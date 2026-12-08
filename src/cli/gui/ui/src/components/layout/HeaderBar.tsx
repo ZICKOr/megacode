@@ -176,9 +176,14 @@ export function HeaderBar({
           style={drag as CSSProperties}
         >
           <BrandMark />
-          <span className="text-sm font-bold tracking-tight hidden sm:inline" style={{ color: 'var(--ac-text)' }}>
-            {t('appTitle')}
-          </span>
+          <div className="hidden sm:flex flex-col leading-none gap-0.5">
+            <span className="text-sm font-bold tracking-tight" style={{ color: 'var(--ac-text)' }}>
+              {t('appTitle')}
+            </span>
+            <span className="text-[10px] font-medium tracking-wide" style={{ color: 'var(--ac-text-muted)' }}>
+              By ZIED BOUGHDIR 2026
+            </span>
+          </div>
         </div>
 
       </div>

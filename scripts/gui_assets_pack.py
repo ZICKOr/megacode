@@ -22,7 +22,8 @@ from __future__ import annotations
 import gzip
 import hashlib
 import sys
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 
 BUNDLE_MARKER = "ALPHACODE_EMBEDDED_GUI_UI_V1"
 
@@ -45,14 +46,34 @@ def escape_rust_string(value: str) -> str:
     return "".join(out)
 
 
-def collect_dist_files(dist_dir: Path) -> list[tuple[str, Path]]:
+def collect_disk_entries(dist_dir: Path) -> list[tuple[str, bytes]]:
     if not (dist_dir / "index.html").is_file():
         return []
-    entries: list[tuple[str, Path]] = []
+    entries: list[tuple[str, bytes]] = []
     for path in dist_dir.rglob("*"):
         if path.is_file():
             rel = path.relative_to(dist_dir).as_posix()
-            entries.append((rel, path))
+            entries.append((rel, path.read_bytes()))
+    entries.sort(key=lambda item: item[0])
+    return entries
+
+
+def collect_prebuilt_zip_entries(zip_path: Path) -> list[tuple[str, bytes]]:
+    if not zip_path.is_file():
+        return []
+    entries: list[tuple[str, bytes]] = []
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            raw_name = info.filename.replace("\\", "/")
+            posix_path = PurePosixPath(raw_name.lstrip("/"))
+            if not posix_path.parts or ".." in posix_path.parts or "." in posix_path.parts:
+                continue
+            rel = posix_path.as_posix()
+            entries.append((rel, zf.read(info.filename)))
+    if not any(rel == "index.html" for rel, _ in entries):
+        return []
     entries.sort(key=lambda item: item[0])
     return entries
 
@@ -72,7 +93,9 @@ def main(argv: list[str]) -> int:
     assets_out = out_dir / "gui_assets"
     generated_rs = out_dir / "gui_embedded_assets.rs"
 
-    entries = collect_dist_files(dist_dir)
+    entries = collect_disk_entries(dist_dir)
+    if not entries and not require:
+        entries = collect_prebuilt_zip_entries(dist_dir.parent / "prebuilt-dist.zip")
     has_js = any(rel.endswith(".js") or rel.endswith(".mjs") for rel, _ in entries)
 
     if require and (not entries or not has_js):
@@ -88,8 +111,7 @@ def main(argv: list[str]) -> int:
     expected_gz: set[str] = set()
     table_lines: list[str] = []
 
-    for rel, src_path in entries:
-        raw = src_path.read_bytes()
+    for rel, raw in entries:
         # mtime=0 guarantees byte-for-byte reproducible builds across machines.
         gz = gzip.compress(raw, compresslevel=9, mtime=0)
         digest = hashlib.sha256(rel.encode("utf-8")).hexdigest()[:16]

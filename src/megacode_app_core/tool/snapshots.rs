@@ -141,14 +141,6 @@ pub fn redo_last_edit(session_id: &str) -> Result<String> {
     Ok(summary)
 }
 
-pub fn undo_count(session_id: &str) -> usize {
-    SNAPSHOTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(session_id)
-        .map_or(0, |s| s.undo.len())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

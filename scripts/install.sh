@@ -565,6 +565,17 @@ build_from_source() {
       || fail "git clone failed"
   fi
 
+  if [ ! -f "$src/src/cli/gui/ui/dist/index.html" ] && [ -f "$src/src/cli/gui/ui/package.json" ] && command -v npm >/dev/null 2>&1; then
+    info "Building desktop UI assets (npm) ..."
+    if ! (
+      cd "$src/src/cli/gui/ui" \
+      && { if [ -f package-lock.json ]; then npm ci; else npm install; fi; } \
+      && npm run build
+    ); then
+      warn "Frontend npm build failed; falling back to prebuilt desktop UI bundle."
+    fi
+  fi
+
   info "Compiling megacode (this can take 5-30 minutes on a first build) ..."
   # No --locked on purpose: the committed Cargo.lock does not list
   # platform-conditional deps for every target triple, and CI builds without it.

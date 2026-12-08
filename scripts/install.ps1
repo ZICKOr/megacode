@@ -876,20 +876,52 @@ function Build-FromSource {
     Stop-AlphacodeInstall "git clone failed$refNote"
   }
 
+  $uiDir = Join-Path $srcDir 'src\cli\gui\ui'
+  $uiDistIndex = Join-Path $uiDir 'dist\index.html'
+  if (-not (Test-Path -LiteralPath $uiDistIndex) -and (Test-Path -LiteralPath (Join-Path $uiDir 'package.json')) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
+    Write-AlphacodeInfo 'Building desktop UI assets (npm) ...'
+    Push-Location $uiDir
+    try {
+      if (Test-Path -LiteralPath 'package-lock.json') { & npm ci }
+      else { & npm install }
+      if ($LASTEXITCODE -eq 0) { & npm run build }
+      if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $uiDistIndex)) {
+        Write-AlphacodeWarn 'Frontend npm build failed; falling back to prebuilt desktop UI bundle.'
+      }
+    } catch {
+      Write-AlphacodeWarn "Frontend npm build failed ($($_.Exception.Message)); falling back to prebuilt desktop UI bundle."
+    } finally {
+      Pop-Location
+    }
+  }
+
   Write-AlphacodeInfo 'Compiling megacode (this can take 5-30 minutes on a first build) ...'
-  # No --locked on purpose: the committed Cargo.lock does not list
-  # platform-conditional deps for every target triple, and CI builds without it.
-  & cargo build --release --bin megacode --manifest-path (Join-Path $srcDir 'Cargo.toml')
+  $targetDir = Join-Path $srcDir 'target'
+  $prevRequireGuiAssets = $env:ALPHACODE_REQUIRE_GUI_ASSETS
+  if (Test-Path -LiteralPath $uiDistIndex) {
+    $env:ALPHACODE_REQUIRE_GUI_ASSETS = '1'
+  }
+  try {
+    # No --locked on purpose: the committed Cargo.lock does not list
+    # platform-conditional deps for every target triple, and CI builds without it.
+    & cargo build --release --bin megacode --manifest-path (Join-Path $srcDir 'Cargo.toml') --target-dir $targetDir
+  } finally {
+    if ($null -eq $prevRequireGuiAssets) {
+      Remove-Item Env:ALPHACODE_REQUIRE_GUI_ASSETS -ErrorAction SilentlyContinue
+    } else {
+      $env:ALPHACODE_REQUIRE_GUI_ASSETS = $prevRequireGuiAssets
+    }
+  }
   if ($LASTEXITCODE -ne 0) {
     Stop-AlphacodeInstall 'cargo build failed (on Windows this usually needs the Visual Studio C++ Build Tools).'
   }
 
-  $built = Join-Path $srcDir 'target\release\megacode.exe'
+  $built = Join-Path $targetDir 'release\megacode.exe'
   if (-not (Test-Path -LiteralPath $built)) {
     Stop-AlphacodeInstall 'The build succeeded but target\release\megacode.exe was not produced.'
   }
   # `build.rs` stages the GUI host beside the binary in the same profile dir.
-  $builtHost = Join-Path $srcDir 'target\release\MegaCode.Desktop.exe'
+  $builtHost = Join-Path $targetDir 'release\MegaCode.Desktop.exe'
   $builtHostPath = if (Test-Path -LiteralPath $builtHost) { $builtHost } else { $null }
   return [pscustomobject]@{ Ok = $true; ExePath = $built; HostPath = $builtHostPath; Payload = @(); Tag = 'source'; Source = 'source' }
 }
@@ -1069,8 +1101,10 @@ function Install-AlphacodeFiles {
 
   # Ship the GUI host next to the binary. `megacode gui` resolves it as a
   # sibling first, so no extracted copy is written at runtime.
+  $installedHost = $null
   if ($Stage.HostPath) {
-    Copy-AlphacodeFileReplacing -Source $Stage.HostPath -Destination (Join-Path $BinDir 'MegaCode.Desktop.exe')
+    $installedHost = Join-Path $BinDir 'MegaCode.Desktop.exe'
+    Copy-AlphacodeFileReplacing -Source $Stage.HostPath -Destination $installedHost
   }
 
   foreach ($p in $Stage.Payload) {
@@ -1080,6 +1114,9 @@ function Install-AlphacodeFiles {
   # Clear the "downloaded from the internet" mark if present, and tidy any
   # *.old files left behind by a previous in-place update (best effort).
   try { Unblock-File -LiteralPath $installedExe -ErrorAction SilentlyContinue } catch { }
+  if ($installedHost) {
+    try { Unblock-File -LiteralPath $installedHost -ErrorAction SilentlyContinue } catch { }
+  }
   Get-ChildItem -LiteralPath $BinDir -Filter '*.old' -ErrorAction SilentlyContinue |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
 
@@ -1219,6 +1256,7 @@ function Invoke-AlphacodeInstall {
   # --- Summary -------------------------------------------------------------------
   Write-Host ''
   Write-Host '  MEGACODE' -ForegroundColor Cyan
+  Write-Host '  By ZIED BOUGHDIR 2026' -ForegroundColor DarkGray
   if ($PathDryRun) {
     Write-Host '  Installation complete - PATH dry run' -ForegroundColor Yellow
   } else {
