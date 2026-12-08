@@ -556,7 +556,7 @@ async fn run_ambient_visible() -> Result<()> {
 
     let _ = crossterm::execute!(
         std::io::stdout(),
-        crossterm::terminal::SetTitle(terminal_title("🤖 alphacode ambient cycle"))
+        crossterm::terminal::SetTitle(terminal_title("🤖 megacode ambient cycle"))
     );
 
     let result = app.run(terminal).await;

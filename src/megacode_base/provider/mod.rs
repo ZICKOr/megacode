@@ -960,11 +960,11 @@ impl MultiProvider {
                         .write()
                         .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .push(format!(
-                            "⚡ FreeLLMAPI auto-failover: switched to {} ({})",
+                            "⚡ Auto-failover: switched to {} ({})",
                             cand.display_name, model
                         ));
                     crate::logging::info(&format!(
-                        "FreeLLMAPI auto-failover succeeded via {} ({}) in {}ms",
+                        "Free router auto-failover succeeded via {} ({}) in {}ms",
                         cand.provider_id, model, elapsed_ms
                     ));
                     return Some(stream);
@@ -978,7 +978,7 @@ impl MultiProvider {
                     );
                     let summary = Self::summarize_error(&err);
                     crate::logging::info(&format!(
-                        "FreeLLMAPI failover candidate {} ({}) failed (status {}): {}",
+                        "Free router failover candidate {} ({}) failed (status {}): {}",
                         cand.provider_id, model, status, summary
                     ));
                     notes.push(format!("{}: {}", cand.display_name, summary));

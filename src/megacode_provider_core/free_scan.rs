@@ -1,4 +1,4 @@
-//! FreeLLMAPI active model scanner & verified-free-pool cache.
+//! Active free-model scanner & verified-free-pool cache.
 //!
 //! Probes every configured free-tier and custom OpenAI-compatible provider,
 //! discovers live chat/coding/thinking models, runs a minimal completion ping,
@@ -403,7 +403,7 @@ pub async fn scan_all_free_providers(timeout_secs: u64) -> Result<(VerifiedFreeP
 
 pub fn format_scan_report(pool: &VerifiedFreePool, total_probed: usize) -> String {
     let mut lines = vec![format!(
-        "MegaCode FreeLLMAPI Scan: {} verified working free model(s) out of {} probed provider(s)",
+        "MegaCode Free Scan: {} verified working free model(s) out of {} probed provider(s)",
         pool.entries.len(),
         total_probed
     )];

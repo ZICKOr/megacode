@@ -94,7 +94,7 @@ impl App {
         let server_name = self
             .remote_server_short_name
             .as_deref()
-            .unwrap_or("alphacode");
+            .unwrap_or(crate::alphacode_brand::SLUG);
         let icon = connection_type_icon(self.connection_type.as_deref()).unwrap_or(session_icon);
         let session_label =
             crate::alphacode_base::process_title::terminal_session_label(&session_name, None);
@@ -105,7 +105,9 @@ impl App {
             Some(server_name),
             &session_label,
         );
-        if server_name.eq_ignore_ascii_case("alphacode") {
+        if server_name.eq_ignore_ascii_case("alphacode")
+            || server_name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
+        {
             crate::alphacode_base::process_title::set_client_display_title(
                 &session_name,
                 is_canary,

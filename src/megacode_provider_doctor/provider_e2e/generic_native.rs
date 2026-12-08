@@ -115,7 +115,7 @@ impl NativeProviderKind {
             },
             Self::Alphacode => NativeProviderSpec {
                 provider_id: "alphacode",
-                label: "AlphaCode Subscription",
+                label: "MegaCode Subscription",
                 // The transport is OpenAI-compatible internally, but the public
                 // route identity is the managed Alphacode subscription. Model
                 // switches use a bare model id so they stay on that runtime.

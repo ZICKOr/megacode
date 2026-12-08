@@ -30,14 +30,18 @@ fn error_evidence(error: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// Recognize the redacted Alphax Free HTTP envelope even when a caller has
+/// Recognize the redacted MegaCode Free (or legacy Alphax Free) HTTP envelope even when a caller has
 /// wrapped it in a user-facing explanation.
 pub fn is_alphax_free_bad_request(error: &str) -> bool {
-    const ENVELOPE: &str = "Alphax Free request failed (status: 400 Bad Request).";
-    error
-        .lines()
-        .map(str::trim)
-        .any(|line| line == ENVELOPE || line.strip_prefix("Upstream says: ") == Some(ENVELOPE))
+    const ENVELOPE: &str = "MegaCode Free request failed (status: 400 Bad Request).";
+    const LEGACY_ENVELOPE: &str = "Alphax Free request failed (status: 400 Bad Request).";
+    error.lines().map(str::trim).any(|line| {
+        matches!(line, ENVELOPE | LEGACY_ENVELOPE)
+            || matches!(
+                line.strip_prefix("Upstream says: "),
+                Some(ENVELOPE | LEGACY_ENVELOPE)
+            )
+    })
 }
 
 /// Actual model/endpoint rejection evidence, excluding generated diagnostics.
@@ -138,8 +142,11 @@ mod tests {
 
     #[test]
     fn generated_bad_request_guidance_does_not_establish_model_mismatch() {
+        let new_error = "HTTP 400 (bad request): the provider rejected the request payload.\nCommon causes: unsupported model/parameter for this endpoint.\n\nUpstream says: MegaCode Free request failed (status: 400 Bad Request).";
         let old_error = "HTTP 400 (bad request): the provider rejected the request payload.\nCommon causes: unsupported model/parameter for this endpoint.\n\nUpstream says: Alphax Free request failed (status: 400 Bad Request).";
+        assert!(is_alphax_free_bad_request(new_error));
         assert!(is_alphax_free_bad_request(old_error));
+        assert!(!is_model_endpoint_rejection(new_error));
         assert!(!is_model_endpoint_rejection(old_error));
         assert!(!is_alphax_free_bad_request("status: 400 Bad Request"));
         assert!(is_model_endpoint_rejection(

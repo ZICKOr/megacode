@@ -543,7 +543,7 @@ fn write_session_resume_hint(mut writer: impl Write, session_id: &str) -> io::Re
 
     writeln!(writer)?;
     writeln!(writer, "{yellow}Resume {bold}{session_name}{reset}")?;
-    writeln!(writer, "  alphacode --resume {session_id}")?;
+    writeln!(writer, "  megacode --resume {session_id}")?;
     writeln!(writer)?;
     Ok(())
 }
@@ -814,7 +814,7 @@ mod tests {
             let mut output = Vec::new();
             write_session_resume_hint(&mut output, &session_id).unwrap();
             let output = String::from_utf8(output).unwrap();
-            let expected_cmd = format!("alphacode --resume {}", session_id);
+            let expected_cmd = format!("megacode --resume {}", session_id);
             assert!(output.contains(&expected_cmd));
             assert!(output.contains("Resume "));
             assert!(!session_id.is_empty());

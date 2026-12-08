@@ -140,17 +140,19 @@ Active chain locked: groq -> cerebras -> nvidia-nim -> openrouter (:free)</code>
           <div class="split-text">
             <h2 id="routing-heading">Never stall on a rate limit</h2>
             <p>
-              Import FreeLLMAPI JSON key exports in one command or add keys per provider. MegaCode scans every endpoint with real chat checks and switches the active default immediately.
+              Connect free providers directly with your API keys or add any OpenAI-compatible host in one command. MegaCode scans every endpoint with real chat checks and switches the active default immediately.
             </p>
             <ul class="clean-list">
-              <li>Automatic failover across 28+ built-in free providers, Ollama, LM Studio, llama.cpp, and custom baseUrl hosts.</li>
+              <li>Automatic failover across 28+ built-in free providers, Ollama, LM Studio, llama.cpp, and custom OpenAI-compatible hosts.</li>
               <li>Recovers mid-stream from 401, 402, 403, 413, 429, and 5xx errors by putting failing endpoints in cooldown and rotating keys.</li>
               <li>Routes background compaction and summaries to fast free models so sessions stay uninterrupted.</li>
             </ul>
           </div>
           <div class="split-panel">
-            <pre class="terminal-screen"><code>$ megacode free import freellmapi-keys.json
-Imported 11 provider keys + 4 custom endpoints.
+            <pre class="terminal-screen"><code>$ megacode free setup groq --key gsk_...
+$ megacode free add myhost --url https://api.example.com/v1 --key sk_...
+$ megacode free scan
+Verified 11 provider routes + custom endpoints.
 
 $ megacode free strategy fastest
 Strategy set to: fastest
@@ -221,14 +223,14 @@ Total context preserved  44,630 tok (68% lean)</code></pre>
             <ul class="clean-list">
               <li>Automatic ephemeral GIT_CONFIG headers authenticate git clone, fetch, push, and PR creation inside agent sessions.</li>
               <li>Works cleanly with public and private repositories via list, clone, create, and pull request commands.</li>
-              <li>Automatically seeds github-models credentials so free GitHub Models join your FreeLLMAPI rotation.</li>
+              <li>Automatically seeds github-models credentials so free GitHub Models join your multi-provider free rotation.</li>
             </ul>
           </div>
           <div class="split-panel">
             <pre class="terminal-screen"><code>$ megacode github login
 Logged in to GitHub as @ZICKOr (repo, read:user, workflow)
 Agent git auto-auth: active
-FreeLLMAPI github-models: ready
+Free router github-models: ready
 
 $ megacode github create my-app --private
 $ megacode github pr --title "Ship desktop mode"</code></pre>

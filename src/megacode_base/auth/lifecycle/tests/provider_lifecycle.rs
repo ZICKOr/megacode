@@ -25,7 +25,7 @@ fn direct_login_provider_ids_are_normalized_with_display_labels() {
         ("openai", "openai", "OpenAI"),
         ("openai-key", "openai-api", "OpenAI API"),
         ("openrouter", "openrouter", "OpenRouter"),
-        ("subscription", "alphacode", "AlphaCode Subscription"),
+        ("subscription", "alphacode", "MegaCode Subscription"),
         ("bedrock", "bedrock", "AWS Bedrock"),
         ("cursor", "cursor", "Cursor"),
         ("copilot", "copilot", "GitHub Copilot"),
@@ -334,7 +334,7 @@ fn orcarouter_logins_share_one_lifecycle_identity() {
 fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
     let activation = AuthActivationResult {
         provider_id: Some("alphacode".to_string()),
-        provider_label: Some("AlphaCode Subscription".to_string()),
+        provider_label: Some("MegaCode Subscription".to_string()),
         activated_model: Some("gpt-5.5".to_string()),
         expected_runtime: Some("alphacode-subscription".to_string()),
         expected_catalog_namespace: Some("alphacode-subscription".to_string()),
@@ -343,7 +343,7 @@ fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
         route("gpt-5.5", "OpenRouter", "openrouter", true),
         route(
             "gpt-5.5",
-            "AlphaCode Subscription",
+            "MegaCode Subscription",
             crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD,
             true,
         ),
@@ -352,7 +352,7 @@ fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
     let report = validate_catalog_invariants(&activation, Some("gpt-5.5"), &routes);
     assert!(
         report.ok(),
-        "canonical AlphaCode route should match: {report:?}"
+        "canonical MegaCode route should match: {report:?}"
     );
     assert_eq!(report.selectable_provider_routes, 1);
     assert_eq!(
@@ -363,7 +363,7 @@ fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
         )]
     );
     assert_eq!(
-        activation.model_switch_request("AlphaCode Subscription", "gpt-5.5"),
+        activation.model_switch_request("MegaCode Subscription", "gpt-5.5"),
         "gpt-5.5"
     );
 }

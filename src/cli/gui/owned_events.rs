@@ -16,11 +16,11 @@ pub(super) async fn connect_owned_chat(
             crate::server_spawn::spawn_default_server(),
         )
         .await
-        .context("AlphaCode server startup timed out")??;
+        .context("MegaCode server startup timed out")??;
     }
     let mut client = BridgeSocketClient::connect()
         .await
-        .context("Could not connect to AlphaCode")?;
+        .context("Could not connect to MegaCode")?;
     let request_id = client.subscribe(working_dir, resume.clone()).await?;
     let session_id = tokio::time::timeout(Duration::from_secs(30), async {
         loop {
@@ -38,7 +38,7 @@ pub(super) async fn connect_owned_chat(
         }
     })
     .await
-    .context("AlphaCode GUI session startup timed out")??;
+    .context("MegaCode GUI session startup timed out")??;
     Ok((client, session_id))
 }
 
@@ -273,7 +273,7 @@ pub(super) fn rebuild_transcript_from_history(
     for message in messages.iter().skip(count.saturating_sub(40)) {
         let role = match message.role.as_str() {
             "user" => "You",
-            "assistant" => "AlphaCode",
+            "assistant" => "MegaCode",
             _ => "Session",
         };
         let body = display_text(&message.content, 4000);
@@ -720,7 +720,7 @@ pub(super) async fn run_owned_chat(
             Err(error) => {
                 let _ = prompt
                     .accepted
-                    .send(Err("Could not send the prompt to AlphaCode".to_string()));
+                    .send(Err("Could not send the prompt to MegaCode".to_string()));
                 return Err(error);
             }
         };
@@ -750,7 +750,7 @@ pub(super) async fn run_owned_chat(
                 let _ = prompt.accepted.send(Err(
                     "Delivery could not be confirmed. Check the chat before retrying.".to_string(),
                 ));
-                bail!("AlphaCode did not acknowledge the prompt");
+                bail!("MegaCode did not acknowledge the prompt");
             }
         }
         {
@@ -763,7 +763,7 @@ pub(super) async fn run_owned_chat(
                 }
                 append_reply(
                     &mut state.transcript,
-                    &format!("You\n{}\n\nAlphaCode\n", prompt.content),
+                    &format!("You\n{}\n\nMegaCode\n", prompt.content),
                 );
                 state.turn_seq = state.turn_seq.saturating_add(1);
                 state.live_thinking = LiveThinking::default();

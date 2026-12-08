@@ -1,4 +1,4 @@
-//! FreeLLMAPI-style catalog of free-tier LLM providers, signup links, models,
+//! Curated catalog of free-tier LLM providers, signup links, models,
 //! and speed/intelligence tiers for MegaCode's smart FreeRouter.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -18,7 +18,7 @@
 [![GitHub repo](https://img.shields.io/badge/GitHub-ZICKOr%2Fmegacode-181717?style=for-the-badge&logo=github&labelColor=0d1017&color=22D3EE)](https://github.com/ZICKOr/megacode)
 [![Rust](https://img.shields.io/badge/Built_in-Rust-DEA584?style=for-the-badge&logo=rust&labelColor=0d1017)](Cargo.toml)
 [![License](https://img.shields.io/badge/License-MIT-F5A623?style=for-the-badge&labelColor=0d1017)](LICENSE)
-[![FreeLLMAPI](https://img.shields.io/badge/Routing-FreeLLMAPI_Engine-2CBB5D?style=for-the-badge&labelColor=0d1017)](#freellmapi-multi-provider-free-routing)
+[![Smart Free Router](https://img.shields.io/badge/Routing-Smart_Free_Router-2CBB5D?style=for-the-badge&labelColor=0d1017)](#smart-multi-provider-free-routing)
 [![Token Saver](https://img.shields.io/badge/Token_Saver-NoBleed_Always_On-4A90D9?style=for-the-badge&labelColor=0d1017)](#built-in-nobleed-token-saver)
 
 </div>
@@ -27,7 +27,7 @@
 
 ## Why MegaCode
 
-- **Free-Tier First (FreeLLMAPI Engine)**: Connects to **28+ curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** imported from JSON.
+- **Free-Tier First (Smart Free Router)**: Connects directly to **28+ curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** via API key & URL.
 - **Native GitHub Auth & Zero-Leak Git Agent**: Sign in once with `megacode github login` (browser OAuth or PAT) so MegaCode can clone, push, create repos, and open PRs on any public or private repository while automatically authenticating `git` inside agent `bash` sessions and enabling `github-models`.
 - **Always-On NoBleed Token Saver**: Compresses noisy build/git/search outputs in native Rust, spills `>16 KB` outputs to disk for targeted `recall`, reads file outlines before full slices, deduplicates repeat reads, trims verbose tool schemas, and escalates terse replies automatically under context pressure.
 - **Native Terminal UI & Desktop Workbench**: Fast Rust TUI (`megacode`) plus desktop GUI mode (`megacode --gui`).
@@ -35,13 +35,14 @@
 
 ---
 
-## FreeLLMAPI Multi-Provider Free Routing
+## Smart Multi-Provider Free Routing
 
-MegaCode integrates FreeLLMAPI-style aggregation natively inside the agent runtime — no separate proxy required for chat, thinking/planning, or tool execution:
+MegaCode connects directly to free-tier providers and aggregates them natively inside the agent runtime — no separate proxy or JSON key export required for chat, thinking/planning, or tool execution:
 
 ```powershell
-# 1. Bulk import keys from a FreeLLMAPI JSON export (`freellmapi-keys.json`)
-megacode free import C:\path\to\freellmapi-keys.json
+# 1. Connect built-in providers directly with API keys (supports multi-key pools)
+megacode free setup groq --key gsk_...
+megacode free add myhost --url https://api.example.com/v1 --key sk_...
 
 # 2. Scan all configured providers & custom endpoints with live chat pings
 #    Verifies working thinking/coding/chat models and activates #1 automatically
@@ -104,7 +105,7 @@ megacode github pr --title "Implement feature"
 ```
 
 - **Zero-Leak Agent Git Auth**: When signed in, every `git` command run by the MegaCode agent (`bash` tool) automatically receives ephemeral `GIT_CONFIG_*` `http.https://github.com/.extraHeader` credentials and `GIT_TERMINAL_PROMPT=0` in process memory only — nothing is ever written to `.git/config`.
-- **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env`, immediately enabling GitHub Models inside FreeLLMAPI routing.
+- **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env`, immediately enabling GitHub Models inside Smart Free Router rotation.
 - **TUI Check**: Inspect `/github` or `/github status` and run `/github logout` anytime inside the terminal UI.
 
 ---
@@ -178,7 +179,8 @@ megacode
 |---|---|
 | `/free`, `megacode free status` | Show ranked free providers, key pool health, verified status, and local models |
 | `megacode free scan` | Live-test configured & custom providers and lock in working free models |
-| `/free import <file.json> [--dry-run]` | Import API keys & custom endpoints from a FreeLLMAPI JSON export |
+| `/free setup [provider] [key]` | Inspect free provider signup links or save an API key |
+| `/free add <id> <url> <key> [model]` | Connect a custom OpenAI-compatible API endpoint directly |
 | `/free use <provider\|auto> [model]` | Switch active/default provider and model immediately |
 | `/free strategy <mode>` | Switch strategy (`balanced`, `fastest`, `smartest`, `most-reliable`, `custom`) |
 | `/free chain <id1> <id2> ...` | Set an ordered custom failover chain |
@@ -193,7 +195,7 @@ megacode
 
 ## Configuration & Attribution
 
-- **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables. Never commit `*.env`, `freellmapi-keys.json`, or `verified-free-models.json`.
+- **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables. Never commit `*.env` or `verified-free-models.json`.
 - **Author**: **ZieDev2026** — [https://github.com/ZICKOr](https://github.com/ZICKOr)
 - **Repository**: [https://github.com/ZICKOr/megacode](https://github.com/ZICKOr/megacode)
 - **License**: [MIT](LICENSE)

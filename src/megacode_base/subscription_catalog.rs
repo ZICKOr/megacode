@@ -11,7 +11,7 @@ pub const ALPHACODE_SUBSCRIPTION_ACTIVE_ENV: &str = "ALPHACODE_SUBSCRIPTION_ACTI
 pub const DEFAULT_ALPHACODE_API_BASE: &str = "https://api.alphacode.sh/v1";
 pub const ALPHACODE_PRICING_URL: &str = "https://alphacode.sh/pricing";
 pub const ALPHACODE_ACCOUNT_URL: &str = "https://alphacode.sh/account";
-pub const ALPHACODE_PROVIDER_DISPLAY_NAME: &str = "AlphaCode Subscription";
+pub const ALPHACODE_PROVIDER_DISPLAY_NAME: &str = "MegaCode Subscription";
 pub const ALPHACODE_ROUTE_API_METHOD: &str = "alphacode-subscription";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -119,7 +119,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: true,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Frontier model; routed server-side to Anthropic by the alphacode router.",
+        note: "Frontier model; routed server-side to Anthropic by the MegaCode router.",
     },
     CuratedModel {
         id: "claude-sonnet-4-6",
@@ -133,7 +133,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Frontier model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Frontier model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "gpt-5.5",
@@ -142,7 +142,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Frontier model; routed server-side to OpenAI by the alphacode router.",
+        note: "Frontier model; routed server-side to OpenAI by the MegaCode router.",
     },
     CuratedModel {
         id: "claude-fable-5",
@@ -151,7 +151,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Ultra,
-        note: "Ultra-tier model; routed server-side to Anthropic by the alphacode router.",
+        note: "Ultra-tier model; routed server-side to Anthropic by the MegaCode router.",
     },
     CuratedModel {
         id: "gpt-5.6-sol",
@@ -160,7 +160,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Frontier model; routed server-side to OpenAI by the alphacode router.",
+        note: "Frontier model; routed server-side to OpenAI by the MegaCode router.",
     },
     CuratedModel {
         id: "qwen3-coder-next",
@@ -169,7 +169,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Open-weight coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Open-weight coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "devstral-2-123b",
@@ -182,7 +182,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Open-weight coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Open-weight coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "deepseek-v3.2",
@@ -191,7 +191,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Open-weight reasoning and coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Open-weight reasoning and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "nova-2-lite",
@@ -200,7 +200,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Recent efficient multimodal model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Recent efficient multimodal model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "minimax-m2.5",
@@ -209,7 +209,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Recent reasoning and coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Recent reasoning and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "mistral-large-3",
@@ -218,7 +218,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "kimi-k2.5",
@@ -227,7 +227,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Recent reasoning and agentic model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Recent reasoning and agentic model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "kimi-k2-thinking",
@@ -236,7 +236,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Reasoning-focused model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Reasoning-focused model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "nemotron-nano-3-30b",
@@ -249,7 +249,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "gpt-oss-120b",
@@ -258,7 +258,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Large open-weight reasoning model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Large open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "gpt-oss-20b",
@@ -267,7 +267,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "qwen3-next-80b",
@@ -276,7 +276,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "glm-5",
@@ -285,7 +285,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Recent general and coding model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Recent general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
         id: "glm-4.7-flash",
@@ -294,7 +294,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
         min_tier: AlphacodeTier::Plus,
-        note: "Efficient recent general model; routed server-side to Amazon Bedrock by the alphacode router.",
+        note: "Efficient recent general model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
 ];
 

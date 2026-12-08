@@ -131,7 +131,7 @@ pub fn load_saved_account() -> Option<GithubAccount> {
     serde_json::from_str(&raw).ok()
 }
 
-/// Persist the GitHub token for both `github.env` and `github-models.env` (for FreeLLMAPI)
+/// Persist the GitHub token for both `github.env` and `github-models.env` (for free-tier routing)
 /// and store basic account metadata in `github-account.json`.
 pub fn save_github_credentials(token: &str, account: &GithubAccount) -> Result<()> {
     let trimmed = token.trim();

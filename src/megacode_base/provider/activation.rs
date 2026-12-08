@@ -54,7 +54,7 @@ impl RuntimeProviderId {
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Alphacode => "AlphaCode Subscription",
+            Self::Alphacode => "MegaCode Subscription",
             Self::Claude => "Anthropic/Claude",
             Self::ClaudeApiKey => "Anthropic API",
             Self::AgentRouterAnthropic => "AgentRouter (Anthropic)",

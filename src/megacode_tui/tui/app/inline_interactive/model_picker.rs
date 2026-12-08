@@ -813,7 +813,7 @@ impl App {
                 route.cheapness = None;
             }
             if route.api_method == alphax_method {
-                route.detail = "Alphax Free gateway".to_string();
+                route.detail = "MegaCode Free gateway".to_string();
             }
         }
         let routes = crate::provider::dedupe_model_routes(routes);

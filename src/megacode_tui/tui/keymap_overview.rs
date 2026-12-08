@@ -196,7 +196,7 @@ pub const OVERVIEW: &[KeymapSection] = &[
             KeymapRow::new("/unsave", "Remove bookmark from current session"),
             KeymapRow::new(
                 "Ctrl+Q",
-                "Quit (session is preserved; resume with alphacode --resume)",
+                "Quit (session is preserved; resume with megacode --resume)",
             ),
             KeymapRow::new("F1", "Open or close the help overlay"),
         ],

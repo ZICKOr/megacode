@@ -107,10 +107,11 @@ pub fn terminal_window_title(
 /// live TUI title sync and the spawn helpers each carried their own version of
 /// this expression and had already drifted apart.
 pub fn terminal_fallback_label(server_name: Option<&str>, session_label: &str) -> String {
-    match server_name
-        .map(str::trim)
-        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG))
-    {
+    match server_name.map(str::trim).filter(|name| {
+        !name.is_empty()
+            && !name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
+            && !name.eq_ignore_ascii_case("alphacode")
+    }) {
         Some(server) => format!("{}/{}", server.to_lowercase(), session_label),
         None => session_label.to_string(),
     }
@@ -197,7 +198,10 @@ pub fn set_client_display_title(session_name: &str, is_selfdev: bool) {
 }
 
 pub fn set_client_remote_display_title(server_name: &str, session_name: &str, is_selfdev: bool) {
-    if server_name.is_empty() || server_name.eq_ignore_ascii_case("alphacode") {
+    if server_name.is_empty()
+        || server_name.eq_ignore_ascii_case("alphacode")
+        || server_name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
+    {
         set_client_display_title(session_name, is_selfdev);
         return;
     }
@@ -233,17 +237,17 @@ mod tests {
                 Some("alphacode Octopus"),
                 false
             ),
-            "🐙 AlphaCode \u{00b7} resume window title"
+            "🐙 MegaCode \u{00b7} resume window title"
         );
         // With no explicit title the fallback label still rides behind the
         // brand, so the window never loses its identity.
         assert_eq!(
             terminal_window_title("🐙", None, Some("Octopus"), false),
-            "🐙 AlphaCode \u{00b7} Octopus"
+            "🐙 MegaCode \u{00b7} Octopus"
         );
         assert_eq!(
             terminal_window_title("🐙", None, None, false),
-            "🐙 AlphaCode"
+            "🐙 MegaCode"
         );
         assert_eq!(
             terminal_window_title(
@@ -252,10 +256,10 @@ mod tests {
                 Some("alphacode Octopus"),
                 true
             ),
-            "🐙 AlphaCode \u{00b7} resume window title [self-dev]"
+            "🐙 MegaCode \u{00b7} resume window title [self-dev]"
         );
         // Window chrome must never fall back to the lowercase slug.
-        assert!(!terminal_window_title("", Some("x"), None, false).contains("alphacode"));
+        assert!(!terminal_window_title("", Some("x"), None, false).contains("megacode"));
     }
 
     /// The fallback label must not repeat the product name.
@@ -271,6 +275,8 @@ mod tests {
         // the exact duplication this helper exists to prevent.
         assert_eq!(terminal_fallback_label(Some("alphacode"), "Fox"), "Fox");
         assert_eq!(terminal_fallback_label(Some("AlphaCode"), "Fox"), "Fox");
+        assert_eq!(terminal_fallback_label(Some("megacode"), "Fox"), "Fox");
+        assert_eq!(terminal_fallback_label(Some("MegaCode"), "Fox"), "Fox");
         assert_eq!(terminal_fallback_label(Some("  "), "Fox"), "Fox");
         // Whitespace around a real server name must not leak into the title.
         assert_eq!(
@@ -285,10 +291,10 @@ mod tests {
     fn window_title_names_the_product_once_and_in_branded_case() {
         let label = terminal_fallback_label(Some("alphacode"), "Fox");
         let title = terminal_window_title("", None, Some(&label), false);
-        assert_eq!(title, "AlphaCode \u{00b7} Fox");
-        assert_eq!(title.matches("lphaCode").count(), 1, "brand appears once");
+        assert_eq!(title, "MegaCode \u{00b7} Fox");
+        assert_eq!(title.matches("MegaCode").count(), 1, "brand appears once");
         assert!(
-            !title.contains("alphacode"),
+            !title.contains("alphacode") && !title.contains("megacode"),
             "window chrome must not use the slug: {title:?}"
         );
     }

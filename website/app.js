@@ -34,7 +34,7 @@ Total context preserved  44,630 tok (68% lean)`,
 Open https://github.com/login/device and confirm code.
 Logged in to GitHub as @ZICKOr (repo, read:user, workflow)
 Agent git auto-auth: active via ephemeral GIT_CONFIG headers
-FreeLLMAPI github-models: ready`,
+Free router github-models: ready`,
   desktop: `$ megacode --gui
 Opening MegaCode Desktop (WebView2 / WKWebView)...
   Workspace:  D:\\my-project

@@ -325,7 +325,7 @@ pub const ROYAL_GOLD_LIGHT: ThemeSeed = ThemeSeed {
 
 pub const ALPHACODE: ThemeSeed = ThemeSeed {
     id: "alphacode",
-    display_name: "AlphaCode",
+    display_name: "MegaCode",
     description: "Premium obsidian dark with electric teal accents and warm highlights",
     is_dark: true,
     fg: (230, 235, 248),

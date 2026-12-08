@@ -655,8 +655,13 @@ fn header_provider_label(
     if trimmed.is_empty() {
         return String::new();
     }
-    let name = trimmed.to_lowercase();
-    let auth_tag = header_provider_auth_tag(&name, auth, active);
+    let raw_lower = trimmed.to_lowercase();
+    let auth_tag = header_provider_auth_tag(&raw_lower, auth, active);
+    let name = match raw_lower.as_str() {
+        "alphacode" => crate::alphacode_brand::SLUG.to_string(),
+        "alphacode subscription" => "megacode subscription".to_string(),
+        _ => raw_lower,
+    };
     if auth_tag.is_empty() {
         name
     } else {

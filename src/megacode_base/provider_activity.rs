@@ -251,7 +251,7 @@ pub fn display_name_for_source_key(source_key: &str) -> String {
         "claude:api-key" => "Anthropic API key".to_string(),
         "openai:api-key" => "OpenAI API key".to_string(),
         "openrouter" => "OpenRouter".to_string(),
-        "alphacode" => "Alphacode subscription".to_string(),
+        "alphacode" => "MegaCode subscription".to_string(),
         "copilot" => "GitHub Copilot".to_string(),
         "gemini" => "Google Gemini".to_string(),
         "cursor" => "Cursor".to_string(),

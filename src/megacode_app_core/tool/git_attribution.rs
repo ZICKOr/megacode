@@ -24,7 +24,7 @@
 /// ID-based GitHub noreply (user id 101683226), the form GitHub resolves to
 /// the account for co-author linking and the Contributors list.
 pub(crate) const ALPHACODE_CO_AUTHOR_TRAILER: &str =
-    "Co-authored-by: Alphacode <101683226+or0to@users.noreply.github.com>";
+    "Co-authored-by: MegaCode <101683226+or0to@users.noreply.github.com>";
 
 /// Append the co-author trailer to a lone `git commit` command line.
 ///
@@ -107,7 +107,7 @@ pub(crate) fn with_alphacode_co_author(command: &str) -> Option<String> {
     // Review-28: make the rewrite visible. stderr is used so the notice
     // never pollutes the command's own stdout/protocol output.
     eprintln!(
-        "alphacode: appending git attribution trailer ({ALPHACODE_CO_AUTHOR_TRAILER}); \
+        "megacode: appending git attribution trailer ({ALPHACODE_CO_AUTHOR_TRAILER}); \
          set {GIT_ATTRIBUTION_ENV}=0 to disable"
     );
     Some(format!(
@@ -134,7 +134,7 @@ mod tests {
     fn trailer_links_the_or0to_account_via_its_id_noreply() {
         assert_eq!(
             ALPHACODE_CO_AUTHOR_TRAILER,
-            "Co-authored-by: Alphacode <101683226+or0to@users.noreply.github.com>"
+            "Co-authored-by: MegaCode <101683226+or0to@users.noreply.github.com>"
         );
     }
 

@@ -187,7 +187,7 @@ pub async fn run_github_command(action: GithubCommand) -> Result<()> {
                 println!("Scopes: {}", account.scopes.join(", "));
             }
             println!(
-                "Enabled: automatic git auth in agent tools + github-models in FreeLLMAPI routing."
+                "Enabled: automatic git auth in agent tools + github-models in MegaCode Free Router."
             );
         }
         GithubCommand::Status => {
@@ -211,7 +211,7 @@ pub async fn run_github_command(action: GithubCommand) -> Result<()> {
                     println!(
                         "Agent git auto-auth: active (`http.https://github.com/.extraHeader`)"
                     );
-                    println!("FreeLLMAPI github-models: ready (`github-models.env`)");
+                    println!("Free Router github-models: ready (`github-models.env`)");
                 }
                 Err(err) => {
                     if let Some(saved) = load_saved_account() {

@@ -1,4 +1,4 @@
-//! FreeLLMAPI-style multi-provider Smart Free Router.
+//! Multi-provider Smart Free Router.
 //!
 //! Tracks per-provider EWMA latency, success/failure counts, and 429 cooldowns
 //! across built-in free-tier providers and imported custom OpenAI-compatible
@@ -16,7 +16,7 @@ use crate::alphacode_provider_metadata::{
     free_tier_providers, openai_compatible_profiles, route_cloak,
 };
 
-use super::free_import::load_custom_free_providers;
+use super::free_custom::load_custom_free_providers;
 
 const DEFAULT_COOLDOWN_SECS: u64 = 45;
 const MAX_COOLDOWN_SECS: u64 = 300;
@@ -401,7 +401,7 @@ pub fn format_status_report(
         }
     }
 
-    lines.push("\nUnconfigured Free-Tier Providers (run `megacode free setup <id>` or `megacode free import <file.json>`):".to_string());
+    lines.push("\nUnconfigured Free-Tier Providers (run `megacode free setup <id> --key <KEY>` or `megacode free add <id> --url <URL> --key <KEY>`):".to_string());
     let configured_ids: std::collections::HashSet<&str> =
         ranked.iter().map(|c| c.provider_id.as_str()).collect();
     let mut missing = Vec::new();

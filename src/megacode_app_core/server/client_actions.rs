@@ -295,7 +295,7 @@ pub(super) fn handle_run_subagent(
                 message: format!(
                     "/subagent --continue {requested} is not supported yet: subagents run as \
                      forked children of the active session.\n\nRun /subagent in that session \
-                     directly, or resume the session with `alphacode --resume {requested}`."
+                     directly, or resume the session with `megacode --resume {requested}`."
                 ),
                 retry_after_secs: None,
             });

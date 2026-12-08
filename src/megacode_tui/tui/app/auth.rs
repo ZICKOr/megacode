@@ -15,9 +15,9 @@ use super::*;
 use crossterm::event::{KeyCode, KeyModifiers};
 use std::sync::Arc;
 
-const ALPHAX_FREE_PRIVACY_NOTICE: &str = "\n\n⚠️ **Privacy note — Alphax Free**\n\n\
-Alphax Free is a remote model service, not an on-device model. Alphacode sends your prompt and relevant conversation context to it; content from files you ask Alphacode to inspect may be included too.\n\n\
-Because this is a free service, requests may be logged or retained, and its policies may allow them to be used to improve or train models. Alphacode cannot guarantee the service's data-handling practices.\n\n\
+const ALPHAX_FREE_PRIVACY_NOTICE: &str = "\n\n⚠️ **Privacy note — MegaCode Free**\n\n\
+MegaCode Free is a remote model service, not an on-device model. MegaCode sends your prompt and relevant conversation context to it; content from files you ask MegaCode to inspect may be included too.\n\n\
+Because this is a free service, requests may be logged or retained, and its policies may allow them to be used to improve or train models. MegaCode cannot guarantee the service's data-handling practices.\n\n\
 Please avoid sharing passwords, API keys, personal information, or confidential work. For sensitive data, switch to a local model or a provider whose privacy terms you trust.";
 
 impl App {
@@ -52,19 +52,19 @@ impl App {
             );
             if let Some(target) = callback_target {
                 notices.push(format!(
-                    "Local callback target {} is unavailable, so alphacode is using manual-safe paste completion instead.",
+                    "Local callback target {} is unavailable, so MegaCode is using manual-safe paste completion instead.",
                     target
                 ));
             } else {
                 notices.push(
-                    "The local callback listener is unavailable, so alphacode is using manual-safe paste completion instead."
+                    "The local callback listener is unavailable, so MegaCode is using manual-safe paste completion instead."
                         .to_string(),
                 );
             }
         }
         if !notices.is_empty() {
             notices.push(format!(
-                "If login still fails, run alphacode auth doctor {} for a guided diagnosis.",
+                "If login still fails, run megacode auth doctor {} for a guided diagnosis.",
                 provider_id
             ));
         }
@@ -78,13 +78,13 @@ impl App {
         let runtime_mode = crate::subscription_catalog::is_runtime_mode_enabled();
         let cached_tier = crate::subscription_catalog::cached_tier();
 
-        let mut message = String::from("AlphaCode Subscription Status\n\n");
+        let mut message = String::from("MegaCode Subscription Status\n\n");
         message.push_str(&format!(
             "  - Credentials: {}\n",
             if configured_key {
                 "configured"
             } else {
-                "not configured (/login alphacode)"
+                "not configured (/login megacode)"
             }
         ));
         message.push_str(&format!(
@@ -151,7 +151,7 @@ impl App {
         if configured_key {
             message.push_str("\nFetching account status...");
         } else {
-            message.push_str("\nLog in with /login alphacode to see account usage and tier.");
+            message.push_str("\nLog in with /login megacode to see account usage and tier.");
         }
 
         self.push_display_message(DisplayMessage::system(message));
@@ -179,7 +179,7 @@ impl App {
                                 crate::bus::UiActivity::background(
                                     Some(session_id),
                                     format!(
-                                        "AlphaCode Subscription Account\n\n  - Email: {}\n  - Tier: {} ({})\n  - Usage: ${:.2} of ${:.2}{}",
+                                        "MegaCode Subscription Account\n\n  - Email: {}\n  - Tier: {} ({})\n  - Usage: ${:.2} of ${:.2}{}",
                                         me.email,
                                         tier_label,
                                         me.status,
@@ -197,11 +197,11 @@ impl App {
                                 == Some(&crate::subscription_api::AccountApiError::Unauthorized)
                             {
                                 let _ = crate::subscription_catalog::clear_account_credentials();
-                                "Alphacode Account Status\n\nThe saved account key was revoked or expired. Local credentials were cleared. Use /account alphacode login to sign in again."
+                                "MegaCode Account Status\n\nThe saved account key was revoked or expired. Local credentials were cleared. Use /account megacode login to sign in again."
                                     .to_string()
                             } else {
                                 format!(
-                                    "Alphacode Account Status\n\nCould not load /v1/me: {}\n\nThe local credential was retained. Retry /account alphacode status, open /account alphacode manage, or use /account alphacode logout.",
+                                    "MegaCode Account Status\n\nCould not load /v1/me: {}\n\nThe local credential was retained. Retry /account megacode status, open /account megacode manage, or use /account megacode logout.",
                                     error
                                 )
                             };
@@ -209,7 +209,7 @@ impl App {
                                 crate::bus::UiActivity::background(
                                     Some(session_id),
                                     message,
-                                    Some("Alphacode account status unavailable"),
+                                    Some("MegaCode account status unavailable"),
                                 ),
                             ));
                         }
@@ -297,7 +297,7 @@ impl App {
             }
         }
         message.push_str(
-            "\nUse /login <provider> to authenticate. /login alphacode is for curated alphacode subscription access; /account opens the provider/account management center, /account <provider> settings shows provider-specific controls, and /auth doctor or /account <provider> doctor shows recovery steps.",
+            "\nUse /login <provider> to authenticate. /login megacode is for curated MegaCode subscription access; /account opens the provider/account management center, /account <provider> settings shows provider-specific controls, and /auth doctor or /account <provider> doctor shows recovery steps.",
         );
         self.push_display_message(DisplayMessage::system(message));
     }
@@ -358,7 +358,7 @@ impl App {
         Self::clear_api_key_logout_summary(
             &mut summary,
             &mut errors,
-            "alphacode subscription API key",
+            "MegaCode subscription API key",
             crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
             crate::subscription_catalog::ALPHACODE_ENV_FILE,
         );
@@ -373,7 +373,7 @@ impl App {
                 crate::subscription_catalog::ALPHACODE_ENV_FILE,
                 None,
             ) {
-                errors.push(format!("alphacode subscription {}: {}", env_key, err));
+                errors.push(format!("MegaCode subscription {}: {}", env_key, err));
             }
         }
 
@@ -593,7 +593,7 @@ impl App {
                 self.push_display_message(DisplayMessage::system(
                     "Muse.ai — looking for a signed-in https://muse.ai/ session in your browser. "
                         .to_string()
-                        + "If none is found, run `alphacode login --provider muse` to import a session export.",
+                        + "If none is found, run `megacode login --provider muse` to import a session export.",
                 ));
                 self.set_status_notice("Login: connecting Muse.ai...");
                 let task = async move {
@@ -606,7 +606,7 @@ impl App {
                         ),
                         Ok(false) => (
                             false,
-                            "No signed-in muse.ai session was found in the browser. Sign in at https://muse.ai/ and retry, or run `alphacode login --provider muse` to import a session export.".to_string(),
+                            "No signed-in muse.ai session was found in the browser. Sign in at https://muse.ai/ and retry, or run `megacode login --provider muse` to import a session export.".to_string(),
                         ),
                         Err(error) => (false, format!("Muse login failed: {error:#}")),
                     };
@@ -635,7 +635,7 @@ impl App {
                     provider.auth_kind.label(),
                 );
                 self.push_display_message(DisplayMessage::error(
-                    "Google/Gmail login is only available from the CLI right now. Run alphacode login --provider google."
+                    "Google/Gmail login is only available from the CLI right now. Run megacode login --provider google."
                         .to_string(),
                 ));
             }

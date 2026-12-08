@@ -5,7 +5,7 @@ use super::{OwnedChat, append_reply};
 pub(super) const RESPONSE_READY: &str = "Response ready";
 
 const EMPTY_RESPONSE_MESSAGE: &str =
-    "AlphaCode returned no reply. Check the selected model or try sending the prompt again.";
+    "MegaCode returned no reply. Check the selected model or try sending the prompt again.";
 
 impl OwnedChat {
     pub(super) fn finish_turn(&mut self, detail: &str, error: Option<String>) {
@@ -76,7 +76,7 @@ mod tests {
         let mut state = OwnedChat {
             busy: true,
             reply: "\n  ".into(),
-            transcript: "You\nHi\n\nAlphaCode\n".into(),
+            transcript: "You\nHi\n\nMegaCode\n".into(),
             turn_started_at: Some(Instant::now()),
             api_call_started_at: Some(Instant::now()),
             ..Default::default()

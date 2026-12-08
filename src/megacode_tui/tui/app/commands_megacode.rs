@@ -4,12 +4,14 @@
 //! probes belong in `megacode free doctor` on the CLI).
 
 use super::{App, DisplayMessage};
-use std::path::Path;
 
 use crate::alphacode_base::auth::github as github_auth;
 use crate::alphacode_config_types::FreeRoutingStrategy;
-use crate::alphacode_provider_core::free_import::import_keys_file;
+use crate::alphacode_provider_core::free_custom::{
+    remove_custom_free_provider, save_custom_free_provider,
+};
 use crate::alphacode_provider_core::free_router::format_status_report;
+use crate::alphacode_provider_env::save_api_keys_to_env_file;
 use crate::alphacode_provider_metadata::{free_tier_provider_by_id, free_tier_providers};
 use crate::alphacode_token_saver::{spill, telemetry};
 use crate::config::Config;
@@ -18,10 +20,11 @@ const FREE_USAGE: &str = "Usage:\n  \
     /free                          Show free-tier providers & router status\n  \
     /free status                   Show free-tier providers & router status\n  \
     /free use <provider|auto> [model] Switch active/default provider to a free provider\n  \
-    /free import <path> [--dry-run] Import a FreeLLMAPI JSON key export\n  \
+    /free setup [provider] [key]   Show provider signup/key URLs or save an API key\n  \
+    /free add <id> <url> <key> [model] Connect a custom OpenAI-compatible endpoint\n  \
+    /free remove <id>              Remove a custom OpenAI-compatible endpoint\n  \
     /free strategy <mode>          Set strategy (balanced|fastest|smartest|most-reliable|custom)\n  \
-    /free chain <id1> <id2> ...    Set custom ordered failover chain\n  \
-    /free setup [provider]         Show provider signup/key URLs & free models\n\n\
+    /free chain <id1> <id2> ...    Set custom ordered failover chain\n\n\
     Tip: Run `megacode free scan` to test all providers & lock in working free models (or `megacode free doctor` to probe `/models`).";
 
 const TOKENS_USAGE: &str = "Usage:\n  \
@@ -53,34 +56,39 @@ fn is_exact_command<'a>(trimmed: &'a str, cmd: &str) -> Option<&'a str> {
     }
 }
 
-fn parse_import_args(raw: &str) -> Option<(String, bool)> {
-    let mut s = raw.trim();
-    let mut dry_run = false;
+fn parse_setup_args(raw: &str) -> Option<(String, Option<String>)> {
+    let mut parts = raw.split_whitespace();
+    let provider = parts.next()?.trim().to_string();
+    if provider.is_empty() {
+        return None;
+    }
+    let key = match parts.next() {
+        Some("--key") => parts.next().map(str::trim).filter(|s| !s.is_empty()),
+        Some(other) => other
+            .strip_prefix("--key=")
+            .or(Some(other))
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+        None => None,
+    }
+    .map(str::to_string);
+    Some((provider, key))
+}
 
-    if let Some(without) = s.strip_suffix("--dry-run") {
-        let before = without.trim_end();
-        if before.is_empty() || before != without {
-            dry_run = true;
-            s = before;
-        }
+fn parse_add_args(raw: &str) -> Option<(String, String, String, Option<String>)> {
+    let mut parts = raw.split_whitespace();
+    let id = parts.next()?.trim().to_string();
+    let url = parts.next()?.trim().to_string();
+    let key = parts.next()?.trim().to_string();
+    let model = parts
+        .next()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    if id.is_empty() || url.is_empty() || key.is_empty() {
+        return None;
     }
-    if let Some(after) = s.strip_prefix("--dry-run")
-        && (after.is_empty() || after.chars().next().is_some_and(char::is_whitespace))
-    {
-        dry_run = true;
-        s = after.trim_start();
-    }
-
-    let cleaned = s
-        .trim()
-        .trim_matches(|ch| ch == '"' || ch == '\'')
-        .trim()
-        .to_string();
-    if cleaned.is_empty() {
-        None
-    } else {
-        Some((cleaned, dry_run))
-    }
+    Some((id, url, key, model))
 }
 
 pub(super) fn handle_free_command(app: &mut App, trimmed: &str) -> bool {
@@ -97,17 +105,42 @@ pub(super) fn handle_free_command(app: &mut App, trimmed: &str) -> bool {
         return true;
     }
 
-    if let Some(rest) = arg.strip_prefix("import")
+    if let Some(rest) = arg.strip_prefix("add")
         && (rest.is_empty() || rest.chars().next().is_some_and(char::is_whitespace))
     {
-        let Some((path_str, dry_run)) = parse_import_args(rest) else {
+        let Some((id, url, key, model)) = parse_add_args(rest) else {
             app.push_display_message(DisplayMessage::system(FREE_USAGE.to_string()));
             return true;
         };
-        match import_keys_file(Path::new(&path_str), dry_run) {
-            Ok(report) => app.push_display_message(DisplayMessage::system(report.format_summary())),
+        match save_custom_free_provider(&id, &url, &key, None, model.as_deref()) {
+            Ok((saved, total_keys)) => app.push_display_message(DisplayMessage::system(format!(
+                "Connected custom provider '{}' ({}) via {} ({total_keys} key(s) configured). Run `megacode free scan` to verify models.",
+                saved.display_name, saved.id, saved.base_url
+            ))),
             Err(err) => app.push_display_message(DisplayMessage::error(format!(
-                "Failed to import keys from '{path_str}': {err}"
+                "Failed to connect custom provider: {err}"
+            ))),
+        }
+        return true;
+    }
+
+    if let Some(rest) = arg.strip_prefix("remove")
+        && (rest.is_empty() || rest.chars().next().is_some_and(char::is_whitespace))
+    {
+        let target = rest.trim();
+        if target.is_empty() {
+            app.push_display_message(DisplayMessage::system(FREE_USAGE.to_string()));
+            return true;
+        }
+        match remove_custom_free_provider(target) {
+            Ok(true) => app.push_display_message(DisplayMessage::system(format!(
+                "Removed custom provider '{target}'."
+            ))),
+            Ok(false) => app.push_display_message(DisplayMessage::system(format!(
+                "Custom provider '{target}' was not found."
+            ))),
+            Err(err) => app.push_display_message(DisplayMessage::error(format!(
+                "Failed to remove custom provider: {err}"
             ))),
         }
         return true;
@@ -173,8 +206,8 @@ pub(super) fn handle_free_command(app: &mut App, trimmed: &str) -> bool {
     if let Some(rest) = arg.strip_prefix("setup")
         && (rest.is_empty() || rest.chars().next().is_some_and(char::is_whitespace))
     {
-        let target = rest.trim();
-        if target.is_empty() {
+        let parsed = parse_setup_args(rest);
+        if parsed.is_none() {
             let mut lines = vec!["Curated Free-Tier Providers:".to_string()];
             for info in free_tier_providers() {
                 let auth = if info.keyless {
@@ -193,37 +226,63 @@ pub(super) fn handle_free_command(app: &mut App, trimmed: &str) -> bool {
                 ));
             }
             lines.push(
-                "\nRun `/free setup <provider>` or `megacode free setup <provider> --key <KEY>`."
+                "\nRun `/free setup <provider> [key]` or `megacode free setup <provider> --key <KEY>`."
                     .to_string(),
             );
             app.push_display_message(DisplayMessage::system(lines.join("\n")));
-        } else if let Some(info) = free_tier_provider_by_id(target) {
-            let mut lines = vec![format!(
-                "{} ({}) — {}",
-                info.display_name, info.provider_id, info.free_limits_summary
-            )];
-            if !info.signup_url.is_empty() {
-                lines.push(format!("  Signup: {}", info.signup_url));
+        } else if let Some((target, key)) = parsed {
+            if let Some(info) = free_tier_provider_by_id(&target) {
+                if let Some(raw_key) = key {
+                    if info.keyless {
+                        app.push_display_message(DisplayMessage::system(format!(
+                            "Provider '{}' is keyless/local; no API key required.",
+                            info.provider_id
+                        )));
+                    } else {
+                        match save_api_keys_to_env_file(
+                            info.api_key_env,
+                            info.env_file,
+                            &[raw_key],
+                        ) {
+                            Ok(total) => app.push_display_message(DisplayMessage::system(format!(
+                                "Saved key securely to {} ({total} key(s) configured for {}). Run `megacode free scan` to test.",
+                                info.env_file, info.provider_id
+                            ))),
+                            Err(err) => app.push_display_message(DisplayMessage::error(format!(
+                                "Failed to save key for '{}': {err}",
+                                info.provider_id
+                            ))),
+                        }
+                    }
+                    return true;
+                }
+                let mut lines = vec![format!(
+                    "{} ({}) — {}",
+                    info.display_name, info.provider_id, info.free_limits_summary
+                )];
+                if !info.signup_url.is_empty() {
+                    lines.push(format!("  Signup: {}", info.signup_url));
+                }
+                if !info.key_url.is_empty() {
+                    lines.push(format!("  API Keys: {}", info.key_url));
+                }
+                lines.push(format!(
+                    "  Env Var: {} ({})",
+                    info.api_key_env, info.env_file
+                ));
+                if !info.free_models.is_empty() {
+                    lines.push(format!("  Models: {}", info.free_models.join(", ")));
+                }
+                lines.push(format!(
+                    "  Save key: /free setup {} <YOUR_KEY>  (or `megacode free setup {} --key <YOUR_KEY>`)",
+                    info.provider_id, info.provider_id
+                ));
+                app.push_display_message(DisplayMessage::system(lines.join("\n")));
+            } else {
+                app.push_display_message(DisplayMessage::error(format!(
+                    "Unknown free provider '{target}'. Run `/free setup` to list available providers."
+                )));
             }
-            if !info.key_url.is_empty() {
-                lines.push(format!("  API Keys: {}", info.key_url));
-            }
-            lines.push(format!(
-                "  Env Var: {} ({})",
-                info.api_key_env, info.env_file
-            ));
-            if !info.free_models.is_empty() {
-                lines.push(format!("  Models: {}", info.free_models.join(", ")));
-            }
-            lines.push(format!(
-                "  Save key via CLI: megacode free setup {} --key <YOUR_KEY>",
-                info.provider_id
-            ));
-            app.push_display_message(DisplayMessage::system(lines.join("\n")));
-        } else {
-            app.push_display_message(DisplayMessage::error(format!(
-                "Unknown free provider '{target}'. Run `/free setup` to list available providers."
-            )));
         }
         return true;
     }
@@ -370,7 +429,7 @@ pub(super) fn handle_github_command(app: &mut App, trimmed: &str) -> bool {
                 "  Agent bash `git` auth: active (`http.https://github.com/.extraHeader`)"
                     .to_string(),
             );
-            lines.push("  FreeLLMAPI `github-models`: ready (`github-models.env`)".to_string());
+            lines.push("  Free Router `github-models`: ready (`github-models.env`)".to_string());
         } else {
             lines.push("GitHub: not logged in.".to_string());
             lines.push(
@@ -404,23 +463,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_import_paths_with_quotes_and_dry_run() {
+    fn parses_setup_and_add_arguments() {
+        assert_eq!(parse_setup_args(""), None);
+        assert_eq!(parse_setup_args("groq"), Some(("groq".to_string(), None)));
         assert_eq!(
-            parse_import_args(r#""C:\Users\zinzi\Desktop\freellmapi-keys.json" --dry-run"#),
+            parse_setup_args("groq --key sk-test-1"),
+            Some(("groq".to_string(), Some("sk-test-1".to_string())))
+        );
+        assert_eq!(
+            parse_setup_args("groq sk-test-2"),
+            Some(("groq".to_string(), Some("sk-test-2".to_string())))
+        );
+        assert_eq!(
+            parse_add_args("beatapi https://api.beatapi.io/v1 sk-123 llama-3.3-70b"),
             Some((
-                r"C:\Users\zinzi\Desktop\freellmapi-keys.json".to_string(),
-                true
+                "beatapi".to_string(),
+                "https://api.beatapi.io/v1".to_string(),
+                "sk-123".to_string(),
+                Some("llama-3.3-70b".to_string()),
             ))
         );
-        assert_eq!(
-            parse_import_args("--dry-run keys.json"),
-            Some(("keys.json".to_string(), true))
-        );
-        assert_eq!(
-            parse_import_args("keys.json"),
-            Some(("keys.json".to_string(), false))
-        );
-        assert_eq!(parse_import_args("--dry-run"), None);
+        assert_eq!(parse_add_args("onlyone https://x"), None);
     }
 
     #[test]

@@ -81,7 +81,7 @@ pub async fn free_image_model(api_base: &str) -> anyhow::Result<String> {
         && entry.checked_at.elapsed()
             < std::time::Duration::from_secs(if entry.model.is_some() { 600 } else { 30 })
     {
-        return entry.model.clone().ok_or_else(|| anyhow::anyhow!("Alphax Free has no confirmed image-capable free route. Choose an image-capable model and resend the attachment."));
+        return entry.model.clone().ok_or_else(|| anyhow::anyhow!("MegaCode Free has no confirmed image-capable free route. Choose an image-capable model and resend the attachment."));
     }
     let result = async {
         let response = crate::alphacode_provider_core::shared_http_client()
@@ -89,7 +89,7 @@ pub async fn free_image_model(api_base: &str) -> anyhow::Result<String> {
             .timeout(std::time::Duration::from_secs(10))
             .send().await?.error_for_status()?;
         let body = response.json::<serde_json::Value>().await?;
-        free_image_model_from_catalog(&body).ok_or_else(|| anyhow::anyhow!("Alphax Free has no confirmed image-capable free route. Choose an image-capable model and resend the attachment."))
+        free_image_model_from_catalog(&body).ok_or_else(|| anyhow::anyhow!("MegaCode Free has no confirmed image-capable free route. Choose an image-capable model and resend the attachment."))
     }.await;
     *cache = Some(ImageRouteCache {
         api_base: api_base.to_string(),

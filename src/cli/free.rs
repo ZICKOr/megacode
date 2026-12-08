@@ -1,16 +1,17 @@
-//! `megacode free` CLI commands: status, FreeLLMAPI JSON import, setup, doctor, strategy, chain.
+//! `megacode free` CLI commands: status, setup, add, remove, doctor, scan, strategy, chain, use.
 //!
 //! Never prints or logs raw API key values.
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::alphacode_config_types::{
     FreeRoutingStrategy, NamedProviderConfig, NamedProviderModelConfig,
 };
-use crate::alphacode_provider_core::free_import::{import_keys_file, load_custom_free_providers};
+use crate::alphacode_provider_core::free_custom::{
+    load_custom_free_providers, remove_custom_free_provider, save_custom_free_provider,
+};
 use crate::alphacode_provider_core::free_router::{
     configured_free_candidates, format_status_report, rank_candidates, select_best_free_provider,
 };
@@ -28,22 +29,38 @@ use crate::config::Config;
 pub enum FreeCommand {
     /// Show configured free providers, key pool health, cooldowns, and local endpoints
     Status,
-    /// Import API keys from a FreeLLMAPI JSON export (`freellmapi-keys.json`)
-    Import {
-        /// Path to the JSON key export file
-        path: PathBuf,
-        /// Parse and summarize matches without writing credential files
-        #[arg(long)]
-        dry_run: bool,
-    },
-    /// Show free-tier provider signup guides or save a provider API key
+    /// Show free-tier provider signup guides or connect a provider with an API key
     Setup {
         /// Provider ID (omit to list all curated free providers)
         #[arg(value_name = "PROVIDER")]
         target: Option<String>,
-        /// API key value to save cleanly into the provider's env file
+        /// API key value to save cleanly into the provider's env file (supports multi-key rotation)
         #[arg(long)]
         key: Option<String>,
+    },
+    /// Connect a custom OpenAI-compatible provider endpoint directly using an API base URL and key
+    Add {
+        /// Short provider identifier (stored as `custom-<id>`)
+        #[arg(value_name = "ID")]
+        id: String,
+        /// OpenAI-compatible base URL (e.g. https://api.example.com/v1)
+        #[arg(long)]
+        url: String,
+        /// API key for this custom endpoint
+        #[arg(long)]
+        key: String,
+        /// Optional default model ID
+        #[arg(long)]
+        model: Option<String>,
+        /// Optional friendly display name
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// Remove a custom OpenAI-compatible provider entry
+    Remove {
+        /// Custom provider identifier (with or without `custom-` prefix)
+        #[arg(value_name = "ID")]
+        id: String,
     },
     /// Probe configured free providers and local endpoints in parallel
     Doctor,
@@ -83,8 +100,15 @@ pub(crate) async fn run_free_command(
 ) -> Result<()> {
     match action {
         FreeCommand::Status => run_status().await,
-        FreeCommand::Import { path, dry_run } => run_import(&path, dry_run),
         FreeCommand::Setup { target, key } => run_setup(target.as_deref(), key.as_deref()),
+        FreeCommand::Add {
+            id,
+            url,
+            key,
+            model,
+            name,
+        } => run_add(&id, &url, &key, name.as_deref(), model.as_deref()),
+        FreeCommand::Remove { id } => run_remove(&id),
         FreeCommand::Doctor => run_doctor().await,
         FreeCommand::Scan {
             no_apply,
@@ -116,9 +140,21 @@ async fn run_status() -> Result<()> {
     Ok(())
 }
 
-fn run_import(path: &std::path::Path, dry_run: bool) -> Result<()> {
-    let report = import_keys_file(path, dry_run)?;
-    println!("{}", report.format_summary());
+fn run_add(id: &str, url: &str, key: &str, name: Option<&str>, model: Option<&str>) -> Result<()> {
+    let (saved, total_keys) = save_custom_free_provider(id, url, key, name, model)?;
+    println!(
+        "Connected custom provider '{}' ({}) via {} ({} key(s) configured). Run `megacode free scan` to verify models.",
+        saved.display_name, saved.id, saved.base_url, total_keys
+    );
+    Ok(())
+}
+
+fn run_remove(id: &str) -> Result<()> {
+    if remove_custom_free_provider(id)? {
+        println!("Removed custom provider '{id}'.");
+    } else {
+        println!("Custom provider '{id}' was not found.");
+    }
     Ok(())
 }
 
@@ -152,7 +188,7 @@ fn run_setup(provider: Option<&str>, key: Option<&str>) -> Result<()> {
             }
         }
         println!(
-            "\nRun `megacode free setup <provider> --key <KEY>` or `megacode free import <freellmapi-keys.json>`."
+            "\nConnect a provider: `megacode free setup <provider> --key <KEY>`\nConnect custom endpoint: `megacode free add <id> --url <URL> --key <KEY>`"
         );
         return Ok(());
     };
@@ -203,7 +239,7 @@ fn run_setup(provider: Option<&str>, key: Option<&str>) -> Result<()> {
         }
     } else if !info.keyless {
         println!(
-            "\nPass `--key <YOUR_KEY>` to save it, or bulk-import via `megacode free import <file.json>`."
+            "\nPass `--key <YOUR_KEY>` to save it cleanly (run again with another key to add keys to the rotation pool)."
         );
     }
 
@@ -404,7 +440,7 @@ pub(crate) fn resolve_free_provider_and_model(
             select_best_free_provider(cfg.free_router.strategy, &cfg.free_router.custom_chain)
         else {
             bail!(
-                "No healthy configured free provider found. Import keys with `megacode free import <file.json>` or set one via `megacode free setup <provider> --key <KEY>`."
+                "No healthy configured free provider found. Connect one with `megacode free setup <provider> --key <KEY>` or `megacode free add <id> --url <URL> --key <KEY>`."
             );
         };
         return Ok((pid, custom_model.unwrap_or(default_model)));
@@ -447,7 +483,7 @@ pub(crate) fn resolve_free_provider_and_model(
 
     if !info.keyless && load_api_key_from_env_or_config(info.api_key_env, info.env_file).is_none() {
         bail!(
-            "No API key configured for '{}' ({}). Run `megacode free setup {} --key <KEY>` or import keys first.",
+            "No API key configured for '{}' ({}). Run `megacode free setup {} --key <KEY>` first.",
             info.provider_id,
             info.api_key_env,
             info.provider_id

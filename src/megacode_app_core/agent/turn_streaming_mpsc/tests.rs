@@ -193,12 +193,12 @@ impl crate::alphacode_app_core::provider::Provider for RejectedFreeProvider {
         _resume_session_id: Option<&str>,
     ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
         anyhow::bail!(
-            "Alphax Free request failed (status: 429 Too Many Requests).\nAlphax Free is rate limited."
+            "MegaCode Free request failed (status: 429 Too Many Requests).\nMegaCode Free is rate limited."
         );
     }
 
     fn name(&self) -> &str {
-        "Alphax Free"
+        crate::alphacode_provider_metadata::ALPHAX_FREE_DISPLAY_NAME
     }
 
     fn model(&self) -> String {
@@ -224,8 +224,7 @@ fn alphax_free_rate_limit_retries_within_budget_then_stops() {
         model: Arc::new(std::sync::Mutex::new("synthetic/free".to_string())),
     });
     let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
-    let error =
-        "Alphax Free request failed (status: 429 Too Many Requests).\nAlphax Free is rate limited.";
+    let error = "MegaCode Free request failed (status: 429 Too Many Requests).\nMegaCode Free is rate limited.";
     let mut attempts = 0;
     let short_wait = format!("{error}\n\"retry_after_seconds\":22");
     for retry in 1..=20 {

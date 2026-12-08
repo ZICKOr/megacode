@@ -40,7 +40,7 @@ pub fn simplified_model_routes_for_picker(
                     crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
                 ),
                 available: true,
-                detail: "Alphax Free gateway".to_string(),
+                detail: "MegaCode Free gateway".to_string(),
                 cheapness: None,
             });
             continue;

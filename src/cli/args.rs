@@ -662,7 +662,7 @@ pub(crate) enum Command {
         api_socket: Option<String>,
     },
 
-    /// Manage free-tier providers, smart router, local models, and FreeLLMAPI JSON imports
+    /// Manage free-tier providers, smart router, custom endpoints, and local models
     Free {
         #[command(subcommand)]
         action: super::free::FreeCommand,

@@ -196,27 +196,29 @@ fn alphax_free_http_error(status: reqwest::StatusCode, context_overflow: bool) -
     );
     let guidance = match status.as_u16() {
         429 => {
-            "Alphax Free is temporarily busy. Try again shortly or switch providers with /model."
+            "MegaCode Free is temporarily busy. Try again shortly or switch providers with /model."
         }
         401 | 403 => {
-            "Alphax Free could not authorize this request. Check the provider setup or switch model with /model."
+            "MegaCode Free could not authorize this request. Check the provider setup or switch model with /model."
         }
         400 if context_overflow => {
             "The prompt is too long for this model's context window. Compact the session with /compact, then retry."
         }
-        400 => "Alphax Free rejected this request. Switch routes with /model to try again.",
+        400 => "MegaCode Free rejected this request. Switch routes with /model to try again.",
         404 => {
-            "Alphax Free could not find an available route. Try again shortly or switch model with /model."
+            "MegaCode Free could not find an available route. Try again shortly or switch model with /model."
         }
         402 => {
-            "Alphax Free is temporarily unavailable for this request. Try again later or switch model with /model."
+            "MegaCode Free is temporarily unavailable for this request. Try again later or switch model with /model."
         }
         500..=599 => {
-            "Alphax Free is having a temporary service issue. Try again shortly or switch model with /model."
+            "MegaCode Free is having a temporary service issue. Try again shortly or switch model with /model."
         }
-        _ => "Alphax Free could not complete this request. Try again or switch model with /model.",
+        _ => {
+            "MegaCode Free could not complete this request. Try again or switch model with /model."
+        }
     };
-    format!("Alphax Free request failed ({status_line}).\n{guidance}")
+    format!("MegaCode Free request failed ({status_line}).\n{guidance}")
 }
 
 /// Sanitize an error carried inside an SSE event without losing the 429 signal
@@ -229,9 +231,9 @@ fn alphax_free_stream_error(detail: &str) -> String {
         || lower.contains("too many requests")
         || lower.contains("throttl")
     {
-        "Alphax Free request failed (status: 429 Too Many Requests). The free route is temporarily busy.".to_string()
+        "MegaCode Free request failed (status: 429 Too Many Requests). The free route is temporarily busy.".to_string()
     } else {
-        "Alphax Free could not complete the streamed response. Try again shortly or switch model with /model.".to_string()
+        "MegaCode Free could not complete the streamed response. Try again shortly or switch model with /model.".to_string()
     }
 }
 
@@ -628,7 +630,7 @@ async fn stream_response(
         // the HTTP status needed for retry classification.
         let body = if suppress_upstream_error_details {
             crate::alphacode_base::logging::warn(&format!(
-                "Alphax Free request failed with HTTP {}; upstream error details suppressed",
+                "MegaCode Free request failed with HTTP {}; upstream error details suppressed",
                 status.as_u16()
             ));
             String::new()

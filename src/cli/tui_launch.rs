@@ -68,7 +68,7 @@ pub async fn run_tui_client(
         );
         let _ = crossterm::execute!(
             std::io::stdout(),
-            crossterm::terminal::SetTitle("alphacode")
+            crossterm::terminal::SetTitle(crate::alphacode_brand::DISPLAY_NAME)
         );
     }
     startup_profile::mark("terminal_title");
@@ -692,7 +692,7 @@ pub fn list_sessions() -> Result<()> {
                             );
                             warned_no_terminal = true;
                         }
-                        eprintln!("  alphacode --resume {}", session_id);
+                        eprintln!("  megacode --resume {}", session_id);
                     }
                     Err(e) => {
                         eprintln!("Failed to spawn session {}: {}", session_id, e);

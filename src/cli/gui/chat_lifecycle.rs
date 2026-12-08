@@ -199,7 +199,7 @@ impl Bridge {
         for message in messages {
             let role = match message.get("role").and_then(Value::as_str) {
                 Some("user") => "You",
-                Some("assistant") => "AlphaCode",
+                Some("assistant") => "MegaCode",
                 _ => continue,
             };
             let Some(body) = message.get("content").and_then(Value::as_str) else {
@@ -712,12 +712,12 @@ impl Bridge {
             .control_tx
             .as_ref()
             .filter(|tx| !tx.is_closed())
-            .context("AlphaCode GUI session control channel unavailable")?;
+            .context("MegaCode GUI session control channel unavailable")?;
         let (tx, rx) = oneshot::channel();
         sender
             .send(build(tx))
             .await
-            .context("AlphaCode GUI session closed before control command could be delivered")?;
+            .context("MegaCode GUI session closed before control command could be delivered")?;
         let result = tokio::time::timeout(Duration::from_secs(20), rx)
             .await
             .context("Session control command timed out")?
@@ -829,7 +829,7 @@ impl Bridge {
             {
                 let mut state = self.owned.lock().unwrap_or_else(|error| error.into_inner());
                 if state.busy {
-                    bail!("AlphaCode chat is still working; wait for its response");
+                    bail!("MegaCode chat is still working; wait for its response");
                 }
                 let has_open_workspace = state
                     .working_dir
@@ -853,7 +853,7 @@ impl Bridge {
                 }
                 append_reply(
                     &mut state.transcript,
-                    &format!("You\n{prompt}\n\nAlphaCode\n"),
+                    &format!("You\n{prompt}\n\nMegaCode\n"),
                 );
                 state.prompt_pre_recorded = true;
                 state.turn_seq = state.turn_seq.saturating_add(1);
@@ -866,7 +866,7 @@ impl Bridge {
                 state.generated_images.clear();
                 state.turn_started_at = Some(Instant::now());
                 state.api_call_started_at = Some(Instant::now());
-                state.detail = "Connecting to AlphaCode…".to_string();
+                state.detail = "Connecting to MegaCode…".to_string();
                 state.notify_live_change();
             }
             self.ensure_owned_chat();
@@ -875,8 +875,8 @@ impl Bridge {
                 self.owned
                     .lock()
                     .unwrap_or_else(|error| error.into_inner())
-                    .fail_prompt_delivery("AlphaCode GUI connection unavailable".into());
-                bail!("AlphaCode GUI connection unavailable");
+                    .fail_prompt_delivery("MegaCode GUI connection unavailable".into());
+                bail!("MegaCode GUI connection unavailable");
             };
             if sender
                 .send(DesktopInput {
@@ -891,9 +891,9 @@ impl Bridge {
                     .lock()
                     .unwrap_or_else(|error| error.into_inner())
                     .fail_prompt_delivery(
-                        "AlphaCode GUI connection closed; your prompt was not sent".into(),
+                        "MegaCode GUI connection closed; your prompt was not sent".into(),
                     );
-                bail!("AlphaCode GUI connection closed; your prompt was not sent");
+                bail!("MegaCode GUI connection closed; your prompt was not sent");
             }
             match confirmation.await {
                 Ok(Ok(())) => {}

@@ -841,7 +841,7 @@ async fn handle_background_output_line(
         Ok(None) => {}
         Err(err) => {
             let warning =
-                format!("[alphacode warning] failed to parse background progress: {err}\n");
+                format!("[megacode warning] failed to parse background progress: {err}\n");
             file.write_all(warning.as_bytes()).await.ok();
             file.flush().await.ok();
         }
@@ -1496,7 +1496,7 @@ impl Tool for BashTool {
             {
                 return Err(anyhow::anyhow!(
                     "Browser bridge setup failed: {error}\n\
-                     Run `alphacode browser setup` manually if this persists."
+                     Run `megacode browser setup` manually if this persists."
                 ));
             }
             params.command = crate::browser::rewrite_command_with_full_path(&params.command);

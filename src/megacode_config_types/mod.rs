@@ -1767,7 +1767,7 @@ impl FreeRoutingStrategy {
     }
 }
 
-/// Multi-provider FreeLLMAPI-style smart routing and failover configuration.
+/// Multi-provider smart free routing and failover configuration.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct FreeRouterConfig {

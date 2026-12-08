@@ -7,7 +7,7 @@ pub mod error_classification;
 pub mod failover;
 pub mod fallback_pick;
 pub mod fingerprint;
-pub mod free_import;
+pub mod free_custom;
 pub mod free_router;
 pub mod free_scan;
 pub mod gate;

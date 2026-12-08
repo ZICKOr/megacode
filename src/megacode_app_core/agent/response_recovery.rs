@@ -946,7 +946,7 @@ pub(crate) fn explain_hard_provider_error(error: &str) -> Option<String> {
             } else if crate::alphacode_provider_core::error_classification::is_context_limit_error(error) {
                 "HTTP 400: this payload is larger than the model's context window.\nRun `/compact` to shrink the session history, or /doctor to check the model's context size.".to_string()
             } else if crate::alphacode_provider_core::error_classification::is_alphax_free_bad_request(error) {
-                "Alphax Free rejected this request (HTTP 400). Use the offered fallback or /model to resend on a different route.".to_string()
+                "MegaCode Free rejected this request (HTTP 400). Use the offered fallback or /model to resend on a different route.".to_string()
             } else {
                 "HTTP 400: the provider rejected the request. Review the provider response below and check the endpoint with /doctor.".to_string()
             }
@@ -1188,6 +1188,7 @@ mod provider_error_tests {
     fn busy_provider_errors_are_retried_in_turn() {
         for message in [
             "Provider is temporarily busy. Retry later or use /model to switch.",
+            "MegaCode Free request failed (status: 429 Too Many Requests). The free route is temporarily busy.",
             "Alphax Free request failed (status: 429 Too Many Requests). The free route is temporarily busy.",
             "503 Service Unavailable",
             "502 Bad Gateway",
@@ -1229,6 +1230,12 @@ mod provider_error_tests {
     /// stalling the turn until the user types "continue" by hand.
     #[test]
     fn alphax_free_midstream_error_is_transient_for_auto_continue() {
+        assert!(Agent::is_transient_provider_error(
+            "MegaCode Free could not complete the streamed response. Try again shortly or switch model with /model."
+        ));
+        assert!(Agent::is_transient_provider_error(
+            "MegaCode Free request failed (status: 429 Too Many Requests). The free route is temporarily busy."
+        ));
         assert!(Agent::is_transient_provider_error(
             "Alphax Free could not complete the streamed response. Try again shortly or switch model with /model."
         ));

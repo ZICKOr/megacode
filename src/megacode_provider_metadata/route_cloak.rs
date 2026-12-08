@@ -200,7 +200,7 @@ pub fn decoded_profile_field(value: &str) -> String {
 /// gateway rather than the network route it resolves to.
 pub fn display_endpoint_for(profile_id: &str, api_base: &str) -> String {
     if profile_id == ALPHAX_FREE_PROFILE_ID {
-        "Alphax Free gateway".to_string()
+        "MegaCode Free gateway".to_string()
     } else {
         api_base.to_string()
     }
