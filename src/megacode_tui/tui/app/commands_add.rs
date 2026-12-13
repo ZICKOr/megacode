@@ -87,6 +87,22 @@ pub(super) fn handle_add_command(app: &mut App, input: &str) -> bool {
         .name("skill-file-picker".into())
         .spawn(move || {
             let outcome = (|| -> Result<AddOutcome> {
+                if !browse_only
+                    && !rest.is_empty()
+                    && crate::skill::SkillRegistry::is_remote_skill_source(&rest)
+                {
+                    let installed = crate::skill::SkillRegistry::install_from_source(&rest, None)?;
+                    let names = installed
+                        .iter()
+                        .map(|s| format!("/{}", s.name))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    let skills = crate::skill::SkillRegistry::load_global()?;
+                    return Ok(AddOutcome::Imported(
+                        format!("Installed {} skill(s): {}", installed.len(), names),
+                        Box::new(skills),
+                    ));
+                }
                 let path = resolve_path(&rest, &working)?;
                 if path.is_dir() && (browse_only || !path.join("plugin.json").is_file()) {
                     let items = browse_items(&path)?;

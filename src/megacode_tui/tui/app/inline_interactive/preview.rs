@@ -22,7 +22,7 @@ impl App {
     }
 
     pub(crate) fn login_picker_preview_filter(input: &str) -> Option<String> {
-        slash_command_preview_filter(input, &["/login"])
+        slash_command_preview_filter(input, &["/login", "/provider", "/providers"])
     }
 
     fn account_picker_preview_request(&self, input: &str) -> Option<InlinePickerPreviewRequest> {

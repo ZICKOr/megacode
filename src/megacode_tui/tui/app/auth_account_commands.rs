@@ -14,7 +14,7 @@ pub(crate) fn handle_auth_command(app: &mut App, trimmed: &str) -> bool {
         return true;
     }
 
-    if trimmed == "/login" {
+    if matches!(trimmed, "/login" | "/provider" | "/providers") {
         app.show_interactive_login();
         return true;
     }
@@ -26,6 +26,7 @@ pub(crate) fn handle_auth_command(app: &mut App, trimmed: &str) -> bool {
 
     if let Some(provider) = trimmed
         .strip_prefix("/login ")
+        .or_else(|| trimmed.strip_prefix("/provider "))
         .or_else(|| trimmed.strip_prefix("/auth "))
     {
         let providers = crate::provider_catalog::tui_login_providers();

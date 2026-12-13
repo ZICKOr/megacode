@@ -1191,3 +1191,177 @@ pub(crate) use single_message::parse_run_auto_poke_max_turns;
 
 #[cfg(test)]
 pub(crate) use single_message::run_command_auto_poke_limit_reached;
+
+pub(crate) async fn run_skill_command(cmd: super::args::SkillCommand) -> Result<()> {
+    use super::args::SkillCommand;
+    match cmd {
+        SkillCommand::List { json } => {
+            let registry = crate::skill::SkillRegistry::load_global()?;
+            let skills = registry.list();
+            if json {
+                let rows: Vec<_> = skills
+                    .iter()
+                    .map(|s| {
+                        serde_json::json!({
+                            "name": s.name,
+                            "description": s.description,
+                            "path": s.path.display().to_string(),
+                        })
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&rows)?);
+            } else {
+                let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
+                println!("Loaded skills: {}\n", skills.len());
+                for skill in skills {
+                    if tty {
+                        println!("\x1b[32m●\x1b[0m /{:<28} {}", skill.name, skill.description);
+                    } else {
+                        println!("/{:<28} {}", skill.name, skill.description);
+                    }
+                }
+            }
+        }
+        SkillCommand::Install { source, skill } => {
+            let installed = tokio::task::spawn_blocking(move || {
+                crate::skill::SkillRegistry::install_from_source(&source, skill.as_deref())
+            })
+            .await
+            .context("Skill install worker panicked")??;
+            println!("Installed {} skill(s):", installed.len());
+            for item in installed {
+                println!("  ● /{} -> {}", item.name, item.path.display());
+            }
+        }
+        SkillCommand::Remove { name } => {
+            let removed = crate::skill::SkillRegistry::remove_installed(&name)?;
+            println!("Removed skill '{}' from {}", name, removed.display());
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn run_mcp_command(cmd: super::args::McpCommand) -> Result<()> {
+    use super::args::McpCommand;
+    let mcp_path = crate::storage::alphacode_dir()?.join("mcp.json");
+    let mut cfg = if mcp_path.is_file() {
+        crate::mcp::McpConfig::load_from_file(&mcp_path)?
+    } else {
+        crate::mcp::McpConfig::default()
+    };
+
+    match cmd {
+        McpCommand::List { json } => {
+            let mut entries: Vec<_> = cfg.servers.iter().collect();
+            entries.sort_by(|a, b| a.0.cmp(b.0));
+            if json {
+                let rows: Vec<_> = entries
+                    .iter()
+                    .map(|(name, server)| {
+                        serde_json::json!({
+                            "name": name,
+                            "command": server.command,
+                            "args": server.args,
+                            "enabled": server.is_enabled(),
+                            "shared": server.shared,
+                        })
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&rows)?);
+            } else if entries.is_empty() {
+                println!("No MCP servers configured in {}", mcp_path.display());
+                println!("Add one with: megacode mcp add <name> <command> [args...]");
+            } else {
+                let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
+                println!("MCP servers ({}):\n", mcp_path.display());
+                for (name, server) in entries {
+                    let enabled = server.is_enabled();
+                    let status_dot = if tty {
+                        if enabled {
+                            "\x1b[32m●\x1b[0m"
+                        } else {
+                            "\x1b[90m○\x1b[0m"
+                        }
+                    } else if enabled {
+                        "*"
+                    } else {
+                        "-"
+                    };
+                    let args_str = if server.args.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {}", server.args.join(" "))
+                    };
+                    let state = if enabled { "enabled" } else { "disabled" };
+                    println!(
+                        "  {} {:<20} [{}] {}{}",
+                        status_dot, name, state, server.command, args_str
+                    );
+                }
+            }
+        }
+        McpCommand::Add {
+            name,
+            command,
+            args,
+            env,
+        } => {
+            let trimmed_name = name.trim();
+            if trimmed_name.is_empty() {
+                anyhow::bail!("Server name cannot be empty");
+            }
+            let trimmed_cmd = command.trim();
+            if trimmed_cmd.is_empty() {
+                anyhow::bail!("Server command cannot be empty");
+            }
+            let mut env_map = std::collections::HashMap::new();
+            for pair in env {
+                let Some((k, v)) = pair.split_once('=') else {
+                    anyhow::bail!("Invalid --env value '{}'; expected KEY=VAL", pair);
+                };
+                let key = k.trim();
+                if key.is_empty() {
+                    anyhow::bail!("Invalid --env value '{}'; key cannot be empty", pair);
+                }
+                env_map.insert(key.to_string(), v.to_string());
+            }
+            cfg.servers.insert(
+                trimmed_name.to_string(),
+                crate::mcp::McpServerConfig {
+                    project_source: None,
+                    command: trimmed_cmd.to_string(),
+                    args,
+                    env: env_map,
+                    shared: true,
+                    transport: None,
+                    url: None,
+                    enabled: Some(true),
+                    disabled: None,
+                },
+            );
+            cfg.save_to_file(&mcp_path)?;
+            println!(
+                "Added MCP server '{}' to {}. Restart MegaCode or run mcp reload in session.",
+                trimmed_name,
+                mcp_path.display()
+            );
+        }
+        McpCommand::Remove { name } => {
+            let trimmed_name = name.trim();
+            if cfg.servers.remove(trimmed_name).is_none() {
+                anyhow::bail!(
+                    "MCP server '{}' not found in {}",
+                    trimmed_name,
+                    mcp_path.display()
+                );
+            }
+            cfg.save_to_file(&mcp_path)?;
+            println!(
+                "Removed MCP server '{}' from {}.",
+                trimmed_name,
+                mcp_path.display()
+            );
+        }
+    }
+    Ok(())
+}

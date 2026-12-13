@@ -31,7 +31,7 @@ impl ModelPickerTier {
             Self::Favorite => "♥",
             Self::Recommended => "★",
             Self::New => "✨",
-            Self::Standard => "·",
+            Self::Standard => "●",
             Self::Old => "○",
             Self::Unavailable => "×",
         }
@@ -39,11 +39,11 @@ impl ModelPickerTier {
 
     pub fn color(&self, gradient: &[Color]) -> Color {
         match self {
-            Self::Current => gradient[5],     // teal
-            Self::Favorite => gradient[12],   // rose
-            Self::Recommended => gradient[9], // amber
-            Self::New => gradient[3],         // sky blue
-            Self::Standard => gradient[7],    // green
+            Self::Current => gradient[5],               // teal
+            Self::Favorite => gradient[12],             // rose
+            Self::Recommended => gradient[9],           // amber
+            Self::New => gradient[3],                   // sky blue
+            Self::Standard => Color::Rgb(80, 220, 120), // ready green
             Self::Old => Color::Gray,
             Self::Unavailable => Color::Rgb(180, 120, 120),
         }
@@ -840,13 +840,33 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
     };
     let end = (start + list_height).min(filtered_count);
 
+    let is_login_picker = picker.kind == crate::alphacode_tui::tui::PickerKind::Login;
+    let ready_green = rgb(80, 220, 120);
+
     for vi in start..end {
         let model_idx = picker.filtered[vi];
         let entry = &picker.entries[model_idx];
         let is_row_selected = vi == selected;
         let route = entry.active_option();
         let unavailable = route.map(|r| !r.available).unwrap_or(true);
-        let marker = picker_row_marker(entry, route, is_row_selected);
+        let login_state = if is_login_picker {
+            route.map(|r| r.api_method.as_str()).unwrap_or("")
+        } else {
+            ""
+        };
+        let login_configured = matches!(login_state, "configured" | "detected");
+        let login_attention = login_state == "attention";
+        let login_unconfigured = is_login_picker && login_state == "setup";
+        let mut marker = picker_row_marker(entry, route, is_row_selected);
+        if is_login_picker && !is_row_selected {
+            marker = if login_configured {
+                "●"
+            } else if login_attention {
+                "⚠"
+            } else {
+                "○"
+            };
+        }
         let marker = if is_row_selected && marker != "▸" {
             format!("▸{marker}")
         } else {
@@ -860,15 +880,28 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
             .fg(ai_text())
             .bg(role_color(Role::SelectionBg))
             .bold();
+        let marker_style = if is_row_selected {
+            selected_style
+        } else if unavailable {
+            Style::default().fg(error_color()).bold()
+        } else if is_login_picker {
+            if login_configured {
+                Style::default().fg(ready_green).bold()
+            } else if login_attention {
+                Style::default().fg(rgb(240, 180, 80)).bold()
+            } else {
+                Style::default().fg(muted_text_color())
+            }
+        } else if marker.trim_start() == "⚠" {
+            Style::default().fg(rgb(240, 180, 80)).bold()
+        } else if picker.kind == crate::alphacode_tui::tui::PickerKind::Model {
+            Style::default().fg(ready_green).bold()
+        } else {
+            Style::default().fg(tier_color)
+        };
         spans.push(Span::styled(
             pad_left_display(&marker, PICKER_MARKER_WIDTH),
-            if is_row_selected {
-                selected_style
-            } else if unavailable {
-                Style::default().fg(error_color()).bold()
-            } else {
-                Style::default().fg(tier_color)
-            },
+            marker_style,
         ));
         let display_name = picker_entry_display_name(entry);
         let account_action_color = match &entry.action {
@@ -885,8 +918,10 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
         };
         let primary_style = if is_row_selected && col == 0 {
             selected_style
-        } else if unavailable {
+        } else if unavailable || login_unconfigured {
             Style::default().fg(muted_text_color())
+        } else if is_login_picker && login_configured {
+            Style::default().fg(ready_green).bold()
         } else if let Some(color) = account_action_color {
             Style::default().fg(color).bold()
         } else if entry.is_current {
@@ -964,7 +999,7 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
             };
         let provider_style = if is_row_selected && col == 1 {
             selected_style
-        } else if unavailable {
+        } else if unavailable || login_unconfigured {
             Style::default().fg(muted_text_color())
         } else {
             Style::default().fg(provider_color)
@@ -975,8 +1010,12 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
             .unwrap_or_else(|| "-".to_string());
         let via_style = if is_row_selected && col == 2 {
             selected_style
-        } else if unavailable {
+        } else if unavailable || login_unconfigured {
             Style::default().fg(muted_text_color())
+        } else if is_login_picker && login_configured {
+            Style::default().fg(ready_green).bold()
+        } else if is_login_picker && login_attention {
+            Style::default().fg(rgb(240, 180, 80)).bold()
         } else if is_usage_picker {
             Style::default().fg(rgb(196, 170, 255))
         } else {

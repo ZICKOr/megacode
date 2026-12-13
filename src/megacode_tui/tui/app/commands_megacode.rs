@@ -458,6 +458,78 @@ pub(super) fn handle_github_command(app: &mut App, trimmed: &str) -> bool {
     true
 }
 
+pub(super) fn handle_mcp_command(app: &mut App, trimmed: &str) -> bool {
+    let Some(arg) = is_exact_command(trimmed, "/mcp") else {
+        return false;
+    };
+
+    let mcp_path = match crate::storage::alphacode_dir() {
+        Ok(dir) => dir.join("mcp.json"),
+        Err(err) => {
+            app.push_display_message(DisplayMessage::error(format!(
+                "Could not locate MCP config: {err}"
+            )));
+            return true;
+        }
+    };
+
+    if arg.is_empty() || arg.eq_ignore_ascii_case("list") {
+        let cfg = if mcp_path.is_file() {
+            match crate::mcp::McpConfig::load_from_file(&mcp_path) {
+                Ok(c) => c,
+                Err(err) => {
+                    app.push_display_message(DisplayMessage::error(format!(
+                        "Failed to read {}: {err}",
+                        mcp_path.display()
+                    )));
+                    return true;
+                }
+            }
+        } else {
+            crate::mcp::McpConfig::default()
+        };
+
+        let mut entries: Vec<_> = cfg.servers.iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(b.0));
+
+        let mut lines = vec![format!("MCP config: {}", mcp_path.display())];
+        if entries.is_empty() {
+            lines.push("No global MCP servers configured.".to_string());
+        } else {
+            for (name, server) in entries {
+                let marker = if server.is_enabled() { "●" } else { "○" };
+                let state = if server.is_enabled() {
+                    "enabled"
+                } else {
+                    "disabled"
+                };
+                let args = if server.args.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}", server.args.join(" "))
+                };
+                lines.push(format!(
+                    "  {marker} {name} [{state}] — {}{args}",
+                    server.command
+                ));
+            }
+        }
+        lines.push(String::new());
+        lines.push("CLI commands:".to_string());
+        lines.push("  megacode mcp list".to_string());
+        lines.push("  megacode mcp add <name> <command> [args...]".to_string());
+        lines.push("  megacode mcp remove <name>".to_string());
+        app.push_display_message(DisplayMessage::system(lines.join("\n")));
+        return true;
+    }
+
+    app.push_display_message(DisplayMessage::system(
+        "Usage:\n  /mcp         List configured MCP servers\n  megacode mcp add <name> <command> [args...]\n  megacode mcp remove <name>"
+            .to_string(),
+    ));
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

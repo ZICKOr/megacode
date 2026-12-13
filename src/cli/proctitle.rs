@@ -78,6 +78,8 @@ pub(crate) fn initial_title(args: &Args) -> String {
         Some(Command::Free { .. }) => "megacode free".to_string(),
         Some(Command::Tokens { .. }) => "megacode tokens".to_string(),
         Some(Command::Github { .. }) => "megacode github".to_string(),
+        Some(Command::Skill { .. }) => "megacode skill".to_string(),
+        Some(Command::Mcp { .. }) => "megacode mcp".to_string(),
         None => {
             if let Some(resume) = args.resume.as_deref().filter(|resume| !resume.is_empty()) {
                 let prefix = if crate::cli::selfdev::client_selfdev_requested() {

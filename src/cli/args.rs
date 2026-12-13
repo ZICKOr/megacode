@@ -678,6 +678,69 @@ pub(crate) enum Command {
         #[command(subcommand)]
         action: super::github::GithubCommand,
     },
+
+    /// Install, list, and remove skills (from GitHub URLs, owner/repo, or local paths)
+    Skill {
+        #[command(subcommand)]
+        action: SkillCommand,
+    },
+
+    /// List, add, and remove global MCP servers (~/.alphacode/mcp.json)
+    Mcp {
+        #[command(subcommand)]
+        action: McpCommand,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum SkillCommand {
+    /// List installed and bundled skills
+    List {
+        /// Emit JSON instead of human-readable output
+        #[arg(long)]
+        json: bool,
+    },
+    /// Install skills from a GitHub URL, owner/repo shorthand, or local path
+    Install {
+        /// GitHub URL (e.g. https://github.com/ibelick/skills), owner/repo, or local path
+        source: String,
+        /// Optional single skill name inside a multi-skill repository
+        #[arg(long)]
+        skill: Option<String>,
+    },
+    /// Remove a user-installed skill from ~/.alphacode/skills
+    Remove {
+        /// Installed skill name
+        name: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum McpCommand {
+    /// List configured MCP servers from ~/.alphacode/mcp.json
+    List {
+        /// Emit JSON instead of human-readable output
+        #[arg(long)]
+        json: bool,
+    },
+    /// Add or update an MCP server in ~/.alphacode/mcp.json
+    Add {
+        /// Server identifier
+        name: String,
+        /// Command executable (e.g. npx, uvx, node, python)
+        command: String,
+        /// Arguments passed to the MCP server command
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+        /// Environment variable in KEY=VAL form (repeatable)
+        #[arg(long = "env", value_name = "KEY=VAL")]
+        env: Vec<String>,
+    },
+    /// Remove an MCP server from ~/.alphacode/mcp.json
+    Remove {
+        /// Server identifier
+        name: String,
+    },
 }
 
 #[derive(Subcommand, Debug)]

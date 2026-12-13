@@ -452,6 +452,12 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         Some(Command::Plugin(subcmd)) => {
             commands::run_plugin_command(subcmd).await?;
         }
+        Some(Command::Skill { action }) => {
+            commands::run_skill_command(action).await?;
+        }
+        Some(Command::Mcp { action }) => {
+            commands::run_mcp_command(action)?;
+        }
         Some(Command::Pair { list, revoke }) => {
             commands::run_pair_command(list, revoke)?;
         }

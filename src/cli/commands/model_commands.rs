@@ -61,8 +61,18 @@ pub async fn run_model_command(
             println!("Available models: {}", models.len());
             println!();
         }
+        let tty = std::io::IsTerminal::is_terminal(&std::io::stdout());
+        let selected = provider.model();
         for model in models {
-            println!("{}", model);
+            if tty {
+                if model == selected {
+                    println!("\x1b[32;1m◆ {} (active)\x1b[0m", model);
+                } else {
+                    println!("\x1b[32m●\x1b[0m {}", model);
+                }
+            } else {
+                println!("{}", model);
+            }
         }
     }
 

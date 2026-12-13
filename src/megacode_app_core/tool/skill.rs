@@ -49,6 +49,10 @@ struct SkillInput {
     /// Reference file name (for 'read' action with a skill)
     #[serde(default)]
     reference: Option<String>,
+    /// Optional source URL (`https://github.com/owner/repo`), `owner/repo`, or local path (for 'install')
+    #[serde(alias = "url", alias = "repo")]
+    #[serde(default)]
+    source: Option<String>,
     /// Optional Claude-compatible Skill wrapper argument. The skill loader only
     /// needs to load the prompt, so args are currently accepted and ignored.
     #[serde(default)]
@@ -66,7 +70,7 @@ impl Tool for SkillTool {
     }
 
     fn description(&self) -> &str {
-        "Manage skills."
+        "Manage and install skills (including GitHub repos, owner/repo shorthands, or local paths)."
     }
 
     fn parameters_schema(&self) -> Value {
@@ -76,8 +80,12 @@ impl Tool for SkillTool {
                 "intent": super::intent_schema_property(),
                 "action": {
                     "type": "string",
-                    "enum": ["load", "list", "search", "reload", "reload_all", "read", "info"],
-                    "description": "Action. 'search' finds skills by keyword. 'info' shows skill details including reference files."
+                    "enum": ["load", "list", "search", "reload", "reload_all", "read", "info", "install", "remove"],
+                    "description": "Action. 'install' installs from a GitHub URL, owner/repo, or local path; 'remove' deletes an installed skill; 'search' finds skills by keyword."
+                },
+                "source": {
+                    "type": "string",
+                    "description": "GitHub repository URL, owner/repo shorthand, or local path (for 'install')."
                 },
                 "query": {
                     "type": "string",
@@ -89,7 +97,7 @@ impl Tool for SkillTool {
                 },
                 "name": {
                     "type": "string",
-                    "description": "Skill name."
+                    "description": "Skill name (or optional skill filter when 'source' is passed to 'install')."
                 }
             }
         })
@@ -124,8 +132,10 @@ impl Tool for SkillTool {
                 self.info_skill(params.name, ctx.working_dir.as_deref())
                     .await
             }
+            "install" => self.install_skills(params.source, params.name).await,
+            "remove" => self.remove_skill(params.name).await,
             _ => Ok(ToolOutput::new(format!(
-                "Unknown action: {}. Use 'load', 'list', 'search', 'reload', 'reload_all', 'read', or 'info'.",
+                "Unknown action: {}. Use 'load', 'list', 'search', 'reload', 'reload_all', 'read', 'info', 'install', or 'remove'.",
                 params.action
             ))),
         }
@@ -230,9 +240,14 @@ impl SkillTool {
                 "Skill '{}' not found. Did you mean '/{}'? Reference files within a skill can be loaded with skill_manage read, name=\"{}\", reference=\"<file>\".",
                 name, parent, parent
             )
+        } else if SkillRegistry::is_remote_skill_source(&name) {
+            format!(
+                "Skill '{}' is not installed. Install it using skill_manage with action=\"install\", source=\"{}\".",
+                name, name
+            )
         } else {
             format!(
-                "Skill '{}' not found. Use skill_manage list to see available skills.",
+                "Skill '{}' not found. Use skill_manage list to see available skills, or action=\"install\" with source=\"<github-url|owner/repo>\" to install one.",
                 name
             )
         };
@@ -284,6 +299,70 @@ impl SkillTool {
         append_endorsed_skills(&mut output, &installed);
 
         Ok(ToolOutput::new(output).with_title("Skills: List"))
+    }
+
+    async fn install_skills(
+        &self,
+        source: Option<String>,
+        name: Option<String>,
+    ) -> Result<ToolOutput> {
+        let (src, filter) = match (
+            source.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+            name.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        ) {
+            (Some(src), filter) => (src.to_string(), filter.map(ToOwned::to_owned)),
+            (None, Some(src)) => (src.to_string(), None),
+            (None, None) => {
+                anyhow::bail!(
+                    "'source' is required for install action (GitHub URL, owner/repo, or local path)"
+                )
+            }
+        };
+
+        let installed = tokio::task::spawn_blocking(move || {
+            SkillRegistry::install_from_source(&src, filter.as_deref())
+        })
+        .await
+        .map_err(|e| anyhow::anyhow!("Skill install task panicked: {e}"))??;
+
+        let reloaded = {
+            let mut registry = self.registry.write().await;
+            registry.reload_global()
+        };
+
+        let mut out = format!("Installed {} skill(s):\n\n", installed.len());
+        for skill in &installed {
+            out.push_str(&format!(
+                "- /{} — {}\n  Path: {}\n",
+                skill.name,
+                skill.description,
+                skill.path.display()
+            ));
+        }
+        if let Err(err) = reloaded {
+            out.push_str(&format!("\nWarning: reload_global failed: {err}"));
+        } else {
+            out.push_str(
+                "\nReloaded global skills. Load any installed skill with skill_manage action=\"load\".",
+            );
+        }
+
+        Ok(ToolOutput::new(out).with_title(format!("Skills: Installed {}", installed.len())))
+    }
+
+    async fn remove_skill(&self, name: Option<String>) -> Result<ToolOutput> {
+        let name = normalize_skill_name(name, "remove")?;
+        let removed_path = SkillRegistry::remove_installed(&name)?;
+        {
+            let mut registry = self.registry.write().await;
+            let _ = registry.reload_global();
+        }
+        Ok(ToolOutput::new(format!(
+            "Removed installed skill '{}' from {}",
+            name,
+            removed_path.display()
+        ))
+        .with_title(format!("Skills: Removed {name}")))
     }
 
     async fn reload_skill(
@@ -1028,5 +1107,23 @@ mod tests {
             "skill edits must be visible without daemon restart, got: {}",
             read.output
         );
+    }
+
+    #[tokio::test]
+    async fn skill_manage_install_schema_and_validation() {
+        let tool = create_test_tool();
+        let schema = tool.parameters_schema();
+        let actions = schema["properties"]["action"]["enum"]
+            .as_array()
+            .expect("action enum");
+        assert!(actions.iter().any(|v| v == "install"));
+        assert!(actions.iter().any(|v| v == "remove"));
+        assert!(schema["properties"]["source"].is_object());
+
+        let err = tool
+            .execute(json!({"action": "install"}), create_test_context())
+            .await
+            .expect_err("install without source should error");
+        assert!(err.to_string().contains("source"));
     }
 }

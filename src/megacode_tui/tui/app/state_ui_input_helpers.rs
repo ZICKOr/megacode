@@ -158,6 +158,7 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
         "/skills",
         "Show loaded skills and alphacode-endorsed recommendations",
     ),
+    RegisteredCommand::public("/mcp", "Show configured MCP servers"),
     RegisteredCommand::public("/version", "Show current version"),
     RegisteredCommand::public("/changelog", "Show recent changes in this build"),
     RegisteredCommand::public("/info", "Show session info and tokens"),
@@ -212,6 +213,8 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
     RegisteredCommand::public("/quit", "Exit alphacode"),
     RegisteredCommand::public("/auth", "Show authentication status"),
     RegisteredCommand::public("/login", "Login to a provider"),
+    RegisteredCommand::public("/provider", "Switch or configure a provider"),
+    RegisteredCommand::public("/providers", "Alias for /provider"),
     RegisteredCommand::public("/logout", "Log out of a provider"),
     RegisteredCommand::public("/account", "Open the combined account picker"),
     RegisteredCommand::public("/accounts", "Alias for /account"),
@@ -444,7 +447,9 @@ impl App {
                 crate::alphacode_tui::tui::PickerKind::Model => {
                     input.starts_with("/model") || input.starts_with("/models")
                 }
-                crate::alphacode_tui::tui::PickerKind::Login => input.starts_with("/login"),
+                crate::alphacode_tui::tui::PickerKind::Login => {
+                    input.starts_with("/login") || input.starts_with("/provider")
+                }
                 _ => false,
             };
             if suppress {
@@ -872,6 +877,8 @@ impl App {
                 | "/fast"
                 | "/transport"
                 | "/login"
+                | "/provider"
+                | "/providers"
                 | "/auth"
                 | "/account"
                 | "/account claude"
