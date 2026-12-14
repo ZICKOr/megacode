@@ -713,8 +713,8 @@ It 'keeps the default install prefix under Programs\' {
     # double-quoted string would try to evaluate $(...) as a subexpression and
     # eat the backslash that escapes the dollar. Single quotes keep both
     # literal, so the regex sees exactly what is written.
-    Assert-True ($installerCode -match 'Join-Path\s+\$[\w:]+\s+''Programs\\alphacode''') `
-        -Because 'the computed default prefix must be <LOCALAPPDATA>\Programs\alphacode'
+    Assert-True ($installerCode -match 'Join-Path\s+\$[\w:]+\s+''Programs\\megacode''') `
+        -Because 'the computed default prefix must be <LOCALAPPDATA>\Programs\megacode'
 
     # Machine scope legitimately uses (Join-Path $pf 'alphacode') for Program
     # Files, so this rules out only the *user* scope falling back to the data

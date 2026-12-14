@@ -1,6 +1,6 @@
 [package]
 name = "megacode"
-version = "1.1.39"
+version = "1.1.40"
 rust-version = "1.94.1"
 authors = ["ZieDev2026 <https://github.com/ZICKOr>"]
 description = "Terminal-native coding agent with multi-model free-tier orchestration, built-in token saving, swarm coordination, and 45+ tools."
@@ -364,6 +364,14 @@ codegen-units = 1
 [profile.release.package."crossterm"]
 opt-level = 3
 codegen-units = 1
+
+# Fast release profile for fallback source installs (`install.ps1` / `install.sh`).
+# Disables LTO and uses parallel codegen for 3-4x faster local compiles.
+[profile.release-fast]
+inherits = "release"
+opt-level = 2
+lto = false
+codegen-units = 64
 
 # Dev/test builds are tuned for compile speed, not runtime speed.
 #

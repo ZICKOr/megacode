@@ -332,8 +332,7 @@ pub fn harden_user_config_permissions() {
         if let Ok(megacode_home) = alphacode_dir()
             && megacode_home.exists()
         {
-            let _ =
-                crate::alphacode_core::fs::set_directory_permissions_owner_only(&alphacode_home);
+            let _ = crate::alphacode_core::fs::set_directory_permissions_owner_only(&megacode_home);
         }
     }
 }

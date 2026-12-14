@@ -133,12 +133,12 @@ jobs:
             # the CI account name otherwise and would silently skip the check.
             export ALPHACODE_BUILD_PATH_MARKER="$REMAP_MARKER"
           fi
-          cargo build --release --locked --target ${{ matrix.target }} --bin alphacode
+          cargo build --release --locked --target ${{ matrix.target }} --bin megacode
 
       - name: Clean-install client spawn and owner lifecycle
         shell: bash
         run: |
-          BIN="target/${{ matrix.target }}/release/alphacode"
+          BIN="target/${{ matrix.target }}/release/megacode"
           [ -f "${BIN}.exe" ] && BIN="${BIN}.exe"
           python scripts/smoke-clean-install.py "$BIN"
 
@@ -146,7 +146,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BIN="target/${{ matrix.target }}/release/alphacode"
+          BIN="target/${{ matrix.target }}/release/megacode"
           [ -f "${BIN}.exe" ] && BIN="${BIN}.exe"
           test -f "$BIN" || { echo "::error::$BIN was not produced"; exit 1; }
           for needle in ALPHACODE_EMBEDDED_GUI_UI_V1 index.html; do
@@ -167,10 +167,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BIN="target/${{ matrix.target }}/release/alphacode.exe"
-          HOST="target/${{ matrix.target }}/release/AlphaCode.Desktop.exe"
+          BIN="target/${{ matrix.target }}/release/megacode.exe"
+          HOST="target/${{ matrix.target }}/release/MegaCode.Desktop.exe"
           test -f "$HOST" || { echo "::error::$HOST was not produced"; exit 1; }
-          # `alphacode.exe` must not embed a second PE (1.0.92 `Gen:Variant.Barys`).
+          # `megacode.exe` must not embed a second PE (1.0.92 `Gen:Variant.Barys`).
           python scripts/verify-pe-single-image.py "$BIN"
           python scripts/verify-pe-single-image.py "$HOST"
           # Neither binary may carry a PE overlay, lack VERSIONINFO in the mapped
@@ -184,7 +184,7 @@ jobs:
       - name: Verify Windows desktop shortcut launcher
         if: runner.os == 'Windows'
         shell: powershell
-        run: ./scripts/tests/gui-launcher.tests.ps1 -Launcher "target/${{ matrix.target }}/release/AlphaCode.Desktop.exe"
+        run: ./scripts/tests/gui-launcher.tests.ps1 -Launcher "target/${{ matrix.target }}/release/MegaCode.Desktop.exe"
 
   test:
     name: test (${{ matrix.os }})

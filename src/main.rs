@@ -78,6 +78,7 @@ fn run_main() -> Result<()> {
         return alphacode::setup_hints::run_macos_hotkey_listener_main_thread();
     }
 
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     // Optimize tokio runtime: pin thread count based on available CPUs,

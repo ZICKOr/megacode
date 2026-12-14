@@ -206,7 +206,7 @@ class RealWorkflowTests(unittest.TestCase):
         steps = document["jobs"]["release"]["steps"]
         names = [step.get("name", "") for step in steps]
         stage = names.index("Stage all verified archives and checksums on the draft")
-        self.assertLess(names.index("Require green CI for this source revision"), stage)
+        self.assertLess(names.index("Wait for main-branch CI when present"), stage)
         self.assertLess(stage, names.index("Publish the verified draft"))
         self.assertIs(steps[stage]["with"]["draft"], True)
         self.assertEqual(set(steps[stage]["with"]["files"].splitlines()), {

@@ -565,7 +565,7 @@ build_from_source() {
       || fail "git clone failed"
   fi
 
-  if [ ! -f "$src/src/cli/gui/ui/dist/index.html" ] && [ -f "$src/src/cli/gui/ui/package.json" ] && command -v npm >/dev/null 2>&1; then
+  if [ ! -f "$src/src/cli/gui/ui/dist/index.html" ] && [ ! -f "$src/src/cli/gui/ui/prebuilt-dist.zip" ] && [ -f "$src/src/cli/gui/ui/package.json" ] && command -v npm >/dev/null 2>&1; then
     info "Building desktop UI assets (npm) ..."
     if ! (
       cd "$src/src/cli/gui/ui" \
@@ -576,14 +576,14 @@ build_from_source() {
     fi
   fi
 
-  info "Compiling megacode (this can take 5-30 minutes on a first build) ..."
+  info "Compiling megacode from source (fast release profile) ..."
   # No --locked on purpose: the committed Cargo.lock does not list
   # platform-conditional deps for every target triple, and CI builds without it.
-  ( cd "$src" && cargo build --release --bin megacode --target-dir "$src/target" ) \
+  ( cd "$src" && cargo build --profile release-fast --bin megacode --target-dir "$src/target" ) \
     || fail "cargo build failed"
 
-  local built="$src/target/release/megacode"
-  [ -f "$built" ] || fail "the build succeeded but target/release/megacode was not produced"
+  local built="$src/target/release-fast/megacode"
+  [ -f "$built" ] || fail "the build succeeded but target/release-fast/megacode was not produced"
   STAGED_BIN="$built"
   STAGED_PAYLOAD=""
   BUILT_FROM_SOURCE=1

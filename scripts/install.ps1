@@ -878,7 +878,8 @@ function Build-FromSource {
 
   $uiDir = Join-Path $srcDir 'src\cli\gui\ui'
   $uiDistIndex = Join-Path $uiDir 'dist\index.html'
-  if (-not (Test-Path -LiteralPath $uiDistIndex) -and (Test-Path -LiteralPath (Join-Path $uiDir 'package.json')) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
+  $uiPrebuiltZip = Join-Path $uiDir 'prebuilt-dist.zip'
+  if (-not (Test-Path -LiteralPath $uiDistIndex) -and -not (Test-Path -LiteralPath $uiPrebuiltZip) -and (Test-Path -LiteralPath (Join-Path $uiDir 'package.json')) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
     Write-AlphacodeInfo 'Building desktop UI assets (npm) ...'
     Push-Location $uiDir
     try {
@@ -895,7 +896,7 @@ function Build-FromSource {
     }
   }
 
-  Write-AlphacodeInfo 'Compiling megacode (this can take 5-30 minutes on a first build) ...'
+  Write-AlphacodeInfo 'Compiling megacode from source (fast release profile) ...'
   $targetDir = Join-Path $srcDir 'target'
   $prevRequireGuiAssets = $env:ALPHACODE_REQUIRE_GUI_ASSETS
   if (Test-Path -LiteralPath $uiDistIndex) {
@@ -904,7 +905,7 @@ function Build-FromSource {
   try {
     # No --locked on purpose: the committed Cargo.lock does not list
     # platform-conditional deps for every target triple, and CI builds without it.
-    & cargo build --release --bin megacode --manifest-path (Join-Path $srcDir 'Cargo.toml') --target-dir $targetDir
+    & cargo build --profile release-fast --bin megacode --manifest-path (Join-Path $srcDir 'Cargo.toml') --target-dir $targetDir
   } finally {
     if ($null -eq $prevRequireGuiAssets) {
       Remove-Item Env:ALPHACODE_REQUIRE_GUI_ASSETS -ErrorAction SilentlyContinue
@@ -916,12 +917,12 @@ function Build-FromSource {
     Stop-AlphacodeInstall 'cargo build failed (on Windows this usually needs the Visual Studio C++ Build Tools).'
   }
 
-  $built = Join-Path $targetDir 'release\megacode.exe'
+  $built = Join-Path $targetDir 'release-fast\megacode.exe'
   if (-not (Test-Path -LiteralPath $built)) {
-    Stop-AlphacodeInstall 'The build succeeded but target\release\megacode.exe was not produced.'
+    Stop-AlphacodeInstall 'The build succeeded but target\release-fast\megacode.exe was not produced.'
   }
   # `build.rs` stages the GUI host beside the binary in the same profile dir.
-  $builtHost = Join-Path $targetDir 'release\MegaCode.Desktop.exe'
+  $builtHost = Join-Path $targetDir 'release-fast\MegaCode.Desktop.exe'
   $builtHostPath = if (Test-Path -LiteralPath $builtHost) { $builtHost } else { $null }
   return [pscustomobject]@{ Ok = $true; ExePath = $built; HostPath = $builtHostPath; Payload = @(); Tag = 'source'; Source = 'source' }
 }
