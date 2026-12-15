@@ -1,5 +1,5 @@
-use crate::alphacode_tui_style::color;
-use crate::alphacode_tui_style::color::rgb;
+use crate::megacode_tui_style::color;
+use crate::megacode_tui_style::color::rgb;
 use ratatui::prelude::*;
 
 pub fn user_color() -> Color {

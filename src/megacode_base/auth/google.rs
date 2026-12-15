@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
@@ -66,11 +66,11 @@ impl GoogleTokens {
 }
 
 pub fn credentials_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("google_credentials.json"))
+    Ok(crate::storage::megacode_dir()?.join("google_credentials.json"))
 }
 
 pub fn tokens_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("google_oauth.json"))
+    Ok(crate::storage::megacode_dir()?.join("google_oauth.json"))
 }
 
 pub fn load_credentials() -> Result<GoogleCredentials> {
@@ -116,11 +116,11 @@ pub fn save_credentials(creds: &GoogleCredentials) -> Result<()> {
 pub fn load_tokens() -> Result<GoogleTokens> {
     let path = tokens_path()?;
     if !path.exists() {
-        anyhow::bail!("No Google tokens found. Run `alphacode login google` first.");
+        anyhow::bail!("No Google tokens found. Run `megacode login google` first.");
     }
     crate::storage::harden_secret_file_permissions(&path);
     crate::storage::read_json(&path)
-        .map_err(|_| anyhow::anyhow!("No Google tokens found. Run `alphacode login google` first."))
+        .map_err(|_| anyhow::anyhow!("No Google tokens found. Run `megacode login google` first."))
 }
 
 pub fn save_tokens(tokens: &GoogleTokens) -> Result<()> {
@@ -184,7 +184,7 @@ pub async fn login(tier: GmailAccessTier, no_browser: bool) -> Result<GoogleToke
         eprintln!("{qr}\n");
     }
 
-    let browser_opened = if crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    let browser_opened = if crate::megacode_base::auth::browser_suppressed(no_browser) {
         false
     } else {
         open::that(&auth_url).is_ok()
@@ -244,7 +244,7 @@ fn read_manual_callback_code(expected_state: &str) -> Result<String> {
     }
 
     let (code, callback_state) =
-        crate::alphacode_base::auth::oauth::parse_callback_input_with_state(trimmed)?;
+        crate::megacode_base::auth::oauth::parse_callback_input_with_state(trimmed)?;
     if callback_state != expected_state {
         anyhow::bail!("OAuth state mismatch. Start login again and use the latest callback URL.");
     }
@@ -260,7 +260,7 @@ pub async fn exchange_callback_input(
     tier: GmailAccessTier,
 ) -> Result<GoogleTokens> {
     let (code, callback_state) =
-        crate::alphacode_base::auth::oauth::parse_callback_input_with_state(input)?;
+        crate::megacode_base::auth::oauth::parse_callback_input_with_state(input)?;
     if callback_state != expected_state {
         anyhow::bail!("OAuth state mismatch. Start login again and use the latest callback URL.");
     }
@@ -324,7 +324,7 @@ async fn exchange_code(
 /// Refresh Google OAuth tokens, serialized via the refresh coordinator so
 /// concurrent callers do not race the token endpoint and the stored file.
 pub async fn refresh_tokens(tokens: &GoogleTokens) -> Result<GoogleTokens> {
-    crate::alphacode_base::auth::refresh_coordinator::single_flight(
+    crate::megacode_base::auth::refresh_coordinator::single_flight(
         "google".to_string(),
         || load_tokens().ok(),
         |stored: &GoogleTokens| !stored.is_expired(),
@@ -342,7 +342,7 @@ pub async fn refresh_tokens(tokens: &GoogleTokens) -> Result<GoogleTokens> {
 async fn refresh_tokens_uncoordinated(tokens: &GoogleTokens) -> Result<GoogleTokens> {
     let result: Result<GoogleTokens> = async {
         let creds = load_credentials()?;
-        let refreshed = crate::alphacode_base::auth::google_oauth::refresh_access_token(
+        let refreshed = crate::megacode_base::auth::google_oauth::refresh_access_token(
             "Google",
             &creds.client_id,
             &creds.client_secret,
@@ -366,10 +366,10 @@ async fn refresh_tokens_uncoordinated(tokens: &GoogleTokens) -> Result<GoogleTok
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("google");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("google");
         }
         Err(err) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_failure(
+            let _ = crate::megacode_base::auth::refresh_state::record_failure(
                 "google",
                 err.to_string(),
             );

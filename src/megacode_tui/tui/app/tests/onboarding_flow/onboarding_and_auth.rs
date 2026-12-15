@@ -3,9 +3,9 @@ use super::*;
 
 #[test]
 fn onboarding_strongest_model_only_runs_without_explicit_defaults() {
-    with_temp_alphacode_home(|| {
-        let previous_explicit = std::env::var_os("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
-        crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+    with_temp_megacode_home(|| {
+        let previous_explicit = std::env::var_os("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
+        crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
 
         // `ProviderConfig::default` ships a default model and provider, and
         // `#[serde(default)]` restores them for any key the file omits, so
@@ -35,7 +35,7 @@ fn onboarding_strongest_model_only_runs_without_explicit_defaults() {
 
         config.provider.default_provider = None;
         config.save().expect("clear explicit defaults");
-        crate::alphacode_core::env::set_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT", "1");
+        crate::megacode_core::env::set_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT", "1");
         assert!(!app.onboarding_should_prefer_strongest_model());
 
         app.onboarding_auto_model_selection_active
@@ -48,9 +48,9 @@ fn onboarding_strongest_model_only_runs_without_explicit_defaults() {
         );
 
         if let Some(value) = previous_explicit {
-            crate::alphacode_core::env::set_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT", value);
+            crate::megacode_core::env::set_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT", value);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+            crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
         }
     });
 }
@@ -96,9 +96,9 @@ fn onboarding_can_begin_at_login_phase() {
 
 #[test]
 fn login_welcome_kind_shows_import_checkbox_list() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::OnboardingWelcomeKind;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::OnboardingWelcomeKind;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let mut app = create_test_app();
     app.onboarding_flow = None;
@@ -131,8 +131,8 @@ fn login_welcome_kind_shows_import_checkbox_list() {
 
 #[test]
 fn import_review_collects_checked_logins() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let mut review = ImportReview::new(vec![
         ExternalAuthReviewCandidate::fixture("OpenAI/Codex", "Codex auth.json"),
@@ -160,7 +160,7 @@ fn import_review_collects_checked_logins() {
 
 #[test]
 fn login_phase_advances_to_model_select_without_telemetry_prompt() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         // Force the bare Login phase (the recovery/import path) so we exercise
@@ -189,8 +189,8 @@ fn login_phase_advances_to_model_select_without_telemetry_prompt() {
 
 #[test]
 fn login_openai_phase_is_default_when_no_imports() {
-    use crate::alphacode_tui::tui::OnboardingWelcomeKind;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::OnboardingWelcomeKind;
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         // Fresh temp home has no importable logins, so begin_at_login lands on
@@ -213,7 +213,7 @@ fn login_openai_phase_is_default_when_no_imports() {
 
 #[test]
 fn login_openai_no_finishes_onboarding_with_login_hint() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -246,7 +246,7 @@ fn login_openai_no_finishes_onboarding_with_login_hint() {
 
 #[test]
 fn login_openai_arrows_toggle_highlight() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -276,8 +276,8 @@ fn login_openai_arrows_toggle_highlight() {
 
 #[test]
 fn import_review_timeout_skips_every_checked_credential() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{DECISION_TIMEOUT, ImportReview};
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{DECISION_TIMEOUT, ImportReview};
 
     let mut app = create_test_app();
     app.onboarding_flow = None;
@@ -299,7 +299,7 @@ fn import_review_timeout_skips_every_checked_credential() {
 
 #[test]
 fn login_phase_enter_opens_login_picker() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -327,7 +327,7 @@ fn pending_login_entry_is_not_intercepted_by_onboarding_login_phase() {
     // key must NOT be intercepted by the onboarding welcome-screen handler
     // (which would re-open the provider picker), and key characters must not be
     // swallowed as Yes/No navigation.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -353,10 +353,10 @@ fn pending_login_entry_is_not_intercepted_by_onboarding_login_phase() {
 
 #[test]
 fn import_failure_resets_login_to_manual_prompt() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -387,10 +387,10 @@ fn import_failure_resets_login_to_manual_prompt() {
 
 #[test]
 fn import_review_decline_all_falls_back_to_manual_login() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -472,8 +472,8 @@ fn model_validation_auth_failure_offers_login_fix() {
 
 #[test]
 fn remote_post_login_validation_waits_for_catalog_refresh() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation;
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         // Simulate the state right after a remote login: a pending validation
@@ -495,8 +495,8 @@ fn remote_post_login_validation_waits_for_catalog_refresh() {
 
 #[test]
 fn liveness_every_login_phase_has_a_single_keypress_exit() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+    with_temp_megacode_home(|| {
         // Each interactive Login-family phase must leave itself after exactly one
         // decisive key, with no dependence on an async event. We use the "skip /
         // decline" key, which is always synchronous (it never spawns an import).
@@ -539,9 +539,9 @@ fn liveness_every_login_phase_has_a_single_keypress_exit() {
 
 #[test]
 fn liveness_esc_always_exits_onboarding_from_every_guided_phase() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
+    with_temp_megacode_home(|| {
         // The universal escape hatch: from ANY guided pre-ready phase, a single
         // Esc must leave onboarding to the normal screen. This is the strongest
         // liveness guarantee - it doesn't matter how the flow got wedged, Esc

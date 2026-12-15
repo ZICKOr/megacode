@@ -10,7 +10,7 @@
 
 use ratatui::prelude::*;
 
-use crate::alphacode_base::config::Config;
+use crate::megacode_base::config::Config;
 
 /// A single toggleable config setting surfaced by the overlay.
 ///
@@ -105,11 +105,11 @@ pub(super) fn settings() -> Vec<ConfigSetting> {
             on_toggle: |v| apply(Config::set_display_centered, "centered output", v),
         },
         ConfigSetting {
-            key: "display.show_alphagrep_output",
-            label: "Show alphagrep output",
-            description: "Include alphagrep matches in tool output",
-            current: cfg.display.show_alphagrep_output,
-            on_toggle: |v| apply(Config::set_show_alphagrep_output, "alphagrep output", v),
+            key: "display.show_megagrep_output",
+            label: "Show megagrep output",
+            description: "Include megagrep matches in tool output",
+            current: cfg.display.show_megagrep_output,
+            on_toggle: |v| apply(Config::set_show_megagrep_output, "megagrep output", v),
         },
         ConfigSetting {
             key: "display.tool_call_details",

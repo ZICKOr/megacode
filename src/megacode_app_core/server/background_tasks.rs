@@ -4,11 +4,11 @@ use super::{
     SessionAgents, SessionInterruptQueues, SwarmMember, fanout_session_event,
     queue_soft_interrupt_for_session,
 };
-use crate::alphacode_agent_runtime::SoftInterruptSource;
-use crate::alphacode_app_core::message::{
+use crate::megacode_agent_runtime::SoftInterruptSource;
+use crate::megacode_app_core::message::{
     format_background_task_notification_markdown, format_background_task_progress_markdown,
 };
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
@@ -487,8 +487,8 @@ pub(super) async fn dispatch_ui_activity(
         swarm_members,
         session_id,
         ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: NotificationType::Message {
                 scope: Some(activity.kind.scope().to_string()),
                 channel: None,
@@ -510,7 +510,7 @@ pub(super) async fn dispatch_ui_activity(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_app_core::bus::{BatchProgress, ToolEvent, ToolStatus};
+    use crate::megacode_app_core::bus::{BatchProgress, ToolEvent, ToolStatus};
 
     fn tool(id: &str, intent: &str, status: ToolStatus) -> ToolEvent {
         ToolEvent {

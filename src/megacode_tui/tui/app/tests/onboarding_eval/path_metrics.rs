@@ -17,8 +17,8 @@ pub(super) fn classify_phase_surface(phase: &OnboardingPhase) -> ScreenSurface {
 /// Every `OnboardingPhase` variant, used to assert screen coverage. Kept in
 /// sync with the enum by the same wildcard-free discipline as the classifier.
 pub(super) fn all_onboarding_phases() -> Vec<(&'static str, OnboardingPhase)> {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
     let now = std::time::Instant::now();
     let review = ImportReview::new(vec![
         ExternalAuthReviewCandidate::fixture("OpenAI/Codex", "Codex auth.json"),

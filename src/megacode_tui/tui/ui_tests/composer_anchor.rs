@@ -18,7 +18,7 @@
 //!    that same row.
 
 use super::*;
-use crate::alphacode_tui::tui::ui::clear_flicker_frame_history_for_tests;
+use crate::megacode_tui::tui::ui::clear_flicker_frame_history_for_tests;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
@@ -41,10 +41,10 @@ fn draw_frame(state: &TestState, width: u16, height: u16) -> (Vec<String>, Layou
     let backend = TestBackend::new(width, height);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, state))
         .expect("layout frame");
     let rows = layout_rows(&terminal);
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     (rows, layout)
 }
 
@@ -84,7 +84,7 @@ fn composer_is_pinned_to_the_bottom_of_the_chat_column() {
              ({width}x{height}), got {input:?}\n{}",
             rows.join("\n")
         );
-        let status = crate::alphacode_tui::tui::ui::last_status_area().expect("status area");
+        let status = crate::megacode_tui::tui::ui::last_status_area().expect("status area");
         assert!(
             status.bottom() <= input.y,
             "the status row must sit above the composer ({width}x{height})"
@@ -219,7 +219,7 @@ fn separator_rule_never_overwrites_the_last_transcript_line() {
 
 #[test]
 fn short_terminals_keep_composer_and_picker_visible() {
-    use crate::alphacode_tui::tui::{
+    use crate::megacode_tui::tui::{
         InlineInteractiveState, PickerAction, PickerEntry, PickerKind, PickerOption,
     };
     let _lock = viewport_snapshot_test_lock();
@@ -308,7 +308,7 @@ fn long_draft_leaves_room_for_model_identity_and_transcript() {
 
     let (rows, layout) = draw_frame(&state, 60, 8);
     assert!(
-        rows[0].contains("AlphaCode") && rows[0].contains("GPT-5.6"),
+        rows[0].contains("MegaCode") && rows[0].contains("GPT-5.6"),
         "{}",
         rows.join("\n")
     );

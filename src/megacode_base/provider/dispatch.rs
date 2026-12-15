@@ -86,7 +86,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "OpenAI credentials not available. Run `alphacode login --provider openai` to log in."
+                        "OpenAI credentials not available. Run `megacode login --provider openai` to log in."
                     ))
                 }
             }
@@ -102,7 +102,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "GitHub Copilot is not available. Run `alphacode login --provider copilot`."
+                        "GitHub Copilot is not available. Run `megacode login --provider copilot`."
                     ))
                 }
             }
@@ -114,7 +114,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Antigravity is not available. Run `alphacode login --provider antigravity`."
+                        "Antigravity is not available. Run `megacode login --provider antigravity`."
                     ))
                 }
             }
@@ -130,7 +130,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Gemini is not available. Run `alphacode login --provider gemini`."
+                        "Gemini is not available. Run `megacode login --provider gemini`."
                     ))
                 }
             }
@@ -146,7 +146,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Cursor is not available. Run `alphacode login --provider cursor`."
+                        "Cursor is not available. Run `megacode login --provider cursor`."
                     ))
                 }
             }
@@ -179,7 +179,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Muse.ai is not connected. Run alphacode login --provider muse."
+                        "Muse.ai is not connected. Run megacode login --provider muse."
                     ))
                 }
             }
@@ -237,7 +237,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "OpenAI credentials not available. Run `alphacode login --provider openai` to log in."
+                        "OpenAI credentials not available. Run `megacode login --provider openai` to log in."
                     ))
                 }
             }
@@ -259,7 +259,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "GitHub Copilot is not available. Run `alphacode login --provider copilot`."
+                        "GitHub Copilot is not available. Run `megacode login --provider copilot`."
                     ))
                 }
             }
@@ -277,7 +277,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Antigravity is not available. Run `alphacode login --provider antigravity`."
+                        "Antigravity is not available. Run `megacode login --provider antigravity`."
                     ))
                 }
             }
@@ -299,7 +299,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Gemini is not available. Run `alphacode login --provider gemini`."
+                        "Gemini is not available. Run `megacode login --provider gemini`."
                     ))
                 }
             }
@@ -321,7 +321,7 @@ impl MultiProvider {
                         .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Cursor is not available. Run `alphacode login --provider cursor`."
+                        "Cursor is not available. Run `megacode login --provider cursor`."
                     ))
                 }
             }
@@ -372,7 +372,7 @@ impl MultiProvider {
                     .await
                 } else {
                     Err(anyhow::anyhow!(
-                        "Muse.ai is not connected. Run alphacode login --provider muse."
+                        "Muse.ai is not connected. Run megacode login --provider muse."
                     ))
                 }
             }

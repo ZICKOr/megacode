@@ -322,7 +322,7 @@ fn deletes_inside_a_working_directory_under_c_users_are_allowed() {
     for cmd in [
         "rm -f main.rs",
         "rm -rf target",
-        "rm -rf src/alphacode_command_risk",
+        "rm -rf src/megacode_command_risk",
         "del Cargo.lock",
         "rm -rf src/agent",
     ] {

@@ -7,9 +7,9 @@ use super::*;
 /// but they fail the generic openai-compatible lifecycle contracts by design,
 /// so the generic matrices skip them.
 fn is_native_routed_compat_profile(
-    profile: &crate::alphacode_base::provider_catalog::OpenAiCompatibleProfile,
+    profile: &crate::megacode_base::provider_catalog::OpenAiCompatibleProfile,
 ) -> bool {
-    crate::alphacode_base::auth::lifecycle::normalized_auth_provider_id(Some(profile.id))
+    crate::megacode_base::auth::lifecycle::normalized_auth_provider_id(Some(profile.id))
         .is_some_and(|canonical| canonical != profile.id)
 }
 
@@ -29,14 +29,14 @@ struct LiveTestApiKey {
 }
 
 fn live_cerebras_api_key() -> Option<LiveTestApiKey> {
-    std::env::var("ALPHACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY")
+    std::env::var("MEGACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .map(|secret| LiveTestApiKey {
             auth: crate::live_tests::LiveVerificationAuth::from_secret(
-                "env:ALPHACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY",
-                Some("ALPHACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY"),
+                "env:MEGACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY",
+                Some("MEGACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY"),
                 &secret,
             ),
             secret,
@@ -44,25 +44,25 @@ fn live_cerebras_api_key() -> Option<LiveTestApiKey> {
 }
 
 fn live_opencode_zen_api_key() -> Option<LiveTestApiKey> {
-    if let Some(secret) = std::env::var("ALPHACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY")
+    if let Some(secret) = std::env::var("MEGACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
     {
         return Some(LiveTestApiKey {
             auth: crate::live_tests::LiveVerificationAuth::from_secret(
-                "env:ALPHACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY",
-                Some("ALPHACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY"),
+                "env:MEGACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY",
+                Some("MEGACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY"),
                 &secret,
             ),
             secret,
         });
     }
 
-    let resolved = crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(
-        crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+    let resolved = crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(
+        crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
     );
-    crate::alphacode_base::provider_catalog::load_api_key_from_env_or_config(
+    crate::megacode_base::provider_catalog::load_api_key_from_env_or_config(
         &resolved.api_key_env,
         &resolved.env_file,
     )
@@ -78,8 +78,8 @@ fn live_opencode_zen_api_key() -> Option<LiveTestApiKey> {
 
 fn live_openai_compatible_api_key(profile: OpenAiCompatibleProfile) -> Option<LiveTestApiKey> {
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
-    crate::alphacode_base::provider_catalog::load_api_key_from_env_or_config(
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+    crate::megacode_base::provider_catalog::load_api_key_from_env_or_config(
         &resolved.api_key_env,
         &resolved.env_file,
     )
@@ -106,7 +106,7 @@ where
     S: Into<String>,
 {
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let profile_id = resolved.id.clone();
     let mut event = crate::live_tests::LiveVerificationEvent::new(
         test_name,
@@ -116,7 +116,7 @@ where
         result,
     )
     .with_endpoint(
-        crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+        crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
             &resolved.id,
             &resolved.api_base,
         ),
@@ -381,7 +381,7 @@ fn openai_compatible_provider_matrix_preserves_identity_catalog_and_picker() {
         AuthLifecycleAuthPath::ProcessEnvPreseeded,
     ];
 
-    for profile in crate::alphacode_base::provider_catalog::openai_compatible_profiles()
+    for profile in crate::megacode_base::provider_catalog::openai_compatible_profiles()
         .iter()
         .copied()
         .filter(|profile| !is_native_routed_compat_profile(profile))
@@ -423,7 +423,7 @@ fn provider_switch_reauth_matrix_recovers_from_stale_previous_provider_state() {
     // Native-routed profiles (Anthropic/OpenAI API-key) deliberately use a
     // native runtime route, not the generic `openai-compatible:<id>` one, so
     // exclude them from this generic switch/reauth contract.
-    let profiles: Vec<_> = crate::alphacode_base::provider_catalog::openai_compatible_profiles()
+    let profiles: Vec<_> = crate::megacode_base::provider_catalog::openai_compatible_profiles()
         .iter()
         .copied()
         .filter(|profile| !is_native_routed_compat_profile(profile))
@@ -529,7 +529,7 @@ fn provider_switch_reauth_matrix_recovers_from_stale_previous_provider_state() {
 fn picker_switch_target_uses_profile_route_not_matching_label_only_route() {
     let spec = AuthLifecycleSpec::cerebras_fixture(AuthLifecycleAuthPath::RemoteTuiPasteApiKey);
     let auth = AuthChanged {
-        provider: crate::alphacode_base::protocol::AuthProviderId::new(spec.provider_id),
+        provider: crate::megacode_base::protocol::AuthProviderId::new(spec.provider_id),
         credential_source: Some(spec.auth_path.credential_source()),
         auth_method: Some(spec.auth_path.auth_method()),
         expected_runtime: Some(RuntimeProviderKey::new("openai-compatible")),
@@ -706,18 +706,17 @@ fn auth_lifecycle_success_rejects_duplicate_or_out_of_order_transcript_markers()
 
 #[tokio::test(flavor = "current_thread")]
 async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
-    if !env_truthy("ALPHACODE_AUTH_LIFECYCLE_LIVE") {
+    if !env_truthy("MEGACODE_AUTH_LIFECYCLE_LIVE") {
         eprintln!(
-            "skipping live Cerebras auth lifecycle test; set ALPHACODE_AUTH_LIFECYCLE_LIVE=1 and ALPHACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY"
+            "skipping live Cerebras auth lifecycle test; set MEGACODE_AUTH_LIFECYCLE_LIVE=1 and MEGACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY"
         );
         return;
     }
-    let api_key = live_cerebras_api_key().expect(
-        "ALPHACODE_AUTH_LIFECYCLE_LIVE=1 requires ALPHACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY",
-    );
+    let api_key = live_cerebras_api_key()
+        .expect("MEGACODE_AUTH_LIFECYCLE_LIVE=1 requires MEGACODE_AUTH_LIFECYCLE_CEREBRAS_API_KEY");
 
-    let spend_smoke = env_truthy("ALPHACODE_AUTH_LIFECYCLE_SMOKE");
-    let stream_smoke = env_truthy("ALPHACODE_AUTH_LIFECYCLE_STREAM_SMOKE");
+    let spend_smoke = env_truthy("MEGACODE_AUTH_LIFECYCLE_SMOKE");
+    let stream_smoke = env_truthy("MEGACODE_AUTH_LIFECYCLE_STREAM_SMOKE");
     let mut stages = vec![
         crate::live_tests::LiveVerificationStage::passed(
             crate::live_tests::checkpoints::AUTH_CREDENTIAL_LOADED,
@@ -730,7 +729,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
         cost_quota_safety_stage(spend_smoke || stream_smoke),
     ];
     let models_result = fetch_live_openai_compatible_models(
-        crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+        crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
         &api_key.secret,
     )
     .await;
@@ -744,7 +743,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
             let capabilities = covered_stage_names(&stages);
             let event = live_event(
                 "cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox",
-                crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+                crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
                 api_key.auth.clone(),
                 None,
                 capabilities,
@@ -764,7 +763,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
             crate::live_tests::concise_model_sample(&models, 12),
         ),
     );
-    let default_model = crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE.default_model;
+    let default_model = crate::megacode_base::provider_catalog::CEREBRAS_PROFILE.default_model;
     let selected = default_model
         .filter(|default| models.iter().any(|model| model == default))
         .map(ToString::to_string)
@@ -854,7 +853,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
 
     if spend_smoke {
         match run_live_openai_compatible_smoke(
-            crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+            crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
             &api_key.secret,
             &selected,
         )
@@ -869,7 +868,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
                 let capabilities = covered_stage_names(&stages);
                 let event = live_event(
                     "cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox",
-                    crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+                    crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
                     api_key.auth.clone(),
                     Some(&selected),
                     capabilities,
@@ -884,7 +883,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
 
     if stream_smoke {
         match run_live_openai_compatible_stream_smoke(
-            crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+            crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
             &api_key.secret,
             &selected,
         )
@@ -899,7 +898,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
                 let capabilities = covered_stage_names(&stages);
                 let event = live_event(
                     "cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox",
-                    crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+                    crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
                     api_key.auth.clone(),
                     Some(&selected),
                     capabilities,
@@ -915,7 +914,7 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
     let capabilities = covered_stage_names(&stages);
     let event = live_event(
         "cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox",
-        crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+        crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
         api_key.auth.clone(),
         Some(&selected),
         capabilities,
@@ -927,23 +926,23 @@ async fn cerebras_live_opt_in_catalog_lifecycle_uses_isolated_sandbox() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn opencode_zen_live_opt_in_tool_call_smoke() {
-    if !env_truthy("ALPHACODE_OPENCODE_ZEN_LIVE_TOOL_TEST") {
+    if !env_truthy("MEGACODE_OPENCODE_ZEN_LIVE_TOOL_TEST") {
         eprintln!(
-            "skipping live OpenCode Zen tool-call smoke; set ALPHACODE_OPENCODE_ZEN_LIVE_TOOL_TEST=1 and provide OPENCODE_API_KEY"
+            "skipping live OpenCode Zen tool-call smoke; set MEGACODE_OPENCODE_ZEN_LIVE_TOOL_TEST=1 and provide OPENCODE_API_KEY"
         );
         return;
     }
     let api_key = live_opencode_zen_api_key().expect(
-            "ALPHACODE_OPENCODE_ZEN_LIVE_TOOL_TEST=1 requires OPENCODE_API_KEY or ALPHACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY",
+            "MEGACODE_OPENCODE_ZEN_LIVE_TOOL_TEST=1 requires OPENCODE_API_KEY or MEGACODE_AUTH_LIFECYCLE_OPENCODE_API_KEY",
         );
-    let model = std::env::var("ALPHACODE_OPENCODE_ZEN_LIVE_TOOL_MODEL")
+    let model = std::env::var("MEGACODE_OPENCODE_ZEN_LIVE_TOOL_MODEL")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "kimi-k2.6".to_string());
 
-    let stream_smoke = env_truthy("ALPHACODE_OPENCODE_ZEN_LIVE_STREAM_TEST")
-        || env_truthy("ALPHACODE_AUTH_LIFECYCLE_STREAM_SMOKE");
+    let stream_smoke = env_truthy("MEGACODE_OPENCODE_ZEN_LIVE_STREAM_TEST")
+        || env_truthy("MEGACODE_AUTH_LIFECYCLE_STREAM_SMOKE");
     let mut stages = vec![
         crate::live_tests::LiveVerificationStage::passed(
             crate::live_tests::checkpoints::AUTH_CREDENTIAL_LOADED,
@@ -956,7 +955,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
         cost_quota_safety_stage(true),
     ];
     let models_result = fetch_live_openai_compatible_models(
-        crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+        crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
         &api_key.secret,
     )
     .await;
@@ -970,7 +969,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
             let capabilities = covered_stage_names(&stages);
             let event = live_event(
                 "opencode_zen_live_opt_in_tool_call_smoke",
-                crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+                crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
                 api_key.auth.clone(),
                 Some(&model),
                 capabilities,
@@ -1001,7 +1000,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
 
     let driver = AuthLifecycleDriver::new().expect("driver");
     let mut spec = AuthLifecycleSpec::openai_compatible_fixture(
-        crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+        crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
         AuthLifecycleAuthPath::RemoteTuiPasteApiKey,
     );
     spec.api_key = api_key.secret.clone();
@@ -1075,7 +1074,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
 
     if stream_smoke {
         match run_live_openai_compatible_stream_smoke(
-            crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+            crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
             &api_key.secret,
             &model,
         )
@@ -1090,7 +1089,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
                 let capabilities = covered_stage_names(&stages);
                 let event = live_event(
                     "opencode_zen_live_opt_in_tool_call_smoke",
-                    crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+                    crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
                     api_key.auth.clone(),
                     Some(&model),
                     capabilities,
@@ -1104,7 +1103,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
     }
 
     match run_live_openai_compatible_tool_smoke(
-        crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+        crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
         &api_key.secret,
         &model,
     )
@@ -1119,7 +1118,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
             let capabilities = covered_stage_names(&stages);
             let event = live_event(
                 "opencode_zen_live_opt_in_tool_call_smoke",
-                crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+                crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
                 api_key.auth.clone(),
                 Some(&model),
                 capabilities,
@@ -1134,7 +1133,7 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
     let capabilities = covered_stage_names(&stages);
     let event = live_event(
         "opencode_zen_live_opt_in_tool_call_smoke",
-        crate::alphacode_base::provider_catalog::OPENCODE_PROFILE,
+        crate::megacode_base::provider_catalog::OPENCODE_PROFILE,
         api_key.auth.clone(),
         Some(&model),
         capabilities,
@@ -1147,34 +1146,34 @@ async fn opencode_zen_live_opt_in_tool_call_smoke() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn issue_driven_openai_compatible_live_target_smoke() {
-    let Some(provider_id) = std::env::var("ALPHACODE_ISSUE_DRIVEN_LIVE_PROVIDER")
+    let Some(provider_id) = std::env::var("MEGACODE_ISSUE_DRIVEN_LIVE_PROVIDER")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
     else {
         eprintln!(
-            "skipping issue-driven live provider test; set ALPHACODE_ISSUE_DRIVEN_LIVE_PROVIDER to an OpenAI-compatible profile id"
+            "skipping issue-driven live provider test; set MEGACODE_ISSUE_DRIVEN_LIVE_PROVIDER to an OpenAI-compatible profile id"
         );
         return;
     };
     let profile =
-        crate::alphacode_base::provider_catalog::openai_compatible_profile_by_id(&provider_id)
+        crate::megacode_base::provider_catalog::openai_compatible_profile_by_id(&provider_id)
             .unwrap_or_else(|| panic!("unknown OpenAI-compatible profile id: {provider_id}"));
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let api_key = live_openai_compatible_api_key(profile).unwrap_or_else(|| {
         panic!(
-            "ALPHACODE_ISSUE_DRIVEN_LIVE_PROVIDER={} requires {} or {}",
+            "MEGACODE_ISSUE_DRIVEN_LIVE_PROVIDER={} requires {} or {}",
             provider_id, resolved.api_key_env, resolved.env_file
         )
     });
-    let requested_model = std::env::var("ALPHACODE_ISSUE_DRIVEN_LIVE_MODEL")
+    let requested_model = std::env::var("MEGACODE_ISSUE_DRIVEN_LIVE_MODEL")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .or_else(|| resolved.default_model.clone());
-    let spend_smoke = env_truthy("ALPHACODE_ISSUE_DRIVEN_LIVE_COMPLETION_SMOKE");
-    let stream_smoke = env_truthy("ALPHACODE_ISSUE_DRIVEN_LIVE_STREAM_SMOKE");
+    let spend_smoke = env_truthy("MEGACODE_ISSUE_DRIVEN_LIVE_COMPLETION_SMOKE");
+    let stream_smoke = env_truthy("MEGACODE_ISSUE_DRIVEN_LIVE_STREAM_SMOKE");
 
     let mut stages = vec![
         crate::live_tests::LiveVerificationStage::passed(
@@ -1372,11 +1371,10 @@ fn fresh_start_sandbox_is_unconfigured_then_tui_key_lifecycle_configures_provide
     let driver = AuthLifecycleDriver::new().expect("driver");
     let spec = AuthLifecycleSpec::cerebras_fixture(AuthLifecycleAuthPath::TuiPasteApiKey);
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(spec.profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(spec.profile);
     let env_file = driver.sandbox.env_file_path(&resolved.env_file);
-    let provider =
-        crate::alphacode_base::provider_catalog::resolve_login_provider(spec.provider_id)
-            .expect("Cerebras login provider descriptor");
+    let provider = crate::megacode_base::provider_catalog::resolve_login_provider(spec.provider_id)
+        .expect("Cerebras login provider descriptor");
 
     assert!(
         !env_file.exists(),
@@ -1384,7 +1382,7 @@ fn fresh_start_sandbox_is_unconfigured_then_tui_key_lifecycle_configures_provide
         env_file.display()
     );
     assert_eq!(
-        crate::alphacode_base::provider_catalog::load_api_key_from_env_or_config(
+        crate::megacode_base::provider_catalog::load_api_key_from_env_or_config(
             &resolved.api_key_env,
             &resolved.env_file,
         ),
@@ -1392,15 +1390,15 @@ fn fresh_start_sandbox_is_unconfigured_then_tui_key_lifecycle_configures_provide
         "fresh sandbox should not inherit credentials from the developer machine"
     );
     assert!(
-        !crate::alphacode_base::provider_catalog::openai_compatible_profile_is_configured(
+        !crate::megacode_base::provider_catalog::openai_compatible_profile_is_configured(
             spec.profile
         ),
         "fresh sandbox should report the provider as unconfigured before setup"
     );
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     assert_eq!(
-        crate::alphacode_base::auth::AuthStatus::check_fast().state_for_provider(provider),
-        crate::alphacode_base::auth::AuthState::NotConfigured
+        crate::megacode_base::auth::AuthStatus::check_fast().state_for_provider(provider),
+        crate::megacode_base::auth::AuthState::NotConfigured
     );
 
     let result = driver
@@ -1413,7 +1411,7 @@ fn fresh_start_sandbox_is_unconfigured_then_tui_key_lifecycle_configures_provide
         "TUI paste-key lifecycle should create env file"
     );
     assert_eq!(
-        crate::alphacode_base::provider_catalog::load_api_key_from_env_or_config(
+        crate::megacode_base::provider_catalog::load_api_key_from_env_or_config(
             &resolved.api_key_env,
             &resolved.env_file,
         )
@@ -1427,9 +1425,9 @@ fn fresh_start_sandbox_is_unconfigured_then_tui_key_lifecycle_configures_provide
         "fresh-start lifecycle should show the user that the key was saved: {}",
         result.transcript_text()
     );
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     assert_eq!(
-        crate::alphacode_base::auth::AuthStatus::check_fast().state_for_provider(provider),
-        crate::alphacode_base::auth::AuthState::Available
+        crate::megacode_base::auth::AuthStatus::check_fast().state_for_provider(provider),
+        crate::megacode_base::auth::AuthState::Available
     );
 }

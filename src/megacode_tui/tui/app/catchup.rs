@@ -1,5 +1,5 @@
 use super::{App, PendingCatchupResume};
-use crate::alphacode_tui::side_panel::{
+use crate::megacode_tui::side_panel::{
     SidePanelPage, SidePanelPageFormat, SidePanelPageSource, SidePanelSnapshot,
 };
 
@@ -53,7 +53,7 @@ impl App {
         }
 
         let Ok(session) = crate::session::Session::load(session_id) else {
-            self.push_display_message(crate::alphacode_tui::tui::DisplayMessage::error(format!(
+            self.push_display_message(crate::megacode_tui::tui::DisplayMessage::error(format!(
                 "Catch Up loaded session `{}` but could not read its persisted state.",
                 session_id
             )));

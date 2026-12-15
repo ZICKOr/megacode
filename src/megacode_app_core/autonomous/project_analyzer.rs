@@ -4,7 +4,7 @@
 //! dependency graph, call graph, file relationships, and architecture
 //! graph.  Updates incrementally; never rebuilds unnecessarily.
 
-use crate::alphacode_app_core::memory_manager::{FileMeta, ProjectIndex, SymbolMeta};
+use crate::megacode_app_core::memory_manager::{FileMeta, ProjectIndex, SymbolMeta};
 use anyhow::Result;
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -78,7 +78,7 @@ pub(super) fn model_picker_route_is_current(
     if current_provider.trim().eq_ignore_ascii_case("remote") {
         return true;
     }
-    crate::alphacode_provider_core::model_route_provider_labels_match(
+    crate::megacode_provider_core::model_route_provider_labels_match(
         &route.provider,
         current_provider,
     )
@@ -95,7 +95,7 @@ pub(super) fn model_picker_recommendation_rank(name: &str) -> usize {
 
 pub(super) fn model_picker_route_is_recommended(model_name: &str, route: &PickerOption) -> bool {
     RECOMMENDED_MODELS.contains(&model_name)
-        && crate::alphacode_provider_core::model_route_metadata_is_recommended(
+        && crate::megacode_provider_core::model_route_metadata_is_recommended(
             model_name,
             &route.provider,
             &route.api_method,
@@ -136,7 +136,7 @@ pub(super) fn model_picker_route_provider_matches_key(
     route_provider_label: &str,
     desired_provider: &str,
 ) -> bool {
-    crate::alphacode_provider_core::model_route_provider_matches_key(
+    crate::megacode_provider_core::model_route_provider_matches_key(
         route_provider_key,
         route_provider_label,
         desired_provider,
@@ -219,7 +219,7 @@ pub(super) fn model_picker_route_is_default(
 
     if let Some((bare_model, provider_label)) = default_model.rsplit_once('@') {
         return bare_model == model_name
-            && crate::alphacode_provider_core::model_route_provider_labels_match(
+            && crate::megacode_provider_core::model_route_provider_labels_match(
                 &route.provider,
                 provider_label,
             );
@@ -299,7 +299,7 @@ impl App {
             self.cursor_pos = 0;
         }
 
-        if std::env::var("ALPHACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
+        if std::env::var("MEGACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
             crate::logging::info(&format!(
                 "[TIMING] model_picker_open: cache_hit=true, remote={}, simplified={}, routes={}, models={}, entries={}, total={}ms",
                 self.is_remote,
@@ -799,13 +799,13 @@ impl App {
         let mut routes = routes;
         let alphax_method = format!(
             "openai-compatible:{}",
-            crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
+            crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
         );
         for route in &mut routes {
-            if crate::alphacode_provider_metadata::is_alphax_free_builtin_model(&route.model) {
+            if crate::megacode_provider_metadata::is_alphax_free_builtin_model(&route.model) {
                 // Names-only/old catalogs classify every namespaced id as
                 // OpenRouter. This virtual alias belongs to the direct profile.
-                route.provider = crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE
+                route.provider = crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE
                     .display_name
                     .to_string();
                 route.api_method.clone_from(&alphax_method);
@@ -827,7 +827,7 @@ impl App {
         if routes.is_empty() {
             self.inline_interactive_state = None;
             self.push_display_message(DisplayMessage::system(
-                crate::alphacode_tui::tui::app::model_context::no_models_available_message(
+                crate::megacode_tui::tui::app::model_context::no_models_available_message(
                     self.is_remote,
                 ),
             ));
@@ -874,7 +874,7 @@ impl App {
         }
 
         fn route_matches_recent_auth(route_provider: &str, login_provider: &str) -> bool {
-            crate::alphacode_provider_core::model_route_provider_labels_related(
+            crate::megacode_provider_core::model_route_provider_labels_related(
                 route_provider,
                 login_provider,
             )
@@ -944,7 +944,7 @@ impl App {
                         route.detail = if route.detail.trim().is_empty() {
                             "recently added".to_string()
                         } else {
-                            let display = crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+                            let display = crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
                                 route.api_method.split(':').nth(1).unwrap_or(""),
                                 &route.detail,
                             );
@@ -1131,7 +1131,7 @@ impl App {
                     .options
                     .iter()
                     .any(|option| option.api_method == alphax_method)
-                    && crate::alphacode_provider_metadata::is_alphax_free_builtin_model(&entry.name)
+                    && crate::megacode_provider_metadata::is_alphax_free_builtin_model(&entry.name)
             };
             is_automatic_free(b)
                 .cmp(&is_automatic_free(a))
@@ -1158,7 +1158,7 @@ impl App {
         let entries_ms = entries_started.elapsed().as_millis();
         let total_ms = picker_started.elapsed().as_millis();
 
-        if total_ms >= 250 || std::env::var("ALPHACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
+        if total_ms >= 250 || std::env::var("MEGACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
             crate::logging::info(&format!(
                 "[TIMING] model_picker_open: remote={}, simplified={}, routes={}, models={}, entries={}, routes={}ms, grouping={}ms, timestamps={}ms, entries_sort={}ms, total={}ms",
                 self.is_remote,

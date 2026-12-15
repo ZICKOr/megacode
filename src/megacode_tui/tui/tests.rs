@@ -2,8 +2,8 @@ use super::{
     CacheTtlInfo, KvCacheProblemKind, connection_type_icon, detect_kv_cache_problem,
     keyboard_enhancement_flags, resolve_subscribe_metadata, scheduled_notification_text,
 };
-use crate::alphacode_tui::ambient::AmbientStatus;
-use crate::alphacode_tui::tui::info_widget::AmbientWidgetData;
+use crate::megacode_tui::ambient::AmbientStatus;
+use crate::megacode_tui::tui::info_widget::AmbientWidgetData;
 use crossterm::event::KeyboardEnhancementFlags;
 
 fn warm_cache_ttl() -> CacheTtlInfo {

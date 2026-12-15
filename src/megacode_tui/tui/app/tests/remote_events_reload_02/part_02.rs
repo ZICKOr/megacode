@@ -3,7 +3,7 @@ fn test_handle_remote_disconnect_preserves_pending_interleaves_for_reconnect() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
@@ -208,7 +208,7 @@ fn test_incremental_display_message_counts_match_full_recompute() {
         .display_messages
         .iter()
         .filter(|m| {
-            use crate::alphacode_tui::tui::core::DisplayMessageRoleExt;
+            use crate::megacode_tui::tui::core::DisplayMessageRoleExt;
             m.effective_role() == "user"
         })
         .count();
@@ -218,7 +218,7 @@ fn test_incremental_display_message_counts_match_full_recompute() {
         .filter(|m| {
             m.tool_data
                 .as_ref()
-                .map(|tool| crate::alphacode_tui::tui::ui::tools_ui::is_edit_tool_name(&tool.name))
+                .map(|tool| crate::megacode_tui::tui::ui::tools_ui::is_edit_tool_name(&tool.name))
                 .unwrap_or(false)
         })
         .count();
@@ -267,7 +267,7 @@ fn test_handle_server_event_compaction_shows_completion_message_in_remote_mode()
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.provider_session_id = Some("provider-session".to_string());
     app.session.provider_session_id = Some("provider-session".to_string());
@@ -309,7 +309,7 @@ fn test_handle_server_event_compaction_mode_changed_updates_remote_mode() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::CompactionModeChanged {
@@ -342,7 +342,7 @@ fn test_tool_done_preserves_sibling_streaming_tool_inputs_and_intents() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     // First tool call streams in and finishes parsing its input.
     app.handle_server_event(

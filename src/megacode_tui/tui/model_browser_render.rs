@@ -26,11 +26,11 @@ use ratatui::prelude::*;
 use ratatui::widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Wrap};
 
 use super::query_highlight;
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_style::palette::{Role, role_color};
 
-use crate::alphacode_tui::tui::RouteDetailSeverity;
+use crate::megacode_tui::tui::RouteDetailSeverity;
 #[allow(unused_imports)]
-use crate::alphacode_tui::tui::model_browser::{
+use crate::megacode_tui::tui::model_browser::{
     BrowserRow, Capability, FacetState, ModelBrowserState, ModelTier, SortMode,
 };
 
@@ -592,7 +592,7 @@ pub fn map_key(code: KeyCode) -> Option<BrowserKey> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::model_browser::ModelBrowserState;
+    use crate::megacode_tui::tui::model_browser::ModelBrowserState;
     use ratatui::backend::TestBackend;
 
     fn row_with(name: &str, provider: &str, tier: ModelTier) -> BrowserRow {

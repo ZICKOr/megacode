@@ -341,7 +341,7 @@ mod tests {
         DiffLineKind, diff_change_counts_for_tool, diff_counts_from_apply_patch_input,
         generate_diff_lines_from_strings,
     };
-    use crate::alphacode_tui::message::ToolCall;
+    use crate::megacode_tui::message::ToolCall;
     use serde_json::json;
 
     #[test]

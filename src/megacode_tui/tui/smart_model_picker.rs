@@ -1,5 +1,5 @@
-use crate::alphacode_provider_core::selection::TaskKind;
-use crate::alphacode_tui::tui::color_support::rgb;
+use crate::megacode_provider_core::selection::TaskKind;
+use crate::megacode_tui::tui::color_support::rgb;
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, BorderType, Borders, List, ListItem, ListState};
 use std::collections::HashMap;
@@ -437,7 +437,7 @@ pub fn render_smart_model_picker_with_task(
             }
 
             // Gradient-colored model name
-            let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+            let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
             let name_style = if is_selected {
                 Style::default()
                     .fg(gradient[5]) // teal for selected
@@ -530,7 +530,7 @@ pub fn render_smart_model_picker_with_task(
         .collect();
 
     // Gradient-colored border and highlight for the model picker
-    let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+    let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
     let list = List::new(items)
         .block(
             Block::default()
@@ -556,11 +556,11 @@ pub fn render_smart_model_picker_with_task(
         )
         .highlight_style(
             Style::default()
-                .bg(crate::alphacode_tui_style::role_color(
-                    crate::alphacode_tui_style::Role::SelectionBg,
+                .bg(crate::megacode_tui_style::role_color(
+                    crate::megacode_tui_style::Role::SelectionBg,
                 ))
-                .fg(crate::alphacode_tui_style::role_color(
-                    crate::alphacode_tui_style::Role::AiText,
+                .fg(crate::megacode_tui_style::role_color(
+                    crate::megacode_tui_style::Role::AiText,
                 ))
                 .add_modifier(Modifier::BOLD),
         )

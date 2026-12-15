@@ -18,7 +18,7 @@ cmd /c "`"$vcPath`" >nul 2>&1 && set" | ForEach-Object {
     }
 }
 if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the MSVC environment' }
-$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'Temp\alphacode-target'
+$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'Temp\megacode-target'
 
 function Invoke-CargoGate {
     param([string[]]$CargoArguments)
@@ -42,7 +42,7 @@ try {
     }
     if ($Gate -in @('all', 'test')) {
         Invoke-CargoGate @('test', '--lib', '--locked')
-        Invoke-CargoGate @('test', '-p', 'alphagrep', '--locked')
+        Invoke-CargoGate @('test', '-p', 'megagrep', '--locked')
     }
     if ($Gate -in @('all', 'integration')) {
         Invoke-CargoGate @('test', '--test', 'provider_request_audit', '--locked')

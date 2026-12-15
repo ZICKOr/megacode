@@ -57,6 +57,6 @@ async fn companion_prompt_queues_once_as_user_input_without_attaching_a_client()
     assert_eq!(queued[0].content, "review it");
     assert!(matches!(
         queued[0].source,
-        crate::alphacode_agent_runtime::SoftInterruptSource::User
+        crate::megacode_agent_runtime::SoftInterruptSource::User
     ));
 }

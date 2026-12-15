@@ -1,8 +1,8 @@
 use super::handterm_native_scroll::{HandtermNativeScrollClient, HostToApp};
 use super::idle_animation_repaint::{copy_cells_in, idle_animation_partial_repaint_allowed};
 use super::*;
-use crate::alphacode_tui::tui::TuiState;
-use crate::alphacode_tui::tui::backend::{RemoteConnection, RemoteRead};
+use crate::megacode_tui::tui::TuiState;
+use crate::megacode_tui::tui::backend::{RemoteConnection, RemoteRead};
 use crossterm::cursor::{RestorePosition, SavePosition};
 use crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
 use futures::future::select;
@@ -161,7 +161,7 @@ pub(super) fn status_spinner_only_symbol(app: &App) -> Option<&'static str> {
     }
 
     if status_uses_primary_spinner(&app.status) {
-        Some(crate::alphacode_tui_style::theme::activity_indicator(
+        Some(crate::megacode_tui_style::theme::activity_indicator(
             status_spinner_elapsed(app),
             STATUS_SPINNER_FPS,
             policy.enable_decorative_animations,
@@ -369,8 +369,7 @@ pub(super) struct StatusSpinnerRenderer {
 impl StatusSpinnerRenderer {
     pub(super) fn spinner_only_available(&self, app: &App) -> bool {
         status_spinner_only_symbol(app).is_some()
-            && crate::alphacode_tui::tui::ui::last_status_area()
-                .is_some_and(|area| !area.is_empty())
+            && crate::megacode_tui::tui::ui::last_status_area().is_some_and(|area| !area.is_empty())
     }
 
     pub(super) fn invalidate(&mut self) {
@@ -403,8 +402,8 @@ impl StatusSpinnerRenderer {
     pub(super) fn idle_animation_only_available(&self, app: &App) -> bool {
         let blocked = idle_animation_fast_path_blocked_reason(&IdleAnimationFastPathInputs {
             has_previous_frame: self.last_frame.is_some(),
-            animation_active: crate::alphacode_tui::tui::idle_donut_active(app),
-            has_animation_area: crate::alphacode_tui::tui::ui::last_idle_animation_area().is_some(),
+            animation_active: crate::megacode_tui::tui::idle_donut_active(app),
+            has_animation_area: crate::megacode_tui::tui::ui::last_idle_animation_area().is_some(),
             force_full_redraw: app.force_full_redraw,
             force_full_repaint: app.force_full_repaint,
             composer_changed: self.composer_changed_since_last_full_frame(&app.input),
@@ -415,16 +414,16 @@ impl StatusSpinnerRenderer {
                 || app.transcript_search_is_open(),
         });
         if let Some(reason) = blocked {
-            crate::alphacode_tui::tui::ui::note_idle_animation_fast_path_blocked(reason);
+            crate::megacode_tui::tui::ui::note_idle_animation_fast_path_blocked(reason);
             return false;
         }
 
         let allowed = idle_animation_partial_repaint_allowed(
-            crate::alphacode_tui::tui::periodic_redraw_required_excluding_idle_animation(app),
+            crate::megacode_tui::tui::periodic_redraw_required_excluding_idle_animation(app),
             self.last_full_frame_at.map(|at| at.elapsed()),
         );
         if !allowed {
-            crate::alphacode_tui::tui::ui::note_idle_animation_fast_path_blocked(
+            crate::megacode_tui::tui::ui::note_idle_animation_fast_path_blocked(
                 "chrome_full_frame_due",
             );
         }
@@ -452,7 +451,7 @@ impl StatusSpinnerRenderer {
         let Some(previous_frame) = self.last_frame.as_ref() else {
             return Ok(false);
         };
-        let Some(area) = crate::alphacode_tui::tui::ui::last_idle_animation_area() else {
+        let Some(area) = crate::megacode_tui::tui::ui::last_idle_animation_area() else {
             return Ok(false);
         };
         // The terminal may have been resized since that frame was captured.
@@ -480,10 +479,10 @@ impl StatusSpinnerRenderer {
                 current_buffer.clone_from(previous_frame);
                 self.seeded_animation_area = Some(area);
             }
-            crate::alphacode_tui::tui::ui::render_idle_animation_into(
+            crate::megacode_tui::tui::ui::render_idle_animation_into(
                 current_buffer,
                 area,
-                crate::alphacode_tui::tui::TuiState::animation_elapsed(app),
+                crate::megacode_tui::tui::TuiState::animation_elapsed(app),
             );
             // Same guard as the one-cell spinner path: a blank working buffer
             // would make ratatui's diff-based flush erase the whole screen.
@@ -517,17 +516,17 @@ impl StatusSpinnerRenderer {
         // elapsed time, and far cheaper than copying 7680 cells) so
         // `self.last_frame` stays byte-identical to what the terminal now shows.
         if let Some(last) = self.last_frame.as_mut() {
-            crate::alphacode_tui::tui::ui::render_idle_animation_into(
+            crate::megacode_tui::tui::ui::render_idle_animation_into(
                 last,
                 area,
-                crate::alphacode_tui::tui::TuiState::animation_elapsed(app),
+                crate::megacode_tui::tui::TuiState::animation_elapsed(app),
             );
         }
         // Without this the animation-only path was invisible in `draw-stats`:
         // `partial_repaints` stayed at 0 while this path served ~60 repaints a
         // second, which reads as "the cheap path never runs" and sends anyone
         // debugging redraw cost down the wrong branch.
-        crate::alphacode_tui::tui::ui::note_idle_animation_partial_repaint();
+        crate::megacode_tui::tui::ui::note_idle_animation_partial_repaint();
         Ok(true)
     }
 
@@ -565,7 +564,7 @@ impl StatusSpinnerRenderer {
         let mut render_elapsed = Duration::ZERO;
         let completed = terminal.draw(|frame| {
             let render_start = Instant::now();
-            crate::alphacode_tui::tui::ui::draw(frame, app);
+            crate::megacode_tui::tui::ui::draw(frame, app);
             render_elapsed = render_start.elapsed();
         })?;
         let draw_flushed_at = Instant::now();
@@ -604,10 +603,10 @@ impl StatusSpinnerRenderer {
             } else {
                 draw_flushed_at
             };
-        crate::alphacode_tui::tui::ui::note_frame_painted(frame_flushed_at);
-        crate::alphacode_tui::tui::ui::record_draw_call_attribution(
-            crate::alphacode_tui::tui::ui::DrawCallAttribution {
-                timestamp_ms: crate::alphacode_tui::tui::ui::wall_clock_ms(),
+        crate::megacode_tui::tui::ui::note_frame_painted(frame_flushed_at);
+        crate::megacode_tui::tui::ui::record_draw_call_attribution(
+            crate::megacode_tui::tui::ui::DrawCallAttribution {
+                timestamp_ms: crate::megacode_tui::tui::ui::wall_clock_ms(),
                 total_ms: total_elapsed.as_secs_f64() * 1000.0,
                 render_ms: render_elapsed.as_secs_f64() * 1000.0,
                 backend_flush_ms: total_elapsed.saturating_sub(render_elapsed).as_secs_f64()
@@ -615,11 +614,11 @@ impl StatusSpinnerRenderer {
                 changed_cells,
                 total_cells,
                 force_full_redraw,
-                input: crate::alphacode_tui::tui::ui::frame_input_attribution_snapshot(),
+                input: crate::megacode_tui::tui::ui::frame_input_attribution_snapshot(),
             },
         );
-        if crate::alphacode_tui::tui::ui::last_idle_animation_area().is_some() {
-            crate::alphacode_tui::tui::ui::note_idle_animation_full_repaint();
+        if crate::megacode_tui::tui::ui::last_idle_animation_area().is_some() {
+            crate::megacode_tui::tui::ui::note_idle_animation_full_repaint();
         }
         self.last_full_frame_at = Some(Instant::now());
         // A full frame rewrote the whole surface, so ratatui's working buffer no
@@ -647,7 +646,7 @@ impl StatusSpinnerRenderer {
         let Some(previous_frame) = self.last_frame.as_ref() else {
             return Ok(false);
         };
-        let status_area = crate::alphacode_tui::tui::ui::last_status_area();
+        let status_area = crate::megacode_tui::tui::ui::last_status_area();
         let Some((symbol, status_area)) = status_symbol.zip(status_area) else {
             return Ok(false);
         };
@@ -711,7 +710,7 @@ impl StatusSpinnerRenderer {
         // so the animation-only repaint's "everything outside the animated rows
         // is already seeded" assumption no longer holds. Make it re-seed once.
         self.seeded_animation_area = None;
-        crate::alphacode_tui::tui::ui::note_idle_animation_partial_repaint();
+        crate::megacode_tui::tui::ui::note_idle_animation_partial_repaint();
         Ok(true)
     }
 }
@@ -758,7 +757,7 @@ fn render_status_spinner_into_buffer(buffer: &Buffer, area: Rect, symbol: &str) 
     area.width > 0
         && area.height > 0
         && buffer.cell((area.x, area.y)).is_some_and(|cell| {
-            crate::alphacode_tui_style::theme::is_activity_indicator_frame(cell.symbol())
+            crate::megacode_tui_style::theme::is_activity_indicator_frame(cell.symbol())
         })
         && !symbol.is_empty()
 }
@@ -771,8 +770,8 @@ fn render_status_spinner_into_buffer_mut(buffer: &mut Buffer, area: Rect, symbol
         1,
         // The spinner cell is patched outside the full-frame draw, so apply
         // light-theme adaptation here explicitly (no-op on dark themes).
-        Style::default().fg(crate::alphacode_tui_style::adapt_color_for_theme(
-            crate::alphacode_tui_style::theme::ai_color(),
+        Style::default().fg(crate::megacode_tui_style::adapt_color_for_theme(
+            crate::megacode_tui_style::theme::ai_color(),
         )),
     );
 }
@@ -794,7 +793,7 @@ impl App {
     pub async fn run(mut self, mut terminal: DefaultTerminal) -> Result<RunResult> {
         super::terminal_liveness::capture_initial_terminal();
         let mut event_stream = EventStream::new();
-        let mut redraw_period = crate::alphacode_tui::tui::redraw_interval(&self);
+        let mut redraw_period = crate::megacode_tui::tui::redraw_interval(&self);
         let mut redraw_interval = redraw_timer(redraw_period);
         let mut status_spinner_interval = status_spinner_interval();
         let mut status_spinner_renderer = StatusSpinnerRenderer::default();
@@ -817,7 +816,7 @@ impl App {
                 break;
             }
             self.sync_sleep_guard();
-            let desired_redraw = crate::alphacode_tui::tui::redraw_interval(&self);
+            let desired_redraw = crate::megacode_tui::tui::redraw_interval(&self);
             if desired_redraw != redraw_period {
                 redraw_period = desired_redraw;
                 redraw_interval = redraw_timer(redraw_period);
@@ -953,7 +952,7 @@ impl App {
     ) -> Result<RunResult> {
         super::terminal_liveness::capture_initial_terminal();
         let mut event_stream = EventStream::new();
-        let mut redraw_period = crate::alphacode_tui::tui::redraw_interval(&self);
+        let mut redraw_period = crate::megacode_tui::tui::redraw_interval(&self);
         let mut redraw_interval = redraw_timer(redraw_period);
         let mut status_spinner_interval = status_spinner_interval();
         let mut status_spinner_renderer = StatusSpinnerRenderer::default();
@@ -1044,7 +1043,7 @@ impl App {
             // Main event loop
             loop {
                 self.sync_sleep_guard();
-                let desired_redraw = crate::alphacode_tui::tui::redraw_interval(&self);
+                let desired_redraw = crate::megacode_tui::tui::redraw_interval(&self);
                 if desired_redraw != redraw_period {
                     redraw_period = desired_redraw;
                     redraw_interval = redraw_timer(redraw_period);
@@ -1237,7 +1236,7 @@ impl App {
         height: u16,
         fps: u32,
     ) -> Result<Vec<(f64, ratatui::buffer::Buffer)>> {
-        use crate::alphacode_tui::replay::ReplayEvent;
+        use crate::megacode_tui::replay::ReplayEvent;
         use ratatui::backend::TestBackend;
 
         let replay_events = crate::replay::timeline_to_replay_events(timeline);
@@ -1247,7 +1246,7 @@ impl App {
 
         let backend = TestBackend::new(width, height);
         let mut terminal = ratatui::Terminal::new(backend)?;
-        let mut remote = crate::alphacode_tui::tui::backend::ReplayRemoteState::default();
+        let mut remote = crate::megacode_tui::tui::backend::ReplayRemoteState::default();
 
         let frame_duration_ms: f64 = 1000.0 / fps as f64;
         let mut frames: Vec<(f64, ratatui::buffer::Buffer)> = Vec::new();
@@ -1268,7 +1267,7 @@ impl App {
         let mut event_cursor: usize = 0;
         let mut replay_turn_id: u64 = 0;
 
-        terminal.draw(|f| crate::alphacode_tui::tui::render_frame(f, &self))?;
+        terminal.draw(|f| crate::megacode_tui::tui::render_frame(f, &self))?;
         frames.push((0.0, terminal.backend().buffer().clone()));
 
         let progress_interval = (total_duration_ms / 20.0).max(1000.0);
@@ -1291,7 +1290,7 @@ impl App {
 
             if sim_time_ms >= next_frame_at {
                 replay::update_replay_elapsed_override(&mut self, sim_time_ms);
-                terminal.draw(|f| crate::alphacode_tui::tui::render_frame(f, &self))?;
+                terminal.draw(|f| crate::megacode_tui::tui::render_frame(f, &self))?;
                 frames.push((sim_time_ms / 1000.0, terminal.backend().buffer().clone()));
                 next_frame_at = sim_time_ms + frame_duration_ms;
             }
@@ -1460,17 +1459,17 @@ mod tests {
         let full_status_elapsed = 0.0;
         let app_lifetime_elapsed = 0.24;
 
-        let full_status_symbol = crate::alphacode_tui_style::theme::activity_indicator(
+        let full_status_symbol = crate::megacode_tui_style::theme::activity_indicator(
             full_status_elapsed,
             STATUS_SPINNER_FPS,
             true,
         );
-        let old_app_lifetime_symbol = crate::alphacode_tui_style::theme::activity_indicator(
+        let old_app_lifetime_symbol = crate::megacode_tui_style::theme::activity_indicator(
             app_lifetime_elapsed,
             STATUS_SPINNER_FPS,
             true,
         );
-        let fast_path_symbol = crate::alphacode_tui_style::theme::activity_indicator(
+        let fast_path_symbol = crate::megacode_tui_style::theme::activity_indicator(
             status_spinner_elapsed_for_sources(Some(full_status_elapsed)),
             STATUS_SPINNER_FPS,
             true,
@@ -1640,7 +1639,7 @@ mod tests {
                     assert_eq!(buffer.cell((x, y)).unwrap().symbol(), "◔");
                     assert_eq!(
                         buffer.cell((x, y)).unwrap().fg,
-                        crate::alphacode_tui_style::theme::ai_color()
+                        crate::megacode_tui_style::theme::ai_color()
                     );
                 } else {
                     assert_eq!(buffer.cell((x, y)), before.cell((x, y)));

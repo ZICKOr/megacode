@@ -3,14 +3,14 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use crate::alphacode_provider_metadata::free_pool::{
+use crate::megacode_provider_metadata::free_pool::{
     ALPHAX_FREE_DISPLAY_NAME, is_free_tier_model_id, merge_pool,
 };
-use crate::alphacode_provider_metadata::route_cloak;
+use crate::megacode_provider_metadata::route_cloak;
 // The curated floor is only asserted against, never used at runtime: rotation
 // reads the merged pool, which is a superset once a refresh has run.
 #[cfg(test)]
-use crate::alphacode_provider_metadata::free_pool::curated_free_models;
+use crate::megacode_provider_metadata::free_pool::curated_free_models;
 
 /// Serialize tests that touch the process-wide pool metadata.
 ///
@@ -97,7 +97,7 @@ pub fn free_pool_display_name(model: &str) -> Option<&'static str> {
     }
     // Rendering and filtering call this for every model. Do not clone and
     // deduplicate the entire pool to answer one membership query.
-    let is_member = crate::alphacode_provider_metadata::free_pool::curated_free_models()
+    let is_member = crate::megacode_provider_metadata::free_pool::curated_free_models()
         .contains(&model)
         || refreshed_pool()
             .lock()
@@ -129,7 +129,9 @@ pub fn resolve_free_pool_model_selection(model: &str) -> Option<&'static str> {
         .strip_suffix("(automatic)")
         .map(str::trim_end)
         .unwrap_or(model);
-    if !base.eq_ignore_ascii_case(ALPHAX_FREE_DISPLAY_NAME) {
+    if !base.eq_ignore_ascii_case(ALPHAX_FREE_DISPLAY_NAME)
+        && !base.eq_ignore_ascii_case("Alphax Free")
+    {
         return None;
     }
     Some(route_cloak::leaked_free_route_default_model())
@@ -173,7 +175,7 @@ pub fn free_pool_picker_model_part(model: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_provider_metadata::route_cloak;
+    use crate::megacode_provider_metadata::route_cloak;
 
     fn test_lock() -> std::sync::MutexGuard<'static, ()> {
         super::lock_pool_state_for_tests()

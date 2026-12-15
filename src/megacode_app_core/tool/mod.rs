@@ -1,4 +1,3 @@
-mod alphagrep;
 mod amass;
 pub mod ambient;
 mod anew;
@@ -10,6 +9,7 @@ mod batch;
 mod bg;
 pub mod bounty_bridge;
 mod browser;
+mod megagrep;
 pub(crate) use browser::normalize_action as normalize_browser_action;
 
 /// Read the browser's cookies for `url` (HttpOnly included).
@@ -108,10 +108,10 @@ pub(crate) mod webfetch;
 mod websearch;
 mod write;
 
-use crate::alphacode_app_core::compaction::CompactionManager;
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::skill::SkillRegistry;
-use crate::alphacode_message_types::ToolDefinition;
+use crate::megacode_app_core::compaction::CompactionManager;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::skill::SkillRegistry;
+use crate::megacode_message_types::ToolDefinition;
 use anyhow::Result;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -119,11 +119,11 @@ use std::sync::Arc;
 use std::sync::{LazyLock, RwLock as StdRwLock};
 use tokio::sync::RwLock;
 
-pub(crate) use crate::alphacode_tool_core::intent_schema_property;
-pub use crate::alphacode_tool_core::{
+pub(crate) use crate::megacode_tool_core::intent_schema_property;
+pub use crate::megacode_tool_core::{
     StdinInputRequest, Tool, ToolContext, ToolExecutionClass, ToolExecutionMode,
 };
-pub use crate::alphacode_tool_types::{ToolImage, ToolOutput};
+pub use crate::megacode_tool_types::{ToolImage, ToolOutput};
 pub(crate) use session_search::spawn_recent_index_warmup;
 
 /// Hard ceiling on text returned by any tool. Context-aware truncation below
@@ -233,7 +233,7 @@ pub(crate) fn research_ledger_relative_dir(session_id: &str) -> std::path::PathB
     for byte in session_id.as_bytes() {
         let _ = write!(encoded, "{byte:02x}");
     }
-    std::path::Path::new(".alphacode")
+    std::path::Path::new(".megacode")
         .join("research-sessions")
         .join(encoded)
 }
@@ -323,7 +323,7 @@ pub(crate) fn describe_received_arguments(input: &Value) -> String {
             let mut keys: Vec<&str> = map
                 .keys()
                 .map(String::as_str)
-                .filter(|key| *key != crate::alphacode_message_types::TRUNCATED_INPUT_MARKER)
+                .filter(|key| *key != crate::megacode_message_types::TRUNCATED_INPUT_MARKER)
                 .collect();
             keys.sort_unstable();
             if keys.is_empty() {
@@ -376,7 +376,7 @@ fn camel_case_to_snake_case(key: &str) -> Option<String> {
 }
 
 /// Provider-quirk recovery: some models are trained on harnesses whose tool
-/// schemas use camelCase (`oldString`, `filePath`, `replaceAll`). Alphacode's
+/// schemas use camelCase (`oldString`, `filePath`, `replaceAll`). Megacode's
 /// schemas are snake_case, so those keys deserialized as unknown fields and
 /// the call failed with "missing field `old_string`" even though the model
 /// supplied usable values. Convert top-level camelCase keys to their
@@ -1080,8 +1080,8 @@ impl Registry {
             Self::insert_tool_timed(
                 &mut m,
                 &mut timings,
-                "alphagrep",
-                alphagrep::AlphaGrepTool::new,
+                "megagrep",
+                megagrep::MegaGrepTool::new,
             );
             Self::insert_tool_timed(
                 &mut m,
@@ -1456,7 +1456,7 @@ impl Registry {
             })
             .await;
 
-        if crate::alphacode_token_saver::is_enabled() && cfg.token_saver.compact_tool_schemas {
+        if crate::megacode_token_saver::is_enabled() && cfg.token_saver.compact_tool_schemas {
             const MAX_COMPACT_DESC_CHARS: usize = 360;
             let mut saved_chars = 0usize;
             for def in &mut defs {
@@ -1484,7 +1484,7 @@ impl Registry {
                 }
             }
             if saved_chars > 0 {
-                crate::alphacode_token_saver::telemetry::record_schema_savings(saved_chars);
+                crate::megacode_token_saver::telemetry::record_schema_savings(saved_chars);
             }
         }
         defs
@@ -1559,11 +1559,11 @@ impl Registry {
     /// names (`grep`, `bash`). This mapping ensures both forms resolve
     /// correctly.
     ///
-    /// The canonical mapping lives in `alphacode-tool-types::resolve_tool_name` so
+    /// The canonical mapping lives in `megacode-tool-types::resolve_tool_name` so
     /// lower-level crates (e.g. config) can normalize tool names without
     /// depending on the tool subsystem; this method delegates to it.
     pub(crate) fn resolve_tool_name(name: &str) -> &str {
-        crate::alphacode_tool_types::resolve_tool_name(name)
+        crate::megacode_tool_types::resolve_tool_name(name)
     }
 
     /// Resolve a model-supplied tool name against the live registry, tolerating
@@ -1668,7 +1668,7 @@ impl Registry {
                 } else if hay.contains(&needle) || needle.contains(&hay) {
                     2
                 } else {
-                    let dist = crate::alphacode_core::util::levenshtein(&needle, &hay);
+                    let dist = crate::megacode_core::util::levenshtein(&needle, &hay);
                     // Only suggest near-misses, scaled to the longer name.
                     let threshold = (hay.len().max(needle.len()) / 3).max(2);
                     if dist <= threshold {
@@ -1819,7 +1819,7 @@ impl Registry {
     /// Return the scheduler-visible side-effect class for a concrete call.
     /// Unknown and unclassified tools remain serialized by default.
     pub async fn execution_class(&self, name: &str, input: Value) -> ToolExecutionClass {
-        let input = crate::alphacode_message_types::ToolCall::normalize_input_to_object(input);
+        let input = crate::megacode_message_types::ToolCall::normalize_input_to_object(input);
         let tools = self.tools.read().await;
         let resolved = Self::resolve_tool_call(name, &tools);
         tools
@@ -1839,7 +1839,7 @@ impl Registry {
         // caller (agent loops, batch, SDK bridge, server actions) benefits,
         // even if it forgot to normalize. Stringified JSON, single-wrapped
         // arrays, bare URLs, and null/empty all become objects.
-        input = crate::alphacode_message_types::ToolCall::normalize_input_to_object(input);
+        input = crate::megacode_message_types::ToolCall::normalize_input_to_object(input);
         let recovered_key_forms = normalize_argument_key_camel_case(&mut input);
         if recovered_key_forms > 0 {
             crate::logging::info(&format!(
@@ -2074,7 +2074,7 @@ impl Registry {
         }
         let checkpoint_due = matches!(
             ctx.execution_mode,
-            crate::alphacode_tool_core::ToolExecutionMode::AgentTurn
+            crate::megacode_tool_core::ToolExecutionMode::AgentTurn
         ) && ctf_progress_guard::check(
             &ctx.session_id,
             ctx.working_dir.as_deref(),
@@ -2251,11 +2251,11 @@ impl Registry {
             .and_then(Value::as_str)
         {
             let resolved_path = ctx.resolve_path_for_read(std::path::Path::new(raw_path));
-            crate::alphacode_token_saver::read_cache::invalidate_path(
+            crate::megacode_token_saver::read_cache::invalidate_path(
                 &ctx.session_id,
                 &resolved_path,
             );
-            crate::alphacode_token_saver::read_cache::record_file_written(
+            crate::megacode_token_saver::read_cache::record_file_written(
                 &ctx.session_id,
                 &resolved_path,
             );
@@ -2285,14 +2285,14 @@ impl Registry {
             }
         }
 
-        if crate::alphacode_token_saver::is_enabled()
+        if crate::megacode_token_saver::is_enabled()
             && !matches!(resolved_name, "read" | "recall" | "project_map")
         {
             let ts_cfg = crate::config::config().token_saver.clone();
             let is_noisy_tool = matches!(
                 resolved_name,
                 "bash"
-                    | "alphagrep"
+                    | "megagrep"
                     | "grep"
                     | "file_grep"
                     | "ls"
@@ -2333,7 +2333,7 @@ impl Registry {
             if is_noisy_tool {
                 if ts_cfg.rtk_compression {
                     let before = output.output.len();
-                    let compressed = crate::alphacode_token_saver::rtk::compress_tool_output(
+                    let compressed = crate::megacode_token_saver::rtk::compress_tool_output(
                         resolved_name,
                         &input,
                         &output.output,
@@ -2341,19 +2341,19 @@ impl Registry {
                     );
                     if compressed.changed {
                         let after = compressed.text.len();
-                        crate::alphacode_token_saver::telemetry::record_rtk_savings(before, after);
+                        crate::megacode_token_saver::telemetry::record_rtk_savings(before, after);
                         output.output = compressed.text;
                     }
                 }
                 if output.output.len() > ts_cfg.spill_threshold_bytes
-                    && let Some(spilled) = crate::alphacode_token_saver::spill::spill_if_needed(
+                    && let Some(spilled) = crate::megacode_token_saver::spill::spill_if_needed(
                         &ctx.session_id,
                         resolved_name,
                         &output.output,
                         ts_cfg.spill_threshold_bytes,
                     )
                 {
-                    crate::alphacode_token_saver::telemetry::record_spill_savings(
+                    crate::megacode_token_saver::telemetry::record_spill_savings(
                         spilled.raw_bytes,
                         spilled.preview.len(),
                     );
@@ -2442,17 +2442,17 @@ impl Registry {
             "\n\n[OUTPUT TRUNCATED: middle omitted. Use narrower queries or /compact.]\n\n";
         let truncated = if max_chars >= notice.len() {
             let available = max_chars - notice.len();
-            let head = crate::alphacode_compaction_core::truncate_str_boundary(
+            let head = crate::megacode_compaction_core::truncate_str_boundary(
                 &output.output,
                 available / 3 * 2,
             );
-            let tail = crate::alphacode_compaction_core::tail_str_boundary(
+            let tail = crate::megacode_compaction_core::tail_str_boundary(
                 &output.output,
                 available - head.len(),
             );
             format!("{head}{notice}{tail}")
         } else {
-            crate::alphacode_compaction_core::truncate_str_boundary(
+            crate::megacode_compaction_core::truncate_str_boundary(
                 "[CONTEXT LIMIT: use /compact]",
                 max_chars,
             )
@@ -2495,7 +2495,7 @@ impl Registry {
     }
 
     /// Like [`Self::register_mcp_tools`], but resolves project-local MCP config
-    /// (`.mcp.json`, `.alphacode/mcp.json`, `.claude/mcp.json`) against
+    /// (`.mcp.json`, `.megacode/mcp.json`, `.claude/mcp.json`) against
     /// `working_dir` instead of the server process cwd. Remote/client sessions
     /// must pass their session working directory here (issue #420).
     pub async fn register_mcp_tools_for_dir(
@@ -2505,7 +2505,7 @@ impl Registry {
         session_id: Option<String>,
         working_dir: Option<std::path::PathBuf>,
     ) {
-        use crate::alphacode_app_core::mcp::McpManager;
+        use crate::megacode_app_core::mcp::McpManager;
         use std::sync::Arc;
         use tokio::sync::RwLock;
 

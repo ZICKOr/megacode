@@ -1,5 +1,5 @@
 use super::filter_inline_swarm_subtree;
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui::protocol::SwarmMemberStatus;
 
 fn member(id: &str, parent: Option<&str>) -> SwarmMemberStatus {
     SwarmMemberStatus {

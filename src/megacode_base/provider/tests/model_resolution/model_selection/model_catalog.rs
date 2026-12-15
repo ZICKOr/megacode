@@ -43,10 +43,10 @@ fn test_provider_for_model_bedrock() {
 fn test_config_default_provider_openai_compatible_keeps_gpt_model_provider_local() {
     with_clean_provider_test_env(|| {
         with_env_var(
-            "ALPHACODE_OPENAI_COMPAT_API_BASE",
+            "MEGACODE_OPENAI_COMPAT_API_BASE",
             "https://compat.example.test/v1",
             || {
-                with_env_var("ALPHACODE_OPENAI_COMPAT_API_KEY_NAME", "OPENAI_API_KEY", || {
+                with_env_var("MEGACODE_OPENAI_COMPAT_API_KEY_NAME", "OPENAI_API_KEY", || {
                     with_env_var("OPENAI_API_KEY", "test-compatible-key", || {
                         crate::provider_catalog::force_apply_openai_compatible_profile_env(Some(
                             crate::provider_catalog::OPENAI_COMPAT_PROFILE,
@@ -337,7 +337,7 @@ fn test_parse_anthropic_model_catalog_reads_context_limits() {
 /// outright rather than misrouted.
 #[test]
 fn test_list_models_routable_ids_resolve_to_their_own_provider() {
-    use crate::alphacode_provider_core::ModelRoute;
+    use crate::megacode_provider_core::ModelRoute;
 
     let routes = vec![
         ModelRoute {

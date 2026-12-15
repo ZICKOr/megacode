@@ -9,10 +9,8 @@ async fn adopted_process_failure_preserves_exit_code_and_output() -> Result<()> 
     let tmp = tempdir()?;
     let manager = BackgroundTaskManager::with_output_dir(tmp.path().to_path_buf());
     let handle = tokio::spawn(async {
-        Ok(
-            crate::alphacode_tool_types::ToolOutput::new("failed output")
-                .with_metadata(serde_json::json!({"process_exit_code": 7})),
-        )
+        Ok(crate::megacode_tool_types::ToolOutput::new("failed output")
+            .with_metadata(serde_json::json!({"process_exit_code": 7})))
     });
     let info = manager.adopt("bash", "test-adopted-failure", handle).await;
     for _ in 0..100 {
@@ -648,7 +646,7 @@ async fn cancelled_adoption_aborts_unregistered_task() -> Result<()> {
     let handle = tokio::spawn(async move {
         let _signal = SignalDrop(Some(dropped_tx));
         let _ = started_tx.send(());
-        std::future::pending::<Result<crate::alphacode_tool_types::ToolOutput>>().await
+        std::future::pending::<Result<crate::megacode_tool_types::ToolOutput>>().await
     });
     started_rx.await?;
     let registry = manager.tasks.write().await;
@@ -683,7 +681,7 @@ async fn cancelling_adopted_monitor_aborts_underlying_tool() -> Result<()> {
     let handle = tokio::spawn(async move {
         let _signal = SignalDrop(Some(dropped_tx));
         let _ = started_tx.send(());
-        std::future::pending::<Result<crate::alphacode_tool_types::ToolOutput>>().await
+        std::future::pending::<Result<crate::megacode_tool_types::ToolOutput>>().await
     });
     started_rx.await?;
     let info = manager
@@ -797,7 +795,7 @@ async fn background_execution_panic_publishes_failure_and_releases_registry() ->
 async fn background_recovery_restores_panic_scope_between_polls() -> Result<()> {
     let mut polled_once = false;
     let execution = std::future::poll_fn(|cx| {
-        assert!(crate::alphacode_core::panic_util::panic_output_suppressed());
+        assert!(crate::megacode_core::panic_util::panic_output_suppressed());
         if !polled_once {
             polled_once = true;
             cx.waker().wake_by_ref();
@@ -811,9 +809,9 @@ async fn background_recovery_restores_panic_scope_between_polls() -> Result<()> 
         futures::poll!(recovery.as_mut()),
         std::task::Poll::Pending
     ));
-    assert!(!crate::alphacode_core::panic_util::panic_output_suppressed());
+    assert!(!crate::megacode_core::panic_util::panic_output_suppressed());
     recovery.await?;
-    assert!(!crate::alphacode_core::panic_util::panic_output_suppressed());
+    assert!(!crate::megacode_core::panic_util::panic_output_suppressed());
     Ok(())
 }
 

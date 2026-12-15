@@ -158,10 +158,10 @@ impl Tool for FeroxbusterTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("feroxbuster exited with error: {detail}"));
         }
@@ -290,7 +290,7 @@ fn build_args(params: &FeroxbusterInput) -> Result<Vec<String>> {
     args.push("-H".to_string());
     args.push(format!(
         "User-Agent: {}",
-        crate::alphacode_provider_core::ALPHACODE_USER_AGENT
+        crate::megacode_provider_core::MEGACODE_USER_AGENT
     ));
 
     let url = super::recon_common::validate_target(&params.url)?;

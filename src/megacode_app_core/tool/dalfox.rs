@@ -191,7 +191,7 @@ impl Tool for DalfoxTool {
     }
 
     fn description(&self) -> &str {
-        "XSS scanner and payload generator. Use to detect and exploit XSS vulnerabilities in authorized web applications. If Dalfox or Go is missing, Alphacode attempts to install them on first use; wait for the tool result before choosing another approach, and treat setup failures as a scan that did not run."
+        "XSS scanner and payload generator. Use to detect and exploit XSS vulnerabilities in authorized web applications. If Dalfox or Go is missing, Megacode attempts to install them on first use; wait for the tool result before choosing another approach, and treat setup failures as a scan that did not run."
     }
 
     fn parameters_schema(&self) -> Value {
@@ -274,10 +274,10 @@ impl Tool for DalfoxTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("dalfox exited with error: {detail}"));
         }
@@ -548,7 +548,7 @@ fn build_args(params: &DalfoxInput) -> Result<Vec<String>> {
         params
             .user_agent
             .as_deref()
-            .unwrap_or(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .unwrap_or(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .to_string(),
     );
     if let Some(ref cookie) = params.cookie {

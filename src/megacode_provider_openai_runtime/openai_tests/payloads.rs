@@ -104,7 +104,7 @@ fn test_websocket_continuation_request_excludes_transport_fields() {
         Some(DEFAULT_MAX_OUTPUT_TOKENS),
         None,
         Some("flex"),
-        Some("alphacode-test-cache"),
+        Some("megacode-test-cache"),
         Some("24h"),
         Some(160_000),
     );
@@ -151,7 +151,7 @@ fn test_websocket_continuation_request_excludes_transport_fields() {
     assert_eq!(continuation["previous_response_id"], "resp_abc123");
     assert_eq!(continuation["model"], "gpt-5.4");
     assert_eq!(continuation["service_tier"], "flex");
-    assert_eq!(continuation["prompt_cache_key"], "alphacode-test-cache");
+    assert_eq!(continuation["prompt_cache_key"], "megacode-test-cache");
     assert_eq!(continuation["prompt_cache_retention"], "24h");
     assert_eq!(
         continuation["context_management"],
@@ -256,7 +256,7 @@ fn max_and_swarm_efforts_are_preserved_at_the_strongest_api_level() {
     assert_eq!(request["reasoning"]["summary"], serde_json::json!("auto"));
 }
 
-/// GPT-5.6 Sol is alphacode's default OpenAI model and defaults to `low`
+/// GPT-5.6 Sol is megacode's default OpenAI model and defaults to `low`
 /// reasoning effort when the user has not configured one. The default must
 /// surface in `reasoning_effort()` (status/UI), resolve per-model (other
 /// models keep their API-side default), and land in the request payload.
@@ -283,9 +283,9 @@ fn gpt_5_6_sol_defaults_to_low_reasoning_effort() {
     );
 
     // With no stored effort, the surfaced status reflects the Sol default.
-    let _guard = crate::alphacode_base::storage::lock_test_env();
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("sol-low-default-test".to_string()));
-    crate::alphacode_base::provider::populate_account_models(vec!["gpt-5.6-sol".to_string()]);
+    let _guard = crate::megacode_base::storage::lock_test_env();
+    crate::megacode_base::auth::codex::set_active_account_override(Some("sol-low-default-test".to_string()));
+    crate::megacode_base::provider::populate_account_models(vec!["gpt-5.6-sol".to_string()]);
     let provider = OpenAIProvider::new(CodexCredentials {
         access_token: "test".to_string(),
         refresh_token: String::new(),
@@ -303,7 +303,7 @@ fn gpt_5_6_sol_defaults_to_low_reasoning_effort() {
     // An explicit user override still wins over the Sol default.
     provider.set_reasoning_effort("high").unwrap();
     assert_eq!(provider.reasoning_effort().as_deref(), Some("high"));
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
 
     // The default drives the request payload.
     let request = OpenAIProvider::build_response_request(
@@ -323,7 +323,7 @@ fn gpt_5_6_sol_defaults_to_low_reasoning_effort() {
 }
 
 /// Regression guard for issue #203: prompt overlays (`AGENTS.md`,
-/// `.alphacode/prompt-overlay.md`) were silently dropped in ChatGPT/Codex OAuth
+/// `.megacode/prompt-overlay.md`) were silently dropped in ChatGPT/Codex OAuth
 /// mode because the provider replaced the caller's fully-built system prompt
 /// with a hardcoded ChatGPT instruction block. The composed system prompt must
 /// reach the Responses API verbatim in *both* ChatGPT-OAuth and API-key modes,

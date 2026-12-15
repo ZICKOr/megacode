@@ -128,11 +128,10 @@ impl Tool for PatchTool {
 
         // Pre-flight catastrophic deny (parity with apply_patch): never touch
         // protected paths even though this tool takes unified diffs.
-        let risk_ctx =
-            crate::alphacode_command_risk::RiskContext::from_env(ctx.working_dir.clone());
+        let risk_ctx = crate::megacode_command_risk::RiskContext::from_env(ctx.working_dir.clone());
         for patch in &patches {
             let resolved = ctx.resolve_path_guarded(Path::new(patch.path))?;
-            if crate::alphacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
+            if crate::megacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
                 return Err(anyhow::anyhow!(
                     "Refused: '{}' resolves to a protected path ({}). No changes applied.",
                     patch.path,

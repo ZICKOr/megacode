@@ -22,7 +22,7 @@
 //! emit a status update to the caller each time the deadline is pushed back
 //! by a chunk of work.
 
-use crate::alphacode_app_core::health;
+use crate::megacode_app_core::health;
 use std::time::{Duration, Instant};
 use tokio::time::sleep;
 
@@ -59,7 +59,7 @@ where
     match result {
         Ok(value) => {
             if elapsed >= health::SLOW_OP_THRESHOLD {
-                crate::alphacode_app_core::logging::info(&format!(
+                crate::megacode_app_core::logging::info(&format!(
                     "bounded: '{}' completed in {:.2}s",
                     label,
                     elapsed.as_secs_f64()
@@ -69,7 +69,7 @@ where
         }
         Err(_) => {
             health::record_error();
-            crate::alphacode_app_core::logging::warn(&format!(
+            crate::megacode_app_core::logging::warn(&format!(
                 "bounded: '{}' timed out after {:.2}s (deadline={:.2}s)",
                 label,
                 elapsed.as_secs_f64(),
@@ -116,7 +116,7 @@ where
                 let elapsed = start.elapsed();
                 if elapsed >= deadline {
                     health::record_error();
-                    crate::alphacode_app_core::logging::warn(&format!(
+                    crate::megacode_app_core::logging::warn(&format!(
                         "bounded.progress: '{}' timed out after {:.2}s",
                         label,
                         elapsed.as_secs_f64()
@@ -126,7 +126,7 @@ where
             }
             value = &mut pinned => {
                 if start.elapsed() >= health::SLOW_OP_THRESHOLD {
-                    crate::alphacode_app_core::logging::info(&format!(
+                    crate::megacode_app_core::logging::info(&format!(
                         "bounded.progress: '{}' completed in {:.2}s",
                         label,
                         start.elapsed().as_secs_f64()

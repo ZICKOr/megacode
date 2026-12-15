@@ -1,6 +1,6 @@
-//! Launching alphacode sessions in new terminal windows.
+//! Launching megacode sessions in new terminal windows.
 //!
-//! These helpers spawn a fresh `alphacode` process (resume or self-dev) inside a
+//! These helpers spawn a fresh `megacode` process (resume or self-dev) inside a
 //! new terminal window. They are pure process/terminal orchestration built on
 //! the low-level `terminal_launch` facade and depend only on core modules
 //! (`id`, `process_title`, `platform`), so
@@ -10,7 +10,7 @@
 
 use anyhow::Result;
 
-use crate::alphacode_app_core::{id, server};
+use crate::megacode_app_core::{id, server};
 
 /// Map a persisted session/runtime provider key (e.g. `anthropic-api-key`,
 /// `claude-oauth`) to the value the resumed process accepts for `--provider`
@@ -30,7 +30,7 @@ fn resume_provider_arg(provider_key: Option<&str>) -> Option<&'static str> {
 }
 
 /// Metadata describing why a session window is being spawned, exported to
-/// spawn hooks and spawned terminals as `ALPHACODE_SPAWN_*` env vars so external
+/// spawn hooks and spawned terminals as `MEGACODE_SPAWN_*` env vars so external
 /// programs (tmux, kitty remote, herd, window managers) can reroute or place
 /// the window. See `[terminal] spawn_hook` in config.
 #[derive(Debug, Clone, Default)]
@@ -38,7 +38,7 @@ pub struct SessionSpawnContext {
     /// Spawn kind override (e.g. "swarm-agent", "restart"). Defaults to
     /// "resume" or "selfdev" based on the launch helper used.
     pub kind: Option<String>,
-    /// Extra `ALPHACODE_SPAWN_*` env entries (e.g. swarm/coordinator ids).
+    /// Extra `MEGACODE_SPAWN_*` env entries (e.g. swarm/coordinator ids).
     pub extra_env: Vec<(String, String)>,
     /// Terminal-identifying env vars captured from the client that requested
     /// the spawn (tmux/zellij/kitty/DISPLAY/...). Re-exported to spawn/focus
@@ -88,21 +88,21 @@ impl SessionSpawnContext {
 
 /// Compute the window/terminal title used when (re)launching a session.
 pub fn resumed_window_title(session_id: &str) -> String {
-    let session_name = crate::alphacode_base::process_title::session_name(session_id);
+    let session_name = crate::megacode_base::process_title::session_name(session_id);
     let icon = id::session_icon(&session_name);
     let display_title =
-        crate::alphacode_base::process_title::terminal_display_title_for_id(session_id);
+        crate::megacode_base::process_title::terminal_display_title_for_id(session_id);
     let session_label =
-        crate::alphacode_base::process_title::terminal_session_label(&session_name, None);
+        crate::megacode_base::process_title::terminal_session_label(&session_name, None);
     // The product name is supplied by `terminal_window_title`, so the fallback
     // carries only the server (when it is a non-default one) and the session.
-    let fallback_label = crate::alphacode_base::process_title::terminal_fallback_label(
+    let fallback_label = crate::megacode_base::process_title::terminal_fallback_label(
         crate::registry::find_server_by_socket_sync(&server::socket_path())
             .map(|server_info| server_info.name)
             .as_deref(),
         &session_label,
     );
-    crate::alphacode_base::process_title::terminal_window_title(
+    crate::megacode_base::process_title::terminal_window_title(
         icon,
         display_title.as_deref(),
         Some(&fallback_label),
@@ -114,7 +114,7 @@ pub fn resumed_window_title(session_id: &str) -> String {
 ///
 /// Returns `true` when a hook was configured and its process started (the
 /// built-in wmctrl/xdotool fallback should then be skipped). The hook receives
-/// `ALPHACODE_FOCUS_SESSION_ID` and `ALPHACODE_FOCUS_TITLE` env vars.
+/// `MEGACODE_FOCUS_SESSION_ID` and `MEGACODE_FOCUS_TITLE` env vars.
 pub fn focus_session_via_hook(session_id: &str, title: &str) -> bool {
     focus_session_via_hook_with_env(session_id, title, &[])
 }
@@ -122,7 +122,7 @@ pub fn focus_session_via_hook(session_id: &str, title: &str) -> bool {
 /// Like [`focus_session_via_hook`] but also re-exports the requesting client's
 /// terminal env (#405) so focus hooks (e.g. `zellij action go-to-tab-name`)
 /// target the client's terminal session instead of the server's stale env. Each
-/// var is exported natively and under a `ALPHACODE_CLIENT_<NAME>` alias.
+/// var is exported natively and under a `MEGACODE_CLIENT_<NAME>` alias.
 pub fn focus_session_via_hook_with_env(
     session_id: &str,
     title: &str,
@@ -157,8 +157,8 @@ pub fn focus_session_via_hook_with_env(
 
     let mut cmd = std::process::Command::new(crate::terminal_launch::expand_home(program));
     cmd.args(args)
-        .env("ALPHACODE_FOCUS_SESSION_ID", session_id)
-        .env("ALPHACODE_FOCUS_TITLE", title)
+        .env("MEGACODE_FOCUS_SESSION_ID", session_id)
+        .env("MEGACODE_FOCUS_TITLE", title)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
@@ -166,7 +166,7 @@ pub fn focus_session_via_hook_with_env(
         crate::terminal_launch::sanitize_client_terminal_env(client_terminal_env.to_vec())
     {
         cmd.env(&key, &value);
-        cmd.env(format!("ALPHACODE_CLIENT_{key}"), &value);
+        cmd.env(format!("MEGACODE_CLIENT_{key}"), &value);
     }
     match crate::platform::spawn_detached(&mut cmd) {
         Ok(_) => true,
@@ -206,11 +206,11 @@ fn focus_title_best_effort(title: &str) {
     cmd.arg("-c")
         .arg(
             "sleep 0.4; \
-             if command -v wmctrl >/dev/null 2>&1; then wmctrl -a \"$ALPHACODE_WINDOW_TITLE\" >/dev/null 2>&1 && exit 0; fi; \
-             if command -v xdotool >/dev/null 2>&1; then xdotool search --name \"$ALPHACODE_WINDOW_TITLE\" windowactivate >/dev/null 2>&1 && exit 0; fi; \
+             if command -v wmctrl >/dev/null 2>&1; then wmctrl -a \"$MEGACODE_WINDOW_TITLE\" >/dev/null 2>&1 && exit 0; fi; \
+             if command -v xdotool >/dev/null 2>&1; then xdotool search --name \"$MEGACODE_WINDOW_TITLE\" windowactivate >/dev/null 2>&1 && exit 0; fi; \
              exit 0",
         )
-        .env("ALPHACODE_WINDOW_TITLE", title)
+        .env("MEGACODE_WINDOW_TITLE", title)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -351,7 +351,7 @@ fn find_wezterm_gui_binary() -> Option<String> {
     }
 
     for bin in &["wezterm-gui", "wezterm"] {
-        if let Ok(output) = crate::alphacode_base::platform::helper_command("where")
+        if let Ok(output) = crate::megacode_base::platform::helper_command("where")
             .arg(bin)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -380,7 +380,7 @@ fn find_wezterm_gui_binary() -> Option<String> {
 
 #[cfg(not(unix))]
 fn resume_terminal_candidates_windows() -> Vec<String> {
-    std::env::var("ALPHACODE_RESUME_TERMINAL")
+    std::env::var("MEGACODE_RESUME_TERMINAL")
         .ok()
         .map(|value| {
             value
@@ -435,15 +435,15 @@ pub fn spawn_resume_in_new_terminal_with_context(
 ) -> Result<bool> {
     use std::process::{Command, Stdio};
 
-    let mut alphacode_args: Vec<String> = Vec::new();
+    let mut megacode_args: Vec<String> = Vec::new();
     if let Some(provider_arg) = resume_provider_arg(provider_key) {
-        alphacode_args.push("--provider".to_string());
-        alphacode_args.push(provider_arg.to_string());
+        megacode_args.push("--provider".to_string());
+        megacode_args.push(provider_arg.to_string());
     }
-    alphacode_args.push("--resume".to_string());
-    alphacode_args.push(session_id.to_string());
+    megacode_args.push("--resume".to_string());
+    megacode_args.push(session_id.to_string());
 
-    let hook_command = crate::terminal_launch::TerminalCommand::new(exe, alphacode_args.clone())
+    let hook_command = crate::terminal_launch::TerminalCommand::new(exe, megacode_args.clone())
         .title(resumed_window_title(session_id));
     let hook_command = context.apply(hook_command, "resume", session_id);
     if crate::terminal_launch::try_spawn_via_configured_hook(&hook_command, cwd) {
@@ -451,7 +451,7 @@ pub fn spawn_resume_in_new_terminal_with_context(
     }
 
     let wezterm_gui = find_wezterm_gui_binary();
-    let alacritty_available = crate::alphacode_base::platform::helper_command("where")
+    let alacritty_available = crate::megacode_base::platform::helper_command("where")
         .arg("alacritty")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -459,7 +459,7 @@ pub fn spawn_resume_in_new_terminal_with_context(
         .map(|s| s.success())
         .unwrap_or(false);
     let wt_available = std::env::var("WT_SESSION").is_ok()
-        || crate::alphacode_base::platform::helper_command("where")
+        || crate::megacode_base::platform::helper_command("where")
             .arg("wt")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -476,7 +476,7 @@ pub fn spawn_resume_in_new_terminal_with_context(
                 let mut cmd = Command::new(wezterm_bin);
                 cmd.args(["start", "--always-new-process", "--"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -490,7 +490,7 @@ pub fn spawn_resume_in_new_terminal_with_context(
                 let mut cmd = Command::new("wt.exe");
                 cmd.args(["-p", "Command Prompt"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -504,7 +504,7 @@ pub fn spawn_resume_in_new_terminal_with_context(
                 let mut cmd = Command::new("alacritty");
                 cmd.args(["-e"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -557,18 +557,18 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
 ) -> Result<bool> {
     use std::process::{Command, Stdio};
 
-    let mut alphacode_args: Vec<String> = Vec::new();
+    let mut megacode_args: Vec<String> = Vec::new();
     if let Some(provider_arg) = resume_provider_arg(provider_key) {
-        alphacode_args.push("--provider".to_string());
-        alphacode_args.push(provider_arg.to_string());
+        megacode_args.push("--provider".to_string());
+        megacode_args.push(provider_arg.to_string());
     }
-    alphacode_args.extend([
+    megacode_args.extend([
         "--resume".to_string(),
         session_id.to_string(),
         "self-dev".to_string(),
     ]);
 
-    let hook_command = crate::terminal_launch::TerminalCommand::new(exe, alphacode_args.clone())
+    let hook_command = crate::terminal_launch::TerminalCommand::new(exe, megacode_args.clone())
         .title(format!("{} [self-dev]", resumed_window_title(session_id)));
     let hook_command = context.apply(hook_command, "selfdev", session_id);
     if crate::terminal_launch::try_spawn_via_configured_hook(&hook_command, cwd) {
@@ -576,7 +576,7 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
     }
 
     let wezterm_gui = find_wezterm_gui_binary();
-    let alacritty_available = crate::alphacode_base::platform::helper_command("where")
+    let alacritty_available = crate::megacode_base::platform::helper_command("where")
         .arg("alacritty")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -584,7 +584,7 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
         .map(|s| s.success())
         .unwrap_or(false);
     let wt_available = std::env::var("WT_SESSION").is_ok()
-        || crate::alphacode_base::platform::helper_command("where")
+        || crate::megacode_base::platform::helper_command("where")
             .arg("wt")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -601,7 +601,7 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
                 let mut cmd = Command::new(wezterm_bin);
                 cmd.args(["start", "--always-new-process", "--"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -615,7 +615,7 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
                 let mut cmd = Command::new("wt.exe");
                 cmd.args(["-p", "Command Prompt"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
@@ -629,7 +629,7 @@ pub fn spawn_selfdev_in_new_terminal_with_context(
                 let mut cmd = Command::new("alacritty");
                 cmd.args(["-e"])
                     .arg(exe)
-                    .args(&alphacode_args)
+                    .args(&megacode_args)
                     .current_dir(cwd)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())

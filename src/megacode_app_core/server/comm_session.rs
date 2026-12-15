@@ -13,11 +13,11 @@ use super::{
     remove_session_interrupt_queue, set_member_task_label, truncate_detail, update_member_status,
     update_member_status_with_report,
 };
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::config::SwarmSpawnMode;
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::session::Session;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::config::SwarmSpawnMode;
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::session::Session;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex as StdMutex, OnceLock, Weak};
@@ -150,7 +150,7 @@ async fn resolve_spawn_working_dir(
 }
 
 /// Launch a headed window for `session_id`, exporting the given spawn context
-/// (`ALPHACODE_SPAWN_KIND`, swarm/coordinator ids, ...) to spawn hooks and
+/// (`MEGACODE_SPAWN_KIND`, swarm/coordinator ids, ...) to spawn hooks and
 /// spawned terminals so external programs can reroute the window.
 fn spawn_visible_session_window_with_context(
     session_id: &str,
@@ -162,7 +162,7 @@ fn spawn_visible_session_window_with_context(
     let exe = crate::build::client_update_candidate(selfdev_requested)
         .map(|(path, _label)| path)
         .or_else(|| std::env::current_exe().ok())
-        .unwrap_or_else(|| PathBuf::from("alphacode"));
+        .unwrap_or_else(|| PathBuf::from("megacode"));
     if selfdev_requested {
         crate::session_launch::spawn_selfdev_in_new_terminal_with_context(
             &exe,
@@ -312,7 +312,7 @@ fn explicit_route_for_configured_model(model: &str) -> Option<SwarmSpawnSelectio
     // prefix to its stable route id, which `ModelRouteApiMethod::parse` round-
     // trips back to the exact auth method when the spawned session is restored.
     let route_id =
-        crate::alphacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix)?
+        crate::megacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix)?
             .route_api_method();
     Some(SwarmSpawnSelection {
         model: Some(bare.to_string()),
@@ -338,17 +338,17 @@ fn is_auto_sentinel(model: &str) -> bool {
 
 /// Resolve an `auto` model request against the live route catalog: pick the
 /// cheapest available route (see
-/// [`crate::alphacode_provider_core::pick_auto_route`] for the ranking) and
+/// [`crate::megacode_provider_core::pick_auto_route`] for the ranking) and
 /// reconcile it against the coordinator exactly like an explicit request for
 /// that route, so route pinning (explicit auth-route prefixes) behaves the
 /// same whether the model was named or auto-picked. Returns the selection,
 /// the picked route's routable id, and a human-readable reason for the log.
 /// `None` when the catalog has no available route at all.
 fn auto_spawn_selection(
-    routes: &[crate::alphacode_provider_core::ModelRoute],
+    routes: &[crate::megacode_provider_core::ModelRoute],
     coordinator: &CoordinatorSpawnIdentity,
 ) -> Option<(SwarmSpawnSelection, String, String)> {
-    let index = crate::alphacode_provider_core::pick_auto_route(routes, &HashSet::new())?;
+    let index = crate::megacode_provider_core::pick_auto_route(routes, &HashSet::new())?;
     let route = &routes[index];
     let routable_id = route.routable_id();
     let reason = match route.estimated_reference_cost_micros() {
@@ -375,7 +375,7 @@ async fn spawn_route_catalog(
     req_session_id: &str,
     sessions: &SessionAgents,
     provider_template: &Arc<dyn Provider>,
-) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+) -> Vec<crate::megacode_provider_core::ModelRoute> {
     let agent = {
         let agent_sessions = sessions.read().await;
         agent_sessions.get(req_session_id).cloned()
@@ -393,7 +393,7 @@ async fn spawn_route_catalog(
 /// different id), the provider/method come back empty, which the picker
 /// treats as "unknown method" and handles conservatively.
 fn catalog_identity_for_selection(
-    routes: &[crate::alphacode_provider_core::ModelRoute],
+    routes: &[crate::megacode_provider_core::ModelRoute],
     selection: &SwarmSpawnSelection,
 ) -> (String, String, String) {
     let Some(model) = selection
@@ -528,8 +528,8 @@ fn persist_headed_startup_message(session_id: &str, message: &str) {
 }
 
 fn clear_headed_startup_message(session_id: &str) {
-    if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-        let path = alphacode_dir.join(format!("client-input-{}", session_id));
+    if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+        let path = megacode_dir.join(format!("client-input-{}", session_id));
         let _ = std::fs::remove_file(path);
     }
 }
@@ -859,10 +859,10 @@ pub(super) async fn spawn_swarm_agent(
             startup_message.as_deref(),
             |session_id, cwd, selfdev_requested, provider_key| {
                 // Tag the headed window as a swarm-agent spawn so spawn hooks
-                // and terminals can identify and reroute it (ALPHACODE_SPAWN_*).
+                // and terminals can identify and reroute it (MEGACODE_SPAWN_*).
                 let context = crate::session_launch::SessionSpawnContext::kind("swarm-agent")
-                    .env("ALPHACODE_SPAWN_SWARM_ID", swarm_id)
-                    .env("ALPHACODE_SPAWN_COORDINATOR_SESSION_ID", req_session_id)
+                    .env("MEGACODE_SPAWN_SWARM_ID", swarm_id)
+                    .env("MEGACODE_SPAWN_COORDINATOR_SESSION_ID", req_session_id)
                     .with_client_terminal_env(client_terminal_env.clone());
                 spawn_visible_session_window_with_context(
                     session_id,
@@ -925,19 +925,19 @@ pub(super) async fn spawn_swarm_agent(
                     let routes =
                         spawn_route_catalog(req_session_id, sessions, provider_template).await;
                     let credential_failure =
-                        crate::alphacode_provider_core::error_looks_like_credential_failure(
+                        crate::megacode_provider_core::error_looks_like_credential_failure(
                             &format!("{primary_err:#}"),
                         );
                     let mut current_identity = catalog_identity_for_selection(&routes, &selection);
                     let mut recovered: Option<String> = None;
                     for _ in 0..MAX_SPAWN_FALLBACK_ALTERNATES {
                         let Some(index) =
-                            crate::alphacode_provider_core::pick_next_fallback_route_with_options(
+                            crate::megacode_provider_core::pick_next_fallback_route_with_options(
                                 &routes,
                                 &current_identity.0,
                                 &current_identity.1,
                                 &current_identity.2,
-                                crate::alphacode_provider_core::FallbackPickOptions {
+                                crate::megacode_provider_core::FallbackPickOptions {
                                     credential_failure,
                                 },
                             )

@@ -1,9 +1,9 @@
 #[test]
 fn test_agents_review_picker_saves_config_override() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         configure_test_remote_models(&mut app);
-        app.open_agent_model_picker(crate::alphacode_tui::tui::AgentModelTarget::Review);
+        app.open_agent_model_picker(crate::megacode_tui::tui::AgentModelTarget::Review);
 
         let selected = app
             .inline_interactive_state
@@ -12,8 +12,8 @@ fn test_agents_review_picker_saves_config_override() {
                 picker.filtered.iter().position(|&idx| {
                     matches!(
                         picker.entries[idx].action,
-                        crate::alphacode_tui::tui::PickerAction::AgentModelChoice {
-                            target: crate::alphacode_tui::tui::AgentModelTarget::Review,
+                        crate::megacode_tui::tui::PickerAction::AgentModelChoice {
+                            target: crate::megacode_tui::tui::AgentModelTarget::Review,
                             clear_override: false,
                         }
                     )
@@ -144,14 +144,14 @@ fn test_model_command_provider_suggestions_include_auto_for_normalized_bare_open
 
 #[test]
 fn test_remote_fallback_provider_suggestions_normalize_bare_openai_openrouter_routes() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let prev_api_key = std::env::var_os("OPENROUTER_API_KEY");
         let prev_openai_key = std::env::var_os("OPENAI_API_KEY");
-        crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
+        crate::megacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
         // The bare-OpenAI leg of the suggestion only appears when OpenAI is
         // actually configured; the scoped home has no credentials of its own.
-        crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -166,16 +166,16 @@ fn test_remote_fallback_provider_suggestions_normalize_bare_openai_openrouter_ro
         assert!(commands.contains(&"/model openai/gpt-5.4@OpenAI"));
 
         if let Some(prev_api_key) = prev_api_key {
-            crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", prev_api_key);
+            crate::megacode_core::env::set_var("OPENROUTER_API_KEY", prev_api_key);
         } else {
-            crate::alphacode_core::env::remove_var("OPENROUTER_API_KEY");
+            crate::megacode_core::env::remove_var("OPENROUTER_API_KEY");
         }
         if let Some(prev) = prev_openai_key {
-            crate::alphacode_core::env::set_var("OPENAI_API_KEY", prev);
+            crate::megacode_core::env::set_var("OPENAI_API_KEY", prev);
         } else {
-            crate::alphacode_core::env::remove_var("OPENAI_API_KEY");
+            crate::megacode_core::env::remove_var("OPENAI_API_KEY");
         }
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
     });
 }
 
@@ -221,7 +221,7 @@ fn test_model_autocomplete_completes_unique_provider_match() {
 
 #[test]
 fn test_model_picker_preview_stays_open_and_updates_filter() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         configure_test_remote_models(&mut app);
 
@@ -250,7 +250,7 @@ fn test_model_picker_preview_stays_open_and_updates_filter() {
 fn test_model_picker_preview_enter_selects_model() {
     // The server's explicit routes own availability; the disconnected client
     // must not need a local API key merely to stage a model selection.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         configure_test_remote_models(&mut app);
 
@@ -271,7 +271,7 @@ fn test_model_picker_preview_enter_selects_model() {
 
 #[test]
 fn qualified_model_command_submits_exact_id_instead_of_fuzzy_selection() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let (mut app, set_model_calls) = create_openrouter_spec_capture_test_app();
         for key in "/model openai".chars() {
             app.handle_key(KeyCode::Char(key), KeyModifiers::empty())

@@ -1,6 +1,6 @@
 //! Shared-server lifecycle hooks usable from lower layers.
 //!
-//! The actual "spawn a shared alphacode server" logic lives in the CLI command
+//! The actual "spawn a shared megacode server" logic lives in the CLI command
 //! layer (`cli::dispatch::spawn_server`) because it depends on CLI types like
 //! `ProviderChoice` and on argument-driven bootstrap. Lower layers such as the
 //! TUI reconnect loop still need to (a) check whether a shared server is
@@ -31,9 +31,9 @@ pub fn register_default_server_spawner(spawner: ServerSpawner) {
 
 /// Returns true if a shared server is currently reachable on the default socket.
 pub async fn is_running() -> bool {
-    let socket = crate::alphacode_app_core::server::socket_path();
-    crate::alphacode_app_core::server::is_server_ready(&socket).await
-        || crate::alphacode_app_core::server::has_live_listener(&socket).await
+    let socket = crate::megacode_app_core::server::socket_path();
+    crate::megacode_app_core::server::is_server_ready(&socket).await
+        || crate::megacode_app_core::server::has_live_listener(&socket).await
 }
 
 /// Spawn a replacement shared server using the registered default spawner.

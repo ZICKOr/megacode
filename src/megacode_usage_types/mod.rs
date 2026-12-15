@@ -5,7 +5,7 @@ pub struct ProviderUsage {
     pub extra_info: Vec<(String, String)>,
     pub hard_limit_reached: bool,
     pub error: Option<String>,
-    /// When alphacode last successfully used this login/credential (unix seconds).
+    /// When megacode last successfully used this login/credential (unix seconds).
     /// Drives most-recently-used-first ordering in `/usage`. `None` sorts last.
     pub last_used_unix_secs: Option<u64>,
 }
@@ -80,13 +80,9 @@ pub enum TelemetryToolCategory {
 
 pub fn classify_telemetry_tool_category(name: &str) -> TelemetryToolCategory {
     match name {
-        "read"
-        | "glob"
-        | "grep"
-        | "alphagrep"
-        | "ls"
-        | "conversation_search"
-        | "session_search" => TelemetryToolCategory::ReadSearch,
+        "read" | "glob" | "grep" | "megagrep" | "ls" | "conversation_search" | "session_search" => {
+            TelemetryToolCategory::ReadSearch
+        }
         "write" | "edit" | "multiedit" | "patch" | "apply_patch" => TelemetryToolCategory::Write,
         "bash" | "bg" | "schedule" => TelemetryToolCategory::Shell,
         "webfetch" | "websearch" | "codesearch" | "open" => TelemetryToolCategory::Web,
@@ -741,7 +737,7 @@ mod telemetry_helper_tests {
     #[test]
     fn classifies_known_tool_categories() {
         assert_eq!(
-            classify_telemetry_tool_category("alphagrep"),
+            classify_telemetry_tool_category("megagrep"),
             TelemetryToolCategory::ReadSearch
         );
         assert_eq!(
@@ -820,7 +816,7 @@ mod telemetry_helper_tests {
     fn detects_test_runs_from_tool_input() {
         assert!(looks_like_telemetry_test_run(
             "bash",
-            &serde_json::json!({ "command": "cargo test -p alphacode" })
+            &serde_json::json!({ "command": "cargo test -p megacode" })
         ));
         assert!(looks_like_telemetry_test_run(
             "schedule",

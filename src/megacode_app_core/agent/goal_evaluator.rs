@@ -1,4 +1,4 @@
-use crate::alphacode_task_types::goal_contract::{
+use crate::megacode_task_types::goal_contract::{
     EvidenceTier, GoalContract, StopPolicy, TerminalEvidence, ToolObservation,
 };
 
@@ -128,7 +128,7 @@ impl GoalEvaluator {
         }
         // Allow report-adjacent tools but reject action tools
         !matches!(
-            crate::alphacode_tool_types::resolve_tool_name(tool_name),
+            crate::megacode_tool_types::resolve_tool_name(tool_name),
             "read" | "read_file" | "file_read" | "git_status" | "git_log" | "git_diff"
         )
     }
@@ -139,12 +139,12 @@ impl super::Agent {
     /// Revoke its old verification without treating a notice as new evidence.
     pub(super) fn invalidate_goal_tool_result(
         &mut self,
-        call: &crate::alphacode_message_types::ToolCall,
+        call: &crate::megacode_message_types::ToolCall,
     ) {
         if let Some(contract) = &mut self.goal_contract {
             contract.observe(&ToolObservation {
                 tool_call_id: &call.id,
-                tool_name: crate::alphacode_tool_types::resolve_tool_name(&call.name),
+                tool_name: crate::megacode_tool_types::resolve_tool_name(&call.name),
                 input: &call.input,
                 metadata: None,
                 succeeded: false,
@@ -207,12 +207,12 @@ impl super::Agent {
     /// call this after storing the result so the reminder follows its evidence.
     pub(super) fn evaluate_goal_tool_result(
         &mut self,
-        call: &crate::alphacode_message_types::ToolCall,
-        output: Option<&crate::alphacode_tool_types::ToolOutput>,
+        call: &crate::megacode_message_types::ToolCall,
+        output: Option<&crate::megacode_tool_types::ToolOutput>,
     ) -> Option<String> {
         let observation = ToolObservation {
             tool_call_id: &call.id,
-            tool_name: crate::alphacode_tool_types::resolve_tool_name(&call.name),
+            tool_name: crate::megacode_tool_types::resolve_tool_name(&call.name),
             input: &call.input,
             metadata: output.and_then(|output| output.metadata.as_ref()),
             succeeded: output.is_some(),
@@ -235,8 +235,8 @@ impl super::Agent {
 
     pub(super) fn observe_goal_tool_result(
         &mut self,
-        call: &crate::alphacode_message_types::ToolCall,
-        output: Option<&crate::alphacode_tool_types::ToolOutput>,
+        call: &crate::megacode_message_types::ToolCall,
+        output: Option<&crate::megacode_tool_types::ToolOutput>,
     ) {
         let reminder = self.evaluate_goal_tool_result(call, output);
         self.append_goal_reminder(reminder);
@@ -245,8 +245,8 @@ impl super::Agent {
     pub(super) fn append_goal_reminder(&mut self, reminder: Option<String>) {
         if let Some(reminder) = reminder {
             self.add_message(
-                crate::alphacode_message_types::Role::User,
-                vec![crate::alphacode_message_types::ContentBlock::Text {
+                crate::megacode_message_types::Role::User,
+                vec![crate::megacode_message_types::ContentBlock::Text {
                     text: reminder,
                     cache_control: None,
                 }],
@@ -262,10 +262,10 @@ impl super::Agent {
         request_id: String,
         tool_name: String,
         input: serde_json::Value,
-    ) -> crate::alphacode_app_core::provider::NativeToolResult {
-        use crate::alphacode_app_core::provider::NativeToolResult;
-        use crate::alphacode_app_core::tool::{ToolContext, ToolExecutionMode};
-        use crate::alphacode_message_types::ToolCall;
+    ) -> crate::megacode_app_core::provider::NativeToolResult {
+        use crate::megacode_app_core::provider::NativeToolResult;
+        use crate::megacode_app_core::tool::{ToolContext, ToolExecutionMode};
+        use crate::megacode_message_types::ToolCall;
         let call = ToolCall {
             id: request_id.clone(),
             name: tool_name,
@@ -324,7 +324,7 @@ impl super::Agent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_task_types::goal_contract::{CriterionCheck, SuccessCriterion};
+    use crate::megacode_task_types::goal_contract::{CriterionCheck, SuccessCriterion};
     use serde_json::json;
 
     fn criterion(statement: &str, pointer: &str, tier: EvidenceTier) -> SuccessCriterion {

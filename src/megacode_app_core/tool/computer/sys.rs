@@ -1,7 +1,7 @@
 //! Tier 3/4: clipboard, scripting bridge, waits, notifications, system state.
 
 use super::osa;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::{Result, bail};
 use serde_json::json;
 use std::process::Command;
@@ -58,7 +58,7 @@ pub fn run_jxa(script: &str) -> Result<ToolOutput> {
 }
 
 pub fn notify(text: &str, title: Option<&str>) -> Result<ToolOutput> {
-    let title = title.unwrap_or("alphacode");
+    let title = title.unwrap_or("megacode");
     osa::run_applescript(&format!(
         "display notification {} with title {}",
         osa::as_quote(text),

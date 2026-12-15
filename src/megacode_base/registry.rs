@@ -2,7 +2,7 @@
 
 //! Server registry for multi-server architecture
 //!
-//! Tracks running servers in `~/.alphacode/servers.json` for discovery by clients.
+//! Tracks running servers in `~/.megacode/servers.json` for discovery by clients.
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use tokio::fs;
 
-use crate::storage::alphacode_dir;
+use crate::storage::megacode_dir;
 
 /// Information about a running server
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -192,12 +192,12 @@ impl ServerRegistry {
 
 /// Get the path to the registry file
 pub fn registry_path() -> Result<PathBuf> {
-    Ok(alphacode_dir()?.join("servers.json"))
+    Ok(megacode_dir()?.join("servers.json"))
 }
 
 /// Get the socket directory path
 pub fn socket_dir() -> Result<PathBuf> {
-    Ok(crate::storage::runtime_dir().join("alphacode"))
+    Ok(crate::storage::runtime_dir().join("megacode"))
 }
 
 /// Get the socket path for a named server
@@ -207,7 +207,7 @@ pub fn server_socket_path(name: &str) -> PathBuf {
         // Never fall back to a predictable name directly in the shared temp
         // dir (another local user could pre-bind or connect to it); the
         // runtime dir is private (XDG_RUNTIME_DIR or the 0700 fallback).
-        .unwrap_or_else(|_| crate::storage::runtime_dir().join(format!("alphacode-{}.sock", name)))
+        .unwrap_or_else(|_| crate::storage::runtime_dir().join(format!("megacode-{}.sock", name)))
 }
 
 /// Get the debug socket path for a named server
@@ -215,7 +215,7 @@ pub fn server_debug_socket_path(name: &str) -> PathBuf {
     socket_dir()
         .map(|d| d.join(format!("{}-debug.sock", name)))
         .unwrap_or_else(|_| {
-            crate::storage::runtime_dir().join(format!("alphacode-{}-debug.sock", name))
+            crate::storage::runtime_dir().join(format!("megacode-{}-debug.sock", name))
         })
 }
 
@@ -260,7 +260,7 @@ static REGISTRY_CACHE: std::sync::LazyLock<std::sync::Mutex<Option<RegistryCache
 ///
 /// A cache hit avoids the file read and the JSON parse entirely. The cached
 /// value is only reused when it was parsed from the *same* path, so a changed
-/// `ALPHACODE_HOME` (which changes the registry path) never serves a stale
+/// `MEGACODE_HOME` (which changes the registry path) never serves a stale
 /// registry from the old location.
 fn load_registry_cached(path: &std::path::Path) -> Option<ServerRegistry> {
     let now = std::time::Instant::now();

@@ -22,9 +22,9 @@
 //    simulation-checked.)
 //
 // Run the human-readable scorecard with:
-//   cargo test -p alphacode-tui onboarding_eval_scorecard -- --nocapture
+//   cargo test -p megacode-tui onboarding_eval_scorecard -- --nocapture
 //
-// NOTE: `include!`d into `crate::alphacode_tui::tui::app::tests`, which already imports the
+// NOTE: `include!`d into `crate::megacode_tui::tui::app::tests`, which already imports the
 // onboarding types and the `render_onboarding_text` / `create_test_app` test
 // helpers (from onboarding_flow.rs / onboarding_golden.rs / support_failover).
 // Reference shared items directly; do not re-import to avoid duplicate-import
@@ -225,8 +225,8 @@ fn tier3_screen_score_w(m: &ScreenMetrics, w: &Tier3Weights) -> f64 {
 
 /// Screens we score for Tier 3. Each is a real, user-visible welcome screen.
 fn tier3_screens() -> Vec<ScreenMetrics> {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
     let now = std::time::Instant::now();
     let review =
         ImportReview::new(vec![ExternalAuthReviewCandidate::fixture("OpenAI/Codex", "Codex auth.json")])
@@ -324,10 +324,10 @@ fn terminology_is_consistent(screens: &[(&'static str, String)]) -> bool {
 }
 
 /// Compute the four Tier 4 signals by reading the real screens and driving the
-/// real app. `with_temp_alphacode_home` must already be active.
+/// real app. `with_temp_megacode_home` must already be active.
 fn tier4_metrics() -> Tier4Metrics {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     // ---- terminology_consistency: scan every welcome screen's prose ----
     let terminology_consistent = terminology_is_consistent(&all_welcome_screen_texts());
@@ -360,7 +360,7 @@ fn tier4_metrics() -> Tier4Metrics {
         if let Some(flow) = app.onboarding_flow.as_mut() {
             // Place the prompt in the past so the decision has already timed out.
             let past = std::time::Instant::now()
-                - (crate::alphacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT
+                - (crate::megacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT
                     + std::time::Duration::from_secs(1));
             flow.phase = OnboardingPhase::ContinuePrompt {
                 cli: ExternalCli::Codex,

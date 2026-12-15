@@ -111,7 +111,7 @@ pub enum UserEvent {
 
 #[cfg(any(windows, target_os = "macos"))]
 fn load_desktop_icon() -> Option<tao::window::Icon> {
-    const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icons/alphacode.png");
+    const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icons/megacode.png");
     let decoded = image::load_from_memory(ICON_PNG).ok()?.into_rgba8();
     let (width, height) = decoded.dimensions();
     tao::window::Icon::from_rgba(decoded.into_raw(), width, height).ok()
@@ -345,7 +345,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
                 // the window can still close normally.
                 let result = webview.as_ref().map(|view| {
                     view.evaluate_script(
-                        "try { if (window.dispatchEvent(new Event('alphacode:request-close', {cancelable:true}))) { window.ipc.postMessage('close-confirmed'); } } catch (error) { window.ipc.postMessage('close-cancelled'); console.error('Close request failed', error); }",
+                        "try { if (window.dispatchEvent(new Event('megacode:request-close', {cancelable:true}))) { window.ipc.postMessage('close-confirmed'); } } catch (error) { window.ipc.postMessage('close-cancelled'); console.error('Close request failed', error); }",
                     )
                 });
                 if let Some(Err(error)) = result {

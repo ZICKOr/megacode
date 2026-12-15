@@ -63,10 +63,10 @@ fn test_open_model_picker_without_routes_shows_actionable_guidance() {
 
 #[test]
 fn test_model_picker_reuses_cached_entries_until_invalidated() {
-    with_temp_alphacode_home(|| {
-        ensure_test_alphacode_home_if_unset();
+    with_temp_megacode_home(|| {
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
         let calls = StdArc::new(AtomicUsize::new(0));
         let provider: Arc<dyn Provider> = Arc::new(CountingModelRoutesProvider {
@@ -105,9 +105,9 @@ fn test_model_picker_reuses_cached_entries_until_invalidated() {
 
 #[test]
 fn test_shift_tab_model_favorite_hotkey_preserves_input_line() {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let calls = StdArc::new(AtomicUsize::new(0));
     let provider: Arc<dyn Provider> = Arc::new(CountingModelRoutesProvider {
@@ -133,9 +133,9 @@ fn test_shift_tab_model_favorite_hotkey_preserves_input_line() {
 
 #[test]
 fn test_model_picker_opens_simplified_state_before_async_routes_complete() {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let calls = StdArc::new(AtomicUsize::new(0));
     let provider: Arc<dyn Provider> = Arc::new(CountingModelRoutesProvider {
@@ -174,9 +174,9 @@ fn test_model_picker_opens_simplified_state_before_async_routes_complete() {
 
 #[test]
 fn test_model_picker_state_space_preserves_provider_labels_after_route_hydration() {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(MixedModelRoutesProvider {
         model: StdArc::new(StdMutex::new("gpt-5.5".to_string())),
@@ -243,7 +243,7 @@ fn test_model_picker_state_space_preserves_provider_labels_after_route_hydration
 
 #[test]
 fn model_picker_background_load_does_not_reopen_after_dismissal() {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
     let provider: Arc<dyn Provider> = Arc::new(CountingModelRoutesProvider {
         calls: StdArc::new(AtomicUsize::new(0)),
@@ -262,9 +262,9 @@ fn model_picker_background_load_does_not_reopen_after_dismissal() {
 
 #[test]
 fn test_model_picker_does_not_cache_single_model_fallback() {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let calls = StdArc::new(AtomicUsize::new(0));
     let provider: Arc<dyn Provider> = Arc::new(CountingModelRoutesProvider {
@@ -296,7 +296,7 @@ fn test_model_picker_does_not_cache_single_model_fallback() {
 
 #[test]
 fn test_local_model_picker_selection_failure_keeps_picker_open_and_shows_next_steps() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_failing_model_switch_test_app();
 
         app.open_model_picker();
@@ -323,7 +323,7 @@ fn test_local_model_picker_selection_failure_keeps_picker_open_and_shows_next_st
 
 #[test]
 fn test_local_model_picker_surfaces_antigravity_models_from_multiprovider() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_antigravity_picker_test_app();
         app.open_model_picker();
         wait_for_model_picker_load(&mut app);
@@ -347,7 +347,7 @@ fn test_local_model_picker_surfaces_antigravity_models_from_multiprovider() {
 
 #[test]
 fn test_local_antigravity_model_picker_selection_preserves_antigravity_provider() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_antigravity_picker_test_app();
         app.open_model_picker();
         wait_for_model_picker_load(&mut app);
@@ -413,14 +413,14 @@ fn test_local_model_picker_openrouter_bare_openai_route_uses_openai_catalog_pref
 #[test]
 fn test_agent_model_picker_openrouter_bare_openai_route_saves_openai_catalog_prefix() {
     // Selecting an agent-model override *persists* it, so this test writes
-    // `config.toml` under `ALPHACODE_HOME`. Without a private home it raced
-    // every test that scopes its own: `ALPHACODE_HOME` could be pointing at a
+    // `config.toml` under `MEGACODE_HOME`. Without a private home it raced
+    // every test that scopes its own: `MEGACODE_HOME` could be pointing at a
     // temp dir another test was about to delete (or be unset entirely), the
     // save failed, and the confirmation notice turned into an error card.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let (mut app, _set_model_calls) = create_openrouter_spec_capture_test_app();
 
-        app.open_agent_model_picker(crate::alphacode_tui::tui::AgentModelTarget::Swarm);
+        app.open_agent_model_picker(crate::megacode_tui::tui::AgentModelTarget::Swarm);
 
         let picker = app
             .inline_interactive_state
@@ -453,7 +453,7 @@ fn test_agent_model_picker_openrouter_bare_openai_route_saves_openai_catalog_pre
 
 #[test]
 fn test_local_model_picker_render_shows_antigravity_models_exactly_as_user_sees_them() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_antigravity_picker_test_app();
         app.display_messages = vec![DisplayMessage::system("seed render state")];
         app.bump_display_messages_version();
@@ -521,17 +521,17 @@ fn test_local_model_picker_render_shows_antigravity_models_exactly_as_user_sees_
 
 #[test]
 fn test_model_picker_filter_text_includes_provider_and_method() {
-    let entry = crate::alphacode_tui::tui::PickerEntry {
+    let entry = crate::megacode_tui::tui::PickerEntry {
         name: "glm-51-nvfp4".to_string(),
-        options: vec![crate::alphacode_tui::tui::PickerOption {
+        options: vec![crate::megacode_tui::tui::PickerOption {
             provider: "Comtegra GPU Cloud".to_string(),
             api_method: "openai-compatible:comtegra".to_string(),
             available: true,
             detail: "https://llm.comtegra.cloud/v1".to_string(),
             estimated_reference_cost_micros: None,
-            ..crate::alphacode_tui::tui::PickerOption::default()
+            ..crate::megacode_tui::tui::PickerOption::default()
         }],
-        action: crate::alphacode_tui::tui::PickerAction::Model,
+        action: crate::megacode_tui::tui::PickerAction::Model,
         selected_option: 0,
         is_current: false,
         is_default: false,
@@ -544,7 +544,7 @@ fn test_model_picker_filter_text_includes_provider_and_method() {
         effort: None,
     };
 
-    let filter_text = crate::alphacode_tui::tui::PickerKind::Model.filter_text(&entry);
+    let filter_text = crate::megacode_tui::tui::PickerKind::Model.filter_text(&entry);
     assert!(filter_text.contains("glm-51-nvfp4"));
     assert!(filter_text.contains("Comtegra GPU Cloud"));
     assert!(filter_text.contains("openai-compatible:comtegra"));
@@ -574,7 +574,7 @@ fn connected_provider_rows_follow_automatic_free_even_when_another_model_is_curr
     app.remote_provider_model = Some("gpt-5.5".to_string());
     app.remote_provider_name = Some("OpenAI".to_string());
     app.recent_authenticated_provider = Some(("lmstudio".to_string(), Instant::now()));
-    let free = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+    let free = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
     app.remote_model_options = vec![
         crate::provider::ModelRoute {
             model: "gpt-5.5".into(), provider: "OpenAI".into(), api_method: "openai-oauth".into(),

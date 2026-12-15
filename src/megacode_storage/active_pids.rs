@@ -1,17 +1,17 @@
-//! Tracking of active session process IDs under `~/.alphacode/active_pids`.
+//! Tracking of active session process IDs under `~/.megacode/active_pids`.
 //!
 //! This is pure filesystem state keyed by session ID, used to discover which
 //! sessions are currently running (and to map a PID back to its session). It
-//! lives in the storage crate because it only needs [`alphacode_dir`] and is a
+//! lives in the storage crate because it only needs [`megacode_dir`] and is a
 //! low-level concern shared by session management, dictation, and crash
 //! recovery, none of which should pull the full `session` module into scope.
 
-use crate::alphacode_storage::alphacode_dir;
+use crate::megacode_storage::megacode_dir;
 use std::path::PathBuf;
 
-/// Directory holding one file per active session ID (`~/.alphacode/active_pids`).
+/// Directory holding one file per active session ID (`~/.megacode/active_pids`).
 pub fn active_pids_dir() -> Option<PathBuf> {
-    alphacode_dir().ok().map(|d| d.join("active_pids"))
+    megacode_dir().ok().map(|d| d.join("active_pids"))
 }
 
 /// Directory holding per-session "currently streaming" markers. A marker file
@@ -19,7 +19,7 @@ pub fn active_pids_dir() -> Option<PathBuf> {
 /// file content is the owning process PID so stale markers (from crashed
 /// processes) can be detected and ignored.
 pub fn streaming_pids_dir() -> Option<std::path::PathBuf> {
-    alphacode_dir().ok().map(|d| d.join("streaming_pids"))
+    megacode_dir().ok().map(|d| d.join("streaming_pids"))
 }
 
 /// Directory holding markers for internal sessions (debug/test sessions and
@@ -28,7 +28,7 @@ pub fn streaming_pids_dir() -> Option<std::path::PathBuf> {
 /// only want to show top-level sessions the user opened directly, so internal
 /// ones are flagged here and filtered out of user-facing counts (issue #508).
 pub fn internal_pids_dir() -> Option<std::path::PathBuf> {
-    alphacode_dir().ok().map(|d| d.join("internal_pids"))
+    megacode_dir().ok().map(|d| d.join("internal_pids"))
 }
 
 /// Flag (or unflag) `session_id` as an internal session for presence UIs.
@@ -118,7 +118,7 @@ pub fn find_active_session_id_by_pid(pid: u32) -> Option<String> {
     None
 }
 
-/// List active session IDs currently tracked in `~/.alphacode/active_pids`.
+/// List active session IDs currently tracked in `~/.megacode/active_pids`.
 pub fn active_session_ids() -> Vec<String> {
     let Some(dir) = active_pids_dir() else {
         return Vec::new();
@@ -135,16 +135,16 @@ pub fn active_session_ids() -> Vec<String> {
 
 /// Whether a process with `pid` is still alive.
 ///
-/// Delegates to the shared cross-platform process check in [`crate::alphacode_base::platform`]
+/// Delegates to the shared cross-platform process check in [`crate::megacode_base::platform`]
 /// (Unix: `kill(pid, 0)`; Windows: `OpenProcess` + exit code), so dead PIDs are
 /// never reported as live sessions by the presence scan.
 fn process_is_running(pid: u32) -> bool {
-    crate::alphacode_base::platform::is_process_running(pid)
+    crate::megacode_base::platform::is_process_running(pid)
 }
 
-/// Live snapshot of how many alphacode sessions are running, and how many of those
+/// Live snapshot of how many megacode sessions are running, and how many of those
 /// are actively streaming a model response right now. Used by the menu bar
-/// indicator (`alphacode menubar`) and any other presence UI.
+/// indicator (`megacode menubar`) and any other presence UI.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SessionCounts {
     /// Number of live sessions (registered PID is still running).
@@ -262,18 +262,18 @@ pub fn user_session_counts() -> SessionCounts {
 mod tests {
     use super::*;
 
-    /// Serialize tests that mutate `ALPHACODE_HOME`.
-    fn lock_env() -> crate::alphacode_base::storage::TestEnvGuard {
-        // Crate-wide test-env lock: these tests mutate ALPHACODE_HOME which
+    /// Serialize tests that mutate `MEGACODE_HOME`.
+    fn lock_env() -> crate::megacode_base::storage::TestEnvGuard {
+        // Crate-wide test-env lock: these tests mutate MEGACODE_HOME which
         // every other env-mutating test module touches during parallel runs.
-        crate::alphacode_base::storage::lock_test_env()
+        crate::megacode_base::storage::lock_test_env()
     }
 
     #[test]
     fn session_counts_counts_live_and_streaming_only() {
         let _guard = lock_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let live = std::process::id();
         // Pick a PID that is almost certainly dead.
@@ -325,14 +325,14 @@ mod tests {
         unregister_active_pid("session_epsilon");
         assert_eq!(session_counts().streaming, 0);
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 
     #[test]
     fn streaming_guard_marks_and_clears_on_drop() {
         let _guard = lock_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         register_active_pid("session_guard", std::process::id());
         assert_eq!(session_counts().streaming, 0);
@@ -342,7 +342,7 @@ mod tests {
         }
         assert_eq!(session_counts().streaming, 0);
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 
     /// Issue #508: internal (debug/child) sessions stay in the raw registry
@@ -351,7 +351,7 @@ mod tests {
     fn user_session_counts_exclude_internal_sessions() {
         let _guard = lock_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let live = std::process::id();
         register_active_pid("session_user", live);
@@ -381,6 +381,6 @@ mod tests {
         unregister_active_pid("session_worker");
         assert!(!session_is_internal("session_worker"));
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }

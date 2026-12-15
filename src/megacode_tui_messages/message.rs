@@ -1,5 +1,5 @@
-use crate::alphacode_message_types::ToolCall;
-use crate::alphacode_session_types::RenderedMessage;
+use crate::megacode_message_types::ToolCall;
+use crate::megacode_session_types::RenderedMessage;
 use serde_json::Value;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};

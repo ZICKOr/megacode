@@ -1,10 +1,10 @@
-pub(crate) use crate::alphacode_tui_style::color::*;
+pub(crate) use crate::megacode_tui_style::color::*;
 
 /// Resolve the historical UI literals through the same semantic roles used by
 /// new widgets. Exact aliases preserve status meaning and bring old screens
 /// into the shared theme without recoloring arbitrary image/gradient values.
 pub(crate) fn rgb(r: u8, g: u8, b: u8) -> ratatui::style::Color {
-    use crate::alphacode_tui_style::palette::{Role, role_color};
+    use crate::megacode_tui_style::palette::{Role, role_color};
     let role = match (r, g, b) {
         (125, 195, 255)
         | (150, 195, 255)
@@ -31,7 +31,7 @@ pub(crate) fn rgb(r: u8, g: u8, b: u8) -> ratatui::style::Color {
         (32, 38, 62) => Role::SelectionBg,
         (245, 248, 255) | (235, 238, 248) => Role::AiText,
         (168, 178, 208) | (180, 180, 190) | (200, 200, 210) => Role::Tool,
-        _ => return crate::alphacode_tui_style::color::rgb(r, g, b),
+        _ => return crate::megacode_tui_style::color::rgb(r, g, b),
     };
     role_color(role)
 }

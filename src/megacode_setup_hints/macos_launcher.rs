@@ -1,16 +1,16 @@
 use super::{
     MacTerminalKind, SetupHintsState, effective_macos_terminal, escape_applescript_text,
-    escape_shell_single_quotes, launch_command_for_macos_terminal, paused_alphacode_shell_command,
+    escape_shell_single_quotes, launch_command_for_macos_terminal, paused_megacode_shell_command,
     save_preferred_macos_terminal,
 };
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-const MACOS_APP_ICON_FILE_NAME: &str = "Alphacode.icns";
+const MACOS_APP_ICON_FILE_NAME: &str = "Megacode.icns";
 #[cfg(target_os = "macos")]
 const MACOS_APP_ICON_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/assets/app-icons/Alphacode.icns"
+    "/assets/app-icons/Megacode.icns"
 ));
 #[cfg(not(target_os = "macos"))]
 const MACOS_APP_ICON_BYTES: &[u8] = &[];
@@ -44,7 +44,7 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
     let exe = std::env::current_exe()?;
     let exe_path = exe.to_string_lossy().into_owned();
     let terminal = effective_macos_terminal();
-    let launcher_path = macos_dir.join("alphacode-launcher");
+    let launcher_path = macos_dir.join("megacode-launcher");
     let launcher_script = macos_launcher_script(terminal, &exe_path, &app_dir);
     std::fs::write(&launcher_path, launcher_script)?;
     std::fs::write(
@@ -64,17 +64,17 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Alphacode</string>
+    <string>Megacode</string>
     <key>CFBundleDisplayName</key>
-    <string>Alphacode</string>
+    <string>Megacode</string>
     <key>CFBundleIdentifier</key>
-    <string>com.alphacode.launcher</string>
+    <string>com.megacode.launcher</string>
     <key>CFBundleVersion</key>
     <string>{version}</string>
     <key>CFBundleShortVersionString</key>
     <string>{version}</string>
     <key>CFBundleExecutable</key>
-    <string>alphacode-launcher</string>
+    <string>megacode-launcher</string>
     <key>CFBundleIconFile</key>
     <string>{icon_file}</string>
     <key>CFBundlePackageType</key>
@@ -84,7 +84,7 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
 </dict>
 </plist>
 "#,
-        version = crate::alphacode_build_meta::version(),
+        version = crate::megacode_build_meta::version(),
         icon_file = MACOS_APP_ICON_FILE_NAME,
     );
     std::fs::write(contents_dir.join("Info.plist"), info_plist)?;
@@ -103,12 +103,12 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
 
 fn macos_app_launcher_dir() -> Result<PathBuf> {
     let home = dirs::home_dir().context("Could not find home directory")?;
-    Ok(home.join("Applications").join("Alphacode.app"))
+    Ok(home.join("Applications").join("Megacode.app"))
 }
 
 fn legacy_macos_app_launcher_dir() -> Result<PathBuf> {
     let home = dirs::home_dir().context("Could not find home directory")?;
-    Ok(home.join("Applications").join("alphacode.app"))
+    Ok(home.join("Applications").join("megacode.app"))
 }
 
 fn macos_app_launcher_info_plist_path(app_dir: &Path) -> PathBuf {
@@ -119,7 +119,7 @@ fn macos_app_launcher_executable_path(app_dir: &Path) -> PathBuf {
     app_dir
         .join("Contents")
         .join("MacOS")
-        .join("alphacode-launcher")
+        .join("megacode-launcher")
 }
 
 fn macos_app_launcher_icon_path(app_dir: &Path) -> PathBuf {
@@ -181,7 +181,7 @@ fn should_refresh_macos_app_launcher_paths(
 /// Check that `path` exists under its exact byte-for-byte file name.
 ///
 /// macOS system volumes are case-insensitive by default, so a plain
-/// `Path::exists()` on `alphacode.app` also matches `Alphacode.app`. The legacy-bundle
+/// `Path::exists()` on `megacode.app` also matches `Megacode.app`. The legacy-bundle
 /// check needs an exact-name match or the launcher would refresh itself on
 /// every launch once the new bundle exists.
 fn path_exists_with_exact_name(path: &Path) -> bool {
@@ -199,14 +199,14 @@ fn path_exists_with_exact_name(path: &Path) -> bool {
 fn macos_launcher_script(terminal: MacTerminalKind, exe_path: &str, app_dir: &Path) -> String {
     let app_dir_escaped = escape_shell_single_quotes(&app_dir.to_string_lossy());
     let exe_path_escaped = escape_shell_single_quotes(exe_path);
-    let shell_command = paused_alphacode_shell_command(exe_path);
+    let shell_command = paused_megacode_shell_command(exe_path);
     let launch_command = launch_command_for_macos_terminal(terminal, &shell_command);
     let missing_message = escape_applescript_text(&format!(
-        "Alphacode could not launch because the executable was not found.\n\nExpected path:\n{}\n\nTry reinstalling alphacode or rerun:\nalphacode setup-launcher",
+        "Megacode could not launch because the executable was not found.\n\nExpected path:\n{}\n\nTry reinstalling megacode or rerun:\nmegacode setup-launcher",
         exe_path
     ));
     let terminal_failure_message = escape_applescript_text(&format!(
-        "Alphacode could not open {}.\n\nTry rerunning:\nalphacode setup-launcher\n\nLauncher log:\n~/.alphacode/launcher/macos-launcher.log",
+        "Megacode could not open {}.\n\nTry rerunning:\nmegacode setup-launcher\n\nLauncher log:\n~/.megacode/launcher/macos-launcher.log",
         terminal.label()
     ));
 
@@ -215,19 +215,19 @@ fn macos_launcher_script(terminal: MacTerminalKind, exe_path: &str, app_dir: &Pa
 set -u
 
 PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-LOG_DIR="$HOME/.alphacode/launcher"
+LOG_DIR="$HOME/.megacode/launcher"
 LOG_FILE="$LOG_DIR/macos-launcher.log"
 mkdir -p "$LOG_DIR" >/dev/null 2>&1 || true
 
 show_missing_executable() {{
   /usr/bin/osascript <<'APPLESCRIPT' >/dev/null 2>&1 || true
-display alert "Alphacode launch failed" message "{missing_message}" as critical
+display alert "Megacode launch failed" message "{missing_message}" as critical
 APPLESCRIPT
 }}
 
 show_terminal_launch_failure() {{
   /usr/bin/osascript <<'APPLESCRIPT' >/dev/null 2>&1 || true
-display alert "Alphacode launch failed" message "{terminal_failure_message}" as critical
+display alert "Megacode launch failed" message "{terminal_failure_message}" as critical
 APPLESCRIPT
 }}
 

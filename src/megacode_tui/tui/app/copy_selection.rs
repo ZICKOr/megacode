@@ -32,7 +32,7 @@ impl App {
 
     pub(super) fn current_copy_selection_pane(
         &self,
-    ) -> Option<crate::alphacode_tui::tui::CopySelectionPane> {
+    ) -> Option<crate::megacode_tui::tui::CopySelectionPane> {
         self.copy_selection_cursor
             .or(self.copy_selection_anchor)
             .map(|point| point.pane)
@@ -40,19 +40,19 @@ impl App {
 
     pub(super) fn normalized_copy_selection(
         &self,
-    ) -> Option<crate::alphacode_tui::tui::CopySelectionRange> {
+    ) -> Option<crate::megacode_tui::tui::CopySelectionRange> {
         let anchor = self.copy_selection_anchor?;
         let cursor = self.copy_selection_cursor?;
         if anchor.pane != cursor.pane {
             return None;
         }
         if (anchor.abs_line, anchor.column) <= (cursor.abs_line, cursor.column) {
-            Some(crate::alphacode_tui::tui::CopySelectionRange {
+            Some(crate::megacode_tui::tui::CopySelectionRange {
                 start: anchor,
                 end: cursor,
             })
         } else {
-            Some(crate::alphacode_tui::tui::CopySelectionRange {
+            Some(crate::megacode_tui::tui::CopySelectionRange {
                 start: cursor,
                 end: anchor,
             })
@@ -61,50 +61,50 @@ impl App {
 
     pub(super) fn current_copy_selection_text(&self) -> Option<String> {
         let range = self.normalized_copy_selection()?;
-        crate::alphacode_tui::tui::ui::copy_selection_text(range)
+        crate::megacode_tui::tui::ui::copy_selection_text(range)
     }
 
     fn line_text(
-        pane: crate::alphacode_tui::tui::CopySelectionPane,
+        pane: crate::megacode_tui::tui::CopySelectionPane,
         abs_line: usize,
     ) -> Option<String> {
         match pane {
-            crate::alphacode_tui::tui::CopySelectionPane::Chat => {
-                crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)
+            crate::megacode_tui::tui::CopySelectionPane::Chat => {
+                crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)
             }
-            crate::alphacode_tui::tui::CopySelectionPane::SidePane => {
-                crate::alphacode_tui::tui::ui::side_pane_line_text(abs_line)
+            crate::megacode_tui::tui::CopySelectionPane::SidePane => {
+                crate::megacode_tui::tui::ui::side_pane_line_text(abs_line)
             }
-            crate::alphacode_tui::tui::CopySelectionPane::Input => {
-                crate::alphacode_tui::tui::ui::input_pane_line_text(abs_line)
+            crate::megacode_tui::tui::CopySelectionPane::Input => {
+                crate::megacode_tui::tui::ui::input_pane_line_text(abs_line)
             }
         }
     }
 
     fn line_width(
-        pane: crate::alphacode_tui::tui::CopySelectionPane,
+        pane: crate::megacode_tui::tui::CopySelectionPane,
         abs_line: usize,
     ) -> Option<usize> {
         Self::line_text(pane, abs_line).map(|text| UnicodeWidthStr::width(text.as_str()))
     }
 
-    fn line_count(pane: crate::alphacode_tui::tui::CopySelectionPane) -> Option<usize> {
+    fn line_count(pane: crate::megacode_tui::tui::CopySelectionPane) -> Option<usize> {
         match pane {
-            crate::alphacode_tui::tui::CopySelectionPane::Chat => {
-                crate::alphacode_tui::tui::ui::copy_viewport_line_count()
+            crate::megacode_tui::tui::CopySelectionPane::Chat => {
+                crate::megacode_tui::tui::ui::copy_viewport_line_count()
             }
-            crate::alphacode_tui::tui::CopySelectionPane::SidePane => {
-                crate::alphacode_tui::tui::ui::side_pane_line_count()
+            crate::megacode_tui::tui::CopySelectionPane::SidePane => {
+                crate::megacode_tui::tui::ui::side_pane_line_count()
             }
-            crate::alphacode_tui::tui::CopySelectionPane::Input => {
-                crate::alphacode_tui::tui::ui::input_pane_line_count()
+            crate::megacode_tui::tui::CopySelectionPane::Input => {
+                crate::megacode_tui::tui::ui::input_pane_line_count()
             }
         }
     }
 
     fn clamp_point(
-        mut point: crate::alphacode_tui::tui::CopySelectionPoint,
-    ) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+        mut point: crate::megacode_tui::tui::CopySelectionPoint,
+    ) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
         let line_count = Self::line_count(point.pane)?;
         if line_count == 0 {
             return None;
@@ -116,58 +116,58 @@ impl App {
         Some(point)
     }
 
-    fn preferred_copy_pane(&self) -> crate::alphacode_tui::tui::CopySelectionPane {
+    fn preferred_copy_pane(&self) -> crate::megacode_tui::tui::CopySelectionPane {
         self.current_copy_selection_pane()
             .or_else(|| {
                 self.diff_pane_focus
-                    .then_some(crate::alphacode_tui::tui::CopySelectionPane::SidePane)
+                    .then_some(crate::megacode_tui::tui::CopySelectionPane::SidePane)
             })
-            .unwrap_or(crate::alphacode_tui::tui::CopySelectionPane::Chat)
+            .unwrap_or(crate::megacode_tui::tui::CopySelectionPane::Chat)
     }
 
     fn first_visible_copy_point(
-        pane: crate::alphacode_tui::tui::CopySelectionPane,
-    ) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
-        crate::alphacode_tui::tui::ui::copy_pane_first_visible_point(pane)
+        pane: crate::megacode_tui::tui::CopySelectionPane,
+    ) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
+        crate::megacode_tui::tui::ui::copy_pane_first_visible_point(pane)
     }
 
-    fn default_copy_point(&self) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+    fn default_copy_point(&self) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
         self.copy_selection_cursor
             .or(self.copy_selection_anchor)
             .and_then(Self::clamp_point)
             .or_else(|| Self::first_visible_copy_point(self.preferred_copy_pane()))
             .or_else(|| {
-                Self::first_visible_copy_point(crate::alphacode_tui::tui::CopySelectionPane::Chat)
+                Self::first_visible_copy_point(crate::megacode_tui::tui::CopySelectionPane::Chat)
             })
             .or_else(|| {
                 Self::first_visible_copy_point(
-                    crate::alphacode_tui::tui::CopySelectionPane::SidePane,
+                    crate::megacode_tui::tui::CopySelectionPane::SidePane,
                 )
             })
     }
 
-    fn note_copy_selection_activity(&mut self, pane: crate::alphacode_tui::tui::CopySelectionPane) {
+    fn note_copy_selection_activity(&mut self, pane: crate::megacode_tui::tui::CopySelectionPane) {
         match pane {
-            crate::alphacode_tui::tui::CopySelectionPane::Chat => {
+            crate::megacode_tui::tui::CopySelectionPane::Chat => {
                 self.pause_chat_auto_scroll();
             }
-            crate::alphacode_tui::tui::CopySelectionPane::SidePane => {
+            crate::megacode_tui::tui::CopySelectionPane::SidePane => {
                 self.diff_pane_auto_scroll = false;
             }
             // The composer has no auto-scroll to pause; selecting the text
             // being typed must not disturb the transcript view.
-            crate::alphacode_tui::tui::CopySelectionPane::Input => {}
+            crate::megacode_tui::tui::CopySelectionPane::Input => {}
         }
     }
 
-    fn collapse_selection_to(&mut self, point: crate::alphacode_tui::tui::CopySelectionPoint) {
+    fn collapse_selection_to(&mut self, point: crate::megacode_tui::tui::CopySelectionPoint) {
         self.note_copy_selection_activity(point.pane);
         self.copy_selection_anchor = Some(point);
         self.copy_selection_cursor = Some(point);
         self.copy_selection_goal_column = Some(point.column);
     }
 
-    fn extend_selection_to(&mut self, point: crate::alphacode_tui::tui::CopySelectionPoint) {
+    fn extend_selection_to(&mut self, point: crate::megacode_tui::tui::CopySelectionPoint) {
         self.note_copy_selection_activity(point.pane);
         if self.copy_selection_anchor.is_none()
             || self
@@ -182,7 +182,7 @@ impl App {
 
     fn update_selection_with_point(
         &mut self,
-        point: crate::alphacode_tui::tui::CopySelectionPoint,
+        point: crate::megacode_tui::tui::CopySelectionPoint,
         extend: bool,
     ) {
         let Some(point) = Self::clamp_point(point) else {
@@ -285,7 +285,7 @@ impl App {
             return false;
         }
         let abs_line = if end { line_count - 1 } else { 0 };
-        let point = crate::alphacode_tui::tui::CopySelectionPoint {
+        let point = crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line,
             column: if end {
@@ -309,13 +309,13 @@ impl App {
         if line_count == 0 {
             return false;
         }
-        self.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
+        self.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line: 0,
             column: 0,
         });
         let last_line = line_count - 1;
-        let end_point = crate::alphacode_tui::tui::CopySelectionPoint {
+        let end_point = crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line: last_line,
             column: Self::line_width(pane, last_line).unwrap_or(0),
@@ -328,11 +328,11 @@ impl App {
 
     pub(super) fn select_chat_viewport_context(&mut self) -> bool {
         let (visible_start, visible_end) =
-            match crate::alphacode_tui::tui::ui::copy_viewport_visible_range() {
+            match crate::megacode_tui::tui::ui::copy_viewport_visible_range() {
                 Some(range) => range,
                 None => return false,
             };
-        let Some(line_count) = crate::alphacode_tui::tui::ui::copy_viewport_line_count() else {
+        let Some(line_count) = crate::megacode_tui::tui::ui::copy_viewport_line_count() else {
             return false;
         };
         if line_count == 0 || visible_start >= visible_end {
@@ -346,21 +346,21 @@ impl App {
             .saturating_sub(1)
             .min(line_count.saturating_sub(1));
 
-        self.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-            pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+        self.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+            pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
             abs_line: start_line,
             column: 0,
         });
-        let end_point = crate::alphacode_tui::tui::CopySelectionPoint {
-            pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+        let end_point = crate::megacode_tui::tui::CopySelectionPoint {
+            pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
             abs_line: end_line,
-            column: crate::alphacode_tui::tui::ui::copy_viewport_line_text(end_line)
+            column: crate::megacode_tui::tui::ui::copy_viewport_line_text(end_line)
                 .map(|text| UnicodeWidthStr::width(text.as_str()))
                 .unwrap_or(0),
         };
         self.copy_selection_cursor = Some(end_point);
         self.copy_selection_goal_column = Some(end_point.column);
-        self.note_copy_selection_activity(crate::alphacode_tui::tui::CopySelectionPane::Chat);
+        self.note_copy_selection_activity(crate::megacode_tui::tui::CopySelectionPane::Chat);
         true
     }
 
@@ -473,7 +473,7 @@ impl App {
         }
         // Extend the selection to the current edge line, then scroll once more.
         if let Some(point) =
-            crate::alphacode_tui::tui::ui::copy_pane_autoscroll_edge_point(pane, upward)
+            crate::megacode_tui::tui::ui::copy_pane_autoscroll_edge_point(pane, upward)
         {
             self.update_selection_with_point(point, true);
         }
@@ -483,24 +483,24 @@ impl App {
 
     fn scroll_copy_selection_pane(
         &mut self,
-        pane: crate::alphacode_tui::tui::CopySelectionPane,
+        pane: crate::megacode_tui::tui::CopySelectionPane,
         upward: bool,
     ) -> bool {
         match pane {
-            crate::alphacode_tui::tui::CopySelectionPane::Chat => {
+            crate::megacode_tui::tui::CopySelectionPane::Chat => {
                 self.enqueue_mouse_scroll(
                     super::MouseScrollTarget::Chat,
                     if upward { -1 } else { 1 },
                 );
             }
-            crate::alphacode_tui::tui::CopySelectionPane::SidePane => {
+            crate::megacode_tui::tui::CopySelectionPane::SidePane => {
                 self.enqueue_mouse_scroll(
                     super::MouseScrollTarget::SidePane,
                     if upward { -1 } else { 1 },
                 );
             }
             // The composer scrolls with the caret, not the mouse wheel.
-            crate::alphacode_tui::tui::CopySelectionPane::Input => return false,
+            crate::megacode_tui::tui::CopySelectionPane::Input => return false,
         }
         true
     }
@@ -517,7 +517,7 @@ impl App {
     where
         F: FnOnce(&str) -> bool,
     {
-        let point = crate::alphacode_tui::tui::ui::copy_point_from_screen(mouse.column, mouse.row);
+        let point = crate::megacode_tui::tui::ui::copy_point_from_screen(mouse.column, mouse.row);
         match mouse.kind {
             MouseEventKind::Down(MouseButton::Left) => {
                 let point = point?;
@@ -565,7 +565,7 @@ impl App {
                 // like dragging a selection past the edge of a browser window.
                 if let Some(pane) = active_pane
                     && let Some((edge_point, upward)) =
-                        crate::alphacode_tui::tui::ui::copy_pane_vertical_edge_point(
+                        crate::megacode_tui::tui::ui::copy_pane_vertical_edge_point(
                             pane,
                             mouse.column,
                             mouse.row,
@@ -583,7 +583,7 @@ impl App {
                 // in-bounds line edge so the boundary line is fully selected,
                 // just like native terminal/browser selection.
                 let resolved = active_pane.and_then(|pane| {
-                    crate::alphacode_tui::tui::ui::copy_pane_drag_point(
+                    crate::megacode_tui::tui::ui::copy_pane_drag_point(
                         pane,
                         mouse.column,
                         mouse.row,
@@ -617,7 +617,7 @@ impl App {
                 self.copy_selection_dragging = false;
                 let release_pane = self.current_copy_selection_pane();
                 let resolved = release_pane.and_then(|pane| {
-                    crate::alphacode_tui::tui::ui::copy_pane_drag_point(
+                    crate::megacode_tui::tui::ui::copy_pane_drag_point(
                         pane,
                         mouse.column,
                         mouse.row,
@@ -645,7 +645,7 @@ impl App {
                 // fall through to the normal chat scroll handling.
                 point
                     .filter(|point| {
-                        point.pane != crate::alphacode_tui::tui::CopySelectionPane::Input
+                        point.pane != crate::megacode_tui::tui::CopySelectionPane::Input
                     })
                     .map(|point| self.scroll_copy_selection_pane(point.pane, true))
                     .or_else(|| {
@@ -664,7 +664,7 @@ impl App {
                 }
                 point
                     .filter(|point| {
-                        point.pane != crate::alphacode_tui::tui::CopySelectionPane::Input
+                        point.pane != crate::megacode_tui::tui::CopySelectionPane::Input
                     })
                     .map(|point| self.scroll_copy_selection_pane(point.pane, false))
                     .or_else(|| {

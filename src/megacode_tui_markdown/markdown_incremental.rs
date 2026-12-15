@@ -450,7 +450,7 @@ impl IncrementalMarkdownRenderer {
         self.checkpoint_needs_separator = false;
         self.prefix_needs_separator = false;
         self.rendered_mermaid_pending = false;
-        self.rendered_mermaid_epoch = crate::alphacode_tui_mermaid::deferred_render_epoch();
+        self.rendered_mermaid_epoch = crate::megacode_tui_mermaid::deferred_render_epoch();
     }
 
     /// Update width constraint, resets if changed

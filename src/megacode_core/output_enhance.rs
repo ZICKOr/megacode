@@ -25,7 +25,7 @@
 //! gracefully to ASCII when needed. They never panic, never block,
 //! and never print to a TTY without first detecting capability.
 
-use crate::alphacode_core::console;
+use crate::megacode_core::console;
 use crate::output_style::{emoji_enabled, terminal_text};
 
 /// Brand color tokens. The values are 24-bit RGB. They are tuned
@@ -33,16 +33,16 @@ use crate::output_style::{emoji_enabled, terminal_text};
 /// `pick_for_terminal_bg()` helper picks the right one.
 pub mod palette {
     /// Brand accent shared with the interactive terminal.
-    pub const ACCENT: (u8, u8, u8) = crate::alphacode_tui_style::Role::Accent.default_rgb();
-    /// Alphacode success green.
+    pub const ACCENT: (u8, u8, u8) = crate::megacode_tui_style::Role::Accent.default_rgb();
+    /// Megacode success green.
     pub const SUCCESS: (u8, u8, u8) = (140, 224, 189);
-    /// Alphacode warn amber.
+    /// Megacode warn amber.
     pub const WARN: (u8, u8, u8) = (243, 199, 119);
-    /// Alphacode error red.
+    /// Megacode error red.
     pub const ERROR: (u8, u8, u8) = (244, 164, 173);
     /// Blue for informational highlights.
     pub const INFO: (u8, u8, u8) = (147, 197, 253);
-    /// Alphacode neutral gray (used for hints, secondary text).
+    /// Megacode neutral gray (used for hints, secondary text).
     pub const MUTED: (u8, u8, u8) = (175, 191, 208);
     /// Selected items and active markers share the brand accent.
     pub const HIGHLIGHT: (u8, u8, u8) = ACCENT;
@@ -72,7 +72,7 @@ pub fn is_light_terminal() -> bool {
     static CACHE: OnceLock<bool> = OnceLock::new();
     *CACHE.get_or_init(|| {
         light_terminal_from_settings(
-            std::env::var("ALPHACODE_LIGHT_BG").ok().as_deref(),
+            std::env::var("MEGACODE_LIGHT_BG").ok().as_deref(),
             std::env::var("COLORFGBG").ok().as_deref(),
         )
     })
@@ -96,8 +96,8 @@ mod terminal_background_tests {
 
     #[test]
     fn wrapped_diagnostics_keep_indentation_on_every_row() {
-        let _guard = crate::alphacode_core::console::test_override_lock();
-        crate::alphacode_core::console::set_width_override(Some(20));
+        let _guard = crate::megacode_core::console::test_override_lock();
+        crate::megacode_core::console::set_width_override(Some(20));
         let wrapped = super::wrap_indented("one two three four five six seven", 4);
         assert!(wrapped.lines().count() > 1);
         for row in wrapped.lines() {
@@ -106,7 +106,7 @@ mod terminal_background_tests {
         }
         let wrapped = super::wrap_indented("diagnostic", 100);
         assert!(wrapped.lines().all(|row| super::display_width(row) <= 20));
-        crate::alphacode_core::console::set_width_override(None);
+        crate::megacode_core::console::set_width_override(None);
     }
 
     #[test]
@@ -135,7 +135,7 @@ fn parse_bool(value: &str) -> Option<bool> {
 
 /// Pick a color from the palette appropriate for the terminal bg.
 pub fn pick_for_terminal_bg(token: PaletteToken) -> (u8, u8, u8) {
-    use crate::alphacode_tui_style::Role;
+    use crate::megacode_tui_style::Role;
     let role = match token {
         PaletteToken::Accent | PaletteToken::Highlight => Role::Accent,
         PaletteToken::Success => Role::Success,
@@ -144,7 +144,7 @@ pub fn pick_for_terminal_bg(token: PaletteToken) -> (u8, u8, u8) {
         PaletteToken::Info => Role::Info,
         PaletteToken::Muted => Role::MutedText,
     };
-    let active = crate::alphacode_tui_style::palette();
+    let active = crate::megacode_tui_style::palette();
     if active.is_overridden(role) {
         return active.rgb(role);
     }
@@ -221,9 +221,9 @@ pub const RESET: &str = "\x1b[0m";
 
 /// Box-drawing characters with an ASCII fallback.
 ///
-/// Capability comes from `crate::alphacode_core::console::unicode_supported`,
+/// Capability comes from `crate::megacode_core::console::unicode_supported`,
 /// which considers the locale, the Windows console code page, an explicit
-/// `ALPHACODE_ASCII` opt-out, and `NO_COLOR` (whose users are frequently in
+/// `MEGACODE_ASCII` opt-out, and `NO_COLOR` (whose users are frequently in
 /// log/screen-reader contexts where Unicode chrome is as unwelcome as color).
 ///
 /// The previous heuristic ended with `|| cfg!(windows)`, which meant a
@@ -231,7 +231,7 @@ pub const RESET: &str = "\x1b[0m";
 /// Cygwin/MSYS shell with a perfectly good UTF-8 locale got `+---+` because
 /// `LANG` was unset. Both directions are now driven by evidence.
 pub mod box_chars {
-    use crate::alphacode_core::console;
+    use crate::megacode_core::console;
 
     pub struct Chars {
         pub h: char,
@@ -1243,6 +1243,6 @@ mod tests {
     /// Strip escape sequences for width assertions. Mirrors the production
     /// sanitizer without duplicating its escape parser.
     fn strip_ansi(text: &str) -> String {
-        crate::alphacode_base::message::strip_ansi_escape_sequences(text)
+        crate::megacode_base::message::strip_ansi_escape_sequences(text)
     }
 }

@@ -81,7 +81,7 @@ fn test_scroll_render_bottom() {
         "expected filler content at bottom position"
     );
     // Look within the transcript. The pinned info panel can show Git arrows.
-    let messages = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    let messages = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .expect("terminal layout")
         .messages_area;
     let buffer = terminal.backend().buffer();
@@ -173,7 +173,7 @@ fn test_scroll_render_with_mermaid() {
         app.scroll_offset = offset;
         app.auto_scroll_paused = paused;
         terminal
-            .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+            .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
             .unwrap_or_else(|e| panic!("draw failed at scroll_offset={}: {}", offset, e));
     }
 }
@@ -183,33 +183,33 @@ fn test_scroll_visual_debug_frame() {
     let _render_lock = scroll_render_test_lock();
     let (mut app, mut terminal) = create_scroll_test_app(100, 30, 1, 10);
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
 
     // Render at bottom, verify frame capture works
     app.scroll_offset = 0;
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw at offset=0 failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame();
     assert!(frame.is_some(), "visual debug frame should be captured");
 
     // Render at scroll_offset=10, verify no panic
     app.scroll_offset = 10;
     app.auto_scroll_paused = true;
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw at offset=10 failed");
 
     // Note: latest_frame() is global and may be overwritten by parallel tests,
     // so we only verify the frame capture mechanism works, not exact values.
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame();
     assert!(
         frame.is_some(),
         "frame should still be available after second draw"
     );
 
-    crate::alphacode_tui::tui::visual_debug::disable();
+    crate::megacode_tui::tui::visual_debug::disable();
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn test_full_redraw_clears_out_of_band_backend_artifacts_after_native_scroll_lik
     );
 
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("normal redraw after backend mutation");
     let still_stale = buffer_to_text(&terminal);
     assert!(
@@ -252,11 +252,11 @@ fn test_full_redraw_clears_out_of_band_backend_artifacts_after_native_scroll_lik
 
     app.request_full_redraw();
     assert!(app.force_full_redraw, "full redraw flag should be armed");
-    crate::alphacode_tui::tui::app::run_shell::clear_fullscreen_terminal(&mut terminal)
+    crate::megacode_tui::tui::app::run_shell::clear_fullscreen_terminal(&mut terminal)
         .expect("test backend clear should succeed");
     app.force_full_redraw = false;
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("forced full redraw should succeed");
     let repaired = buffer_to_text(&terminal);
     assert_eq!(
@@ -409,7 +409,7 @@ fn test_scroll_down_past_bottom_does_not_accumulate_phantom_offset() {
 
     // Establish a rendered scroll extent.
     render_and_snap(&app, &mut terminal);
-    let rendered_max = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let rendered_max = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(rendered_max > 2, "expected scrollable chat content");
 
     // Pause partway up the transcript.
@@ -431,7 +431,7 @@ fn test_scroll_down_past_bottom_does_not_accumulate_phantom_offset() {
 
     // The stored offset must never exceed the largest offset the renderer can
     // actually display; otherwise scrolling back up has to drain phantom offset.
-    let rendered_max = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let rendered_max = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(
         app.scroll_offset <= rendered_max,
         "scroll_offset ({}) must not exceed rendered_max ({}) - phantom offset accumulated",
@@ -449,7 +449,7 @@ fn test_overscroll_requires_gesture_starting_at_bottom() {
     let _render_lock = scroll_render_test_lock();
     let (mut app, mut terminal) = create_scroll_test_app(80, 25, 1, 12);
     render_and_snap(&app, &mut terminal);
-    let rendered_max = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let rendered_max = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(rendered_max > 2, "expected scrollable chat content");
 
     // Start a gesture partway up the transcript.
@@ -542,7 +542,7 @@ fn test_copy_selection_from_bottom_rebases_scroll_instead_of_jumping_to_top() {
     let (mut app, mut terminal) = create_scroll_test_app(80, 25, 0, 40);
 
     let bottom_text = render_and_snap(&app, &mut terminal);
-    let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(
         max_scroll > 0,
         "expected scrollable history for selection test"
@@ -661,14 +661,14 @@ fn repro_wheel_up_from_bottom_always_moves_viewport() {
 
                 // Establish the rendered scroll extent at the bottom.
                 let bottom = render_and_snap(&app, &mut terminal);
-                let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+                let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
                 if max_scroll == 0 {
                     // Content fits; nothing to scroll. Not a failure.
                     continue;
                 }
 
                 // One wheel-up notch, drained as the tick would, then re-render.
-                app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+                app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
                     MouseEventKind::ScrollUp,
                     10,
                     height / 2,
@@ -716,13 +716,13 @@ fn repro_wheel_down_after_up_burst_moves_viewport() {
                     app.status = ProcessingStatus::Streaming;
                 }
                 render_and_snap(&app, &mut terminal);
-                if crate::alphacode_tui::tui::ui::last_max_scroll() == 0 {
+                if crate::megacode_tui::tui::ui::last_max_scroll() == 0 {
                     continue;
                 }
 
                 // Flick up several notches.
                 for _ in 0..4 {
-                    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+                    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
                         MouseEventKind::ScrollUp,
                         10,
                         height / 2,
@@ -735,7 +735,7 @@ fn repro_wheel_down_after_up_burst_moves_viewport() {
                 let scrolled = render_and_snap(&app, &mut terminal);
 
                 // One wheel-down notch must move the viewport back toward bottom.
-                app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+                app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
                     MouseEventKind::ScrollDown,
                     10,
                     height / 2,
@@ -783,7 +783,7 @@ fn repro_key_scroll_up_first_notch_moves_viewport() {
                 let (up_code, up_mods) = scroll_up_key(&app);
 
                 let bottom = render_and_snap(&app, &mut terminal);
-                let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+                let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
                 if max_scroll == 0 {
                     continue;
                 }
@@ -830,13 +830,13 @@ fn repro_scroll_up_holds_while_reasoning_streams() {
     for &height in &[12u16, 20, 30] {
         for &padding in &[24usize, 40] {
             let (mut app, mut terminal) = create_scroll_test_app(80, height, 1, padding);
-            let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+            let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
             app.is_processing = true;
             app.status = ProcessingStatus::Streaming;
 
             // Render at the bottom so scroll metrics are populated.
             let bottom = render_and_snap(&app, &mut terminal);
-            if crate::alphacode_tui::tui::ui::last_max_scroll() == 0 {
+            if crate::megacode_tui::tui::ui::last_max_scroll() == 0 {
                 continue;
             }
 
@@ -866,7 +866,7 @@ fn repro_scroll_up_holds_while_reasoning_streams() {
                      (offset={}, paused={}, max={})",
                     app.scroll_offset,
                     app.auto_scroll_paused,
-                    crate::alphacode_tui::tui::ui::last_max_scroll()
+                    crate::megacode_tui::tui::ui::last_max_scroll()
                 ));
                 continue;
             }
@@ -924,12 +924,12 @@ fn repro_mouse_wheel_during_token_by_token_reasoning() {
 
     for &height in &[12u16, 20, 30] {
         let (mut app, mut terminal) = create_scroll_test_app(80, height, 1, 40);
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         app.is_processing = true;
         app.status = ProcessingStatus::Streaming;
 
         let bottom = render_and_snap(&app, &mut terminal);
-        if crate::alphacode_tui::tui::ui::last_max_scroll() == 0 {
+        if crate::megacode_tui::tui::ui::last_max_scroll() == 0 {
             continue;
         }
 
@@ -965,7 +965,7 @@ fn repro_mouse_wheel_during_token_by_token_reasoning() {
         }
 
         // Wheel up one notch (momentum-queue path).
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::ScrollUp,
             10,
             height / 2,
@@ -984,7 +984,7 @@ fn repro_mouse_wheel_during_token_by_token_reasoning() {
                  (offset={}, paused={}, max={})",
                 app.scroll_offset,
                 app.auto_scroll_paused,
-                crate::alphacode_tui::tui::ui::last_max_scroll()
+                crate::megacode_tui::tui::ui::last_max_scroll()
             ));
             continue;
         }
@@ -1036,12 +1036,12 @@ fn repro_scroll_held_across_reasoning_close_and_answer() {
     for &height in &[12u16, 20, 30] {
         for &padding in &[24usize, 40] {
             let (mut app, mut terminal) = create_scroll_test_app(80, height, 1, padding);
-            let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+            let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
             app.is_processing = true;
             app.status = ProcessingStatus::Streaming;
 
             render_and_snap(&app, &mut terminal);
-            if crate::alphacode_tui::tui::ui::last_max_scroll() == 0 {
+            if crate::megacode_tui::tui::ui::last_max_scroll() == 0 {
                 continue;
             }
 
@@ -1057,7 +1057,7 @@ fn repro_scroll_held_across_reasoning_close_and_answer() {
             render_and_snap(&app, &mut terminal);
 
             // User scrolls up to read earlier history while it thinks.
-            app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+            app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
                 MouseEventKind::ScrollUp,
                 10,
                 height / 2,
@@ -1107,7 +1107,7 @@ fn repro_scroll_held_across_reasoning_close_and_answer() {
 
             // Verify scrolling still responds after the reflow.
             let before_more = render_and_snap(&app, &mut terminal);
-            app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+            app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
                 MouseEventKind::ScrollUp,
                 10,
                 height / 2,
@@ -1122,7 +1122,7 @@ fn repro_scroll_held_across_reasoning_close_and_answer() {
                     "h={height} pad={padding}: scroll unresponsive after reasoning close \
                      (offset={}, max={})",
                     app.scroll_offset,
-                    crate::alphacode_tui::tui::ui::last_max_scroll()
+                    crate::megacode_tui::tui::ui::last_max_scroll()
                 ));
             }
         }
@@ -1164,11 +1164,11 @@ fn overscroll_reveal_does_not_relayout_transcript() {
         app.context_limit = 200_000;
 
         let before = render_and_snap(&app, &mut terminal);
-        let max_before = crate::alphacode_tui::tui::ui::last_max_scroll();
+        let max_before = crate::megacode_tui::tui::ui::last_max_scroll();
 
         // Wheel-down while pinned at the bottom: registers an overscroll tick
         // and reveals the status line for the dwell window.
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::ScrollDown,
             10,
             5,
@@ -1179,7 +1179,7 @@ fn overscroll_reveal_does_not_relayout_transcript() {
             "pad={pad}: wheel-down at the bottom should register an overscroll"
         );
         let during = render_and_snap(&app, &mut terminal);
-        let max_during = crate::alphacode_tui::tui::ui::last_max_scroll();
+        let max_during = crate::megacode_tui::tui::ui::last_max_scroll();
 
         // The reveal may slide the transcript up by at most the one row the
         // elastic line claims (the intended pull-to-reveal). It must not jump
@@ -1248,7 +1248,7 @@ fn overscroll_reveal_does_not_relayout_transcript() {
         // only the transcript region is compared, plus the scroll extent.)
         app.chat_overscroll_last = None;
         let after = render_and_snap(&app, &mut terminal);
-        let max_after = crate::alphacode_tui::tui::ui::last_max_scroll();
+        let max_after = crate::megacode_tui::tui::ui::last_max_scroll();
         assert_eq!(
             max_before, max_after,
             "pad={pad}: the rebound must restore the pre-overscroll scroll \

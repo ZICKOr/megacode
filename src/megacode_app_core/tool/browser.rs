@@ -1,9 +1,9 @@
-//! Browser automation tool (Firefox + AlphaCode Browser Agent from AMO).
+//! Browser automation tool (Firefox + MegaCode Browser Agent from AMO).
 //!
 //! # Bridge contract
 //!
 //! Every wire action name and parameter key below was verified against the
-//! published AlphaCode Browser Agent release (`background.js` = the
+//! published MegaCode Browser Agent release (`background.js` = the
 //! tab/native side, `content.js` = the page side). Several are *not* the
 //! obvious guess, and a wrong guess fails at runtime as a bridge-side
 //! validation error rather than a compile error, so re-verify this table
@@ -1068,7 +1068,7 @@ async fn ensure_firefox_ready() -> Result<Option<String>> {
         return Ok(Some(log));
     }
     anyhow::bail!(
-        "Firefox browser bridge is not responding. Start Firefox with the AlphaCode Browser Agent enabled and check action='status'.\n{log}"
+        "Firefox browser bridge is not responding. Start Firefox with the MegaCode Browser Agent enabled and check action='status'.\n{log}"
     );
 }
 
@@ -1106,7 +1106,7 @@ static OPEN_LOCKS: [tokio::sync::Mutex<()>; 64] = [const { tokio::sync::Mutex::c
 const DEFAULT_MANAGED_OPEN_TABS: usize = 4;
 
 fn managed_open_limit() -> usize {
-    std::env::var("ALPHACODE_BROWSER_MANAGED_TAB_LIMIT")
+    std::env::var("MEGACODE_BROWSER_MANAGED_TAB_LIMIT")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .filter(|limit| *limit > 0)
@@ -1264,7 +1264,7 @@ where
         let tab = match target {
             Some(tab) => tab,
             None => {
-                let marker = format!("about:blank#alphacode-{}", uuid::Uuid::new_v4());
+                let marker = format!("about:blank#megacode-{}", uuid::Uuid::new_v4());
                 if let Some(state) = open_states()
                     .as_mut()
                     .and_then(|states| states.get_mut(session))
@@ -1732,7 +1732,7 @@ fn enrich_browser_error(action: &str, err: anyhow::Error) -> anyhow::Error {
             || lower.contains("\"return\" outside of function")
         {
             return anyhow::anyhow!(
-                "{msg}\n\nHint: this Firefox extension used an older raw-eval path that rejected `return` and top-level `await`. Run browser action='setup' to install the current extension; AlphaCode also wraps new eval calls for backward compatibility."
+                "{msg}\n\nHint: this Firefox extension used an older raw-eval path that rejected `return` and top-level `await`. Run browser action='setup' to install the current extension; MegaCode also wraps new eval calls for backward compatibility."
             );
         }
         if lower.contains("unmatched") && lower.contains("regular expression") {
@@ -1789,7 +1789,7 @@ fn enrich_browser_error(action: &str, err: anyhow::Error) -> anyhow::Error {
     // requirement instead of leaving the agent to re-read the bridge source.
     if action == "upload" && lower.contains("requires file or files") {
         return anyhow::anyhow!(
-            "{msg}\n\nHint: the bridge expects the file's bytes inline as 'files: [{{name, type, data}}]' with base64 data (it cannot read the agent's filesystem). Alphacode now sends that automatically; if you reached this via action='provider_command', pass 'files' yourself rather than a filesystem path."
+            "{msg}\n\nHint: the bridge expects the file's bytes inline as 'files: [{{name, type, data}}]' with base64 data (it cannot read the agent's filesystem). Megacode now sends that automatically; if you reached this via action='provider_command', pass 'files' yourself rather than a filesystem path."
         );
     }
     if action == "upload" && lower.contains("no file input") {
@@ -2989,14 +2989,14 @@ const BRIDGE_COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
 /// bridge invocation as the `browser` tool, so it inherits the install checks,
 /// timeout and error messages.
 pub async fn read_cookies_for_url(url: &str, session_id: &str) -> Result<Value> {
-    let ctx = crate::alphacode_tool_core::ToolContext {
+    let ctx = crate::megacode_tool_core::ToolContext {
         session_id: session_id.to_string(),
         message_id: String::new(),
         tool_call_id: String::new(),
         working_dir: None,
         stdin_request_tx: None,
         graceful_shutdown_signal: None,
-        execution_mode: crate::alphacode_tool_core::ToolExecutionMode::Direct,
+        execution_mode: crate::megacode_tool_core::ToolExecutionMode::Direct,
     };
     firefox_run_bridge_command("listCookies", serde_json::json!({ "url": url }), &ctx).await
 }
@@ -3031,7 +3031,7 @@ pub(super) async fn firefox_run_bridge_command(
         None
     };
     let mut command = tokio::process::Command::new(&bin);
-    crate::alphacode_base::platform::hide_helper_console(command.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(command.as_std_mut());
     command.arg(action);
     if let Some(file) = &staged_params {
         let mut argument = std::ffi::OsString::from("@");
@@ -3048,7 +3048,7 @@ pub(super) async fn firefox_run_bridge_command(
     command.kill_on_drop(true);
     // The browser driver runs agent-directed automation, so it gets the standard
     // tool environment rather than alpha's routing configuration.
-    crate::alphacode_core::env::strip_internal_env(&mut command);
+    crate::megacode_core::env::strip_internal_env(&mut command);
 
     #[cfg(not(windows))]
     if std::env::var("BROWSER_SESSION").is_err()
@@ -3125,7 +3125,7 @@ pub(super) async fn firefox_run_bridge_command(
         };
         if details.contains("Unknown action:") {
             anyhow::bail!(
-                "The connected Firefox browser bridge is missing required support for action '{}'. This usually means the installed extension is older than the browser CLI expected by alphacode. Use browser action='status' to confirm, then action='setup' to repair or update the extension.\n\nOriginal bridge error: {}",
+                "The connected Firefox browser bridge is missing required support for action '{}'. This usually means the installed extension is older than the browser CLI expected by megacode. Use browser action='status' to confirm, then action='setup' to repair or update the extension.\n\nOriginal bridge error: {}",
                 action,
                 details
             );
@@ -3147,7 +3147,7 @@ async fn screenshot_via_bridge(
     ctx: &ToolContext,
 ) -> Result<ToolOutput> {
     let temp = tempfile::Builder::new()
-        .prefix("alphacode-browser-")
+        .prefix("megacode-browser-")
         .tempdir()
         .context("Could not reserve a temporary browser screenshot directory")?;
     let file = temp.path().join("capture.png");

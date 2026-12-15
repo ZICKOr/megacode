@@ -6,17 +6,17 @@ use std::{
 
 const UNKNOWN: &str = "unknown";
 
-const ENV_RELEASE: &str = "ALPHACODE_RELEASE_BUILD";
-const ENV_SEMVER: &str = "ALPHACODE_BUILD_SEMVER";
-const ENV_GIT_HASH: &str = "ALPHACODE_BUILD_GIT_HASH";
-const ENV_GIT_DATE: &str = "ALPHACODE_BUILD_GIT_DATE";
-const ENV_GIT_DIRTY: &str = "ALPHACODE_BUILD_GIT_DIRTY";
-const ENV_GIT_TAG: &str = "ALPHACODE_BUILD_GIT_TAG";
-const ENV_CHANGELOG: &str = "ALPHACODE_BUILD_CHANGELOG_RAW";
-const ENV_METADATA: &str = "ALPHACODE_BUILD_METADATA_FILE";
+const ENV_RELEASE: &str = "MEGACODE_RELEASE_BUILD";
+const ENV_SEMVER: &str = "MEGACODE_BUILD_SEMVER";
+const ENV_GIT_HASH: &str = "MEGACODE_BUILD_GIT_HASH";
+const ENV_GIT_DATE: &str = "MEGACODE_BUILD_GIT_DATE";
+const ENV_GIT_DIRTY: &str = "MEGACODE_BUILD_GIT_DIRTY";
+const ENV_GIT_TAG: &str = "MEGACODE_BUILD_GIT_TAG";
+const ENV_CHANGELOG: &str = "MEGACODE_BUILD_CHANGELOG_RAW";
+const ENV_METADATA: &str = "MEGACODE_BUILD_METADATA_FILE";
 
-const ENV_MMDR_DISABLE: &str = "ALPHACODE_MMDR_SIZE_API_DISABLE";
-const ENV_MMDR_AVAILABLE: &str = "ALPHACODE_MMDR_SIZE_API_AVAILABLE";
+const ENV_MMDR_DISABLE: &str = "MEGACODE_MMDR_SIZE_API_DISABLE";
+const ENV_MMDR_AVAILABLE: &str = "MEGACODE_MMDR_SIZE_API_AVAILABLE";
 
 const CFG_MMDR_SIZE_API: &str = "mmdr_size_api_available";
 
@@ -181,7 +181,7 @@ fn resolve_build_version(base: Version, repo_root: &Path) -> String {
     base.with_patch_offset(commits).as_string()
 }
 
-/// When `ALPHACODE_RELEASE_BUILD` is set, try to extract the version from the
+/// When `MEGACODE_RELEASE_BUILD` is set, try to extract the version from the
 /// current git tag. Looks for tags matching `v*.*.*` at HEAD and returns the
 /// version string (without the `v` prefix).
 fn extract_version_from_release_tag(repo_root: &Path) -> Option<String> {
@@ -453,25 +453,25 @@ fn emit_build_environment(info: &BuildInfo) {
     // The update-comparison semver must reflect the *actual* code the user
     // is running, not just the package base tag. For release builds we use
     // the build_version (which now comes from the git tag via
-    // extract_version_from_release_tag, or from ALPHACODE_BUILD_SEMVER in CI)
+    // extract_version_from_release_tag, or from MEGACODE_BUILD_SEMVER in CI)
     // so v1.0.27 correctly identifies v1.0.28 as newer. For dev builds, the
     // binary already contains commits past the latest tagged release, so we
     // use build_version (base + commit count) and avoid the "already up to
     // date" bug.
     let update_semver = info.build_version.clone();
 
-    emit_env("ALPHACODE_GIT_HASH", &info.git_hash);
-    emit_env("ALPHACODE_GIT_DATE", &info.git_date);
-    emit_env("ALPHACODE_VERSION", &version);
-    emit_env("ALPHACODE_SEMVER", &info.build_version);
-    emit_env("ALPHACODE_BASE_SEMVER", &base_semver);
-    emit_env("ALPHACODE_UPDATE_SEMVER", &update_semver);
-    emit_env("ALPHACODE_GIT_TAG", &info.git_tag);
-    emit_env("ALPHACODE_CHANGELOG", &info.changelog);
-    emit_env("ALPHACODE_PKG_VERSION", &info.package_version);
+    emit_env("MEGACODE_GIT_HASH", &info.git_hash);
+    emit_env("MEGACODE_GIT_DATE", &info.git_date);
+    emit_env("MEGACODE_VERSION", &version);
+    emit_env("MEGACODE_SEMVER", &info.build_version);
+    emit_env("MEGACODE_BASE_SEMVER", &base_semver);
+    emit_env("MEGACODE_UPDATE_SEMVER", &update_semver);
+    emit_env("MEGACODE_GIT_TAG", &info.git_tag);
+    emit_env("MEGACODE_CHANGELOG", &info.changelog);
+    emit_env("MEGACODE_PKG_VERSION", &info.package_version);
 
     if info.release {
-        emit_env("ALPHACODE_RELEASE_BUILD", "1");
+        emit_env("MEGACODE_RELEASE_BUILD", "1");
     }
 }
 
@@ -535,7 +535,7 @@ fn configure_bundled_skills(root: &Path) {
     // The packer already deflates the body data, so write its output as-is.
     fs::write(&target, packed).expect("write compressed bundled skills");
     println!(
-        "cargo:rustc-env=ALPHACODE_BUNDLED_SKILLS_BYTES={}",
+        "cargo:rustc-env=MEGACODE_BUNDLED_SKILLS_BYTES={}",
         target.display()
     );
 }
@@ -592,13 +592,13 @@ fn configure_mmdr() {
 // GUI static assets
 // -----------------------------------------------------------------------------
 
-const ENV_REQUIRE_GUI_ASSETS: &str = "ALPHACODE_REQUIRE_GUI_ASSETS";
+const ENV_REQUIRE_GUI_ASSETS: &str = "MEGACODE_REQUIRE_GUI_ASSETS";
 
 /// Compress built frontend assets (`src/cli/gui/ui/dist`) with deterministic
 /// gzip and generate `OUT_DIR/gui_embedded_assets.rs`.
 ///
-/// On release builds (`ALPHACODE_RELEASE_BUILD=1`) or when
-/// `ALPHACODE_REQUIRE_GUI_ASSETS=1` is set, missing or incomplete frontend
+/// On release builds (`MEGACODE_RELEASE_BUILD=1`) or when
+/// `MEGACODE_REQUIRE_GUI_ASSETS=1` is set, missing or incomplete frontend
 /// assets are a hard build error so a release can never ship an empty GUI.
 /// Local developer builds without `ui/dist` still compile cleanly with an
 /// empty asset table.
@@ -792,11 +792,11 @@ fn configure_windows_desktop(root: &Path, info: &BuildInfo) {
         return;
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
-    let icon = root.join("assets").join("app-icons").join("alphacode.ico");
+    let icon = root.join("assets").join("app-icons").join("megacode.ico");
     let manifest = root
         .join("assets")
         .join("app-icons")
-        .join("alphacode.manifest");
+        .join("megacode.manifest");
     let host_source = root.join("src").join("cli").join("gui").join("GuiHost.cs");
     for path in [&icon, &manifest, &host_source] {
         println!("cargo:rerun-if-changed={}", path.display());

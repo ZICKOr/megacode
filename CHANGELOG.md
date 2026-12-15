@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Alphacode are documented here. The format follows
+All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
@@ -40,10 +40,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 - **GHSA-w6gj-x54x-7vhg — Project `.mcp.json` never auto-spawns.** Repository
-  config files (`.alphacode/mcp.json`, `.mcp.json`, `.claude/mcp.json`) are
+  config files (`.megacode/mcp.json`, `.mcp.json`, `.claude/mcp.json`) are
   discovered and listed but marked `project_source`, so `can_auto_connect()`
   returns `false` and `ensure_connection_allowed()` refuses execution. Users
-  review and install trusted servers in `~/.alphacode/mcp.json` themselves.
+  review and install trusted servers in `~/.megacode/mcp.json` themselves.
   Regression coverage (`security_tests.rs`) asserts project commands never spawn
   through any connection path and that no repo config can forge provenance.
 
@@ -58,15 +58,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - **Server startup: `serve --temporary-server`.** `ServerSpawnArgs::argv` now
   launches the daemon with the `serve` subcommand before `--temporary-server`,
-  so `alphacode` no longer exits with `unexpected argument '--temporary-server'
-  found` (`exit code: 2`, `Usage: alphacode.exe --provider <PROVIDER>`) when
+  so `megacode` no longer exits with `unexpected argument '--temporary-server'
+  found` (`exit code: 2`, `Usage: megacode.exe --provider <PROVIDER>`) when
   starting its temporary server. Fixes the `1.1.32` startup regression.
 - **Windows daemon shutdown after owner exit.** Named-pipe cleanup no longer
   writes to a disconnected owner's stderr, which could panic before metadata
   cleanup and leave the detached server alive. Added a subprocess regression
   that closes stderr before cleanup.
 - **In-flight refactor repaired.** Completed the in-progress file-split
-  refactor in `alphacode_tui`/`cli` (`ui_input`, `inline_interactive`, `helpers`,
+  refactor in `megacode_tui`/`cli` (`ui_input`, `inline_interactive`, `helpers`,
   `workspace_state`, `client_lifecycle`, `server_events`, `turn_streaming_mpsc`),
   fixing module-name clashes, corrupted `#[cfg]`, `#[cfg(test)]`-gated items
   used in non-test code, and incomplete renames. The workspace is clean,
@@ -97,14 +97,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   (independence/attribution audit); synced `origin/main`.
 - PR #110 (sha1 0.10.7 → 0.11.0) **not** taken: sha1 0.11 uses `digest 0.11`
   while `hmac 0.12` uses `digest 0.10`, breaking `Hmac::<sha1::Sha1>` in
-  `alphacode_security_core::totp` and not being green on its own; needs a
+  `megacode_security_core::totp` and not being green on its own; needs a
   coordinated `hmac`→0.13 / `sha2`→0.11 migration.
 
 ## [1.1.32]
 
 ### Added
 
-- **Restored the pinned ALPHACODE wordmark in the TUI.** The block-letter
+- **Restored the pinned MEGACODE wordmark in the TUI.** The block-letter
   banner is back above the identity strip and stays pinned while the
   transcript scrolls. The band budgets the wordmark rows all-or-nothing on
   terminals at least 24 rows tall; shorter terminals keep the compact
@@ -133,7 +133,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- On Linux, `alphacode gui` and `alphacode --gui` open the workbench in the
+- On Linux, `megacode gui` and `megacode --gui` open the workbench in the
   default browser without requiring GTK/WebKit development packages. Browser
   mode exits cleanly on Ctrl+C.
 - Desktop reconnects use capped exponential backoff with jitter and reset
@@ -152,7 +152,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **Closing Alphacode no longer leaves a daemon behind.** A client-spawned
+- **Closing Megacode no longer leaves a daemon behind.** A client-spawned
   server now records its owner and becomes eligible for cleanup ten seconds
   after detecting that process's exit, once no clients remain connected.
   This covers a closed terminal window, a quit GUI, or a
@@ -246,7 +246,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **Termux installs build natively.** AlphaCode uses Android's DNS resolver,
+- **Termux installs build natively.** MegaCode uses Android's DNS resolver,
   and the updater identifies DNS lookup failures in its status message.
 - **The TUI no longer shows a provider retry countdown.** A rate-limit error
   returns control to the composer so you can retry or choose another model.
@@ -317,7 +317,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   is reported with `needs_workspace` rather than being bound to the home or
   install directory.
 - Muse re-states the tool and skill contract on a resumed side chat, so Muse can
-  drive AlphaCode's local tools there too; the `ALPHACODE_TOOL` parser tolerates
+  drive MegaCode's local tools there too; the `MEGACODE_TOOL` parser tolerates
   a fenced or commented block and a missing closing marker.
 - Memory and Schedule renders scheduler status safely. Model selection waits for
   backend confirmation and shows errors in context.
@@ -344,16 +344,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Muse.ai provider (stateful remote agent).** Muse can now be selected like any
-  other provider: `alphacode login --provider muse` captures the signed-in
+  other provider: `megacode login --provider muse` captures the signed-in
   browser session (session-export import is the fallback), then `/provider muse`
   (or `--provider muse`) selects it. It appears in `/model` as **Muse Assistant**.
   Implemented natively in Rust - session auth over HTTPS, a Noise-XX
   (`Noise_XX_25519_AESGCM_SHA256`) WebSocket gateway client and hand-written
   protobuf envelopes - so no `muse-cli`, Python, Node or browser automation is
-  needed at run time. Each Alphacode conversation gets its own remote side chat,
+  needed at run time. Each Megacode conversation gets its own remote side chat,
   so the personal main chat is never used implicitly.
-- **Muse can drive Alphacode's local tools.** The provider asks Muse for an
-  explicitly marked JSON block, then Alphacode validates the requested tool
+- **Muse can drive Megacode's local tools.** The provider asks Muse for an
+  explicitly marked JSON block, then Megacode validates the requested tool
   against its own registry and runs it under its own permissions before feeding
   the result back - so read/edit/bash and the rest of the local toolkit work
   through Muse. A JSON object appearing in ordinary prose is never executed.
@@ -688,7 +688,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   305-minute assessment (one Medium finding, ~240 minutes to first valid
   finding, ~35% of budget spent on plumbing and on re-proving a control that
   already worked) is now enforced by code instead of by discipline. Five modules
-  on `alphacode_security_core`:
+  on `megacode_security_core`:
 
   - **`doctrine`** — the ten operating axioms as serializable data with a
     `to_prompt()` renderer. State-first/stateless-second, fixtures-before-probes,
@@ -772,31 +772,31 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Cross-platform native Desktop & Web GUI workbench (`alphacode --gui`, `alphacode gui --web`, `alphacode gui --legacy`).**
+- **Cross-platform native Desktop & Web GUI workbench (`megacode --gui`, `megacode gui --web`, `megacode gui --legacy`).**
   - Uses native OS webviews via `tao`/`wry` (WebView2 on Windows, WKWebView on macOS — target-gated in `Cargo.toml` so Linux/Alpine builds never pull in `webkit2gtk`/`gtk3`) backed by a loopback-only WebSocket bridge (`cli::gui::web`) with strict origin checks, and a lightweight gzip-embedded React 19 + TypeScript + Tailwind 4 frontend (`src/cli/gui/ui/`, ~201 kB gzipped total, reproducible via `package-lock.json`, built & verified in CI/release workflows with positive asset guards, zero Electron bloat).
   - Supports live structured tool/thinking streams, sandboxed workspace IDE operations (file tree/editor with path-traversal protection, Quick Open `Ctrl+P`, Git diff viewer, bounded shell pane), recon/swarm/workflow panels, command palette, Arabic/English UI localization, explicit loading indicators when resuming stored conversations, and CLI parity (`capabilities`, `slash_commands`, `doctor`, `usage`, `memory`, `config`, `schedule`, `account_switch`).
   - Adds local SQLite persistence (`cli::gui::db` via bundled `rusqlite` in WAL mode) for GUI preferences, workspaces, and chat metadata with strict per-workspace chat isolation (requiring an open workspace folder before sending prompts and migrating legacy GUI state once).
-  - Preserves and updates the Windows WPF legacy host (`AlphaCode.Legacy.exe` via `--legacy`, `GuiHost.cs`, `gui.ps1`) with matching workspace isolation, loading feedback, and session rename sync, while keeping zero PE overlay and complete `.rsrc` VERSIONINFO metadata in `build.rs`.
+  - Preserves and updates the Windows WPF legacy host (`MegaCode.Legacy.exe` via `--legacy`, `GuiHost.cs`, `gui.ps1`) with matching workspace isolation, loading feedback, and session rename sync, while keeping zero PE overlay and complete `.rsrc` VERSIONINFO metadata in `build.rs`.
   - Adds `scripts/build-gui.ps1` and updates `scripts/test-gui-smoke.ps1` for repeatable GUI asset builds and smoke verification.
 
 - **Cross-platform native Arabic script shaping and Unicode Bidirectional (BiDi / UAX #9) layout engine.**
-  - Added `alphacode_render_core::bidi`, wired through `alphacode_core::output_style`, `alphacode_tui_markdown`, and interactive composer input (`ui_input`), with dedicated RTL test coverage (`arabic_rtl.rs`).
+  - Added `megacode_render_core::bidi`, wired through `megacode_core::output_style`, `megacode_tui_markdown`, and interactive composer input (`ui_input`), with dedicated RTL test coverage (`arabic_rtl.rs`).
   - Supports native OpenType/DirectWrite shaping on modern terminals across Windows, macOS, and Linux, Presentation Forms-B fallback on legacy consoles, isolated URLs/paths/flags/code spans, and grapheme-accurate cursor alignment.
 
 - **Reliable automatic conversation titling and session sync.**
-  - Added `alphacode_app_core::server::auto_title` and enhanced `debug_sessions_index.rs` to filter greetings/slash commands, strip `<think>`/`<thinking>` blocks and placeholder/UUID titles, derive clean fallback titles when a model omits one, and broadcast `session_renamed` updates to connected clients.
+  - Added `megacode_app_core::server::auto_title` and enhanced `debug_sessions_index.rs` to filter greetings/slash commands, strip `<think>`/`<thinking>` blocks and placeholder/UUID titles, derive clean fallback titles when a model omits one, and broadcast `session_renamed` updates to connected clients.
 
 - **Unified OAuth account visibility, sign-out, and provider connection management across CLI, TUI, and GUI.**
-  - Added `connected_oauth_accounts()`, `account_summary_for_provider()`, `logout_login_provider()`, and Copilot `saved_github_username()`/`clear_tokens()` in `alphacode_base::auth`.
-  - Extended `alphacode auth status` and `alphacode auth doctor` reports (`cli/commands/report_info.rs`) and TUI login/account pickers (`tui/app/auth*.rs`, `tui/login_picker.rs`) to display signed-in account identities.
-  - Added a branded HTML OAuth callback response with HTML escaping and managed GUI browser sign-in (`ALPHACODE_GUI_BROWSER_LOGIN=1`).
+  - Added `connected_oauth_accounts()`, `account_summary_for_provider()`, `logout_login_provider()`, and Copilot `saved_github_username()`/`clear_tokens()` in `megacode_base::auth`.
+  - Extended `megacode auth status` and `megacode auth doctor` reports (`cli/commands/report_info.rs`) and TUI login/account pickers (`tui/app/auth*.rs`, `tui/login_picker.rs`) to display signed-in account identities.
+  - Added a branded HTML OAuth callback response with HTML escaping and managed GUI browser sign-in (`MEGACODE_GUI_BROWSER_LOGIN=1`).
 
 ### Fixed
 
-- **Google Gemini and Antigravity provider & runtime compatibility (`alphacode_provider_gemini*`, `alphacode_provider_antigravity*`, `alphacode_base::provider::antigravity`).**
+- **Google Gemini and Antigravity provider & runtime compatibility (`megacode_provider_gemini*`, `megacode_provider_antigravity*`, `megacode_base::provider::antigravity`).**
   - Added `gemini_compatible_schema` to normalize tool JSON Schemas into the OpenAPI 3.0 / Vertex `Schema` subset accepted by Gemini Code Assist and Cloud Code `generateContent` (stripping unsupported draft keywords and normalizing array `type` fields that triggered HTTP 400 errors).
   - Improved failover classification and actionable diagnostics when individual Gemini Code Assist OAuth is retired, and added Antigravity Gemini model catalog filtering/mapping with preferred ordering.
-- **Shared server binary selection (`alphacode_build_support::paths.rs`).**
+- **Shared server binary selection (`megacode_build_support::paths.rs`).**
   - Prevented `shared_server_update_candidate` from selecting a `stable` binary that is strictly older than the currently running executable.
 
 ## [1.1.22] - 2026-11-25
@@ -804,7 +804,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **The Windows GUI host no longer reads as a dropper to antivirus engines.**
-  VirusTotal reported `AlphaCode.Desktop.exe` (sha256
+  VirusTotal reported `MegaCode.Desktop.exe` (sha256
   `f61b747a...e272a054`, the 313 KB launcher — *not* the CLI) as 11 malicious
   of 74 engines: `TR/Dropper.Gen` (Arctic Wolf, WithSecure),
   `Static AI - Suspicious PE` (Arctic Wolf), `W32.Malware.DC4032F` (Bkav Pro),
@@ -835,23 +835,23 @@ adheres to [Semantic Versioning](https://semver.org/).
   GUI script is byte-identical (`gui_sha256 934702dd…`), so behaviour is
   unchanged.
 
-- **The main `alphacode.exe` now carries `LegalCopyright`.** It was the one
+- **The main `megacode.exe` now carries `LegalCopyright`.** It was the one
   VERSIONINFO field the release binary never set, which is itself an
   "unattributed binary" signal and left Explorer's Properties dialog
   incomplete for anyone verifying a download.
 
 - **Release guards now cover the GUI host, not just the CLI.** The 1.1.21
-  checks ran `verify-no-av-triggers.py` only against `alphacode.exe`. The host
+  checks ran `verify-no-av-triggers.py` only against `megacode.exe`. The host
   embeds `gui.ps1` as a managed resource, so it is its own attack surface for
   the same string heuristics. `release.yml` and `scripts/release-build.sh` now
-  run the AV-trigger guard against `AlphaCode.Desktop.exe` as well.
+  run the AV-trigger guard against `MegaCode.Desktop.exe` as well.
 
 - **The local release build no longer leaks the builder's home directory.**
   `scripts/release-build.sh` — the documented way to build a release on a
   developer machine — did not pass `--remap-path-prefix`, which
   `.github/workflows/release.yml` does. `strip = true` removes the symbol
   table but not the `file!()` string literals every dependency emits, so a
-  locally built `alphacode.exe` carried `C:\Users\<account>\` **2,099 times**
+  locally built `megacode.exe` carried `C:\Users\<account>\` **2,099 times**
   (measured). That is a privacy leak and a reputation signal: an unsigned PE
   full of one person's home directory reads as a dropped payload. The script
   now applies the same remaps as CI, and `verify-pe-metadata.py` fails the
@@ -864,7 +864,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   now skip the compile-time directory when `is_release_build()` is true; the
   executable-relative and working-directory fallbacks cover self-dev lookup.
   Measured on the rebuilt 1.1.22 binary: the builder's account name went from
-  2,097 occurrences to **0**, while `/alphacode` and `/cargo/registry` remain
+  2,097 occurrences to **0**, while `/megacode` and `/cargo/registry` remain
   so panic messages still name the repository layout.
 
 - **New `scripts/verify-pe-metadata.py` guard.** It fails the release if either
@@ -878,7 +878,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   name.** `watchdog::thread_states` formats each Linux thread as
   `tid:name:state:wchan` and documented a four-field record, but interpolated
   the kernel `comm` value verbatim. Rust names test threads after their module
-  path, so `comm` is routinely something like `alphacode_base::R`: the embedded
+  path, so `comm` is routinely something like `megacode_base::R`: the embedded
   `::` produced a *five*-field record and broke any reader of the stall dump.
   The name and wchan fields are now sanitised (colons and the `|` join
   separator become `_`) so every record has exactly four fields regardless of
@@ -889,9 +889,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Code-signing pipeline, wired and rehearsed via the SignPath Foundation.**
-  AlphaCode was accepted into SignPath's free code-signing program for
-  open-source projects. `release.yml` can sign both `alphacode.exe` and
-  `AlphaCode.Desktop.exe` before the Windows archive is published, replacing
+  MegaCode was accepted into SignPath's free code-signing program for
+  open-source projects. `release.yml` can sign both `megacode.exe` and
+  `MegaCode.Desktop.exe` before the Windows archive is published, replacing
   the archive in place and recomputing its checksum so the upload, the
   `.sha256` sidecar and `SHA256SUMS` all describe the signed bytes.
 
@@ -935,7 +935,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   [@Ahmed-Makled](https://github.com/Ahmed-Makled).)
 
 - **Windows binaries no longer trip infostealer/dropper antivirus heuristics.**
-  The 1.1.20 `alphacode.exe` was reported malicious by 4 engines on VirusTotal
+  The 1.1.20 `megacode.exe` was reported malicious by 4 engines on VirusTotal
   (`UDS:Trojan-Spy.Win32.Stealer.fxdp`, `trojan.stealer/abrisk`) and matched 13
   crowdsourced YARA rules (`SQLQuery_ConfidentialDataStore`, `NoneWindowsUA`,
   `References_PublicServiceInterface`, `ClearWinLogs`, `VM_Evasion_MACAddrComb`,
@@ -953,7 +953,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   no plaintext documentation, and the model is served byte-identical skill text
   at runtime. Measured on the shipped corpus: 4.38 MB compresses to 1.50 MB
   (66% smaller) and every trigger literal disappears.
-  `src/alphacode_base/bundled_skills.json` is the manifest's source of truth;
+  `src/megacode_base/bundled_skills.json` is the manifest's source of truth;
   `bundled_skills.rs` decodes it on first use.
 
 - **Release builds strip the build machine's paths from the binary.** A release
@@ -963,7 +963,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   literals. The shipped 1.1.20 binary carried the maintainer's account name
   2,121 times, both a privacy leak and a reputation signal. The Windows release
   step now passes `--remap-path-prefix` for the workspace and the cargo
-  registry, so panic messages stay useful (`src/alphacode_tui/ui.rs:1234`)
+  registry, so panic messages stay useful (`src/megacode_tui/ui.rs:1234`)
   without the host layout.
 
 - **Non-Windows browser user agents removed from the shipped binary.** A
@@ -1051,7 +1051,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **Windows launch-hotkey listener no longer installs a low-level global
-  keyboard hook.** `alphacode setup-hotkey --listen-windows-hotkey` previously
+  keyboard hook.** `megacode setup-hotkey --listen-windows-hotkey` previously
   called `SetWindowsHookExW(WH_KEYBOARD_LL, ...)` to capture the physical
   Copilot key (VK_F23), which Windows Shell reserves so `RegisterHotKey`
   rejects. The hook callback only inspected modifier state and posted a
@@ -1064,10 +1064,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   same API used for every other launch hotkey. The dedicated hook is removed;
   the listener thread, message loop, and startup shortcut are otherwise
   unchanged. Users who had the listener running must re-run
-  `alphacode setup-hotkey` once after the upgrade so the old hook is not
+  `megacode setup-hotkey` once after the upgrade so the old hook is not
   left resident.
 
-- **`AlphaCode.Desktop.exe` now carries a VERSIONINFO resource.** The .NET/WPF
+- **`MegaCode.Desktop.exe` now carries a VERSIONINFO resource.** The .NET/WPF
   GUI host was built with `csc.exe /target:winexe`, which does not emit a
   VERSIONINFO block, so the shipped binary was an unsigned, version-less PE
   with an embedded PowerShell script. Five VirusTotal engines flagged it as
@@ -1105,14 +1105,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The AlphaCode banner stays pinned above the conversation before and after
+- The MegaCode banner stays pinned above the conversation before and after
   the first prompt, including while streaming and scrolling. Short terminals
   use a compact banner with the selected model. Full-size terminals retain
   the wordmark and workspace details.
 - Long drafts leave room for the transcript. Narrow composer footers keep
   the stop shortcut visible, and connection status keeps the retry time or
   reconnect state readable.
-- Launching the terminal opens the interface directly. Use `alphacode support`
+- Launching the terminal opens the interface directly. Use `megacode support`
   to find ways to support the project.
 - Standalone terminal sessions now use the configured tool disclosure policy.
   Provider prompts omit the tool inventory briefing when all schemas are visible.
@@ -1175,13 +1175,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The GitHub release workflow checks the tag against the manifest and lockfile
   before creating a draft. It stages the combined checksums before publishing.
 
-[Full changelog](https://github.com/dragonked2/alphacode/compare/v1.1.15...v1.1.16)
+[Full changelog](https://github.com/ZICKOr/megacode/compare/v1.1.15...v1.1.16)
 
 ## [1.1.15] - 2026-11-21
 
 ### Added
 
-- **Recurring workspace jobs.** `alphacode schedule` can create one-shot jobs
+- **Recurring workspace jobs.** `megacode schedule` can create one-shot jobs
   and repeat jobs at a fixed interval, with an optional RFC 3339 start time.
   List jobs as text or JSON, or pause, resume, and cancel future runs. Jobs run
   in fresh sessions in the selected workspace. The shared server starts on
@@ -1192,10 +1192,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   original workspace from the desktop. The app restores recent conversation
   history and tracks drafts by conversation. Imported chats continue through
   the terminal.
-- **Headless prompt sources.** `alphacode run --prompt-file` and `--stdin`
+- **Headless prompt sources.** `megacode run --prompt-file` and `--stdin`
   accept multiline UTF-8 prompts with the existing text, JSON, and NDJSON
   outputs.
-- **Plugin packages.** Install an exact Git revision with `alphacode plugin
+- **Plugin packages.** Install an exact Git revision with `megacode plugin
   install --git --rev`. Skill discovery honors relative directories listed in
   `plugin.json`, as well as the default `skills/` layout when the list is omitted.
 
@@ -1251,7 +1251,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - **Skill fixtures.** The invocation test fixture uses the registry's
   copy-on-write path for inserting skills.
 
-[Full changelog](https://github.com/dragonked2/alphacode/compare/v1.1.14...v1.1.15)
+[Full changelog](https://github.com/ZICKOr/megacode/compare/v1.1.14...v1.1.15)
 
 ## [1.1.14] - 2026-11-20
 
@@ -1272,7 +1272,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   gobuster, feroxbuster → gobuster, nikto/sqlmap → nuclei, naabu → nmap, and
   more), verifying each alternative before switching.
 - A bounded "no actionable plan" nudge for security engagements: when a mission
-  ends with recommendations instead of execution, alphacode asks for a plan
+  ends with recommendations instead of execution, megacode asks for a plan
   once per unchanged session state instead of surrendering.
 - An offline bug bounty review scorer (`scripts/bounty_review_eval.py`) for
   independently adjudicated reports, with per-family and per-participant
@@ -1364,7 +1364,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   instead of an opaque downstream parse failure.
 
 - An auto-update could end in
-  `Failed to connect to server. Is 'alphacode serve' running? … server
+  `Failed to connect to server. Is 'megacode serve' running? … server
   disconnected during protocol bootstrap: PeerClosed` printed over a
   "reload in progress" status. The reconnect loop treated *any* failure on its
   first attempt as fatal, which is right for a user who never started a server
@@ -1489,7 +1489,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `cargo check --lib` cost 13 s after a `git status`; after: 0 s. Correctness is
   unaffected because the only value derived from the index is the dirty flag,
   which feeds the cosmetic `-dev ... dirty` suffix; the release version and the
-  update-comparison semver (`ALPHACODE_UPDATE_SEMVER`) come from
+  update-comparison semver (`MEGACODE_UPDATE_SEMVER`) come from
   `build_version`, so update decisions cannot change.
 - New `make` targets stop the two ways this repository's own verification
   invalidated its dev cache. `make check-strict` and `make clippy-strict` run
@@ -1512,7 +1512,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   could reach any host by running `curl`, `nmap`, or `ssh` from a shell, which
   defeated the centralization rationale that the thirty-first tool is the one
   that forgets. `scope::shell_network_targets` now tokenizes the command with
-  the existing `alphacode_command_risk::split_segments`, identifies segments
+  the existing `megacode_command_risk::split_segments`, identifies segments
   whose program is a network client, and extracts destination operands.
   Value-taking flags (`-H`, `-o`, `-d`, `--wordlist`, ...) are consumed as data
   so headers and output paths are not mistaken for hosts, `-l`/`--list`
@@ -1653,7 +1653,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   cached behind `Arc` and invalidated with the layout, so moving the caret
   through a large draft no longer re-allocates the full copy geometry.
 - The shell tokenizer's `split_segments` is exported from
-  `alphacode_command_risk` so scope enforcement and command risk share one
+  `megacode_command_risk` so scope enforcement and command risk share one
   segmenter instead of maintaining parallel approximations.
 - The system prompt's skills section is now `# Skills (load on demand)` with
   `skill_manage` guidance, replacing a section that presented skills as
@@ -1925,11 +1925,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - **Input lag after 1.0.92.** Two independent causes, both fixed. (1) The 1.0.95
   release pinned the `eitsupi/crossterm` `feature/windows-vt-input` fork via
   `[patch.crates-io]`; that fork replaces the whole crossterm event reader, so
-  once bracketed paste is enabled (alphacode enables it for the session) Windows
+  once bracketed paste is enabled (megacode enables it for the session) Windows
   delivered *every* key record through a new VT/ANSI parser instead of the
   long-stable Win32 `ReadConsoleInput` path, making all typing and every picker
   feel laggy. The override was removed in 1.0.96; the TUI links stock crossterm
-  0.29 again, and Ctrl+V/Alt+V paste keeps working through alphacode's own
+  0.29 again, and Ctrl+V/Alt+V paste keeps working through megacode's own
   asynchronous `arboard` clipboard read. (2) With keyboard enhancement enabled
   crossterm reports `Press` *and* `Release` for each key, and both run loops
   returned "needs redraw" for the release too. A release cannot change a cell, so
@@ -2032,14 +2032,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   `eitsupi/crossterm` `feature/windows-vt-input` fork (upstream PR #1030) via
   `[patch.crates-io]` so Windows Terminal's native Ctrl+V paste would arrive as
   one `Event::Paste`. That fork replaces the entire crossterm event reader: once
-  bracketed paste is enabled (alphacode keeps it enabled for the whole
+  bracketed paste is enabled (megacode keeps it enabled for the whole
   session), Windows delivers *every* key record through a new VT/ANSI parser
   instead of the long-stable Win32 `ReadConsoleInput` path. On Windows that
   affected all input at once - ordinary typing, `Ctrl+Backspace`, and the
   model/provider pickers all felt laggy, exactly the regression users reported
   after 1.0.92. The `[patch.crates-io]` override is removed, so the TUI links
   stock crates.io crossterm 0.29 again. Ctrl+V/Alt+V paste never depended on the
-  fork's `Event::Paste`: it is served by alphacode's own asynchronous `arboard`
+  fork's `Event::Paste`: it is served by megacode's own asynchronous `arboard`
   clipboard read. The debug-only call sites that used the fork's
   `MouseEvent::new` constructor now build the stock public-field struct through
   `tui::mouse_event`.
@@ -2075,23 +2075,23 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - The Windows release no longer contains a nested executable, which was the
   root cause of the `Gen:Variant.Barys` detection reported against 1.0.92.
-  `alphacode.exe` had carried the .NET/WPF GUI host inside it
-  (`include_bytes!`), then wrote it to `%USERPROFILE%\.alphacode\gui\` and
-  executed it on the first `alphacode gui`. Two complete PE images in one
+  `megacode.exe` had carried the .NET/WPF GUI host inside it
+  (`include_bytes!`), then wrote it to `%USERPROFILE%\.megacode\gui\` and
+  executed it on the first `megacode gui`. Two complete PE images in one
   unsigned file, one dropping and launching the other, is the packer/dropper
   shape generic engines score. It was confirmed structurally: the 1.0.92 binary
   held PE images at offsets 0 and 60,102,752; the same debug build now holds
-  exactly one. The host ships as a sibling `AlphaCode.Desktop.exe`, resolved by
+  exactly one. The host ships as a sibling `MegaCode.Desktop.exe`, resolved by
   `resolve_desktop_host()` (override, then beside the binary, then the legacy
   directory so in-place upgrades keep working). The embedded layout remains
   available behind the opt-in `embedded-gui-host` cargo feature.
-- The release pipeline now packages `alphacode.exe` and `AlphaCode.Desktop.exe`
+- The release pipeline now packages `megacode.exe` and `MegaCode.Desktop.exe`
   together and fails if either binary contains more than one PE image
   (`scripts/verify-pe-single-image.py`). A future change cannot silently
   reintroduce the detection.
 - Disclosure of what the 1.0.92 verdict actually was, since it matters for
   anyone triaging the report: VirusTotal showed 8/65 for
-  `alphacode-windows-x86_64(2).zip` (sha256
+  `megacode-windows-x86_64(2).zip` (sha256
   `aa30c118…f279c1ca`), and seven of those eight share one engine. BitDefender
   reported `Gen:Variant.Barys.381847`; MicroWorld-eScan, ALYac, VIPRE, GData and
   Emsisoft reported the same family, and Arcabit its `Trojan.Barys` naming.
@@ -2103,7 +2103,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - Long-running commands leave the foreground on their own. A `bash` call that
   produced no output for the idle window (2 minutes;
-  `ALPHACODE_BASH_AUTO_BACKGROUND_IDLE_MS`, `0` disables) is handed to the
+  `MEGACODE_BASH_AUTO_BACKGROUND_IDLE_MS`, `0` disables) is handed to the
   background manager instead of blocking the turn until its timeout. The command
   keeps running, the session is woken on completion, and the tool result names
   the task id. Alt+B was previously the only way out, which required a human
@@ -2147,14 +2147,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   `split_off`-based drain that legitimately reallocates down to the retain
   floor; it now asserts the contract that matters (never below the floor, never
   regrown past the original). The header test demanded the literal string
-  `alphacode` at a 5-column width, where a 4-cell budget can only produce
+  `megacode` at a 5-column width, where a 4-cell budget can only produce
   `Alp...`; it now asserts the line is non-blank and that its leading run is a
   real prefix of the brand.
-- Two env-var tests raced each other on `ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS`
+- Two env-var tests raced each other on `MEGACODE_TOOL_DESCRIPTION_MAX_CHARS`
   and failed intermittently (`left: 1024, right: 3000`) because cargo runs tests
   in parallel and the variable is process-global. Both now hold the crate's
   existing `lock_test_env()` guard.
-- `alphacode --version` could report an older release than the binary was built
+- `megacode --version` could report an older release than the binary was built
   from. The release-tag fallback used `git describe --abbrev=0`, which returns
   the nearest tag rather than one at HEAD, and accepted it without checking —
   so a build from an untagged tree advertised whichever old tag happened to be
@@ -2189,7 +2189,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   wake flag the moment it commits to waiting, because blocking on the result
   *is* the rendezvous - leaving the flag armed injected the same completion as
   a second turn racing the wait's own return.
-- `agents.plan_max_nodes` (default 40, env `ALPHACODE_PLAN_MAX_NODES`) caps how
+- `agents.plan_max_nodes` (default 40, env `MEGACODE_PLAN_MAX_NODES`) caps how
   large one task graph may grow. Deep mode rewards splitting and adds a
   critique/verify gate per composite, so a 14-node seed was observed reaching
   75 nodes before most seed nodes had finished. Seeding is never blocked; only
@@ -2257,7 +2257,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   could not tell which tmux/zellij/herdr pane a session is shown in. They now
   get the same client snapshot as spawn/focus hooks (#405): `TMUX_PANE`,
   `ZELLIJ_PANE_ID`, `HERDR_PANE_ID`, ... natively and as
-  `ALPHACODE_CLIENT_<NAME>`. Server terminal vars the client did not send are
+  `MEGACODE_CLIENT_<NAME>`. Server terminal vars the client did not send are
   dropped rather than mixed in; sessions with no attached client keep the
   server's env.
 - A client terminal-env snapshot is filtered to the known terminal variables
@@ -2365,13 +2365,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- OrcaRouter provider. `alphacode login --provider orcarouter` accepts a
+- OrcaRouter provider. `megacode login --provider orcarouter` accepts a
   `sk-orca-...` API key from the console, and
-  `alphacode login --provider orcarouter-oauth` runs an OAuth 2.0 + PKCE
+  `megacode login --provider orcarouter-oauth` runs an OAuth 2.0 + PKCE
   authorization in the browser (RFC 8252 loopback redirect, S256 challenge,
   fresh verifier and state per attempt, manual callback paste when no local
   listener can be bound). Both paths save the credential in
-  `~/.config/alphacode/orcarouter.env` and drive the same OpenAI-compatible
+  `~/.config/megacode/orcarouter.env` and drive the same OpenAI-compatible
   inference profile at `https://api.orcarouter.ai/v1`. Model selection comes
   from the live `GET /v1/models` catalog with a verified seed fallback: rows
   that advertise only `embeddings`, `image-generation`, or `rerank` are kept
@@ -2416,7 +2416,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The command palette now reads like a table: descriptions are aligned in a
   column, the selected row carries a background so the eye can find it
   instantly, and the footer says where you are in the list (`12/143`).
-- `alphacode doctor` is now usable as a CI gate: it exits non-zero when a
+- `megacode doctor` is now usable as a CI gate: it exits non-zero when a
   check fails, prints a summary line, and reports `ok` / `failed_checks` in
   its `--json` output. It previously always exited 0, so a pipeline could not
   tell a healthy install from a broken one.
@@ -2450,7 +2450,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   converter that wrote per-cell SGR colour escapes into the string literals and
   left the rows ragged (164 visible cells on the first row, 134 on the rest),
   so the widest tier was unreadable wherever it did appear. It is now the plain
-  six-row, 73-cell `ALPHACODE` block lettering with no embedded escapes, and
+  six-row, 73-cell `MEGACODE` block lettering with no embedded escapes, and
   `wordmark_art_carries_no_ansi_escapes` pins that. The escapes had a second
   cost: `wordmark_for` measures rows with `unicode-width`, which counted the
   escape bytes as printable cells and saw the art as 362 columns wide — so the
@@ -2528,7 +2528,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   instead of two. The segment list (a grapheme split plus a display-width
   measurement of every cell) was built once for the rendered rows and again
   for the copy-selection snapshot, on every frame.
-- `alphacode doctor` measures its label column in display cells rather than
+- `megacode doctor` measures its label column in display cells rather than
   bytes, matching the rule the rest of the CLI output already follows.
 
 ## [1.0.80] - 2026-10-13
@@ -2661,7 +2661,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   invisible.
 - `scripts/tests/install-path.tests.ps1` passes again. It was asserting on
   `Fail` and `Warn`, which the installer had renamed to
-  `Stop-AlphacodeInstall` and `Write-AlphacodeWarn`, and on `$localAppData`,
+  `Stop-MegacodeInstall` and `Write-MegacodeWarn`, and on `$localAppData`,
   now `$lad`, so the suite failed before reaching a single real assertion. The
   prefix test now checks the shape of the default path rather than the name of
   a local variable, `Assert-Contains` escapes `-like` wildcards so a literal
@@ -2754,7 +2754,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `String::drain` and, since release builds use `panic = "abort"`, take down
   the whole process.
 - The `pre_tool` hook tests no longer leak their process-global
-  `ALPHACODE_HOOK_PRE_TOOL` into concurrently-running tests. Every test that
+  `MEGACODE_HOOK_PRE_TOOL` into concurrently-running tests. Every test that
   drives `Registry::execute` now takes the shared test-env lock, so a policy
   script installed by one test can no longer block unrelated tool calls in
   another and fail the suite nondeterministically on Linux CI.
@@ -2770,7 +2770,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - Antigravity login now reserves an available loopback port instead of a fixed
   one. A hard-coded port that another application already owned prevented the
-  browser callback from ever reaching Alphacode.
+  browser callback from ever reaching Megacode.
 - Windows shell commands are spawned with `CREATE_NO_WINDOW`, so a tool run
   from a GUI host no longer flashes a separate console window.
 
@@ -2841,7 +2841,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   progress rendering for clearer interaction and more reliable layout.
 - Combined model, context, usage, and memory into a compact Session panel, with
   short error summaries and expandable full diagnostics.
-- Added Alphacode's public homepage to default outbound User-Agent headers, the
+- Added Megacode's public homepage to default outbound User-Agent headers, the
   OpenRouter attribution fields, CLI help, package metadata, and the wide TUI
   header.
 
@@ -2903,8 +2903,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   on a default Windows machine runs 5.1, where `$IsWindows` is undefined and
   evaluates to `$null` — so the Windows branch was dead code on the shell most
   users actually run, and binaries silently went to `$HOME/.local` instead of
-  `%LOCALAPPDATA%\alphacode`. That also made `uninstall.ps1` miss them: it looks
-  for `%LOCALAPPDATA%\alphacode\bin`, so uninstalling reported success while
+  `%LOCALAPPDATA%\megacode`. That also made `uninstall.ps1` miss them: it looks
+  for `%LOCALAPPDATA%\megacode\bin`, so uninstalling reported success while
   leaving the binary behind. The check now uses
   `[Environment]::OSVersion.Platform`, which behaves the same in every edition.
 
@@ -2950,9 +2950,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   10's `no_unicode_dependence` scan is documented as counting load-bearing prose,
   with "logo is decorative" excluded. It detected art with a single heuristic —
   a line whose letters are under half its non-space characters — and three lines
-  slipped past it: the version banner `┌ Alphacode v1.0.52-test ┐` (0.56, mostly
-  letters), the title rule `─── Welcome to alphacode ───`, and the logo
-  `✨ alphacode`. Nine glyphs, which is what the assertion reported. Decorative
+  slipped past it: the version banner `┌ Megacode v1.0.52-test ┐` (0.56, mostly
+  letters), the title rule `─── Welcome to megacode ───`, and the logo
+  `✨ megacode`. Nine glyphs, which is what the assertion reported. Decorative
   framing is now stripped from the edges of a prose line and the text kept, on
   the same reasoning already applied to the `✓ `/`▸`/`•` marks in that function:
   the glyph carries nothing the words do not, so nothing load-bearing can depend
@@ -3126,7 +3126,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   and then listed the `/account … ` commands you would have to type by hand,
   which is the complaint on issue #6. `/config ui` now opens an interactive
   overlay — arrow keys to move, Space/Enter to toggle, Esc to close — covering
-  compact notifications, pinned todos, centered output, alphagrep output, and
+  compact notifications, pinned todos, centered output, megagrep output, and
   tool-call detail. Every row persists through the same `Config` setter the typed
   commands use, so the two paths cannot drift, and the change applies on the
   next frame without a restart. Failed writes are reported in the overlay rather
@@ -3185,7 +3185,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   On Windows `canonicalize` returns a verbatim `\\?\`-prefixed path while the
   other side was built from the non-canonical `extract_dir`, so the two could
   never compare equal. The guard rejected *every* entry and aborted with
-  `zip entry "alphacode.exe" resolved outside the extraction directory` before
+  `zip entry "megacode.exe" resolved outside the extraction directory` before
   writing a single byte. Windows release assets are `.zip`, so this was 100% of
   Windows self-updates rather than an edge case. The root is now canonicalized
   once and entry names are joined onto that canonical path, which makes
@@ -3194,7 +3194,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   directly testable, with regression coverage for top-level extraction,
   multi-file archives, and the zip-slip rejections (traversal, absolute, and
   nested entries) that the guard exists to prevent.
-- **Restored 10 missing module declarations in `alphacode_tui::tui`.**
+- **Restored 10 missing module declarations in `megacode_tui::tui`.**
   `enhanced_status`, `improved_input`, `model_browser`,
   `model_browser_open`, `model_browser_render`, `model_performance`,
   `picker_spacing`, `smart_model_picker`, `ui_console`, `ui_empty_state` and
@@ -3260,7 +3260,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   instructions now include nushell syntax, which was previously missing.
 - Deleted `ui_polish.rs` (480 lines). It was never declared as a module, so it
   had never been compiled, and nothing referenced it. Its palette, easing,
-  transition and effects were all already superseded by `alphacode_tui_style`
+  transition and effects were all already superseded by `megacode_tui_style`
   with theme-aware and perceptually-correct implementations.
 
 ## [1.0.66] - 2026-09-30
@@ -3348,7 +3348,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   default build the seed helper got 0 active diagrams instead of 1 and the file
   failed. CI runs `cargo test --lib` with default features, so this was red on
   every build. The include is now gated on the feature, matching the pattern
-  already used in `alphacode_tui_markdown::markdown_tests::cases::placeholders`.
+  already used in `megacode_tui_markdown::markdown_tests::cases::placeholders`.
   Run the full mermaid suite with
   `cargo test --lib --features mermaid-renderer swarm_plan_graph`.
 
@@ -3362,14 +3362,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   became a linear scan, a reintroduced `O(n^2)`. The previous wall-clock budgets
   (4 ms paint, 2 ms facet toggle, …) were tuned on one dev machine and are now
   measured and printed on every run but only *enforced* under
-  `ALPHACODE_PERF_ABSOLUTE=1`. They were never executed in CI at all, so they
+  `MEGACODE_PERF_ABSOLUTE=1`. They were never executed in CI at all, so they
   could not have protected anything; a perf gate that fails for reasons
   unrelated to the code is worse than none, because it teaches reviewers to
   re-run instead of read.
 
 ### Added
 
-- `alphacode bugbounty {doctor,install,list}` — first-class, cross-platform
+- `megacode bugbounty {doctor,install,list}` — first-class, cross-platform
   management of the recon toolchain. `doctor` reports present/missing binaries
   with the exact install command for each; `install` resolves a structured
   install command per binary, verifies the required package manager, runs the
@@ -3379,7 +3379,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The doctor and installer now resolve `~/go/bin` (`%USERPROFILE%\go\bin`),
   which is not on `PATH` by default on Windows and often not on Unix. A
   successful `go install` was previously reported as "still missing".
-- The recon tools now surface a concrete `alphacode bugbounty install <tool>`
+- The recon tools now surface a concrete `megacode bugbounty install <tool>`
   hint when a binary cannot be spawned, instead of a bare "not found".
 
 ### Fixed
@@ -3494,7 +3494,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Prevented the health reporter from aborting AlphaCode on freshly booted systems when it constructed a 30-minute `Instant` cutoff.
+- Prevented the health reporter from aborting MegaCode on freshly booted systems when it constructed a 30-minute `Instant` cutoff.
 - Hardened related resource-history and OpenRouter version-cache time handling against monotonic-clock underflow.
 - Stopped the OpenRouter client version cache from leaking a new static string on every request and preserved the last valid version after a failed refresh.
 - Fixed Firefox browser-bridge evaluation so `return <expr>`, top-level `await`, and legacy bridge calls are supported; upgraded the bundled extension to 1.6.0, moved installation to a versioned XPI path to avoid Windows file locks, and strengthened readiness diagnostics.
@@ -3502,7 +3502,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Fixed Windows named-pipe protocol flushing and added a detached server-reload handoff that waits for the predecessor before binding, preserving reload markers and recovering from dead predecessors.
 - Added conservative tool execution classes and bounded concurrent execution for consecutive read-only batch calls while keeping mutations ordered.
 - Added gateway bind/accept retry supervision and live runtime state reporting.
-- Synchronized the committed lockfile with AlphaCode 1.0.63 so locked builds start reliably.
+- Synchronized the committed lockfile with MegaCode 1.0.63 so locked builds start reliably.
 
 ### Changed
 

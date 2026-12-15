@@ -1,9 +1,9 @@
-//! Native SessionStart integrations for reminding users about Alphacode's global
+//! Native SessionStart integrations for reminding users about Megacode's global
 //! launch shortcut when they open another coding CLI.
 //!
 //! Claude Code and Codex both expose lifecycle hooks. Using those hooks is more
 //! reliable and substantially less invasive than polling the process table or
-//! intercepting shell commands. The hook invokes a hidden, fast Alphacode command;
+//! intercepting shell commands. The hook invokes a hidden, fast Megacode command;
 //! this module then applies a cooldown and sends a local desktop notification.
 
 use super::{LAUNCH_HOTKEY_LEARNED_USES, SetupHintsState, active_primary_launch_hotkey};
@@ -68,7 +68,7 @@ pub(super) fn install_available() -> Result<Vec<String>> {
             .with_context(|| format!("installing {} SessionStart hook", source.label()))
         {
             Ok(()) => installed.push(source.label().to_string()),
-            Err(err) => crate::alphacode_logging::warn(&format!(
+            Err(err) => crate::megacode_logging::warn(&format!(
                 "could not install {} launch-shortcut reminder: {err}",
                 source.label()
             )),
@@ -106,11 +106,11 @@ pub(super) fn maybe_notify(source: &str) -> Result<()> {
     state.save()?;
 
     let body = format!(
-        "{} is open. Press {} anytime to launch Alphacode.",
+        "{} is open. Press {} anytime to launch Megacode.",
         source.label(),
         display
     );
-    send_desktop_notification("Alphacode shortcut", &body);
+    send_desktop_notification("Megacode shortcut", &body);
     Ok(())
 }
 
@@ -200,7 +200,7 @@ fn install_hook(path: &Path, source: CliSource) -> Result<()> {
     std::fs::create_dir_all(parent)?;
     let mut bytes = serde_json::to_vec_pretty(&root)?;
     bytes.push(b'\n');
-    crate::alphacode_storage::write_bytes(path, &bytes)
+    crate::megacode_storage::write_bytes(path, &bytes)
         .with_context(|| format!("writing {}", path.display()))?;
     Ok(())
 }
@@ -264,7 +264,7 @@ fn upsert_hook(root: &mut Value, command: &str) -> Result<bool> {
 }
 
 fn hook_command(source: CliSource) -> Result<String> {
-    let executable = trusted_alphacode_executable()?;
+    let executable = trusted_megacode_executable()?;
     Ok(format!(
         "{} {HOOK_COMMAND_MARKER}{}",
         quote_hook_executable(&executable),
@@ -273,17 +273,17 @@ fn hook_command(source: CliSource) -> Result<String> {
 }
 
 /// Prefer the stable launcher path so upgrades keep working, while avoiding a
-/// bare `alphacode` lookup in the external CLI's project-scoped PATH. Falling back
+/// bare `megacode` lookup in the external CLI's project-scoped PATH. Falling back
 /// to the current absolute executable is still safer than shell resolution and
 /// remains valid for immutable release/self-dev build channels.
-fn trusted_alphacode_executable() -> Result<PathBuf> {
+fn trusted_megacode_executable() -> Result<PathBuf> {
     #[cfg(windows)]
     {
         if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
             let launcher = PathBuf::from(local_app_data)
-                .join("alphacode")
+                .join("megacode")
                 .join("bin")
-                .join("alphacode.exe");
+                .join("megacode.exe");
             if launcher.is_file() {
                 return Ok(launcher);
             }
@@ -293,14 +293,14 @@ fn trusted_alphacode_executable() -> Result<PathBuf> {
     #[cfg(not(windows))]
     {
         if let Some(home) = dirs::home_dir() {
-            let launcher = home.join(".local").join("bin").join("alphacode");
+            let launcher = home.join(".local").join("bin").join("megacode");
             if launcher.is_file() {
                 return Ok(launcher);
             }
         }
     }
 
-    std::env::current_exe().context("resolving the Alphacode executable for lifecycle hooks")
+    std::env::current_exe().context("resolving the Megacode executable for lifecycle hooks")
 }
 
 fn quote_hook_executable(path: &Path) -> String {
@@ -337,7 +337,7 @@ fn send_desktop_notification(title: &str, body: &str) {
     #[cfg(target_os = "linux")]
     {
         let _ = std::process::Command::new("notify-send")
-            .arg("--app-name=alphacode")
+            .arg("--app-name=megacode")
             .arg(title)
             .arg(body)
             .stdin(std::process::Stdio::null())
@@ -359,7 +359,7 @@ fn send_desktop_notification(title: &str, body: &str) {
              [Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom,ContentType=WindowsRuntime]>$null;\
              $xml=New-Object Windows.Data.Xml.Dom.XmlDocument;\
              $xml.LoadXml(\"<toast><visual><binding template='ToastGeneric'><text>$title</text><text>$body</text></binding></visual></toast>\");\
-             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Alphacode').Show([Windows.UI.Notifications.ToastNotification]::new($xml))",
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Megacode').Show([Windows.UI.Notifications.ToastNotification]::new($xml))",
             ps_quote(title),
             ps_quote(body)
         );
@@ -391,7 +391,7 @@ mod tests {
                 "Stop": [{"hooks": [{"type": "command", "command": "echo stop"}]}]
             }
         });
-        let command = "'/trusted/alphacode' setup-hotkey --notify-cli-launch claude";
+        let command = "'/trusted/megacode' setup-hotkey --notify-cli-launch claude";
         assert!(upsert_hook(&mut value, command).unwrap());
         assert_eq!(value["hooks"]["SessionStart"].as_array().unwrap().len(), 2);
         assert_eq!(value["hooks"]["Stop"].as_array().unwrap().len(), 1);
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn managed_hook_update_is_idempotent() {
         let mut value = json!({});
-        let command = "'/trusted/alphacode' setup-hotkey --notify-cli-launch codex";
+        let command = "'/trusted/megacode' setup-hotkey --notify-cli-launch codex";
         assert!(upsert_hook(&mut value, command).unwrap());
         assert!(!upsert_hook(&mut value, command).unwrap());
         assert_eq!(value["hooks"]["SessionStart"].as_array().unwrap().len(), 1);
@@ -419,7 +419,7 @@ mod tests {
                     "hooks": [
                         {
                             "type": "command",
-                            "command": "alphacode setup-hotkey --notify-cli-launch old",
+                            "command": "megacode setup-hotkey --notify-cli-launch old",
                             "timeout": 30
                         },
                         {"type": "command", "command": "echo user-owned"}
@@ -427,7 +427,7 @@ mod tests {
                 }]
             }
         });
-        let command = "'/trusted/alphacode' setup-hotkey --notify-cli-launch codex";
+        let command = "'/trusted/megacode' setup-hotkey --notify-cli-launch codex";
         assert!(upsert_hook(&mut value, command).unwrap());
         let group = &value["hooks"]["SessionStart"][0];
         assert_eq!(group["matcher"], "startup|resume|clear");
@@ -478,7 +478,7 @@ mod tests {
         assert!(
             upsert_hook(
                 &mut value,
-                "'/trusted/alphacode' setup-hotkey --notify-cli-launch claude"
+                "'/trusted/megacode' setup-hotkey --notify-cli-launch claude"
             )
             .is_err()
         );
@@ -507,7 +507,7 @@ mod tests {
             .as_str()
             .unwrap();
         assert!(command.contains(HOOK_COMMAND_MARKER));
-        assert!(!command.starts_with("alphacode "));
+        assert!(!command.starts_with("megacode "));
 
         install_hook(&path, CliSource::Claude).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), first);
@@ -517,8 +517,8 @@ mod tests {
     #[test]
     fn unix_hook_executable_quoting_handles_spaces_and_single_quotes() {
         assert_eq!(
-            quote_hook_executable(Path::new("/tmp/Alphacode's bin/alphacode")),
-            "'/tmp/Alphacode'\\''s bin/alphacode'"
+            quote_hook_executable(Path::new("/tmp/Megacode's bin/megacode")),
+            "'/tmp/Megacode'\\''s bin/megacode'"
         );
     }
 }

@@ -6,8 +6,8 @@ async fn live_openai_catalog_lists_gpt_5_4_family() -> Result<()> {
         return Ok(());
     };
 
-    crate::alphacode_base::provider::populate_context_limits(catalog.context_limits.clone());
-    crate::alphacode_base::provider::populate_account_models(catalog.available_models.clone());
+    crate::megacode_base::provider::populate_context_limits(catalog.context_limits.clone());
+    crate::megacode_base::provider::populate_account_models(catalog.available_models.clone());
 
     assert!(
         catalog
@@ -18,7 +18,7 @@ async fn live_openai_catalog_lists_gpt_5_4_family() -> Result<()> {
         catalog.available_models
     );
     assert!(
-        crate::alphacode_base::provider::known_openai_model_ids()
+        crate::megacode_base::provider::known_openai_model_ids()
             .iter()
             .any(|model| model == "gpt-5.4"),
         "expected GPT-5.4 in display model list"
@@ -31,7 +31,7 @@ async fn live_openai_catalog_lists_gpt_5_4_family() -> Result<()> {
         .unwrap_or_default()
         >= 1_000_000;
     assert_eq!(
-        crate::alphacode_base::provider::known_openai_model_ids()
+        crate::megacode_base::provider::known_openai_model_ids()
             .iter()
             .any(|model| model == "gpt-5.4[1m]"),
         reports_long_context,
@@ -48,15 +48,15 @@ async fn live_openai_gpt_5_4_and_fast_requests_succeed() -> Result<()> {
         eprintln!("skipping live OpenAI response test: no real OAuth credentials");
         return Ok(());
     };
-    crate::alphacode_base::provider::populate_context_limits(catalog.context_limits.clone());
-    crate::alphacode_base::provider::populate_account_models(catalog.available_models.clone());
+    crate::megacode_base::provider::populate_context_limits(catalog.context_limits.clone());
+    crate::megacode_base::provider::populate_account_models(catalog.available_models.clone());
 
-    let Some(plain_response) = live_openai_smoke("gpt-5.4", "ALPHACODE_GPT54_OK").await? else {
+    let Some(plain_response) = live_openai_smoke("gpt-5.4", "MEGACODE_GPT54_OK").await? else {
         eprintln!("skipping live OpenAI response test: no real OAuth credentials");
         return Ok(());
     };
     assert!(
-        plain_response.contains("ALPHACODE_GPT54_OK"),
+        plain_response.contains("MEGACODE_GPT54_OK"),
         "unexpected GPT-5.4 response: {}",
         plain_response
     );
@@ -67,30 +67,30 @@ async fn live_openai_gpt_5_4_and_fast_requests_succeed() -> Result<()> {
         .any(|model| model == "gpt-5.3-codex-spark")
     {
         let Some(fast_response) =
-            live_openai_smoke("gpt-5.3-codex-spark", "ALPHACODE_GPT53_SPARK_OK").await?
+            live_openai_smoke("gpt-5.3-codex-spark", "MEGACODE_GPT53_SPARK_OK").await?
         else {
             eprintln!("skipping live OpenAI fast-model test: no real OAuth credentials");
             return Ok(());
         };
         assert!(
-            fast_response.contains("ALPHACODE_GPT53_SPARK_OK"),
+            fast_response.contains("MEGACODE_GPT53_SPARK_OK"),
             "unexpected gpt-5.3-codex-spark response: {}",
             fast_response
         );
     }
 
-    if crate::alphacode_base::provider::known_openai_model_ids()
+    if crate::megacode_base::provider::known_openai_model_ids()
         .iter()
         .any(|model| model == "gpt-5.4[1m]")
     {
         let Some(long_context_response) =
-            live_openai_smoke("gpt-5.4[1m]", "ALPHACODE_GPT54_1M_OK").await?
+            live_openai_smoke("gpt-5.4[1m]", "MEGACODE_GPT54_1M_OK").await?
         else {
             eprintln!("skipping live OpenAI 1m test: no real OAuth credentials");
             return Ok(());
         };
         assert!(
-            long_context_response.contains("ALPHACODE_GPT54_1M_OK"),
+            long_context_response.contains("MEGACODE_GPT54_1M_OK"),
             "unexpected GPT-5.4[1m] response: {}",
             long_context_response
         );
@@ -295,7 +295,7 @@ fn test_websocket_first_activity_payload_counts_typed_control_events() {
 
 #[test]
 fn test_websocket_completion_timeout_is_long_enough_for_reasoning() {
-    let timeout = std::hint::black_box(crate::alphacode_provider_openai::websocket_health::WEBSOCKET_COMPLETION_TIMEOUT_SECS);
+    let timeout = std::hint::black_box(crate::megacode_provider_openai::websocket_health::WEBSOCKET_COMPLETION_TIMEOUT_SECS);
     assert!(
         timeout >= 120,
         "completion timeout regressed to {}s; reasoning models may need several minutes",
@@ -378,7 +378,7 @@ fn test_websocket_next_activity_timeout_resets_after_api_activity() {
     let remaining = websocket_next_activity_timeout_secs(ws_started_at, last_api_activity_at, true)
         .expect("idle timeout should use last activity, not total request age");
     assert!(
-        remaining >= crate::alphacode_provider_openai::websocket_health::WEBSOCKET_COMPLETION_TIMEOUT_SECS.saturating_sub(3),
+        remaining >= crate::megacode_provider_openai::websocket_health::WEBSOCKET_COMPLETION_TIMEOUT_SECS.saturating_sub(3),
         "expected full idle budget to reset after activity, got {remaining}"
     );
 }
@@ -391,7 +391,7 @@ fn test_websocket_activity_timeout_kind_labels_first_and_next() {
 
 #[test]
 fn test_websocket_completion_timeout_extends_with_configured_idle_budget() {
-    use crate::alphacode_provider_openai_runtime::websocket_health::websocket_next_activity_timeout_secs_with_completion;
+    use crate::megacode_provider_openai_runtime::websocket_health::websocket_next_activity_timeout_secs_with_completion;
     // A custom completion budget larger than the default should be honored
     // once API activity has been seen (issue #434).
     let ws_started_at = Instant::now() - Duration::from_secs(400);

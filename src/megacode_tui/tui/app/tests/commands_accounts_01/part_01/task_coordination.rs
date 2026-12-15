@@ -7,8 +7,8 @@ fn test_goals_command_opens_overview_in_side_panel() {
     let temp = tempfile::tempdir().expect("tempdir");
     let project = temp.path().join("repo");
     std::fs::create_dir_all(&project).expect("project dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     crate::goal::create_goal(
         crate::goal::GoalCreateInput {
@@ -33,9 +33,9 @@ fn test_goals_command_opens_overview_in_side_panel() {
     assert!(msg.content.contains("Opened initiatives overview"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -43,8 +43,8 @@ fn test_goals_command_opens_overview_in_side_panel() {
 fn test_mission_and_goal_commands_are_disabled() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.input = "/mission make browser control reliable".to_string();
@@ -84,9 +84,9 @@ fn test_mission_and_goal_commands_are_disabled() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -96,8 +96,8 @@ fn test_goals_legacy_alias_is_not_captured_by_goal_mission_alias() {
     let temp = tempfile::tempdir().expect("tempdir");
     let project = temp.path().join("repo");
     std::fs::create_dir_all(&project).expect("project dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.session.working_dir = Some(project.display().to_string());
@@ -112,9 +112,9 @@ fn test_goals_legacy_alias_is_not_captured_by_goal_mission_alias() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -124,8 +124,8 @@ fn test_goals_show_command_focuses_goal_page() {
     let temp = tempfile::tempdir().expect("tempdir");
     let project = temp.path().join("repo");
     std::fs::create_dir_all(&project).expect("project dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let goal = crate::goal::create_goal(
         crate::goal::GoalCreateInput {
@@ -148,8 +148,8 @@ fn test_goals_show_command_focuses_goal_page() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }

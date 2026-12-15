@@ -1,8 +1,8 @@
-use crate::alphacode_message_types::{
+use crate::megacode_message_types::{
     ContentBlock, Message, Role, ToolDefinition, sanitize_tool_id,
 };
-use crate::alphacode_provider_core::anthropic_map_tool_name_for_oauth as map_tool_name_for_oauth;
-use crate::alphacode_provider_core::tool_description::sanitize_tool_description;
+use crate::megacode_provider_core::anthropic_map_tool_name_for_oauth as map_tool_name_for_oauth;
+use crate::megacode_provider_core::tool_description::sanitize_tool_description;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -40,7 +40,7 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
     // Find dangling tool_uses (no matching tool_result)
     let dangling: HashSet<_> = tool_use_ids.difference(&tool_result_ids).cloned().collect();
     if !dangling.is_empty() {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[anthropic] Repairing {} dangling tool_use(s) by injecting synthetic tool_results",
             dangling.len()
         ));
@@ -105,7 +105,7 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
     }
 
     if merged.len() != pre_merge_count {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[anthropic] Merged {} consecutive same-role messages",
             pre_merge_count - merged.len()
         ));
@@ -114,13 +114,13 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
     // Anthropic rejects a request whose final message is an assistant turn on
     // models that do not support assistant prefill ("This model does not support
     // assistant message prefill. The conversation must end with a user message.").
-    // alphacode never intends to prefill, so a trailing assistant turn here is always
+    // megacode never intends to prefill, so a trailing assistant turn here is always
     // an upstream accident: the reload auto-resume path starts a turn with empty
     // user content and delivers its continuation as a system reminder, leaving the
     // transcript ending on the interrupted assistant turn. Repair the shape at the
     // last formatting step. See issue #600.
     if merged.last().is_some_and(|last| last.role == "assistant") {
-        crate::alphacode_logging::warn(
+        crate::megacode_logging::warn(
             "[anthropic] Conversation ended with an assistant message; appending a \
              continuation user turn to avoid a model prefill rejection (400)",
         );
@@ -152,7 +152,7 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
                 // Check next message
                 if let Some(next) = merged.get(i + 1) {
                     if next.role != "user" {
-                        crate::alphacode_logging::warn(&format!(
+                        crate::megacode_logging::warn(&format!(
                             "[anthropic] Message {} has tool_use but next message is {} (should be user)",
                             i, next.role
                         ));
@@ -171,7 +171,7 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
 
                         for tu_id in &tool_uses {
                             if !tool_results.contains(*tu_id) {
-                                crate::alphacode_logging::warn(&format!(
+                                crate::megacode_logging::warn(&format!(
                                     "[anthropic] Message {} has tool_use {} but no matching tool_result in message {}",
                                     i,
                                     tu_id,
@@ -181,7 +181,7 @@ pub fn format_messages(messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> 
                         }
                     }
                 } else {
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "[anthropic] Message {} has tool_use but no next message",
                         i
                     ));
@@ -717,14 +717,14 @@ pub fn format_messages_with_identity(
 ///
 /// Budget: system (1) + tools (1) + messages (up to 2) = 4 total, within Anthropic's limit.
 pub fn add_message_cache_breakpoint(messages: &mut [ApiMessage], cache_ttl_1h: bool) {
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "Conversation caching: {} messages to process",
         messages.len()
     ));
 
     if messages.len() < 3 {
         // Need at least: user + assistant + user to be worth caching
-        crate::alphacode_logging::info("Conversation caching: too few messages, skipping");
+        crate::megacode_logging::info("Conversation caching: too few messages, skipping");
         return;
     }
 
@@ -740,7 +740,7 @@ pub fn add_message_cache_breakpoint(messages: &mut [ApiMessage], cache_ttl_1h: b
     }
 
     if assistant_indices.is_empty() {
-        crate::alphacode_logging::info("Conversation caching: no assistant message found");
+        crate::megacode_logging::info("Conversation caching: no assistant message found");
         return;
     }
 
@@ -767,7 +767,7 @@ pub fn add_message_cache_breakpoint(messages: &mut [ApiMessage], cache_ttl_1h: b
             }
         }
         if added {
-            crate::alphacode_logging::info(&format!(
+            crate::megacode_logging::info(&format!(
                 "Conversation caching: breakpoint {}/{} at message {} [{}]",
                 slot + 1,
                 total,
@@ -775,7 +775,7 @@ pub fn add_message_cache_breakpoint(messages: &mut [ApiMessage], cache_ttl_1h: b
                 label
             ));
         } else {
-            crate::alphacode_logging::info(&format!(
+            crate::megacode_logging::info(&format!(
                 "Conversation caching: no cacheable block in assistant message {} [{}]",
                 idx, label
             ));
@@ -866,7 +866,7 @@ mod cache_prefix_invariant_tests {
     //! These tests pin that invariant so a refactor cannot silently break the cache.
 
     use super::*;
-    use crate::alphacode_message_types::{ContentBlock, Message, Role};
+    use crate::megacode_message_types::{ContentBlock, Message, Role};
 
     fn text_msg(role: Role, text: &str) -> Message {
         Message {
@@ -1068,7 +1068,7 @@ mod cache_prefix_invariant_tests {
 
     #[test]
     fn format_tools_caps_overlong_descriptions_to_save_tokens() {
-        use crate::alphacode_provider_core::tool_description::DEFAULT_TOOL_DESCRIPTION_MAX_CHARS;
+        use crate::megacode_provider_core::tool_description::DEFAULT_TOOL_DESCRIPTION_MAX_CHARS;
         let _env = crate::storage::lock_test_env();
 
         // A 16 KB outlier (e.g. an inlined swarm prompt) must not be re-sent
@@ -1164,7 +1164,7 @@ mod cache_prefix_invariant_tests {
             tool_def("read"),
             tool_def("write"),
             tool_def("edit"),
-            tool_def("alphagrep"),
+            tool_def("megagrep"),
         ];
         let formatted = format_tools(&registry, true, false);
         let names: Vec<&str> = formatted.iter().map(|t| t.name.as_str()).collect();
@@ -1175,7 +1175,7 @@ mod cache_prefix_invariant_tests {
                 "advertised ghost builtin {ghost} without a backing registry tool: {names:?}"
             );
         }
-        for present in ["Bash", "Read", "Write", "Edit", "alphagrep"] {
+        for present in ["Bash", "Read", "Write", "Edit", "megagrep"] {
             assert!(names.contains(&present), "missing {present} in {names:?}");
         }
     }

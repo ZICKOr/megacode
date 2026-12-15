@@ -1,4 +1,4 @@
-use crate::alphacode_app_core::protocol::{Request, ServerEvent};
+use crate::megacode_app_core::protocol::{Request, ServerEvent};
 use anyhow::Result;
 use serde::Deserialize;
 use std::borrow::Cow;
@@ -26,8 +26,8 @@ pub(super) async fn send_request_with_timeout(
     request: Request,
     timeout: Option<std::time::Duration>,
 ) -> Result<ServerEvent> {
-    let path = crate::alphacode_app_core::server::socket_path();
-    let stream = crate::alphacode_app_core::server::connect_socket(&path).await?;
+    let path = crate::megacode_app_core::server::socket_path();
+    let stream = crate::megacode_app_core::server::connect_socket(&path).await?;
     let (reader, mut writer) = stream.into_split();
 
     let request_id = request.id();

@@ -1,6 +1,6 @@
 use super::text::truncate_smart;
 use super::{GitInfo, InfoWidgetData};
-use crate::alphacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::tui::color_support::rgb;
 use ratatui::prelude::*;
 use unicode_width::UnicodeWidthStr;
 

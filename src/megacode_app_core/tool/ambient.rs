@@ -1,10 +1,10 @@
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::ambient::{
+use crate::megacode_app_core::ambient::{
     AmbientCycleResult, AmbientManager, AmbientState, CycleStatus, Priority, ScheduleRequest,
     ScheduleTarget, ScheduledItem,
 };
-use crate::alphacode_app_core::ambient_runner::AmbientRunnerHandle;
-use crate::alphacode_app_core::safety::{
+use crate::megacode_app_core::ambient_runner::AmbientRunnerHandle;
+use crate::megacode_app_core::safety::{
     self, PermissionRequest, PermissionResult, SafetySystem, Urgency,
 };
 use anyhow::Result;
@@ -951,7 +951,7 @@ impl ScheduleTool {
         let mut manager = AmbientManager::new()?;
         let Some(item) = manager.cancel_session_schedule(id)? else {
             anyhow::bail!(
-                "No session-scheduled task found with id '{id}'. Manage workspace jobs with alphacode schedule."
+                "No session-scheduled task found with id '{id}'. Manage workspace jobs with megacode schedule."
             );
         };
         nudge_schedule_runner();

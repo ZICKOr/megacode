@@ -1,7 +1,7 @@
 use super::commands::active_session_id;
 use super::commands_review::{ImproveCommand, RefactorCommand};
 use super::{App, DisplayMessage, ImproveMode, ProcessingStatus};
-use crate::alphacode_tui::message::{ContentBlock, Message, Role};
+use crate::megacode_tui::message::{ContentBlock, Message, Role};
 use std::time::Instant;
 
 pub(super) fn improve_usage() -> &'static str {

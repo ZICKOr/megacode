@@ -1,8 +1,8 @@
 use super::commands::{REVIEW_PREFERRED_MODEL, active_session_id, active_working_dir};
 use super::{App, DisplayMessage};
-use crate::alphacode_tui::id;
-use crate::alphacode_tui::message::{ContentBlock, Role, ToolCall};
-use crate::alphacode_tui::session::{Session, StoredMessage};
+use crate::megacode_tui::id;
+use crate::megacode_tui::message::{ContentBlock, Role, ToolCall};
+use crate::megacode_tui::session::{Session, StoredMessage};
 use std::time::Instant;
 
 fn review_session_read_only_guardrails() -> &'static str {
@@ -316,7 +316,7 @@ pub(super) fn reset_current_session(app: &mut App) {
     // clear) so a failed wipe is surfaced instead of silently leaving the old
     // session's plan behind to be resurrected on resume.
     if crate::todo::clear_session_state(&old_session_id).is_err() {
-        eprintln!("AlphaCode: failed to clear todo state for the previous session.");
+        eprintln!("MegaCode: failed to clear todo state for the previous session.");
     }
     app.clear_provider_messages();
     app.clear_display_messages();
@@ -334,7 +334,7 @@ pub(super) fn reset_current_session(app: &mut App) {
     // Ctrl+R recovery) deliberately keep the registry because body-cache
     // prefix reuse means retained messages do not re-render/re-register
     // (see the comments at the /rewind handlers in commands.rs).
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
     app.queued_messages.clear();
     app.pasted_contents.clear();
     app.pending_images.clear();
@@ -649,7 +649,7 @@ Do not ask the user anything unless absolutely necessary. Keep your own session 
 }
 
 pub(super) fn preferred_one_shot_review_override() -> Option<(String, String)> {
-    let creds = crate::alphacode_base::auth::codex::load_credentials().ok()?;
+    let creds = crate::megacode_base::auth::codex::load_credentials().ok()?;
     let has_oauth = !creds.refresh_token.trim().is_empty() || creds.id_token.is_some();
     if has_oauth {
         Some((REVIEW_PREFERRED_MODEL.to_string(), "openai".to_string()))
@@ -789,7 +789,7 @@ pub(super) fn launch_manual_subagent_session_local(
         .filter(|path| path.is_dir())
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let socket = std::env::var("ALPHACODE_SOCKET").ok();
+    let socket = std::env::var("MEGACODE_SOCKET").ok();
     let opened = super::spawn_in_new_terminal(&exe, &session_id, &cwd, socket.as_deref())?;
     if opened {
         app.push_display_message(DisplayMessage::system(format!(
@@ -824,7 +824,7 @@ pub(super) fn launch_forked_session_local(
         .filter(|path| path.is_dir())
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let socket = std::env::var("ALPHACODE_SOCKET").ok();
+    let socket = std::env::var("MEGACODE_SOCKET").ok();
     let opened = super::spawn_in_new_terminal(&exe, &session_id, &cwd, socket.as_deref())?;
     match (opened, has_prompt) {
         (true, true) => {
@@ -889,7 +889,7 @@ fn launch_review_window_local(
         .filter(|path| path.is_dir())
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let socket = std::env::var("ALPHACODE_SOCKET").ok();
+    let socket = std::env::var("MEGACODE_SOCKET").ok();
     let opened = super::spawn_in_new_terminal(&exe, &session_id, &cwd, socket.as_deref())?;
     if opened {
         app.push_display_message(DisplayMessage::system(format!(

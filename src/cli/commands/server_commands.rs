@@ -20,7 +20,7 @@ pub async fn run_server_reload_command(force: bool, emit_json: bool) -> Result<(
     use crate::protocol::ServerEvent;
     use std::time::Duration;
 
-    let socket = crate::alphacode_app_core::server::socket_path();
+    let socket = crate::megacode_app_core::server::socket_path();
 
     #[derive(Serialize)]
     struct ServerReloadReport {
@@ -43,15 +43,15 @@ pub async fn run_server_reload_command(force: bool, emit_json: bool) -> Result<(
     };
 
     // No server? Nothing to reload. This is a success so an installer can call
-    // `alphacode server reload` unconditionally after swapping the binary.
-    if !crate::alphacode_app_core::server::has_live_listener(&socket).await {
+    // `megacode server reload` unconditionally after swapping the binary.
+    if !crate::megacode_app_core::server::has_live_listener(&socket).await {
         // Reap a stale socket left by a crashed daemon so the next launch binds
         // cleanly instead of wedging in a connect-retry loop.
-        let reaped = crate::alphacode_app_core::server::reap_stale_socket_if_dead(&socket).await;
+        let reaped = crate::megacode_app_core::server::reap_stale_socket_if_dead(&socket).await;
         let detail = if reaped {
-            "No running alphacode server found; cleared a stale socket.".to_string()
+            "No running megacode server found; cleared a stale socket.".to_string()
         } else {
-            "No running alphacode server found; nothing to reload.".to_string()
+            "No running megacode server found; nothing to reload.".to_string()
         };
         return emit(ServerReloadReport {
             socket: socket.display().to_string(),
@@ -64,7 +64,7 @@ pub async fn run_server_reload_command(force: bool, emit_json: bool) -> Result<(
         });
     }
 
-    let mut client = crate::alphacode_app_core::server::Client::connect().await?;
+    let mut client = crate::megacode_app_core::server::Client::connect().await?;
 
     // The server requires `Subscribe` as the first frame and rejects any other
     // opening request with "Client must Subscribe with a working_dir before
@@ -141,7 +141,7 @@ pub async fn run_server_reload_command(force: bool, emit_json: bool) -> Result<(
             reloaded: false,
             already_current: true,
             handoff_ready: true,
-            detail: "alphacode server is already running the newest binary; no reload needed."
+            detail: "megacode server is already running the newest binary; no reload needed."
                 .to_string(),
         });
     }
@@ -149,15 +149,15 @@ pub async fn run_server_reload_command(force: bool, emit_json: bool) -> Result<(
     // Wait (bounded) for the freshly exec'd server to take over the socket so
     // callers know the upgrade actually landed.
     let handoff_ready = matches!(
-        crate::alphacode_app_core::server::await_reload_handoff(&socket, Duration::from_secs(30))
+        crate::megacode_app_core::server::await_reload_handoff(&socket, Duration::from_secs(30))
             .await,
-        crate::alphacode_app_core::server::ReloadWaitStatus::Ready
+        crate::megacode_app_core::server::ReloadWaitStatus::Ready
     );
 
     let detail = if handoff_ready {
-        "alphacode server reloaded onto the newest binary.".to_string()
+        "megacode server reloaded onto the newest binary.".to_string()
     } else {
-        "alphacode server reload requested; the new server is still coming up.".to_string()
+        "megacode server reload requested; the new server is still coming up.".to_string()
     };
 
     emit(ServerReloadReport {
@@ -186,8 +186,8 @@ pub async fn run_server_stop_command(force: bool, emit_json: bool) -> Result<()>
     use std::time::{Duration, Instant};
 
     if !force {
-        let msg = "`alphacode server stop` terminates the daemon and drops any live headless/swarm sessions. \
-Prefer `alphacode server reload` to pick up an upgrade gracefully. \
+        let msg = "`megacode server stop` terminates the daemon and drops any live headless/swarm sessions. \
+Prefer `megacode server reload` to pick up an upgrade gracefully. \
 Re-run with `--force` if you really want to stop the server.";
         if emit_json {
             println!(
@@ -204,8 +204,8 @@ Re-run with `--force` if you really want to stop the server.";
         return Ok(());
     }
 
-    let socket = crate::alphacode_app_core::server::socket_path();
-    let had_listener = crate::alphacode_app_core::server::has_live_listener(&socket).await;
+    let socket = crate::megacode_app_core::server::socket_path();
+    let had_listener = crate::megacode_app_core::server::has_live_listener(&socket).await;
     let server_info = crate::registry::find_server_by_socket_sync(&socket);
 
     #[derive(Serialize)]
@@ -232,10 +232,10 @@ Re-run with `--force` if you really want to stop the server.";
                 match crate::platform::signal_detached_process_group(pid, libc::SIGTERM) {
                     Ok(()) => {
                         signaled_pid = Some(pid);
-                        detail = format!("Sent SIGTERM to alphacode server (pid {pid}).");
+                        detail = format!("Sent SIGTERM to megacode server (pid {pid}).");
                     }
                     Err(e) => {
-                        detail = format!("Failed to signal alphacode server (pid {pid}): {e}");
+                        detail = format!("Failed to signal megacode server (pid {pid}): {e}");
                     }
                 }
             }
@@ -244,15 +244,15 @@ Re-run with `--force` if you really want to stop the server.";
                 match crate::platform::signal_detached_process_group(pid, 0) {
                     Ok(()) => {
                         signaled_pid = Some(pid);
-                        detail = format!("Terminated alphacode server (pid {pid}).");
+                        detail = format!("Terminated megacode server (pid {pid}).");
                     }
                     Err(e) => {
-                        detail = format!("Failed to terminate alphacode server (pid {pid}): {e}");
+                        detail = format!("Failed to terminate megacode server (pid {pid}): {e}");
                     }
                 }
             }
         } else {
-            detail = format!("Registered alphacode server (pid {pid}) is not running.");
+            detail = format!("Registered megacode server (pid {pid}) is not running.");
         }
     } else if had_listener {
         // A listener answers but no registry entry maps to it. We deliberately
@@ -261,7 +261,7 @@ Re-run with `--force` if you really want to stop the server.";
         // registry entry.)
         detail = "Found a live server socket with no registry entry.".to_string();
     } else {
-        detail = "No running alphacode server found.".to_string();
+        detail = "No running megacode server found.".to_string();
     }
 
     // Wait for the listener to disappear after signalling. Escalate to SIGKILL
@@ -271,8 +271,7 @@ Re-run with `--force` if you really want to stop the server.";
         #[cfg(unix)]
         let mut escalated = false;
         loop {
-            let listener_gone =
-                !crate::alphacode_app_core::server::has_live_listener(&socket).await;
+            let listener_gone = !crate::megacode_app_core::server::has_live_listener(&socket).await;
             let process_gone = signaled_pid
                 .map(|pid| !crate::platform::is_process_running(pid))
                 .unwrap_or(true);
@@ -300,7 +299,7 @@ Re-run with `--force` if you really want to stop the server.";
 
     // Reap any stale socket the (now-dead) daemon left behind so the next launch
     // binds cleanly instead of wedging in a connect-retry loop.
-    let reaped = crate::alphacode_app_core::server::reap_stale_socket_if_dead(&socket).await;
+    let reaped = crate::megacode_app_core::server::reap_stale_socket_if_dead(&socket).await;
 
     if emit_json {
         let report = ServerStopReport {
@@ -317,16 +316,16 @@ Re-run with `--force` if you really want to stop the server.";
             println!("{detail}");
         }
         if stopped && signaled_pid.is_some() {
-            println!("alphacode server stopped.");
+            println!("megacode server stopped.");
         } else if stopped && !had_listener && signaled_pid.is_none() {
             // Nothing was running; this is still a success for an installer.
         } else if !stopped {
             println!(
-                "alphacode server did not exit cleanly; it may still be shutting down. Re-run if needed."
+                "megacode server did not exit cleanly; it may still be shutting down. Re-run if needed."
             );
         }
         if reaped {
-            println!("Cleared a stale alphacode socket.");
+            println!("Cleared a stale megacode socket.");
         }
     }
 

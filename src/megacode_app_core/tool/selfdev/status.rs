@@ -7,12 +7,12 @@ pub fn selfdev_status_output() -> Result<ToolOutput> {
 
     status.push_str("## Current Version\n\n");
     status.push_str(&format!(
-        "**Running:** alphacode {}\n",
-        crate::alphacode_build_meta::version()
+        "**Running:** megacode {}\n",
+        crate::megacode_build_meta::version()
     ));
 
     if let Some(repo_dir) = build::get_repo_dir() {
-        let output = crate::alphacode_base::platform::helper_command("git")
+        let output = crate::megacode_base::platform::helper_command("git")
             .args(["status", "--porcelain"])
             .current_dir(&repo_dir)
             .output()
@@ -225,8 +225,8 @@ impl SelfDevTool {
             "debug_socket": debug_socket.to_string_lossy(),
             "main_socket": main_socket.to_string_lossy(),
             "debug_enabled": crate::config::config().display.debug_socket ||
-                             std::env::var("ALPHACODE_DEBUG_CONTROL").is_ok() ||
-                             crate::storage::alphacode_dir().map(|d| d.join("debug_control").exists()).unwrap_or(false),
+                             std::env::var("MEGACODE_DEBUG_CONTROL").is_ok() ||
+                             crate::storage::megacode_dir().map(|d| d.join("debug_control").exists()).unwrap_or(false),
             "connect_example": format!(
                 "echo '{{\"type\":\"debug_command\",\"id\":1,\"command\":\"help\"}}' | nc -U {}",
                 debug_socket.display()

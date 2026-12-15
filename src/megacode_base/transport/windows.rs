@@ -8,18 +8,18 @@ use tokio::net::windows::named_pipe::{
 
 /// Convert a filesystem path to a Windows named pipe path.
 ///
-/// e.g. `/run/user/1000/alphacode.sock` -> `\\.\pipe\alphacode`
-/// e.g. `/run/user/1000/alphacode/myserver.sock` -> `\\.\pipe\alphacode-myserver`
+/// e.g. `/run/user/1000/megacode.sock` -> `\\.\pipe\megacode`
+/// e.g. `/run/user/1000/megacode/myserver.sock` -> `\\.\pipe\megacode-myserver`
 fn path_to_pipe_name(path: &Path) -> String {
     let stem: String = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("alphacode")
+        .unwrap_or("megacode")
         .chars()
         .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
         .take(32)
         .collect();
-    let stem = if stem.is_empty() { "alphacode" } else { &stem };
+    let stem = if stem.is_empty() { "megacode" } else { &stem };
     let normalized = path
         .to_string_lossy()
         .replace('\\', "/")
@@ -233,11 +233,7 @@ impl Stream {
         use std::sync::atomic::{AtomicU64, Ordering};
         static PAIR_COUNTER: AtomicU64 = AtomicU64::new(0);
         let counter = PAIR_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let pipe_name = format!(
-            r"\\.\pipe\alphacode-pair-{}-{}",
-            std::process::id(),
-            counter
-        );
+        let pipe_name = format!(r"\\.\pipe\megacode-pair-{}-{}", std::process::id(), counter);
         let server = create_owner_only_server(&pipe_name, true)?;
         let client = ClientOptions::new().open(&pipe_name)?;
 
@@ -485,7 +481,7 @@ mod tests {
 
     #[test]
     fn pipe_cleanup_survives_closed_owner_stderr() {
-        const CHILD_ENV: &str = "ALPHACODE_TEST_PIPE_CLEANUP_CHILD";
+        const CHILD_ENV: &str = "MEGACODE_TEST_PIPE_CLEANUP_CHILD";
         if std::env::var_os(CHILD_ENV).is_some() {
             let mut ready = [0u8; 1];
             std::io::Read::read_exact(&mut std::io::stdin(), &mut ready)
@@ -550,8 +546,8 @@ mod tests {
 
     #[test]
     fn pipe_name_is_stable_and_normalizes_case_and_separators() {
-        let a = path_to_pipe_name(Path::new(r"C:\Temp\Alphacode\server.sock"));
-        let b = path_to_pipe_name(Path::new("c:/temp/alphacode/server.sock"));
+        let a = path_to_pipe_name(Path::new(r"C:\Temp\Megacode\server.sock"));
+        let b = path_to_pipe_name(Path::new("c:/temp/megacode/server.sock"));
         assert_eq!(a, b, "pipe names should be normalized consistently");
         assert!(
             a.starts_with(r"\\.\pipe\server-"),
@@ -564,7 +560,7 @@ mod tests {
     fn pipe_name_falls_back_when_stem_is_empty() {
         let name = path_to_pipe_name(Path::new("..."));
         assert!(
-            name.starts_with(r"\\.\pipe\alphacode-"),
+            name.starts_with(r"\\.\pipe\megacode-"),
             "unexpected pipe name: {}",
             name
         );
@@ -615,7 +611,7 @@ mod tests {
     #[tokio::test]
     async fn owning_user_can_open_a_bound_pipe() {
         let path = std::env::temp_dir().join(format!(
-            "alphacode-owner-open-probe-{}-{}.sock",
+            "megacode-owner-open-probe-{}-{}.sock",
             std::process::id(),
             BUSY_PIPE_TEST_COUNTER.fetch_add(1, Ordering::Relaxed)
         ));
@@ -630,7 +626,7 @@ mod tests {
     #[tokio::test]
     async fn busy_pipe_is_reported_as_a_live_socket_path() {
         let path = std::env::temp_dir().join(format!(
-            "alphacode-busy-pipe-probe-{}-{}.sock",
+            "megacode-busy-pipe-probe-{}-{}.sock",
             std::process::id(),
             BUSY_PIPE_TEST_COUNTER.fetch_add(1, Ordering::Relaxed)
         ));

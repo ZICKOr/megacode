@@ -537,7 +537,7 @@ async fn refresh_swarm_task_staleness_marks_running_tasks_stale_and_heartbeat_re
             participants: HashSet::from(["worker".to_string()]),
             task_progress: HashMap::from([(
                 "task-1".to_string(),
-                crate::alphacode_app_core::server::SwarmTaskProgress {
+                crate::megacode_app_core::server::SwarmTaskProgress {
                     assigned_session_id: Some("worker".to_string()),
                     started_at_unix_ms: Some(now_ms.saturating_sub(stale_age_ms)),
                     last_heartbeat_unix_ms: Some(now_ms.saturating_sub(stale_age_ms)),

@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::core;
+use crate::megacode_tui::tui::core;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -108,7 +108,7 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
     RegisteredCommand::public("/autojudge", "Show/toggle automatic end-of-turn judging"),
     RegisteredCommand::public("/review", "Launch a one-shot headed review session"),
     RegisteredCommand::public("/judge", "Launch a one-shot headed judge session"),
-    RegisteredCommand::public("/effort", crate::alphacode_tui::tui::keybind::EFFORT_HELP),
+    RegisteredCommand::public("/effort", crate::megacode_tui::tui::keybind::EFFORT_HELP),
     RegisteredCommand::public("/fast", "Toggle fast mode"),
     RegisteredCommand::public("/transport", "Show/change connection transport"),
     RegisteredCommand::public("/alignment", "Show/change default text alignment"),
@@ -117,8 +117,8 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
         "Show/toggle single-line swarm/file-activity notifications",
     ),
     RegisteredCommand::public(
-        "/show-alphagrep-output",
-        "Show/toggle full alphagrep search output inline in chat",
+        "/show-megagrep-output",
+        "Show/toggle full megagrep search output inline in chat",
     ),
     RegisteredCommand::public(
         "/tool-call-details",
@@ -156,7 +156,7 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
     RegisteredCommand::public("/context", "Show the full session context snapshot"),
     RegisteredCommand::public(
         "/skills",
-        "Show loaded skills and alphacode-endorsed recommendations",
+        "Show loaded skills and megacode-endorsed recommendations",
     ),
     RegisteredCommand::public("/mcp", "Show configured MCP servers"),
     RegisteredCommand::public("/version", "Show current version"),
@@ -168,13 +168,13 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
         "Generate a shareable usage report + dashboard image",
     ),
     RegisteredCommand::public("/wrapped", "Alias for /productivity"),
-    RegisteredCommand::public("/feedback", "Send feedback about alphacode"),
-    RegisteredCommand::public("/telemetry", "Show or change what alphacode sends"),
+    RegisteredCommand::public("/feedback", "Send feedback about megacode"),
+    RegisteredCommand::public("/telemetry", "Show or change what megacode sends"),
     RegisteredCommand::public("/support", "Email support with diagnostics prefilled"),
-    RegisteredCommand::public("/subscription", "Show alphacode subscription status"),
-    RegisteredCommand::public("/subscribe", "Why and how to subscribe to alphacode"),
+    RegisteredCommand::public("/subscription", "Show megacode subscription status"),
+    RegisteredCommand::public("/subscribe", "Why and how to subscribe to megacode"),
     RegisteredCommand::public("/config", "Show or edit configuration"),
-    RegisteredCommand::public("/log", "Mark the current location in the alphacode logs"),
+    RegisteredCommand::public("/log", "Mark the current location in the megacode logs"),
     RegisteredCommand::public(
         "/keys",
         "Show keybinding conflicts with your terminal and OS (/keys refresh to rescan)",
@@ -195,7 +195,7 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
     RegisteredCommand::public("/reload", "Reload into newest available binary"),
     RegisteredCommand::public("/restart", "Restart with current binary"),
     RegisteredCommand::public("/rebuild", "Background rebuild and auto reload"),
-    RegisteredCommand::public("/selfdev", "Open a new self-dev alphacode session"),
+    RegisteredCommand::public("/selfdev", "Open a new self-dev megacode session"),
     RegisteredCommand::public("/update", "Background update and auto reload"),
     RegisteredCommand::public("/resume", "Open session picker"),
     RegisteredCommand::public("/sessions", "Alias for /resume"),
@@ -210,7 +210,7 @@ const REGISTERED_COMMANDS: &[RegisteredCommand] = &[
     RegisteredCommand::hidden("/split", "Alias for /fork"),
     RegisteredCommand::public("/transfer", "Compact context into a fresh handoff session"),
     RegisteredCommand::public("/workspace", "Niri-style session workspace"),
-    RegisteredCommand::public("/quit", "Exit alphacode"),
+    RegisteredCommand::public("/quit", "Exit megacode"),
     RegisteredCommand::public("/auth", "Show authentication status"),
     RegisteredCommand::public("/login", "Login to a provider"),
     RegisteredCommand::public("/provider", "Switch or configure a provider"),
@@ -414,7 +414,7 @@ impl App {
         *self.command_suggestions_mention.borrow_mut() = None;
 
         if let Some(DismissedComposerSuggestion::Command(prefix)) = &self.dismissed_suggestion
-            && let Some(token) = crate::alphacode_tui::tui::composer_token::slash_token(&self.input)
+            && let Some(token) = crate::megacode_tui::tui::composer_token::slash_token(&self.input)
             && token.starts_with(prefix.as_str())
         {
             return Vec::new();
@@ -444,10 +444,10 @@ impl App {
         if let Some(kind) = signature.inline_preview_kind {
             let input = self.input.trim_start();
             let suppress = match kind {
-                crate::alphacode_tui::tui::PickerKind::Model => {
+                crate::megacode_tui::tui::PickerKind::Model => {
                     input.starts_with("/model") || input.starts_with("/models")
                 }
-                crate::alphacode_tui::tui::PickerKind::Login => {
+                crate::megacode_tui::tui::PickerKind::Login => {
                     input.starts_with("/login") || input.starts_with("/provider")
                 }
                 _ => false,
@@ -533,7 +533,7 @@ impl App {
         let dismissed = if let Some(mention) = mention {
             DismissedComposerSuggestion::Mention(mention)
         } else {
-            let Some(token) = crate::alphacode_tui::tui::composer_token::slash_token(&self.input)
+            let Some(token) = crate::megacode_tui::tui::composer_token::slash_token(&self.input)
             else {
                 return false;
             };
@@ -574,7 +574,7 @@ impl App {
         // when selected so the slash token does not linger in the composer and
         // the next prompt is immediately written with the skill instructions.
         let is_skill = description == "Activate skill"
-            && crate::alphacode_tui::tui::app::input::parse_dropped_paths(&cmd).is_none()
+            && crate::megacode_tui::tui::app::input::parse_dropped_paths(&cmd).is_none()
             && self
                 .current_skills_snapshot()
                 .resolve_invocation(&cmd)
@@ -641,9 +641,9 @@ impl App {
 
     /// What the onboarding welcome screen should render in its body, driven by
     /// the active guided flow phase. Defaults to the starter suggestion cards.
-    pub fn onboarding_welcome_kind(&self) -> crate::alphacode_tui::tui::OnboardingWelcomeKind {
-        use crate::alphacode_tui::tui::OnboardingWelcomeKind;
-        use crate::alphacode_tui::tui::app::onboarding_flow::{
+    pub fn onboarding_welcome_kind(&self) -> crate::megacode_tui::tui::OnboardingWelcomeKind {
+        use crate::megacode_tui::tui::OnboardingWelcomeKind;
+        use crate::megacode_tui::tui::app::onboarding_flow::{
             OnboardingPhase, SummaryPill, TelemetryLevel,
         };
         match self.onboarding_phase() {
@@ -653,37 +653,37 @@ impl App {
                         .candidates
                         .iter()
                         .enumerate()
-                        .map(|(i, candidate)| crate::alphacode_tui::tui::LoginImportRow {
+                        .map(|(i, candidate)| crate::megacode_tui::tui::LoginImportRow {
                             provider_summary: candidate.provider_summary().to_string(),
                             source_name: candidate.source_name().to_string(),
                             checked: review.checked.get(i).copied().unwrap_or(false),
                         })
                         .collect();
-                    crate::alphacode_tui::tui::LoginImportPrompt {
+                    crate::megacode_tui::tui::LoginImportPrompt {
                         rows,
                         cursor: review.cursor,
                         continue_focused: review.continue_focused,
                         choosing: review.choosing,
                         summary_pill: match review.summary_pill {
                             SummaryPill::Continue => {
-                                crate::alphacode_tui::tui::ImportSummaryPill::Continue
+                                crate::megacode_tui::tui::ImportSummaryPill::Continue
                             }
                             SummaryPill::ImportLess => {
-                                crate::alphacode_tui::tui::ImportSummaryPill::ImportLess
+                                crate::megacode_tui::tui::ImportSummaryPill::ImportLess
                             }
                             SummaryPill::Telemetry => {
-                                crate::alphacode_tui::tui::ImportSummaryPill::Telemetry
+                                crate::megacode_tui::tui::ImportSummaryPill::Telemetry
                             }
                         },
                         telemetry: review.telemetry.map(|level| match level {
                             TelemetryLevel::Everything => {
-                                crate::alphacode_tui::tui::TelemetryChoice::Everything
+                                crate::megacode_tui::tui::TelemetryChoice::Everything
                             }
                             TelemetryLevel::NoContent => {
-                                crate::alphacode_tui::tui::TelemetryChoice::NoContent
+                                crate::megacode_tui::tui::TelemetryChoice::NoContent
                             }
                             TelemetryLevel::Nothing => {
-                                crate::alphacode_tui::tui::TelemetryChoice::Nothing
+                                crate::megacode_tui::tui::TelemetryChoice::Nothing
                             }
                         }),
                         telemetry_env_forced_off: crate::telemetry::opt_out_forced_by_env(),
@@ -698,7 +698,7 @@ impl App {
                     // Only offer the agent-repair option on the failure screen,
                     // and only when we can name an agent the user recently used.
                     repair_agent_label: self.onboarding_import_error.as_ref().and_then(|_| {
-                        crate::alphacode_tui::tui::app::onboarding_repair::detect_preferred_repair_agent()
+                        crate::megacode_tui::tui::app::onboarding_repair::detect_preferred_repair_agent()
                             .map(|a| a.label().to_string())
                     }),
                 }
@@ -715,7 +715,7 @@ impl App {
                 shown_at,
             }) => {
                 let total =
-                    crate::alphacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT.as_secs();
+                    crate::megacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT.as_secs();
                 let seconds_left = total.saturating_sub(shown_at.elapsed().as_secs());
                 OnboardingWelcomeKind::ContinuePrompt {
                     cli_label: cli.label().to_string(),
@@ -732,7 +732,7 @@ impl App {
     /// The transcript-pick phase uses the session-picker overlay instead, and
     /// the suggestions phase is the default welcome body.
     fn onboarding_flow_drives_welcome(&self) -> bool {
-        use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+        use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
         matches!(
             self.onboarding_phase(),
             Some(OnboardingPhase::Login { .. })
@@ -909,7 +909,7 @@ impl App {
                 | "/compact mode"
                 | "/alignment"
                 | "/compact-notifications"
-                | "/show-alphagrep-output"
+                | "/show-megagrep-output"
                 | "/reasoning"
                 | "/thinking"
                 | "/thinking-display"

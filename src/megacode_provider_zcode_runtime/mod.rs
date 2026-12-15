@@ -9,16 +9,16 @@
 //! tools, images, and system prompts serialize identically to the native
 //! Claude runtime. The live model catalog comes from the authenticated
 //! `GET /v1/models` endpoint on the same origin. The runtime is registered
-//! with `crate::alphacode_base::provider::external` by the composition root.
+//! with `crate::megacode_base::provider::external` by the composition root.
 
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
-use crate::alphacode_base::auth::zcode as zcode_auth;
-use crate::alphacode_message_types::{Message as ChatMessage, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_anthropic::{
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_base::auth::zcode as zcode_auth;
+use crate::megacode_message_types::{Message as ChatMessage, StreamEvent, ToolDefinition};
+use crate::megacode_provider_anthropic::{
     ApiRequest, build_system_param, format_messages, format_tools,
 };
-use crate::alphacode_provider_core::{EventStream, Provider};
-use crate::alphacode_provider_zcode::{
+use crate::megacode_provider_core::{EventStream, Provider};
+use crate::megacode_provider_zcode::{
     DEFAULT_MODEL, DISPLAY_NAME, MESSAGES_URL, MODELS, MODELS_URL, normalize_model_id,
 };
 use anyhow::{Context, Result};
@@ -60,11 +60,11 @@ impl ZcodeProvider {
     pub fn new() -> Result<Self> {
         if !zcode_auth::has_credentials() {
             anyhow::bail!(
-                "ZCode credentials not available. Run `alphacode login --provider zcode` first."
+                "ZCode credentials not available. Run `megacode login --provider zcode` first."
             );
         }
         Ok(Self::with_model(
-            std::env::var("ALPHACODE_ZCODE_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string()),
+            std::env::var("MEGACODE_ZCODE_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string()),
         ))
     }
 
@@ -72,7 +72,7 @@ impl ZcodeProvider {
     /// presence check (project tokens are minted lazily per request).
     pub fn with_model(model: String) -> Self {
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(normalize_model_id(&model))),
             fetched_models: Arc::new(RwLock::new(Vec::new())),
             catalog_source: Arc::new(RwLock::new(CatalogSource::None)),
@@ -86,7 +86,7 @@ impl ZcodeProvider {
     }
 
     fn max_output_tokens(&self, model: &str) -> u32 {
-        if let Ok(value) = std::env::var("ALPHACODE_ZCODE_MAX_TOKENS")
+        if let Ok(value) = std::env::var("MEGACODE_ZCODE_MAX_TOKENS")
             && let Ok(parsed) = value.trim().parse::<u32>()
         {
             return parsed;
@@ -127,7 +127,7 @@ impl ZcodeProvider {
             stream: true,
         };
         serde_json::to_value(request).unwrap_or_else(|error| {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Failed to serialize ZCode request body: {error}"
             ));
             Value::Null
@@ -139,12 +139,12 @@ impl ZcodeProvider {
     // -----------------------------------------------------------------
 
     fn persisted_catalog_path() -> Result<std::path::PathBuf> {
-        Ok(crate::alphacode_base::storage::app_config_dir()?.join("zcode_models_cache.json"))
+        Ok(crate::megacode_base::storage::app_config_dir()?.join("zcode_models_cache.json"))
     }
 
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
         let path = Self::persisted_catalog_path().ok()?;
-        crate::alphacode_base::storage::read_json(&path)
+        crate::megacode_base::storage::read_json(&path)
             .ok()
             .filter(|catalog: &PersistedCatalog| !catalog.models.is_empty())
     }
@@ -160,8 +160,8 @@ impl ZcodeProvider {
             models: models.to_vec(),
             fetched_at_rfc3339: Utc::now().to_rfc3339(),
         };
-        if let Err(error) = crate::alphacode_base::storage::write_json(&path, &payload) {
-            crate::alphacode_base::logging::warn(&format!(
+        if let Err(error) = crate::megacode_base::storage::write_json(&path, &payload) {
+            crate::megacode_base::logging::warn(&format!(
                 "Failed to persist ZCode model catalog {}: {}",
                 path.display(),
                 error
@@ -209,7 +209,7 @@ impl ZcodeProvider {
             .await
             .context("failed to reach the Z.ai coding plan model catalog")?;
         let status = response.status();
-        let body = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+        let body = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
             .await
             .unwrap_or_default();
         if !status.is_success() {
@@ -252,15 +252,15 @@ impl ZcodeProvider {
                     *source = CatalogSource::Live;
                 }
                 Self::persist_catalog(&models);
-                crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                crate::megacode_base::bus::Bus::global().publish_models_updated();
             }
             Ok(_) => {
-                crate::alphacode_base::logging::info(
+                crate::megacode_base::logging::info(
                     "ZCode model catalog returned no models; keeping the previous list",
                 );
             }
             Err(error) => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "ZCode model catalog fetch failed; keeping the previous list: {error}"
                 ));
             }
@@ -272,22 +272,22 @@ impl ZcodeProvider {
     // -----------------------------------------------------------------
 
     async fn stream_request(&self, body: Value, tx: mpsc::Sender<Result<StreamEvent>>) {
-        use crate::alphacode_message_types::ConnectionPhase;
+        use crate::megacode_message_types::ConnectionPhase;
 
         let model = self.model();
         let mut last_error: Option<anyhow::Error> = None;
         let mut attempted_auth_refresh = false;
         let mut next_retry_delay = None;
 
-        let max_attempts = crate::alphacode_provider_core::retry::stream_max_attempts();
+        let max_attempts = crate::megacode_provider_core::retry::stream_max_attempts();
         for attempt in 0..max_attempts {
             if attempt > 0 {
-                let delay = crate::alphacode_provider_core::retry_after::retry_delay(
+                let delay = crate::megacode_provider_core::retry_after::retry_delay(
                     attempt,
                     RETRY_BASE_DELAY_MS,
                     next_retry_delay.take(),
                 );
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Retrying ZCode API request (attempt {}/{}) after {}ms",
                     attempt + 1,
                     max_attempts,
@@ -318,7 +318,7 @@ impl ZcodeProvider {
             let attempt_client = if attempt == 0 {
                 self.client.clone()
             } else {
-                crate::alphacode_provider_core::fresh_transport_client()
+                crate::megacode_provider_core::fresh_transport_client()
             };
 
             let request = attempt_client
@@ -328,7 +328,7 @@ impl ZcodeProvider {
                 .header("Content-Type", "application/json")
                 .json(&body);
             let response =
-                crate::alphacode_provider_core::transport::send_stream_request(request).await;
+                crate::megacode_provider_core::transport::send_stream_request(request).await;
 
             let response = match response {
                 Ok(response) => response,
@@ -355,17 +355,17 @@ impl ZcodeProvider {
             {
                 attempted_auth_refresh = true;
                 zcode_auth::invalidate_project_token().await;
-                crate::alphacode_base::logging::info("ZCode project token rejected, re-minting...");
+                crate::megacode_base::logging::info("ZCode project token rejected, re-minting...");
                 last_error = Some(anyhow::anyhow!("ZCode auth error (HTTP {status})"));
                 continue;
             }
 
             if !status.is_success() {
-                use crate::alphacode_provider_core::retry_after::{
+                use crate::megacode_provider_core::retry_after::{
                     error_with_retry_after, requires_manual_retry, retry_after, retry_after_from_error,
                 };
                 let hint = retry_after(response.headers());
-                let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+                let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
                 let error = error_with_retry_after(
                     format!("ZCode API error (HTTP {status}): {body}"),
                     hint,
@@ -377,7 +377,7 @@ impl ZcodeProvider {
                     continue;
                 }
                 let error = if retryable && attempt + 1 == max_attempts {
-                    crate::alphacode_provider_core::retry::stream_retry_limit_reached(error, max_attempts)
+                    crate::megacode_provider_core::retry::stream_retry_limit_reached(error, max_attempts)
                 } else {
                     error
                 };
@@ -392,7 +392,7 @@ impl ZcodeProvider {
                 .await;
 
             let (attempt_tx, attempt_guard) =
-                crate::alphacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
+                crate::megacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
 
             match process_sse_stream(response, attempt_tx).await {
                 Ok(()) => {
@@ -428,7 +428,7 @@ impl ZcodeProvider {
 }
 
 fn is_retryable_error(error_str: &str) -> bool {
-    crate::alphacode_provider_core::retry::is_retryable_message(error_str)
+    crate::megacode_provider_core::retry::is_retryable_message(error_str)
 
 }
 
@@ -478,7 +478,7 @@ async fn process_sse_stream(
 ) -> Result<()> {
     use futures::StreamExt;
 
-    let sse_chunk_timeout = crate::alphacode_base::provider::stream_idle_timeout();
+    let sse_chunk_timeout = crate::megacode_base::provider::stream_idle_timeout();
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
     // Offset of the first unconsumed byte in `buffer`. Lines are consumed
@@ -519,7 +519,7 @@ async fn process_sse_stream(
             if line.is_empty() || line.starts_with(':') {
                 continue;
             }
-            let Some(data) = crate::alphacode_base::util::sse_data_line(&line) else {
+            let Some(data) = crate::megacode_base::util::sse_data_line(&line) else {
                 continue;
             };
             // Malformed events are dropped, but not silently (audit W-22):
@@ -530,14 +530,14 @@ async fn process_sse_stream(
                 Ok(event) => event,
                 Err(error) => {
                     malformed_events += 1;
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "ZCode dropped malformed SSE event #{malformed_events}: {error}"
                     ));
-                    if malformed_events > crate::alphacode_provider_core::MAX_MALFORMED_SSE_EVENTS {
+                    if malformed_events > crate::megacode_provider_core::MAX_MALFORMED_SSE_EVENTS {
                         anyhow::bail!(
                             "ZCode stream exceeded the malformed SSE event limit \
                              ({malformed_events} > {})",
-                            crate::alphacode_provider_core::MAX_MALFORMED_SSE_EVENTS
+                            crate::megacode_provider_core::MAX_MALFORMED_SSE_EVENTS
                         );
                     }
                     continue;
@@ -691,12 +691,12 @@ async fn process_sse_stream(
         // Whatever remains has no line delimiter yet: cap it so a
         // delimiter-free trickle cannot grow the buffer without bound
         // (audit W-01).
-        crate::alphacode_provider_core::ensure_sse_incomplete_within_cap(
+        crate::megacode_provider_core::ensure_sse_incomplete_within_cap(
             buffer.len() - buffer_start,
         )?;
     }
 
-    anyhow::bail!(crate::alphacode_provider_core::turn_stream::INCOMPLETE_STREAM)
+    anyhow::bail!(crate::megacode_provider_core::turn_stream::INCOMPLETE_STREAM)
 }
 
 async fn emit_usage(tx: &mpsc::Sender<Result<StreamEvent>>, state: &SseState) {
@@ -735,7 +735,7 @@ impl Provider for ZcodeProvider {
             catalog_source: self.catalog_source.clone(),
         };
         let cancelled = tx.clone();
-        crate::alphacode_provider_core::request_audit::spawn_stream(cancelled, async move {
+        crate::megacode_provider_core::request_audit::spawn_stream(cancelled, async move {
             worker.stream_request(body, tx).await;
         });
 
@@ -803,7 +803,7 @@ impl Provider for ZcodeProvider {
     }
 
     fn context_window(&self) -> usize {
-        crate::alphacode_provider_core::context_limit_for_model_with_provider(
+        crate::megacode_provider_core::context_limit_for_model_with_provider(
             &self.model(),
             Some(self.name()),
         )
@@ -827,9 +827,9 @@ mod tests {
     #[test]
     fn request_body_has_anthropic_shape() {
         let provider = ZcodeProvider::with_model("glm-5.3".to_string());
-        let messages = vec![crate::alphacode_message_types::Message {
-            role: crate::alphacode_message_types::Role::User,
-            content: vec![crate::alphacode_message_types::ContentBlock::Text {
+        let messages = vec![crate::megacode_message_types::Message {
+            role: crate::megacode_message_types::Role::User,
+            content: vec![crate::megacode_message_types::ContentBlock::Text {
                 text: "hello".to_string(),
                 cache_control: None,
             }],
@@ -921,7 +921,7 @@ mod tests {
     async fn sse_stream_bails_after_too_many_malformed_events() {
         let (tx, _rx) = mpsc::channel::<Result<StreamEvent>>(64);
         let mut payload = String::new();
-        for _ in 0..=crate::alphacode_provider_core::MAX_MALFORMED_SSE_EVENTS {
+        for _ in 0..=crate::megacode_provider_core::MAX_MALFORMED_SSE_EVENTS {
             payload.push_str("data: {not-json}\n");
         }
         payload.push_str("data: {\"type\":\"message_stop\"}\n\n");
@@ -940,7 +940,7 @@ mod tests {
         // No line delimiter at all: the whole payload is one incomplete
         // event (audit W-01).
         let payload =
-            vec![b'x'; crate::alphacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
+            vec![b'x'; crate::megacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
         let err = process_sse_stream(static_response(payload), tx)
             .await
             .expect_err("a delimiter-free payload past the cap must fail the stream");

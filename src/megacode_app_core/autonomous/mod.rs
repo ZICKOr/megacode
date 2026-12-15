@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 
 // ── Plan & Phases ────────────────────────────────────────────────────────
 
-pub use crate::alphacode_task_types::project_plan::{Milestone, PhaseStatus, PlanPhase};
+pub use crate::megacode_task_types::project_plan::{Milestone, PhaseStatus, PlanPhase};
 
 // ── Task Decomposition ────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ impl TaskComplexity {
 
 // ── Agent Spec ───────────────────────────────────────────────────────────┐
 
-pub use crate::alphacode_task_types::project_workers::{AgentReport, AgentSpec};
+pub use crate::megacode_task_types::project_workers::{AgentReport, AgentSpec};
 
 // ── Agent Limits ──────────────────────────────────────────────────────────
 
@@ -140,7 +140,7 @@ impl QualityGateResult {
     /// A fresh quality gate with all checks pending (all `false`).
     ///
     /// `failed_checks` starts empty; callers that evaluate real checks
-    /// (e.g. [`crate::alphacode_app_core::autonomous::quality_gate::evaluate`])
+    /// (e.g. [`crate::megacode_app_core::autonomous::quality_gate::evaluate`])
     /// populate it with the reasons for each failing check.
     pub fn pending() -> Self {
         Self {

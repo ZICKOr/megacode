@@ -91,7 +91,7 @@ pub(in crate::megacode_tui::tui::app) fn disable_auto_poke(app: &mut App) -> usi
 /// auto-poke* during reconnect/recovery continuation instead of burning the
 /// retry budget on a request that is structurally guaranteed to 4xx. See #387.
 pub(in crate::megacode_tui::tui::app) fn is_fatal_model_endpoint_error(error: &str) -> bool {
-    crate::alphacode_provider_core::error_classification::is_model_endpoint_rejection(error)
+    crate::megacode_provider_core::error_classification::is_model_endpoint_rejection(error)
 }
 
 pub(in crate::megacode_tui::tui::app) fn stop_auto_poke_for_non_retryable_error(

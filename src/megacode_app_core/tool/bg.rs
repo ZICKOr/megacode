@@ -4,8 +4,8 @@
 //! background tasks.
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::background;
-use crate::alphacode_app_core::bus::BackgroundTaskStatus;
+use crate::megacode_app_core::background;
+use crate::megacode_app_core::bus::BackgroundTaskStatus;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -1012,7 +1012,7 @@ mod tests {
                 working_dir: None,
                 stdin_request_tx: None,
                 graceful_shutdown_signal: None,
-                execution_mode: crate::alphacode_tool_core::ToolExecutionMode::AgentTurn,
+                execution_mode: crate::megacode_tool_core::ToolExecutionMode::AgentTurn,
             };
             let output = tool
                 .execute(
@@ -1070,7 +1070,7 @@ mod tests {
             working_dir: None,
             stdin_request_tx: None,
             graceful_shutdown_signal: None,
-            execution_mode: crate::alphacode_tool_core::ToolExecutionMode::AgentTurn,
+            execution_mode: crate::megacode_tool_core::ToolExecutionMode::AgentTurn,
         };
         let task_id = task.task_id.clone();
         let wait = tokio::spawn(async move {

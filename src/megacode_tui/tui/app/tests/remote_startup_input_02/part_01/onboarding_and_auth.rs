@@ -7,9 +7,9 @@ fn test_remote_fallback_claude_model_gets_api_key_route_without_oauth() {
     // catalog fallback (oversized route frames are downgraded to model names).
     // With only ANTHROPIC_API_KEY configured, the fallback must synthesize a
     // claude-api route; previously it only ever emitted claude-oauth routes.
-    with_temp_alphacode_home(|| {
-        crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    with_temp_megacode_home(|| {
+        crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -28,8 +28,8 @@ fn test_remote_fallback_claude_model_gets_api_key_route_without_oauth() {
             "claude model with only an API key should get a claude-api fallback route, got {routes:?}"
         );
 
-        crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
     });
 }
 
@@ -40,11 +40,11 @@ fn test_remote_cached_oauth_only_claude_route_gains_api_key_route_in_picker() {
     impl Drop for AnthropicApiKeyGuard {
         fn drop(&mut self) {
             if let Some(value) = self.0.take() {
-                crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", value);
+                crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", value);
             } else {
-                crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
+                crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
             }
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
         }
     }
 
@@ -52,11 +52,11 @@ fn test_remote_cached_oauth_only_claude_route_gains_api_key_route_in_picker() {
     // released Claude model. When an Anthropic API key is configured, opening
     // the picker must add the claude-api route instead of trusting the stale
     // single-route cache forever.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let _api_key_guard =
             AnthropicApiKeyGuard(std::env::var("ANTHROPIC_API_KEY").ok());
-        crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -97,16 +97,16 @@ fn test_remote_cached_oauth_only_claude_route_gains_api_key_route_in_picker() {
 }
 
 #[test]
-fn test_remote_alphacode_subscription_catalog_is_not_augmented_with_local_auth_routes() {
-    with_temp_alphacode_home(|| {
+fn test_remote_megacode_subscription_catalog_is_not_augmented_with_local_auth_routes() {
+    with_temp_megacode_home(|| {
         let previous_anthropic_key = std::env::var_os("ANTHROPIC_API_KEY");
-        crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-key");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let mut app = create_test_app();
         app.is_remote = true;
         app.remote_provider_name =
-            Some(crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string());
+            Some(crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string());
         app.remote_available_entries = vec![
             "claude-opus-4-8".to_string(),
             "gpt-5.5".to_string(),
@@ -124,22 +124,22 @@ fn test_remote_alphacode_subscription_catalog_is_not_augmented_with_local_auth_r
         app.open_model_picker();
 
         match previous_anthropic_key {
-            Some(value) => crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", value),
-            None => crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY"),
+            Some(value) => crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", value),
+            None => crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY"),
         }
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let expected = crate::subscription_catalog::curated_models()
             .iter()
             .filter(|model| {
-                crate::subscription_catalog::AlphacodeTier::Plus.allows(model.min_tier)
+                crate::subscription_catalog::MegacodeTier::Plus.allows(model.min_tier)
             })
             .map(|model| model.id)
             .collect::<std::collections::BTreeSet<_>>();
         assert_eq!(app.remote_model_options.len(), expected.len());
         assert!(app.remote_model_options.iter().all(|route| {
-            route.provider == crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
-                && route.api_method == crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+            route.provider == crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
+                && route.api_method == crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
                 && route.available
         }));
         assert_eq!(

@@ -19,14 +19,14 @@ fn unknown_ctrl_chord_sets_hotkey_feedback_with_suggestion() {
     assert!(message.contains("isn't bound"), "{message}");
     // The near-miss suggestion names the modifier with the platform label, so
     // on macOS it reads as the Option keycap rather than "Alt".
-    let alt = crate::alphacode_tui_core::keybind::alt_label();
+    let alt = crate::megacode_tui_core::keybind::alt_label();
     assert!(message.contains(&format!("{alt}+M")), "{message}");
     assert!(message.contains("side panel"), "{message}");
 
     // The renderer consumes the trait accessor; it must surface the same text
     // (and expire it later) so the notification line actually shows it.
     {
-        use crate::alphacode_tui::tui::TuiState as _;
+        use crate::megacode_tui::tui::TuiState as _;
         let visible = app
             .hotkey_feedback()
             .expect("trait accessor should expose fresh feedback");
@@ -37,7 +37,7 @@ fn unknown_ctrl_chord_sets_hotkey_feedback_with_suggestion() {
 fn rare_known_hotkey_sets_feedback_and_repeats_stop_once_familiar() {
     let mut app = create_test_app();
 
-    // Ctrl+P toggles auto-poke; a fresh ALPHACODE_HOME has no usage history, so
+    // Ctrl+P toggles auto-poke; a fresh MEGACODE_HOME has no usage history, so
     // the first press is "rare" and should explain itself.
     app.handle_key(KeyCode::Char('p'), KeyModifiers::CONTROL)
         .unwrap();

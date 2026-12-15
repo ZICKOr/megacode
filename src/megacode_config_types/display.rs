@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct DisplayConfig {
     /// How to display file diffs (off/inline/full-inline/pinned/file, default: inline)
-    #[serde(deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum")]
+    #[serde(deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum")]
     pub diff_mode: DiffDisplayMode,
     /// Legacy: "show_diffs = true/false" maps to diff_mode inline/off
     #[serde(default)]
@@ -37,19 +37,19 @@ pub struct DisplayConfig {
     /// When unset, falls back to `show_thinking` (true => full, false => off).
     #[serde(
         default,
-        deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_optional_enum"
+        deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_optional_enum"
     )]
     pub(crate) reasoning_display: Option<ReasoningDisplayMode>,
     /// How to display mermaid diagrams (none/margin/pinned, default: none).
     /// `none` still renders diagrams inline in the transcript via the inline
     /// image pipeline; `margin`/`pinned` add dedicated widget placements.
-    #[serde(deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum")]
+    #[serde(deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum")]
     pub diagram_mode: DiagramDisplayMode,
     /// Markdown block spacing style (compact/document, default: compact)
-    #[serde(deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum")]
+    #[serde(deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum")]
     pub markdown_spacing: MarkdownSpacingMode,
     /// LaTeX rendering style (none/unicode/image, default: image)
-    #[serde(deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum")]
+    #[serde(deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum")]
     pub latex_rendering: LatexRenderingMode,
     /// Pin read images to side pane (default: true)
     pub pin_images: bool,
@@ -65,7 +65,7 @@ pub struct DisplayConfig {
     /// transcript's empty margin, "pinned" keeps it in a fixed right column.
     /// Pinned needs a chat area of at least 100 columns and falls back to flow
     /// below that.
-    #[serde(deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum")]
+    #[serde(deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum")]
     pub info_widget_position: InfoWidgetPosition,
     /// Show a small decorative idle decoration before the first prompt.
     ///
@@ -99,10 +99,10 @@ pub struct DisplayConfig {
     pub compact_notifications: bool,
     /// Override the Alt/Option label shown in copy badges. Empty = auto (⌥ on macOS, Alt elsewhere).
     pub copy_badge_alt_label: String,
-    /// Show the full alphagrep tool output inline in the transcript instead of
+    /// Show the full megagrep tool output inline in the transcript instead of
     /// just the one-line summary (default: false).
     #[serde(default)]
-    pub show_alphagrep_output: bool,
+    pub show_megagrep_output: bool,
     /// Show the dimmed technical detail (command, path, args) after the
     /// model-provided intent on tool rows (default: false). When off, rows
     /// that have an intent show only the intent; rows without an intent
@@ -118,7 +118,7 @@ pub struct DisplayConfig {
     pub keybinding_hints: bool,
     /// Color theme: "auto" (detect terminal background), "dark", or "light".
     /// Auto queries the terminal's background color (OSC 11) at startup and
-    /// adapts alphacode's palette for light backgrounds. Default: auto.
+    /// adapts megacode's palette for light backgrounds. Default: auto.
     #[serde(default)]
     pub theme: String,
     /// Built-in theme preset, e.g. `tokyo-night`. Supplies a complete, coherent
@@ -142,7 +142,7 @@ pub struct DisplayConfig {
     pub active_sessions_manager: bool,
     /// Include transcripts discovered from other agent CLIs (Claude Code,
     /// Codex, Pi, OpenCode, Cursor) in the session picker so they can be
-    /// resumed or imported (default: true). Set false to show only alphacode's own
+    /// resumed or imported (default: true). Set false to show only megacode's own
     /// sessions (issue #674).
     #[serde(default = "default_true")]
     pub external_sessions: bool,
@@ -151,7 +151,7 @@ pub struct DisplayConfig {
     /// reveal when scrolling past the bottom, "on" keeps it always visible.
     #[serde(
         default,
-        deserialize_with = "crate::alphacode_config_types::serde_lenient::lenient_enum"
+        deserialize_with = "crate::megacode_config_types::serde_lenient::lenient_enum"
     )]
     pub overscroll_status: OverscrollStatusMode,
     /// Phase 4a: terminal font selection. "mono" (default) uses whatever the
@@ -192,7 +192,7 @@ impl Default for DisplayConfig {
             redraw_fps: 60,
             compact_notifications: false,
             copy_badge_alt_label: String::new(),
-            show_alphagrep_output: false,
+            show_megagrep_output: false,
             // Collapsed by default: tool rows render as one polished summary
             // line, so build logs and file dumps don't flood the transcript.
             // `/tool-call-details on` (or config/display overlay) restores

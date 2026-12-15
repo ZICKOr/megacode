@@ -5,7 +5,7 @@ pub(crate) fn open_support(action: SupportAction) {
         SupportAction::Github | SupportAction::Donate => "https://github.com/ZICKOr",
     };
 
-    if crate::alphacode_base::auth::browser_suppressed(false) || open::that(url).is_err() {
+    if crate::megacode_base::auth::browser_suppressed(false) || open::that(url).is_err() {
         println!("{url}");
     }
 }

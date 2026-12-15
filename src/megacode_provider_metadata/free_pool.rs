@@ -18,7 +18,7 @@
 //! alias's backend returned a daily-limit 429 — and the 429 body name(d) the
 //! concrete upstream that had tripped its own cap, proving the limit is
 //! per-model rather than per-account. Retrying the same alias (which is what
-//! AlphaCode did before this file) just re-rolls the gateway's dice against the
+//! MegaCode did before this file) just re-rolls the gateway's dice against the
 //! same throttled backend. Rotating to a different free model is the only
 //! reliable way to make progress.
 //!
@@ -84,7 +84,7 @@ pub async fn free_image_model(api_base: &str) -> anyhow::Result<String> {
         return entry.model.clone().ok_or_else(|| anyhow::anyhow!("MegaCode Free has no confirmed image-capable free route. Choose an image-capable model and resend the attachment."));
     }
     let result = async {
-        let response = crate::alphacode_provider_core::shared_http_client()
+        let response = crate::megacode_provider_core::shared_http_client()
             .get(format!("{}/models", api_base.trim_end_matches('/')))
             .timeout(std::time::Duration::from_secs(10))
             .send().await?.error_for_status()?;
@@ -278,7 +278,7 @@ pub fn free_model_context_limit(model: &str) -> Option<usize> {
 /// is why no `Result` is surfaced to the caller.
 pub async fn refresh_free_pool_from_gateway(api_base: &str) {
     let Ok(client) = reqwest::Client::builder()
-        .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+        .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
         .timeout(std::time::Duration::from_secs(10))
         .build()
     else {
@@ -286,7 +286,7 @@ pub async fn refresh_free_pool_from_gateway(api_base: &str) {
     };
     let url = format!("{}{CATALOG_PATH}", api_base.trim_end_matches('/'));
     let Ok(response) =
-        crate::alphacode_provider_core::transport::send_with_initial_response_timeout(
+        crate::megacode_provider_core::transport::send_with_initial_response_timeout(
             client.get(&url),
             std::time::Duration::from_secs(10),
         )
@@ -298,7 +298,7 @@ pub async fn refresh_free_pool_from_gateway(api_base: &str) {
         return;
     }
     let Ok(bytes) =
-        crate::alphacode_provider_core::read_body_capped(response, 8 * 1024 * 1024).await
+        crate::megacode_provider_core::read_body_capped(response, 8 * 1024 * 1024).await
     else {
         return;
     };
@@ -307,7 +307,7 @@ pub async fn refresh_free_pool_from_gateway(api_base: &str) {
     };
     let discovered = free_model_ids_from_catalog(&body);
     remember_free_model_context_limits(&body);
-    crate::alphacode_app_core::agent::free_pool_rotation::absorb_discovered_free_models(discovered);
+    crate::megacode_app_core::agent::free_pool_rotation::absorb_discovered_free_models(discovered);
 }
 
 /// Is this model id eligible to serve a free-tier rotation?
@@ -342,7 +342,7 @@ pub const ALPHAX_FREE_DISPLAY_NAME: &str = "MegaCode Free";
 /// is correct for gating rotation but too broad for display — other providers
 /// publish their own `:free` ids that are not Alphax Free. User-facing surfaces
 /// must therefore gate on actual pool membership via
-/// `crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name`
+/// `crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name`
 /// instead of calling this directly.
 ///
 /// Returns `None` for anything outside the eligible set so ordinary models keep

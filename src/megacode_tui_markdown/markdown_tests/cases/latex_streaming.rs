@@ -11,7 +11,7 @@ fn exact_multiline_latex_response() -> &'static str {
 
 #[test]
 fn latex_foreground_is_saturated_blue_and_styles_inline_math() {
-    // Display-math foreground. See `MATH_FOREGROUND` in `crate::alphacode_tui_markdown::mod`;
+    // Display-math foreground. See `MATH_FOREGROUND` in `crate::megacode_tui_markdown::mod`;
     // a future palette redesign intends to bump this to `(100, 160, 255)` with a
     // matching inline accent of `(185, 200, 225)`, but neither has shipped yet —
     // assert the current values so the test stays green until the redesign lands.

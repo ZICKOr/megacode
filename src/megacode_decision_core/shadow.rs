@@ -1,6 +1,6 @@
-use crate::alphacode_decision_core::engine::DecisionEngine;
-use crate::alphacode_decision_core::telemetry::DecisionTrace;
-use crate::alphacode_decision_core::types::*;
+use crate::megacode_decision_core::engine::DecisionEngine;
+use crate::megacode_decision_core::telemetry::DecisionTrace;
+use crate::megacode_decision_core::types::*;
 use std::sync::Arc;
 
 /// Shadow mode runner: records what the Decision Plane WOULD have decided
@@ -156,8 +156,8 @@ pub struct ShadowComparison {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_decision_core::config::DecisionConfig;
-    use crate::alphacode_decision_core::engine::HeuristicDecisionProvider;
+    use crate::megacode_decision_core::config::DecisionConfig;
+    use crate::megacode_decision_core::engine::HeuristicDecisionProvider;
 
     #[tokio::test]
     async fn shadow_runner_records_decisions() {

@@ -1,6 +1,6 @@
 use super::{BackgroundInfo, InfoWidgetData, SwarmInfo, truncate_smart};
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
-use crate::alphacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui::tui::color_support::rgb;
 use ratatui::prelude::*;
 
 pub(super) fn render_swarm_widget(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static>> {
@@ -11,7 +11,7 @@ pub(super) fn render_swarm_widget(data: &InfoWidgetData, inner: Rect) -> Vec<Lin
     // Dock mode: this session manages agents, render the compact two-line
     // summary (agents tally + task-graph node bar).
     if !info.managed_members.is_empty() {
-        return crate::alphacode_tui::tui::info_widget::swarm_gallery::render_swarm_compact_lines(
+        return crate::megacode_tui::tui::info_widget::swarm_gallery::render_swarm_compact_lines(
             &info.managed_members,
             info.plan_progress,
             inner.width as usize,
@@ -76,7 +76,7 @@ fn swarm_status_style(status: &str) -> (Color, &'static str) {
         "failed" => (rgb(255, 100, 100), "🚫"),
         "completed" => (rgb(100, 200, 100), "✓"),
         "stopped" => (rgb(140, 140, 150), "■"),
-        "crashed" => (crate::alphacode_tui_style::theme::error_color(), "!"),
+        "crashed" => (crate::megacode_tui_style::theme::error_color(), "!"),
         _ => (rgb(140, 140, 150), "·"),
     }
 }

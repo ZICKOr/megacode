@@ -6,7 +6,7 @@ mod storage_helpers;
 pub use paths::{
     SELFDEV_CARGO_PROFILE, binary_name, binary_stem, client_update_candidate,
     current_binary_build_time_string, current_binary_built_at, find_dev_binary,
-    find_repo_in_ancestors, get_repo_dir, is_alphacode_repo, launcher_binary_path, launcher_dir,
+    find_repo_in_ancestors, get_repo_dir, is_megacode_repo, launcher_binary_path, launcher_dir,
     preferred_reload_candidate, release_binary_path, resolve_binary_payload, run_selfdev_build,
     selfdev_binary_path, selfdev_build_command, selfdev_build_command_for_target,
     shared_server_update_candidate, update_launcher_symlink_to_current,
@@ -26,7 +26,7 @@ pub use storage_helpers::{
     version_binary_path, write_build_progress,
 };
 
-use crate::alphacode_storage as storage;
+use crate::megacode_storage as storage;
 use anyhow::Result;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -38,7 +38,7 @@ use std::process::Command;
 #[cfg(unix)]
 use std::time::{Duration, Instant};
 
-pub use crate::alphacode_selfdev_types::{
+pub use crate::megacode_selfdev_types::{
     BinaryChoice, BinaryVersionReport, BuildInfo, CanaryStatus, CrashInfo, DevBinarySourceMetadata,
     MigrationContext, PendingActivation, PublishedBuild, SelfDevBuildCommand, SelfDevBuildTarget,
     SourceState,
@@ -258,7 +258,7 @@ pub fn install_binary_at_version(source: &std::path::Path, version: &str) -> Res
     let dest = dest_dir.join(binary_name());
 
     // Rename any existing file aside rather than removing it: the destination
-    // is frequently the binary of a running AlphaCode instance (or its
+    // is frequently the binary of a running MegaCode instance (or its
     // just-spawned replacement), and on Windows deleting a loaded executable
     // fails with "Access is denied. (os error 5)". Renaming the directory
     // entry always works; the new file then takes the stable path.
@@ -299,7 +299,7 @@ pub fn install_binary_at_version(source: &std::path::Path, version: &str) -> Res
 /// Used by the archive-extraction install path, whose files land directly in
 /// `builds/versions/<version>/`. Plain `remove_file` + `copy` aborted updates
 /// with "Access is denied. (os error 5)" whenever the destination was the
-/// image of a running AlphaCode instance.
+/// image of a running MegaCode instance.
 pub fn replace_file_with(source: &Path, dest: &Path) -> Result<()> {
     let aside = platform_support::move_file_aside(dest)?;
     match std::fs::copy(source, dest) {
@@ -365,7 +365,7 @@ pub fn write_current_dev_binary_source_metadata(
 fn read_binary_version_report(binary: &Path) -> Result<BinaryVersionReport> {
     let output = captured_command(binary)
         .args(["version", "--json"])
-        .env("ALPHACODE_NON_INTERACTIVE", "1")
+        .env("MEGACODE_NON_INTERACTIVE", "1")
         .output()?;
 
     if !output.status.success() {
@@ -661,8 +661,8 @@ pub fn smoke_test_server_binary(binary: &Path) -> Result<()> {
     let temp = tempfile::tempdir()?;
     let runtime_dir = temp.path().join("runtime");
     storage::ensure_dir(&runtime_dir)?;
-    let socket_path = temp.path().join("alphacode-smoke.sock");
-    let stderr_path = temp.path().join("alphacode-smoke.stderr.log");
+    let socket_path = temp.path().join("megacode-smoke.sock");
+    let stderr_path = temp.path().join("megacode-smoke.stderr.log");
     let stderr = File::create(&stderr_path)?;
 
     let mut child = Command::new(binary)
@@ -674,12 +674,12 @@ pub fn smoke_test_server_binary(binary: &Path) -> Result<()> {
             }
             .argv()?,
         )
-        .env("ALPHACODE_NON_INTERACTIVE", "1")
-        .env("ALPHACODE_RUNTIME_DIR", &runtime_dir)
-        .env("ALPHACODE_GATEWAY_ENABLED", "0")
-        .env("ALPHACODE_TEMP_SERVER", "1")
-        .env("ALPHACODE_SERVER_OWNER_PID", std::process::id().to_string())
-        .env("ALPHACODE_TEMP_SERVER_IDLE_SECS", "300")
+        .env("MEGACODE_NON_INTERACTIVE", "1")
+        .env("MEGACODE_RUNTIME_DIR", &runtime_dir)
+        .env("MEGACODE_GATEWAY_ENABLED", "0")
+        .env("MEGACODE_TEMP_SERVER", "1")
+        .env("MEGACODE_SERVER_OWNER_PID", std::process::id().to_string())
+        .env("MEGACODE_TEMP_SERVER_IDLE_SECS", "300")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(stderr))
@@ -766,7 +766,7 @@ fn update_channel_symlink(channel: &str, version: &str) -> Result<PathBuf> {
         channel,
         std::process::id()
     ));
-    crate::alphacode_build_support::platform_support::atomic_symlink_swap(
+    crate::megacode_build_support::platform_support::atomic_symlink_swap(
         &target, &link_path, &temp,
     )?;
 

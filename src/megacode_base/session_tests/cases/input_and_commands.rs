@@ -91,10 +91,10 @@ fn token_usage_totals_counts_cache_reported_inputs_only_when_cache_fields_exist(
 fn test_save_persists_compaction_state() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-compaction-save-test-")
+        .prefix("megacode-session-compaction-save-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_compaction_persist_test".to_string(),
@@ -120,10 +120,10 @@ fn test_save_persists_compaction_state() -> Result<()> {
 fn test_save_appends_journal_and_load_replays_it() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-journal-test-")
+        .prefix("megacode-session-journal-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_journal_append_test".to_string(),
@@ -167,10 +167,10 @@ fn test_save_appends_journal_and_load_replays_it() -> Result<()> {
 fn test_save_checkpoints_after_full_mutation_and_clears_journal() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-checkpoint-test-")
+        .prefix("megacode-session-checkpoint-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_journal_checkpoint_test".to_string(),
@@ -215,10 +215,10 @@ fn test_save_checkpoints_after_full_mutation_and_clears_journal() -> Result<()> 
 fn test_journal_replay_skips_corrupt_line_and_keeps_tail() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-journal-corrupt-test-")
+        .prefix("megacode-session-journal-corrupt-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_journal_corrupt_tail_test";
     let mut session = Session::create_with_id(
@@ -278,10 +278,10 @@ fn test_journal_replay_skips_corrupt_line_and_keeps_tail() -> Result<()> {
 fn test_journal_replay_salvages_glued_entries_on_torn_line() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-journal-glued-test-")
+        .prefix("megacode-session-journal-glued-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_journal_glued_test";
     let mut session = Session::create_with_id(
@@ -338,10 +338,10 @@ fn test_journal_replay_salvages_glued_entries_on_torn_line() -> Result<()> {
 fn test_corrupt_journal_heals_via_checkpoint_on_next_save() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-journal-heal-test-")
+        .prefix("megacode-session-journal-heal-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_journal_heal_test";
     let mut session = Session::create_with_id(
@@ -559,9 +559,9 @@ fn test_summarize_tool_calls_includes_tool_only_assistant_messages() {
 fn streaming_guard_creates_visible_macos_sleep_assertion() {
     let _lock = lock_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
 
-    let reason = "Alphacode streaming model response";
+    let reason = "Megacode streaming model response";
     {
         let _streaming = StreamingGuard::new("session_power");
 

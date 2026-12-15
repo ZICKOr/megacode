@@ -9,8 +9,8 @@ use super::onboarding_flow::{
     SummaryPill, TelemetryLevel,
 };
 use super::{App, DisplayMessage, SessionPickerMode};
-use crate::alphacode_tui::import::repo_ranking::{self, SessionLocation};
-use crate::alphacode_tui::tui::session_picker::{SessionPicker, load_sessions};
+use crate::megacode_tui::import::repo_ranking::{self, SessionLocation};
+use crate::megacode_tui::tui::session_picker::{SessionPicker, load_sessions};
 use crossterm::event::KeyCode;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -127,7 +127,7 @@ impl App {
         // (`onboarding_welcome_kind`) so it survives in remote mode.
         if had_imports {
             self.set_status_notice(
-                "Welcome to alphacode: review detected logins (arrows/hl to move, Enter to choose)",
+                "Welcome to megacode: review detected logins (arrows/hl to move, Enter to choose)",
             );
         } else {
             self.set_status_notice(
@@ -693,7 +693,7 @@ impl App {
         // until the async LoginCompleted event advances or fails the flow.
         self.onboarding_import_in_progress = Some(Instant::now());
         // Remember the first approved login's provider so a later failure can
-        // target the agent repair brief at the right `alphacode auth-test --provider`.
+        // target the agent repair brief at the right `megacode auth-test --provider`.
         self.onboarding_import_failed_provider = approved
             .first()
             .and_then(|&i| candidates.get(i))
@@ -751,8 +751,8 @@ impl App {
             let imported_provider = outcome
                 .preferred_activation_provider()
                 .or_else(|| {
-                    crate::alphacode_base::auth::lifecycle::preferred_frontier_auth_provider(
-                        &crate::alphacode_base::auth::AuthStatus::check_fast(),
+                    crate::megacode_base::auth::lifecycle::preferred_frontier_auth_provider(
+                        &crate::megacode_base::auth::AuthStatus::check_fast(),
                     )
                 })
                 .unwrap_or("auto-import")
@@ -787,10 +787,10 @@ impl App {
     fn onboarding_start_choice_banner_lines() -> Vec<ratatui::text::Line<'static>> {
         use ratatui::style::{Color, Modifier, Style};
         use ratatui::text::{Line, Span};
-        let accent = crate::alphacode_tui::tui::color_support::rgb(186, 139, 255);
+        let accent = crate::megacode_tui::tui::color_support::rgb(186, 139, 255);
         vec![
             Line::from(vec![Span::styled(
-                "Welcome to alphacode 🎉",
+                "Welcome to megacode 🎉",
                 Style::default().fg(accent).add_modifier(Modifier::BOLD),
             )]),
             Line::from(vec![Span::styled(
@@ -805,7 +805,7 @@ impl App {
     ///
     /// Resolving the newest known Git repository requires a full session-list
     /// scan, which is a cold multi-hundred-millisecond disk walk on machines
-    /// with a large `~/.alphacode/sessions` directory. Doing it inline on Enter made
+    /// with a large `~/.megacode/sessions` directory. Doing it inline on Enter made
     /// the "Find bugs in what I've been working on" action feel laggy, so run it
     /// off-thread as soon as the choice is displayed and have the key handler
     /// consume the cached answer.
@@ -905,7 +905,7 @@ impl App {
         let Some(repository) = self.onboarding_recent_project_path() else {
             self.onboarding_show_suggestions();
             self.set_status_notice(
-                "No recent Git repository found. Start alphacode inside a project to review it.",
+                "No recent Git repository found. Start megacode inside a project to review it.",
             );
             return false;
         };
@@ -1044,11 +1044,11 @@ impl App {
     /// Prepare the agent-assisted repair brief for the import-failure recovery
     /// screen (triggered by `H`). We detect the coding agent the user used most
     /// recently, build a plain-text brief listing the exact non-interactive
-    /// commands the agent can run (`alphacode auth-test --json`, `alphacode login
-    /// --api-key-stdin`, `alphacode provider add`), copy it to the clipboard, and
+    /// commands the agent can run (`megacode auth-test --json`, `megacode login
+    /// --api-key-stdin`, `megacode provider add`), copy it to the clipboard, and
     /// surface it as a system message so the user can paste it into that agent.
     fn onboarding_prepare_agent_repair_brief(&mut self) {
-        use crate::alphacode_tui::tui::app::onboarding_repair;
+        use crate::megacode_tui::tui::app::onboarding_repair;
         let Some(failure) = self.onboarding_import_error.clone() else {
             return;
         };

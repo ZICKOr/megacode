@@ -76,16 +76,13 @@ impl Provider for MultiProvider {
                 } else if let Some(claude) = self.claude_provider() {
                     claude.model()
                 } else {
-                    crate::alphacode_provider_core::DEFAULT_CLAUDE_MODEL.to_string()
+                    crate::megacode_provider_core::DEFAULT_CLAUDE_MODEL.to_string()
                 }
             }
-            ActiveProvider::OpenAI => {
-                self.openai_provider()
-                    .map(|o| o.model())
-                    .unwrap_or_else(|| {
-                        crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL.to_string()
-                    })
-            }
+            ActiveProvider::OpenAI => self
+                .openai_provider()
+                .map(|o| o.model())
+                .unwrap_or_else(|| crate::megacode_provider_core::DEFAULT_OPENAI_MODEL.to_string()),
             ActiveProvider::Copilot => self
                 .copilot_provider()
                 .map(|o| o.model())
@@ -119,8 +116,8 @@ impl Provider for MultiProvider {
 
     fn active_resolved_credential(
         &self,
-    ) -> Option<crate::alphacode_provider_core::ResolvedCredential> {
-        use crate::alphacode_provider_core::ResolvedCredential;
+    ) -> Option<crate::megacode_provider_core::ResolvedCredential> {
+        use crate::megacode_provider_core::ResolvedCredential;
         match self.active_provider() {
             ActiveProvider::Claude => {
                 let anthropic = self.anthropic_provider()?;
@@ -130,7 +127,7 @@ impl Provider for MultiProvider {
                     // Auto prefers OAuth (Claude subscription) when available,
                     // otherwise falls back to the API key. Mirror that exactly.
                     anthropic::AnthropicCredentialMode::Auto => {
-                        if crate::alphacode_base::auth::claude::load_credentials().is_ok() {
+                        if crate::megacode_base::auth::claude::load_credentials().is_ok() {
                             ResolvedCredential::Oauth
                         } else {
                             ResolvedCredential::ApiKey
@@ -145,7 +142,7 @@ impl Provider for MultiProvider {
                     openai::OpenAICredentialMode::ApiKey => ResolvedCredential::ApiKey,
                     // Auto resolves to OAuth first when available, otherwise API key.
                     openai::OpenAICredentialMode::Auto => {
-                        if crate::alphacode_base::auth::codex::load_oauth_credentials().is_ok() {
+                        if crate::megacode_base::auth::codex::load_oauth_credentials().is_ok() {
                             ResolvedCredential::Oauth
                         } else {
                             ResolvedCredential::ApiKey
@@ -195,8 +192,8 @@ impl Provider for MultiProvider {
 
     fn active_explicit_credential(
         &self,
-    ) -> Option<crate::alphacode_provider_core::ResolvedCredential> {
-        use crate::alphacode_provider_core::ResolvedCredential;
+    ) -> Option<crate::megacode_provider_core::ResolvedCredential> {
+        use crate::megacode_provider_core::ResolvedCredential;
         // Only report an *explicit* in-memory pin. Auto mode returns `None` so
         // callers fall back to their cheaper cached heuristic without forcing
         // a disk read on every frame. This stays in lockstep with
@@ -295,17 +292,17 @@ impl Provider for MultiProvider {
             // dual-auth credential (and which provider/mode). Bare `claude:` /
             // `openai:` prefixes route without pinning a credential.
             let pinned =
-                crate::alphacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix);
+                crate::megacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix);
             let openai_credential_mode = pinned.and_then(|route| {
                 matches!(
                     route.provider,
-                    crate::alphacode_provider_core::DualAuthProvider::OpenAI
+                    crate::megacode_provider_core::DualAuthProvider::OpenAI
                 )
                 .then(|| match route.mode {
-                    crate::alphacode_provider_core::AuthMode::ApiKey => {
+                    crate::megacode_provider_core::AuthMode::ApiKey => {
                         openai::OpenAICredentialMode::ApiKey
                     }
-                    crate::alphacode_provider_core::AuthMode::Oauth => {
+                    crate::megacode_provider_core::AuthMode::Oauth => {
                         openai::OpenAICredentialMode::OAuth
                     }
                 })
@@ -313,13 +310,13 @@ impl Provider for MultiProvider {
             let anthropic_credential_mode = pinned.and_then(|route| {
                 matches!(
                     route.provider,
-                    crate::alphacode_provider_core::DualAuthProvider::Anthropic
+                    crate::megacode_provider_core::DualAuthProvider::Anthropic
                 )
                 .then(|| match route.mode {
-                    crate::alphacode_provider_core::AuthMode::ApiKey => {
+                    crate::megacode_provider_core::AuthMode::ApiKey => {
                         anthropic::AnthropicCredentialMode::ApiKey
                     }
-                    crate::alphacode_provider_core::AuthMode::Oauth => {
+                    crate::megacode_provider_core::AuthMode::Oauth => {
                         anthropic::AnthropicCredentialMode::OAuth
                     }
                 })
@@ -671,7 +668,7 @@ impl Provider for MultiProvider {
     fn handles_tools_internally(&self) -> bool {
         match self.active_provider() {
             ActiveProvider::Claude => {
-                // Direct API does NOT handle tools internally - alphacode executes them
+                // Direct API does NOT handle tools internally - megacode executes them
                 if self.anthropic_provider().is_some() {
                     false
                 } else {
@@ -694,9 +691,9 @@ impl Provider for MultiProvider {
                 .cursor_provider()
                 .map(|o| o.handles_tools_internally())
                 .unwrap_or(false),
-            ActiveProvider::Bedrock => false, // alphacode executes Bedrock tool calls
-            ActiveProvider::OpenRouter => false, // alphacode executes tools
-            // Muse responses are plain prose from a remote agent; Alphacode
+            ActiveProvider::Bedrock => false, // megacode executes Bedrock tool calls
+            ActiveProvider::OpenRouter => false, // megacode executes tools
+            // Muse responses are plain prose from a remote agent; Megacode
             // always executes tools locally, never interprets Muse text as
             // commands.
             ActiveProvider::Muse => false,
@@ -901,53 +898,53 @@ impl Provider for MultiProvider {
                 .unwrap_or(false),
             ActiveProvider::Bedrock => self
                 .bedrock_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::OpenRouter => self
                 .active_openrouter_execution_provider()
                 .map(|o| o.supports_compaction())
                 .unwrap_or(false),
-            // Muse owns its own (large) remote context; Alphacode compaction
+            // Muse owns its own (large) remote context; Megacode compaction
             // applies to locally-managed transcripts only.
             ActiveProvider::Muse => false,
         }
     }
 
-    fn uses_alphacode_compaction(&self) -> bool {
+    fn uses_megacode_compaction(&self) -> bool {
         match self.active_provider() {
             ActiveProvider::Claude => {
                 if self.anthropic_provider().is_some() {
                     true
                 } else {
                     self.claude_provider()
-                        .map(|c| c.uses_alphacode_compaction())
+                        .map(|c| c.uses_megacode_compaction())
                         .unwrap_or(false)
                 }
             }
             ActiveProvider::OpenAI => self
                 .openai_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Copilot => self
                 .copilot_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Antigravity => self
                 .antigravity_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Gemini => self
                 .gemini_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Cursor => self
                 .cursor_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Bedrock => false,
             ActiveProvider::OpenRouter => self
                 .active_openrouter_execution_provider()
-                .map(|o| o.uses_alphacode_compaction())
+                .map(|o| o.uses_megacode_compaction())
                 .unwrap_or(false),
             ActiveProvider::Muse => false,
         }
@@ -1198,7 +1195,7 @@ impl Provider for MultiProvider {
         // Muse holds only an in-process session handle, so a fork starts a
         // fresh agent session rather than sharing one.
         let muse = if self.muse_provider().is_some() {
-            Some(Arc::new(crate::alphacode_provider_muse::MuseProvider::new()) as Arc<dyn Provider>)
+            Some(Arc::new(crate::megacode_provider_muse::MuseProvider::new()) as Arc<dyn Provider>)
         } else {
             None
         };

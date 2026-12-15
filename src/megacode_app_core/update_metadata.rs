@@ -1,11 +1,11 @@
-//! On-disk state shared by every alphacode process that checks for updates.
+//! On-disk state shared by every megacode process that checks for updates.
 //!
-//! Update checks are cheap but rate limited, and several alphacode processes can run
+//! Update checks are cheap but rate limited, and several megacode processes can run
 //! on one machine at once, so the cadence and backoff state live in a single
 //! metadata file rather than per-process memory.
 
 use super::UPDATE_CHECK_INTERVAL;
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -23,7 +23,7 @@ pub struct UpdateMetadata {
     pub last_source_update_secs: Option<f64>,
     /// When set, automatic update checks are suppressed until this time
     /// because GitHub reported the API rate limit was exhausted. Shared via
-    /// the metadata file so every alphacode process on the machine backs off, not
+    /// the metadata file so every megacode process on the machine backs off, not
     /// just the one that saw the 403.
     #[serde(default)]
     pub rate_limited_until: Option<SystemTime>,
@@ -77,7 +77,7 @@ impl UpdateMetadata {
 }
 
 pub(super) fn metadata_path() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("update_metadata.json"))
+    Ok(storage::megacode_dir()?.join("update_metadata.json"))
 }
 
 pub(super) fn record_release_update_duration(duration: Duration) {

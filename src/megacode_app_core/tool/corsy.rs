@@ -108,10 +108,10 @@ impl Tool for CorsyTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("corsy exited with error: {detail}"));
         }
@@ -256,7 +256,7 @@ mod tests {
         let args = build_args(&params).expect("args");
         let default_user_agent = format!(
             "User-Agent: {}",
-            crate::alphacode_provider_core::ALPHACODE_USER_AGENT
+            crate::megacode_provider_core::MEGACODE_USER_AGENT
         );
         assert!(
             args.windows(2)

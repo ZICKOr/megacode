@@ -1,6 +1,6 @@
 //! Always-on terse output discipline (Caveman / Ponytail) with context escalation.
 
-use crate::alphacode_base::config::TokenSaverConfig;
+use crate::megacode_base::config::TokenSaverConfig;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum OutputStyleLevel {

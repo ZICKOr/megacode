@@ -9,21 +9,21 @@ fn test_tui_cerebras_paste_key_lifecycle_has_no_degraded_success_messages() {
     let _bus_guard = crate::bus::Bus::test_bus_lock();
     let _guard = AzureLoginEnvGuard::save(&[
         "CEREBRAS_API_KEY",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_RUNTIME_PROVIDER",
-        "ALPHACODE_ACTIVE_PROVIDER",
-        "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_RUNTIME_PROVIDER",
+        "MEGACODE_ACTIVE_PROVIDER",
+        "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
     ]);
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let fake_provider = AuthUxStateSpaceProvider {
         authed: StdArc::new(AtomicBool::new(false)),
@@ -103,7 +103,7 @@ fn test_tui_cerebras_paste_key_lifecycle_has_no_degraded_success_messages() {
                     assert!(
                         login
                             .message
-                            .contains("Stored at ~/.config/alphacode/cerebras.env.")
+                            .contains("Stored at ~/.config/megacode/cerebras.env.")
                     );
                     assert!(login.message.contains("Fetching the model catalog."));
                     assert!(!login.message.contains("did not switch models"));
@@ -352,9 +352,9 @@ fn test_tui_openai_compatible_empty_catalog_does_not_switch_to_profile_default()
     // This test publishes to and reads from the process-global bus, so it has
     // to be serialized against the other bus participants in this file.
     let _bus_guard = crate::bus::Bus::test_bus_lock();
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let refreshes = StdArc::new(AtomicUsize::new(0));
     let set_model_attempts = StdArc::new(AtomicUsize::new(0));
@@ -403,7 +403,7 @@ fn test_tui_openai_compatible_empty_catalog_does_not_switch_to_profile_default()
         "post-login activation must not try the metadata default when the catalog has no selectable route"
     );
     assert!(activity.message.contains("Saved credentials are active"));
-    assert!(activity.message.contains("Alphacode is still processing"));
+    assert!(activity.message.contains("Megacode is still processing"));
     assert!(!activity.message.contains("did not switch models"));
     assert!(!activity.message.contains("documented default"));
     assert!(!activity.message.contains("qwen-3-coder-480b"));
@@ -415,9 +415,9 @@ fn test_tui_openai_compatible_local_refresh_failure_is_pending_not_final_failure
     // This test reads the process-global bus and fails on any `LoginCompleted`
     // it sees, so it has to be serialized against the tests that publish one.
     let _bus_guard = crate::bus::Bus::test_bus_lock();
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let refreshes = StdArc::new(AtomicUsize::new(0));
     let set_model_attempts = StdArc::new(AtomicUsize::new(0));
@@ -481,7 +481,7 @@ fn test_tui_openai_compatible_local_refresh_failure_is_pending_not_final_failure
 
 #[test]
 fn test_btw_forks_even_when_turn_is_in_progress() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_processing = true;
 
@@ -502,7 +502,7 @@ fn test_btw_forks_even_when_turn_is_in_progress() {
 
 #[test]
 fn test_finish_turn_challenges_confidence_spike_once() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -566,7 +566,7 @@ fn test_help_topic_shows_overnight_command_details() {
 
 #[test]
 fn test_overnight_status_without_runs_is_handled() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         assert!(commands::handle_session_command(
             &mut app,
@@ -601,7 +601,7 @@ fn test_overnight_help_command_is_handled() {
 
 #[test]
 fn test_overnight_start_runs_as_visible_local_turn() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         assert!(commands::handle_session_command(
             &mut app,

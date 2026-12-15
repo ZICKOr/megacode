@@ -1,9 +1,7 @@
 use super::{ALL_OPENAI_MODELS, openrouter};
-use crate::alphacode_provider_core::pricing as core_pricing;
-use crate::alphacode_provider_core::{
-    RouteCheapnessEstimate, RouteCostConfidence, RouteCostSource,
-};
 use crate::auth;
+use crate::megacode_provider_core::pricing as core_pricing;
+use crate::megacode_provider_core::{RouteCheapnessEstimate, RouteCostConfidence, RouteCostSource};
 use crate::provider::models::provider_for_model;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -46,7 +44,7 @@ pub(crate) fn anthropic_api_pricing(model: &str) -> Option<RouteCheapnessEstimat
     core_pricing::anthropic_api_pricing(model)
 }
 
-/// Memoization is skipped in test builds: test sandboxes swap `ALPHACODE_HOME`
+/// Memoization is skipped in test builds: test sandboxes swap `MEGACODE_HOME`
 /// and credential env vars between cases without going through
 /// `AuthStatus::invalidate_cache()`, so a TTL'd memo would leak state across
 /// tests. `test-support` covers downstream crates' test targets via feature
@@ -111,7 +109,7 @@ pub(crate) fn openai_oauth_pricing(model: &str) -> RouteCheapnessEstimate {
 
 pub(crate) fn copilot_pricing(model: &str) -> RouteCheapnessEstimate {
     let zero_premium_mode = matches!(
-        std::env::var("ALPHACODE_COPILOT_PREMIUM").ok().as_deref(),
+        std::env::var("MEGACODE_COPILOT_PREMIUM").ok().as_deref(),
         Some("0")
     );
     core_pricing::copilot_pricing(model, zero_premium_mode)
@@ -237,7 +235,7 @@ pub(crate) fn cheapness_for_route(
     provider: &str,
     api_method: &str,
 ) -> Option<RouteCheapnessEstimate> {
-    use crate::alphacode_provider_core::{AuthMode, AuthRoute, DualAuthProvider};
+    use crate::megacode_provider_core::{AuthMode, AuthRoute, DualAuthProvider};
 
     // Dual-auth (Anthropic/OpenAI OAuth-vs-API) methods are recognized through
     // the single shared parser so pricing never disagrees with the routing
@@ -299,29 +297,29 @@ pub(crate) fn cheapness_for_route(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_provider_core::{RouteBillingKind, RouteCostConfidence, RouteCostSource};
     use crate::env;
+    use crate::megacode_provider_core::{RouteBillingKind, RouteCostConfidence, RouteCostSource};
 
     fn with_clean_provider_test_env<T>(f: impl FnOnce() -> T) -> T {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
+        let prev_home = std::env::var_os("MEGACODE_HOME");
         let prev_openai_api_key = std::env::var_os("OPENAI_API_KEY");
-        let prev_copilot_premium = std::env::var_os("ALPHACODE_COPILOT_PREMIUM");
-        crate::alphacode_base::auth::claude::set_active_account_override(None);
-        crate::alphacode_base::auth::codex::set_active_account_override(None);
-        env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_copilot_premium = std::env::var_os("MEGACODE_COPILOT_PREMIUM");
+        crate::megacode_base::auth::claude::set_active_account_override(None);
+        crate::megacode_base::auth::codex::set_active_account_override(None);
+        env::set_var("MEGACODE_HOME", temp.path());
         env::remove_var("OPENAI_API_KEY");
-        env::remove_var("ALPHACODE_COPILOT_PREMIUM");
+        env::remove_var("MEGACODE_COPILOT_PREMIUM");
 
         let result = f();
 
-        crate::alphacode_base::auth::claude::set_active_account_override(None);
-        crate::alphacode_base::auth::codex::set_active_account_override(None);
+        crate::megacode_base::auth::claude::set_active_account_override(None);
+        crate::megacode_base::auth::codex::set_active_account_override(None);
         if let Some(prev_home) = prev_home {
-            env::set_var("ALPHACODE_HOME", prev_home);
+            env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            env::remove_var("ALPHACODE_HOME");
+            env::remove_var("MEGACODE_HOME");
         }
         if let Some(prev_openai_api_key) = prev_openai_api_key {
             env::set_var("OPENAI_API_KEY", prev_openai_api_key);
@@ -329,9 +327,9 @@ mod tests {
             env::remove_var("OPENAI_API_KEY");
         }
         if let Some(prev_copilot_premium) = prev_copilot_premium {
-            env::set_var("ALPHACODE_COPILOT_PREMIUM", prev_copilot_premium);
+            env::set_var("MEGACODE_COPILOT_PREMIUM", prev_copilot_premium);
         } else {
-            env::remove_var("ALPHACODE_COPILOT_PREMIUM");
+            env::remove_var("MEGACODE_COPILOT_PREMIUM");
         }
         result
     }
@@ -394,7 +392,7 @@ mod tests {
     #[test]
     fn copilot_zero_mode_marks_estimate_high_confidence_and_zero_reference_cost() {
         with_clean_provider_test_env(|| {
-            env::set_var("ALPHACODE_COPILOT_PREMIUM", "0");
+            env::set_var("MEGACODE_COPILOT_PREMIUM", "0");
             let estimate = copilot_pricing("claude-opus-4-6");
             assert_eq!(estimate.billing_kind, RouteBillingKind::IncludedQuota);
             assert_eq!(estimate.confidence, RouteCostConfidence::High);

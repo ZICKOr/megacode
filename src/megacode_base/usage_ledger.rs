@@ -1,14 +1,14 @@
 //! Local per-model token and cost ledger, persisted for the lifetime of the
 //! install.
 //!
-//! Account endpoints (see `usage.rs`) report limits, not what alphacode itself
+//! Account endpoints (see `usage.rs`) report limits, not what megacode itself
 //! spent, and the Alphax Free gateway exposes no per-model usage API. So every
 //! completed API response is recorded here, keyed by the local calendar day
 //! and the model that served it, and both `/usage` and the session widget read
 //! from this one source.
 //!
-//! The ledger persists to `~/.alphacode/usage_ledger.json` (debounced), so
-//! `/usage` can report everything since alphacode was installed — total tokens,
+//! The ledger persists to `~/.megacode/usage_ledger.json` (debounced), so
+//! `/usage` can report everything since megacode was installed — total tokens,
 //! requests, estimated cost, and a per-day breakdown sorted newest first —
 //! instead of only the current process's session.
 //!
@@ -135,7 +135,7 @@ fn ledger() -> &'static Mutex<Option<LedgerState>> {
 }
 
 fn ledger_path() -> Option<PathBuf> {
-    Some(crate::storage::alphacode_dir().ok()?.join(LEDGER_FILE))
+    Some(crate::storage::megacode_dir().ok()?.join(LEDGER_FILE))
 }
 
 /// Run `f` against the loaded state for the current home directory, loading
@@ -367,11 +367,11 @@ pub fn first_recorded_day() -> Option<String> {
 /// Estimated USD cost for one model's usage, or `None` when the price is
 /// unknown (never invents a number).
 pub fn estimate_cost_usd(model: &str, usage: &ModelUsage) -> Option<f64> {
-    if crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(model).is_some()
+    if crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(model).is_some()
     {
         return Some(usage.cost_usd_at(ALPHAX_FREE_USD_PER_MTOK));
     }
-    let provider = crate::alphacode_provider_core::models::provider_for_model(model)?;
+    let provider = crate::megacode_provider_core::models::provider_for_model(model)?;
     let cost = crate::model_pricing::lookup(provider, model)?;
     Some(
         (usage.input_tokens as f64 * cost.input_usd_per_mtok
@@ -421,7 +421,7 @@ fn aggregate_display_rows(rows: Vec<(String, ModelUsage)>) -> Vec<UsageRow> {
         // user cares about.
         let member_cost = estimate_cost_usd(&model, &usage);
         let label =
-            crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model)
+            crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model)
                 .map(str::to_string)
                 .unwrap_or(model);
         let entry = merged
@@ -455,7 +455,7 @@ fn aggregate_display_rows(rows: Vec<(String, ModelUsage)>) -> Vec<UsageRow> {
 /// Build a `/usage` report entry from the local lifetime ledger: totals,
 /// per-model breakdown, and a per-day history sorted newest first. Returns
 /// `None` until at least one response has been recorded.
-pub fn usage_report() -> Option<crate::alphacode_usage_types::ProviderUsage> {
+pub fn usage_report() -> Option<crate::megacode_usage_types::ProviderUsage> {
     // Make sure the report reflects everything recorded so far, even inside
     // the debounce window.
     flush();
@@ -550,8 +550,8 @@ pub fn usage_report() -> Option<crate::alphacode_usage_types::ProviderUsage> {
         }
     }
 
-    Some(crate::alphacode_usage_types::ProviderUsage {
-        provider_name: "Alphacode usage (since install)".to_string(),
+    Some(crate::megacode_usage_types::ProviderUsage {
+        provider_name: "Megacode usage (since install)".to_string(),
         limits: Vec::new(),
         extra_info,
         hard_limit_reached: false,
@@ -578,7 +578,7 @@ pub fn alphax_pool_totals() -> (u64, f64) {
 }
 
 fn cached_alphax_pool_totals(state: &mut LedgerState) -> (u64, f64) {
-    use crate::alphacode_app_core::agent::free_pool_rotation::{
+    use crate::megacode_app_core::agent::free_pool_rotation::{
         effective_free_pool, free_pool_revision,
     };
     let revision = free_pool_revision();
@@ -611,11 +611,11 @@ mod tests {
 
     #[test]
     fn cached_pool_cost_updates_on_usage_and_new_pool_members() {
-        use crate::alphacode_app_core::agent::free_pool_rotation::{
+        use crate::megacode_app_core::agent::free_pool_rotation::{
             absorb_discovered_free_models, lock_pool_state_for_tests,
         };
         let _pool = lock_pool_state_for_tests();
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
         let mut state = LedgerState {
             path: PathBuf::new(),
             days: BTreeMap::new(),
@@ -776,7 +776,7 @@ mod tests {
             cache_read_tokens: 2_400_000,
             cache_write_tokens: 0,
         };
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
         let out = aggregate_display_rows(vec![(alias.clone(), usage.clone())]);
         assert_eq!(out.len(), 1, "one member id -> one display row");
         assert_eq!(out[0].label, "MegaCode Free");

@@ -1,12 +1,12 @@
-use crate::alphacode_decision_core::config::{DecisionConfig, DecisionMode};
-use crate::alphacode_decision_core::engine::DecisionEngine;
-use crate::alphacode_decision_core::questions::*;
-use crate::alphacode_decision_core::shadow::ShadowRunner;
-use crate::alphacode_decision_core::telemetry::DecisionTrace;
-use crate::alphacode_decision_core::types::*;
+use crate::megacode_decision_core::config::{DecisionConfig, DecisionMode};
+use crate::megacode_decision_core::engine::DecisionEngine;
+use crate::megacode_decision_core::questions::*;
+use crate::megacode_decision_core::shadow::ShadowRunner;
+use crate::megacode_decision_core::telemetry::DecisionTrace;
+use crate::megacode_decision_core::types::*;
 use std::sync::Arc;
 
-/// The main integration point between the Decision Plane and AlphaCode's
+/// The main integration point between the Decision Plane and MegaCode's
 /// agent architecture.
 ///
 /// This module provides high-level functions that can be called from the
@@ -729,8 +729,8 @@ impl DecisionIntegration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_decision_core::config::DecisionConfig;
-    use crate::alphacode_decision_core::engine::HeuristicDecisionProvider;
+    use crate::megacode_decision_core::config::DecisionConfig;
+    use crate::megacode_decision_core::engine::HeuristicDecisionProvider;
 
     #[tokio::test]
     async fn integration_off_mode_defers() {

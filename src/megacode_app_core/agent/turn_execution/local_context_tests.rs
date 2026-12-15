@@ -84,7 +84,7 @@ fn local_task_gets_compact_relevant_tools_within_its_schema_budget() {
     });
     let mut tools = vec![
         definition(
-            "alphagrep",
+            "megagrep",
             "Search source code for matching definitions.".to_string(),
             annotated_schema,
         ),
@@ -113,12 +113,12 @@ fn local_task_gets_compact_relevant_tools_within_its_schema_budget() {
     );
 
     assert!(selected.len() < tools.len());
-    assert!(selected.iter().any(|tool| tool.name == "alphagrep"));
+    assert!(selected.iter().any(|tool| tool.name == "megagrep"));
     assert!(selected.iter().any(|tool| tool.name == "read"));
     assert!(ToolDefinition::aggregate_prompt_token_estimate(&selected) <= 4_096);
     let search = selected
         .iter()
-        .find(|tool| tool.name == "alphagrep")
+        .find(|tool| tool.name == "megagrep")
         .expect("relevant search tool should remain available");
     assert_eq!(
         search.input_schema,

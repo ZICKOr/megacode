@@ -86,8 +86,8 @@ fn test_alt_shift_i_toggles_inline_images_and_persists() {
     let _env_guard = crate::storage::lock_test_env();
     let _render_lock = scroll_render_test_lock();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let (mut app, _terminal) = create_copy_test_app();
     app.is_remote = true;
@@ -110,14 +110,14 @@ fn test_alt_shift_i_toggles_inline_images_and_persists() {
     assert!(!app.inline_images_visible, "Alt+Shift+I should hide images");
     // macOS renders the Alt modifier as the Option keycap, so build the
     // expectation from the platform label rather than hardcoding "Alt".
-    let alt = crate::alphacode_tui_core::keybind::alt_label();
+    let alt = crate::megacode_tui_core::keybind::alt_label();
     assert_eq!(
         app.status_notice(),
         Some(format!("Inline images: hidden ({alt}+Shift+I to show)"))
     );
 
     // The flag persists for the next app (e.g. resume after restart).
-    assert!(!crate::alphacode_tui::tui::app::ui_prefs::inline_images_visible());
+    assert!(!crate::megacode_tui::tui::app::ui_prefs::inline_images_visible());
 
     app.handle_key_event(KeyEvent::new(
         KeyCode::Char('I'),
@@ -127,12 +127,12 @@ fn test_alt_shift_i_toggles_inline_images_and_persists() {
         app.inline_images_visible,
         "second toggle should show images"
     );
-    assert!(crate::alphacode_tui::tui::app::ui_prefs::inline_images_visible());
+    assert!(crate::megacode_tui::tui::app::ui_prefs::inline_images_visible());
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -154,7 +154,7 @@ fn text_only_transcript_updates_keep_inline_image_signature_cached() {
         .collect();
     app.invalidate_side_pane_images_signature();
 
-    let signature = crate::alphacode_tui::tui::TuiState::side_pane_images_signature(&app);
+    let signature = crate::megacode_tui::tui::TuiState::side_pane_images_signature(&app);
     assert_eq!(signature.0, 24);
     assert_eq!(app.side_pane_images_signature_cache.get(), Some(signature));
 
@@ -164,7 +164,7 @@ fn text_only_transcript_updates_keep_inline_image_signature_cached() {
     app.bump_display_messages_version_no_stats();
     assert_eq!(app.side_pane_images_signature_cache.get(), Some(signature));
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::side_pane_images_signature(&app),
+        crate::megacode_tui::tui::TuiState::side_pane_images_signature(&app),
         signature
     );
 }
@@ -175,7 +175,7 @@ fn inline_image_signature_distinguishes_labels_and_same_prefix_payloads() {
 
     let signature = |image: &crate::session::RenderedImage| {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        crate::alphacode_tui::tui::hash_rendered_image_signature_fields(image, &mut hasher);
+        crate::megacode_tui::tui::hash_rendered_image_signature_fields(image, &mut hasher);
         hasher.finish()
     };
     let base = crate::session::RenderedImage {
@@ -227,7 +227,7 @@ fn test_alt_shift_i_is_inert_without_inline_images() {
 fn test_expand_badge_shortcut_does_not_collapse_full_inline_diff() {
     let _render_lock = scroll_render_test_lock();
     let (mut app, _terminal) = create_copy_test_app();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
     app.diff_mode = crate::config::DiffDisplayMode::FullInline;
 
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -306,7 +306,7 @@ fn assert_rendered_expand_badge_shortcut_expands_to_full_diff(
         "expected visible expand badge for collapsed edit diff:\n{rendered}"
     );
     assert!(
-        crate::alphacode_tui::tui::ui::visible_expand_edit_badge_line().is_some(),
+        crate::megacode_tui::tui::ui::visible_expand_edit_badge_line().is_some(),
         "rendering a visible expand badge should register its line"
     );
 
@@ -405,7 +405,7 @@ fn test_remote_expand_badge_rendered_shortcut_expands_with_alt_uppercase_event()
     let (mut app, mut terminal) = make_edit_badge_test_app(20);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let rendered = render_and_snap(&app, &mut terminal);
     assert!(
@@ -431,7 +431,7 @@ fn test_remote_expand_badge_rendered_shortcut_expands_with_alt_lowercase_event()
     let (mut app, mut terminal) = make_edit_badge_test_app(20);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let rendered = render_and_snap(&app, &mut terminal);
     assert!(
@@ -530,12 +530,12 @@ fn test_expand_badge_shortcut_uses_display_messages_when_edit_count_is_stale() {
 fn test_try_open_link_at_opens_clicked_url_and_sets_notice() {
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
-    crate::alphacode_tui::tui::ui::clear_copy_viewport_snapshot();
-    crate::alphacode_tui::tui::ui::record_copy_viewport_snapshot(
+    crate::megacode_tui::tui::ui::clear_copy_viewport_snapshot();
+    crate::megacode_tui::tui::ui::record_copy_viewport_snapshot(
         std::sync::Arc::new(vec!["Docs: https://example.com/docs".to_string()]),
         std::sync::Arc::new(vec![0]),
         std::sync::Arc::new(vec!["Docs: https://example.com/docs".to_string()]),
-        std::sync::Arc::new(vec![crate::alphacode_tui::tui::ui::WrappedLineMap {
+        std::sync::Arc::new(vec![crate::megacode_tui::tui::ui::WrappedLineMap {
             raw_line: 0,
             start_col: 0,
             end_col: 30,
@@ -583,15 +583,15 @@ fn test_mouse_click_in_input_moves_cursor_to_clicked_position() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input_area = layout.input_area.expect("input area");
-    let next_prompt = crate::alphacode_tui::tui::ui::input_ui::next_input_prompt_number(&app);
+    let next_prompt = crate::megacode_tui::tui::ui::input_ui::next_input_prompt_number(&app);
     let prompt_len =
-        crate::alphacode_tui::tui::ui::input_ui::input_prompt_len(&app, next_prompt) as u16;
+        crate::megacode_tui::tui::ui::input_ui::input_prompt_len(&app, next_prompt) as u16;
 
     // The framed composer reserves a border row/column; the editable text
     // starts one cell in.
-    let handled = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let handled = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         input_area.x + 1 + prompt_len + 2,
         input_area.y + 1,
@@ -625,10 +625,10 @@ fn test_mouse_click_in_main_chat_switches_focus_from_side_panel() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let messages_area = layout.messages_area;
 
-    let handled = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let handled = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         messages_area.x + messages_area.width / 2,
         messages_area.y + messages_area.height / 2,
@@ -674,15 +674,15 @@ fn test_mouse_click_in_input_switches_focus_from_side_panel() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input_area = layout.input_area.expect("input area");
-    let next_prompt = crate::alphacode_tui::tui::ui::input_ui::next_input_prompt_number(&app);
+    let next_prompt = crate::megacode_tui::tui::ui::input_ui::next_input_prompt_number(&app);
     let prompt_len =
-        crate::alphacode_tui::tui::ui::input_ui::input_prompt_len(&app, next_prompt) as u16;
+        crate::megacode_tui::tui::ui::input_ui::input_prompt_len(&app, next_prompt) as u16;
 
     // The framed composer reserves a border row/column; the editable text
     // starts one cell in.
-    let handled = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let handled = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         input_area.x + 1 + prompt_len + 2,
         input_area.y + 1,
@@ -715,12 +715,12 @@ fn test_mouse_click_in_wrapped_input_moves_cursor_to_second_visual_line() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input_area = layout.input_area.expect("input area");
 
     // The framed composer reserves a border row/column: the editable text
     // starts one cell in, so the second visual row is `y + 2`.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         input_area.x + 6,
         input_area.y + 2,
@@ -741,10 +741,10 @@ fn test_mouse_click_in_wrapped_input_moves_cursor_to_second_visual_line() {
 /// the isolated helpers.
 #[test]
 fn test_click_on_inline_image_label_line_cycles_level() {
-    use crate::alphacode_tui::tui::ui::inline_image_ui::{
+    use crate::megacode_tui::tui::ui::inline_image_ui::{
         AllFit, ImageExpandLevel, InlineImageItem, build_section,
     };
-    use crate::alphacode_tui_messages::PreparedChatFrame;
+    use crate::megacode_tui_messages::PreparedChatFrame;
 
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
@@ -788,8 +788,8 @@ fn test_click_on_inline_image_label_line_cycles_level() {
     let visible_end = prepared.wrapped_plain_line_count();
     let content_area = Rect::new(0, 0, chat_width, visible_end as u16 + 1);
 
-    crate::alphacode_tui::tui::ui::clear_copy_viewport_snapshot();
-    crate::alphacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
+    crate::megacode_tui::tui::ui::clear_copy_viewport_snapshot();
+    crate::megacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
         prepared,
         0,
         visible_end,
@@ -804,7 +804,7 @@ fn test_click_on_inline_image_label_line_cycles_level() {
     );
 
     // Click the label line (button up is what fires the cycle).
-    let handled = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let handled = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         content_area.x + 2,
         content_area.y + label_line as u16,
@@ -820,7 +820,7 @@ fn test_click_on_inline_image_label_line_cycles_level() {
 
     // Further label clicks continue the cycle: Large -> Full -> Fit.
     let click_label = |app: &mut App| {
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             content_area.x + 2,
             content_area.y + label_line as u16,
@@ -848,10 +848,10 @@ fn test_click_on_inline_image_label_line_cycles_level() {
 /// kitty".
 #[test]
 fn test_kitty_jitter_click_on_image_label_still_cycles_level() {
-    use crate::alphacode_tui::tui::ui::inline_image_ui::{
+    use crate::megacode_tui::tui::ui::inline_image_ui::{
         AllFit, ImageExpandLevel, InlineImageItem, build_section,
     };
-    use crate::alphacode_tui_messages::PreparedChatFrame;
+    use crate::megacode_tui_messages::PreparedChatFrame;
 
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
@@ -878,8 +878,8 @@ fn test_kitty_jitter_click_on_image_label_still_cycles_level() {
     let visible_end = prepared.wrapped_plain_line_count();
     let content_area = Rect::new(0, 0, chat_width, visible_end as u16 + 1);
 
-    crate::alphacode_tui::tui::ui::clear_copy_viewport_snapshot();
-    crate::alphacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
+    crate::megacode_tui::tui::ui::clear_copy_viewport_snapshot();
+    crate::megacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
         prepared,
         0,
         visible_end,
@@ -892,7 +892,7 @@ fn test_kitty_jitter_click_on_image_label_still_cycles_level() {
         content_area.y + label_line as u16,
     );
     let inject = |app: &mut App, kind: MouseEventKind| {
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             kind,
             col,
             row,
@@ -913,7 +913,7 @@ fn test_kitty_jitter_click_on_image_label_still_cycles_level() {
 
     // A real drag to a DIFFERENT cell must still start a selection, not click.
     inject(&mut app, MouseEventKind::Down(MouseButton::Left));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         col.saturating_sub(4),
         row,
@@ -943,8 +943,8 @@ const REPRO_TINY_PNG_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
 /// path actually used in production, not the isolated `build_section` helper.
 #[test]
 fn test_real_draw_click_on_body_anchored_image_label_cycles_level() {
-    use crate::alphacode_tui::message::{ContentBlock, Role};
-    use crate::alphacode_tui::tui::ui::inline_image_ui::ImageExpandLevel;
+    use crate::megacode_tui::message::{ContentBlock, Role};
+    use crate::megacode_tui::tui::ui::inline_image_ui::ImageExpandLevel;
 
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
@@ -1011,7 +1011,7 @@ fn test_real_draw_click_on_body_anchored_image_label_cycles_level() {
     app.session.short_name = Some("test".to_string());
 
     // Sanity: the local render path must actually surface the anchored image.
-    let images = <App as crate::alphacode_tui::tui::TuiState>::side_pane_images(&app);
+    let images = <App as crate::megacode_tui::tui::TuiState>::side_pane_images(&app);
     assert_eq!(
         images.len(),
         1,
@@ -1019,7 +1019,7 @@ fn test_real_draw_click_on_body_anchored_image_label_cycles_level() {
     );
     let image_id = {
         let img = &images[0];
-        crate::alphacode_tui::tui::mermaid::inline_image_dims(&img.media_type, &img.data)
+        crate::megacode_tui::tui::mermaid::inline_image_dims(&img.media_type, &img.data)
             .expect("tiny png should decode")
             .0
     };
@@ -1070,13 +1070,13 @@ fn test_real_draw_click_on_body_anchored_image_label_cycles_level() {
     // events for one physical click: `Down` then `Up`. We must replay both, just
     // like the live event loop, or we silently skip the copy-selection state the
     // `Down` arms (which is exactly what the user's click goes through).
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         badge_col,
         badge_row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         badge_col,
         badge_row,
@@ -1101,7 +1101,7 @@ fn test_real_draw_click_on_body_anchored_image_label_cycles_level() {
 /// The draw path must blank marker rows instead.
 #[test]
 fn test_real_draw_never_emits_inline_image_marker_text() {
-    use crate::alphacode_tui::message::{ContentBlock, Role};
+    use crate::megacode_tui::message::{ContentBlock, Role};
 
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
@@ -1186,10 +1186,10 @@ fn test_real_draw_never_emits_inline_image_marker_text() {
 /// the RIGHT of a narrow image must not.
 #[test]
 fn test_click_on_inline_image_body_cycles_level() {
-    use crate::alphacode_tui::tui::ui::inline_image_ui::{
+    use crate::megacode_tui::tui::ui::inline_image_ui::{
         AllFit, ImageExpandLevel, InlineImageItem, build_section,
     };
-    use crate::alphacode_tui_messages::PreparedChatFrame;
+    use crate::megacode_tui_messages::PreparedChatFrame;
 
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
@@ -1221,8 +1221,8 @@ fn test_click_on_inline_image_body_cycles_level() {
     let visible_end = prepared.wrapped_plain_line_count();
     let content_area = Rect::new(0, 0, chat_width, visible_end as u16 + 1);
 
-    crate::alphacode_tui::tui::ui::clear_copy_viewport_snapshot();
-    crate::alphacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
+    crate::megacode_tui::tui::ui::clear_copy_viewport_snapshot();
+    crate::megacode_tui::tui::ui::record_copy_viewport_frame_snapshot_for_test(
         prepared,
         0,
         visible_end,
@@ -1237,13 +1237,13 @@ fn test_click_on_inline_image_body_cycles_level() {
     let body_row = content_area.y + region.abs_line_idx as u16 + 1;
     let body_col = content_area.x + region.width / 2;
     let click = |app: &mut App, col: u16, row: u16| {
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             col,
             row,
             KeyModifiers::empty(),
         ));
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             col,
             row,
@@ -1289,7 +1289,7 @@ fn test_click_on_inline_image_body_cycles_level() {
 /// flush) and delayed the next key behind a frame that could not change a cell.
 #[test]
 fn test_key_release_never_requests_a_redraw() {
-    use crate::alphacode_tui::tui::app::local::key_event_needs_redraw;
+    use crate::megacode_tui::tui::app::local::key_event_needs_redraw;
     use crossterm::event::KeyEventKind;
 
     assert!(key_event_needs_redraw(KeyEventKind::Press));

@@ -49,7 +49,7 @@ impl App {
     /// Instead we record a pending request and let `onboarding_tick` fire it
     /// once a concrete model id is available (or a short timeout elapses).
     pub(in crate::megacode_tui::tui::app) fn onboarding_validate_default_model(&mut self) {
-        if !crate::alphacode_base::auth::AuthStatus::check_fast().has_any_available() {
+        if !crate::megacode_base::auth::AuthStatus::check_fast().has_any_available() {
             return;
         }
         // After a login/import, provider activation and strongest-model selection
@@ -104,7 +104,7 @@ impl App {
         // when Copilot is the default provider (the model ping already covers
         // it) or when no Copilot credentials are present locally.
         let verify_copilot = provider_key.as_deref() != Some("copilot")
-            && crate::alphacode_base::auth::copilot::has_copilot_credentials_fast();
+            && crate::megacode_base::auth::copilot::has_copilot_credentials_fast();
         self.set_status_notice(format!("Checking {model_label}..."));
         tokio::spawn(async move {
             // Run the definitive Copilot auth check first so its validation
@@ -112,7 +112,7 @@ impl App {
             // readiness summary reads `check_fast()` below.
             if verify_copilot {
                 let _ =
-                    crate::alphacode_base::auth::copilot::verify_copilot_credentials_live_default()
+                    crate::megacode_base::auth::copilot::verify_copilot_credentials_live_default()
                         .await;
             }
             let (ok, detail) = match Self::onboarding_run_model_validation(provider).await {
@@ -286,7 +286,7 @@ impl App {
 impl App {
     /// Suggest a concrete `/login <provider>` command the user can actually
     /// complete, instead of the generic `/login`. Preference order:
-    /// 1. A alphacode login that exists but expired (they clearly use it).
+    /// 1. A megacode login that exists but expired (they clearly use it).
     /// 2. Credentials detected from another CLI (Codex -> openai, Claude Code
     ///    -> claude, Cursor -> cursor), since that login will succeed instantly.
     ///
@@ -300,13 +300,13 @@ impl App {
 
 impl App {
     pub(super) fn onboarding_login_suggestion_provider() -> Option<&'static str> {
-        use crate::alphacode_tui::auth::AuthState;
+        use crate::megacode_tui::auth::AuthState;
         // If a custom OpenAI-compatible base URL is configured via env var,
         // suggest that provider — the user has already set up a local/custom endpoint.
-        if std::env::var("ALPHACODE_OPENAI_COMPAT_API_BASE").is_ok() {
+        if std::env::var("MEGACODE_OPENAI_COMPAT_API_BASE").is_ok() {
             return Some("openai-compatible");
         }
-        let status = crate::alphacode_base::auth::AuthStatus::check_fast();
+        let status = crate::megacode_base::auth::AuthStatus::check_fast();
         // An expired login is the strongest signal: the user already picked
         // this provider once, so re-login is the fastest path back to working.
         let states = [
@@ -348,13 +348,13 @@ impl App {
     /// Expired -> needs attention). `skip` is the provider key backing the
     /// default model so we don't list it twice.
     pub(super) fn onboarding_other_provider_rows(skip: Option<&str>) -> (Vec<String>, Vec<String>) {
-        use crate::alphacode_tui::auth::AuthState;
-        let status = crate::alphacode_base::auth::AuthStatus::check_fast();
+        use crate::megacode_tui::auth::AuthState;
+        let status = crate::megacode_base::auth::AuthStatus::check_fast();
         // (display name, provider-key, state)
         let providers: [(&str, &str, AuthState); 8] = [
             ("Anthropic (Claude)", "anthropic", status.anthropic.state),
             ("OpenAI", "openai", status.openai),
-            ("Alphacode subscription", "alphacode", status.alphacode),
+            ("Megacode subscription", "megacode", status.megacode),
             ("Gemini", "gemini", status.gemini),
             ("GitHub Copilot", "copilot", status.copilot),
             ("Cursor", "cursor", status.cursor),

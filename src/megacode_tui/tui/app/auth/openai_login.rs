@@ -3,8 +3,8 @@ use super::*;
 
 impl App {
     pub(super) fn start_openai_login(&mut self) {
-        let label = crate::alphacode_base::auth::codex::login_target_label(None)
-            .unwrap_or_else(|_| crate::alphacode_base::auth::codex::primary_account_label());
+        let label = crate::megacode_base::auth::codex::login_target_label(None)
+            .unwrap_or_else(|_| crate::megacode_base::auth::codex::primary_account_label());
         self.start_openai_login_for_account(&label);
     }
 }
@@ -40,9 +40,9 @@ impl App {
             hex::encode(bytes)
         };
 
-        let port = crate::alphacode_base::auth::oauth::openai::DEFAULT_PORT;
-        let redirect_uri = crate::alphacode_base::auth::oauth::openai::redirect_uri(port);
-        let auth_url = crate::alphacode_base::auth::oauth::openai_auth_url_with_prompt(
+        let port = crate::megacode_base::auth::oauth::openai::DEFAULT_PORT;
+        let redirect_uri = crate::megacode_base::auth::oauth::openai::redirect_uri(port);
+        let auth_url = crate::megacode_base::auth::oauth::openai_auth_url_with_prompt(
             &redirect_uri,
             &challenge,
             &state,
@@ -56,7 +56,7 @@ impl App {
         .unwrap_or_default();
 
         let callback_listener =
-            crate::alphacode_base::auth::oauth::bind_callback_listener(port).ok();
+            crate::megacode_base::auth::oauth::bind_callback_listener(port).ok();
         let callback_available = callback_listener.is_some();
         let browser_opened = Self::open_auth_browser(&auth_url);
         let label_owned = label.to_string();
@@ -150,11 +150,11 @@ impl App {
         label: Option<String>,
         listener: tokio::net::TcpListener,
     ) -> Result<String, String> {
-        let port = crate::alphacode_base::auth::oauth::openai::DEFAULT_PORT;
-        let redirect_uri = crate::alphacode_base::auth::oauth::openai::redirect_uri(port);
+        let port = crate::megacode_base::auth::oauth::openai::DEFAULT_PORT;
+        let redirect_uri = crate::megacode_base::auth::oauth::openai::redirect_uri(port);
         let code = tokio::time::timeout(
             std::time::Duration::from_secs(300),
-            crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+            crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                 listener,
                 &expected_state,
             ),
@@ -176,7 +176,7 @@ impl App {
         redirect_uri: &str,
     ) -> Result<String, String> {
         let oauth_tokens = if let Some(expected_state) = expected_state {
-            crate::alphacode_base::auth::oauth::exchange_openai_callback_input(
+            crate::megacode_base::auth::oauth::exchange_openai_callback_input(
                 &verifier,
                 input.trim(),
                 &expected_state,
@@ -185,17 +185,13 @@ impl App {
             .await
             .map_err(|e| e.to_string())?
         } else {
-            crate::alphacode_base::auth::oauth::exchange_openai_code(
-                &input,
-                &verifier,
-                redirect_uri,
-            )
-            .await
-            .map_err(|e| e.to_string())?
+            crate::megacode_base::auth::oauth::exchange_openai_code(&input, &verifier, redirect_uri)
+                .await
+                .map_err(|e| e.to_string())?
         };
 
-        let label = label.unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
-        crate::alphacode_base::auth::oauth::save_openai_tokens_for_account(&oauth_tokens, &label)
+        let label = label.unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
+        crate::megacode_base::auth::oauth::save_openai_tokens_for_account(&oauth_tokens, &label)
             .map_err(|e| format!("Failed to save tokens: {}", e))?;
 
         Ok(format!(

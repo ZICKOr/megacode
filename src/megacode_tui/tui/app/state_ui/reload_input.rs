@@ -66,8 +66,8 @@ impl App {
             // clearly stale files: another client attached to the same session
             // may have just saved ITS queued messages during the same reload
             // handoff, and deleting a fresh file here would drop them.
-            if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-                let path = alphacode_dir.join(format!("client-input-{}", session_id));
+            if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+                let path = megacode_dir.join(format!("client-input-{}", session_id));
                 let is_stale = std::fs::metadata(&path)
                     .and_then(|meta| meta.modified())
                     .ok()
@@ -79,8 +79,8 @@ impl App {
             }
             return;
         }
-        if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-            let path = alphacode_dir.join(format!("client-input-{}", session_id));
+        if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+            let path = megacode_dir.join(format!("client-input-{}", session_id));
             let rate_limit_reset_in_ms =
                 if resume_prompt.is_some() || inflight_continuation.is_some() {
                     None
@@ -161,8 +161,8 @@ impl App {
         if message.trim().is_empty() {
             return;
         }
-        if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-            let path = alphacode_dir.join(format!("client-input-{}", session_id));
+        if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+            let path = megacode_dir.join(format!("client-input-{}", session_id));
             let inferred_hints = infer_spawned_session_startup_hints(&message);
             let data = serde_json::json!({
                 "cursor": 0,
@@ -204,8 +204,8 @@ impl App {
     pub(in crate::megacode_tui::tui::app) fn restore_input_for_reload(
         session_id: &str,
     ) -> Option<RestoredReloadInput> {
-        let alphacode_dir = crate::storage::alphacode_dir().ok()?;
-        let path = alphacode_dir.join(format!("client-input-{}", session_id));
+        let megacode_dir = crate::storage::megacode_dir().ok()?;
+        let path = megacode_dir.join(format!("client-input-{}", session_id));
         if !path.exists() {
             return None;
         }

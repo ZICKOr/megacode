@@ -8,7 +8,7 @@ use super::paths::{lock_path, state_path};
 use super::{
     AmbientCycleResult, AmbientState, AmbientStatus, CycleStatus, ScheduleTarget, ScheduledItem,
 };
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 
 // ---------------------------------------------------------------------------
 // AmbientState persistence

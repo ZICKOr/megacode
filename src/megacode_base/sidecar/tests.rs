@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_base::auth::codex;
+use crate::megacode_base::auth::codex;
 use std::ffi::OsString;
 
 struct EnvVarGuard {
@@ -10,13 +10,13 @@ struct EnvVarGuard {
 impl EnvVarGuard {
     fn set_path(key: &'static str, value: &std::path::Path) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, previous }
     }
 
     fn unset(key: &'static str) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
         Self { key, previous }
     }
 }
@@ -24,9 +24,9 @@ impl EnvVarGuard {
 impl Drop for EnvVarGuard {
     fn drop(&mut self) {
         if let Some(previous) = &self.previous {
-            crate::alphacode_core::env::set_var(self.key, previous);
+            crate::megacode_core::env::set_var(self.key, previous);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }
@@ -40,14 +40,14 @@ fn test_sidecar_fast_model() {
 fn test_backend_selection_prefers_openai() {
     // Make backend selection deterministic by isolating credentials.
     let _guard = crate::storage::lock_test_env();
-    let temp = tempfile::TempDir::new().expect("create temp alphacode home");
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::TempDir::new().expect("create temp megacode home");
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     let _openai = EnvVarGuard::unset("OPENAI_API_KEY");
 
     codex::upsert_account_from_tokens("openai-1", "sk-test-key-123", "", None, None)
         .expect("write OpenAI test auth");
-    crate::alphacode_base::auth::claude::upsert_account(
-        crate::alphacode_base::auth::claude::AnthropicAccount {
+    crate::megacode_base::auth::claude::upsert_account(
+        crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "claude-access".to_string(),
             refresh: "claude-refresh".to_string(),
@@ -63,14 +63,14 @@ fn test_backend_selection_prefers_openai() {
     assert_eq!(sidecar.backend, SidecarBackend::OpenAI);
     assert_eq!(sidecar.model, SIDECAR_OPENAI_MODEL);
     codex::set_active_account_override(None);
-    crate::alphacode_base::auth::claude::set_active_account_override(None);
+    crate::megacode_base::auth::claude::set_active_account_override(None);
 }
 
 #[test]
 fn test_chatgpt_oauth_uses_luna_with_no_reasoning_when_available() {
     let _guard = crate::storage::lock_test_env();
-    let temp = tempfile::TempDir::new().expect("create temp alphacode home");
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::TempDir::new().expect("create temp megacode home");
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     codex::set_active_account_override(Some("openai-1".to_string()));
     crate::provider::clear_all_model_unavailability_for_account();
     crate::provider::populate_account_models(vec![
@@ -88,8 +88,8 @@ fn test_chatgpt_oauth_uses_luna_with_no_reasoning_when_available() {
 #[test]
 fn test_chatgpt_oauth_falls_back_to_gpt_5_4_low_when_luna_unavailable() {
     let _guard = crate::storage::lock_test_env();
-    let temp = tempfile::TempDir::new().expect("create temp alphacode home");
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::TempDir::new().expect("create temp megacode home");
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     codex::set_active_account_override(Some("openai-1".to_string()));
     crate::provider::clear_all_model_unavailability_for_account();
     crate::provider::populate_account_models(vec![SIDECAR_OPENAI_OAUTH_FALLBACK_MODEL.to_string()]);
@@ -158,9 +158,7 @@ impl crate::provider::Provider for StubProvider {
     ) -> Result<crate::provider::EventStream> {
         let reply = self.reply.clone();
         let stream = futures::stream::once(async move {
-            Ok(crate::alphacode_message_types::StreamEvent::TextDelta(
-                reply,
-            ))
+            Ok(crate::megacode_message_types::StreamEvent::TextDelta(reply))
         });
         Ok(Box::pin(stream))
     }
@@ -187,8 +185,8 @@ impl crate::provider::Provider for StubProvider {
 #[test]
 fn sidecar_uses_active_provider_when_no_oauth_creds() {
     let _guard = crate::storage::lock_test_env();
-    let temp = tempfile::TempDir::new().expect("create temp alphacode home");
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::TempDir::new().expect("create temp megacode home");
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     let _openai = EnvVarGuard::unset("OPENAI_API_KEY");
 
     // Simulate running on a non-OpenAI/Claude provider (e.g. Gemini).
@@ -218,7 +216,7 @@ fn sidecar_uses_active_provider_when_no_oauth_creds() {
 fn batched_contradiction_checks_validate_indices_and_skip_empty_candidates() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().unwrap();
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     let _openai = EnvVarGuard::unset("OPENAI_API_KEY");
     crate::provider::set_active_provider(std::sync::Arc::new(StubProvider {
         name: "stub",
@@ -256,14 +254,14 @@ fn batched_contradiction_checks_validate_indices_and_skip_empty_candidates() {
     );
 }
 
-/// Every provider alphacode supports should drive the sidecar end-to-end via the
+/// Every provider megacode supports should drive the sidecar end-to-end via the
 /// universal `complete_simple` path. We iterate over each provider label to
 /// make the "works for ALL providers" guarantee explicit and regression-proof.
 #[test]
 fn sidecar_provider_path_works_for_all_providers() {
     let _guard = crate::storage::lock_test_env();
-    let temp = tempfile::TempDir::new().expect("create temp alphacode home");
-    let _home = EnvVarGuard::set_path("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::TempDir::new().expect("create temp megacode home");
+    let _home = EnvVarGuard::set_path("MEGACODE_HOME", temp.path());
     let _openai = EnvVarGuard::unset("OPENAI_API_KEY");
 
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -342,7 +340,7 @@ fn test_build_claude_api_key_system_param_omits_identity_spoof() {
 
 #[test]
 fn test_anthropic_sidecar_prefers_api_key_respects_pinned_mode() {
-    // `ALPHACODE_RUNTIME_PROVIDER` is process-global, and this test flips it
+    // `MEGACODE_RUNTIME_PROVIDER` is process-global, and this test flips it
     // to values ("claude-api", then "claude") that another test reading it
     // concurrently would resolve differently - the TUI cost path is one:
     // a stray "claude" there makes a subscription transport look like a
@@ -351,7 +349,7 @@ fn test_anthropic_sidecar_prefers_api_key_respects_pinned_mode() {
     let _env_lock = crate::storage::lock_test_env();
     // Pinning the runtime to API-key mode must make the sidecar prefer the key.
     let _g = EnvVarGuard::set_path(
-        "ALPHACODE_RUNTIME_PROVIDER",
+        "MEGACODE_RUNTIME_PROVIDER",
         std::path::Path::new("claude-api"),
     );
     assert!(
@@ -360,7 +358,7 @@ fn test_anthropic_sidecar_prefers_api_key_respects_pinned_mode() {
     );
 
     // Pinning to OAuth mode must NOT prefer the key.
-    let _g2 = EnvVarGuard::set_path("ALPHACODE_RUNTIME_PROVIDER", std::path::Path::new("claude"));
+    let _g2 = EnvVarGuard::set_path("MEGACODE_RUNTIME_PROVIDER", std::path::Path::new("claude"));
     assert!(
         !anthropic_sidecar_prefers_api_key(),
         "claude (oauth) runtime => do not force API key"

@@ -135,7 +135,7 @@ pub(super) fn apply(
                 // Effective prompt (input + read + creation), matching the
                 // local push_turn_footer path: this feeds the cache
                 // countdown/cold indicators as "what gets resent".
-                let effective = crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+                let effective = crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
                     input,
                     app.streaming.streaming_cache_read_tokens.unwrap_or(0),
                     app.streaming.streaming_cache_creation_tokens.unwrap_or(0),
@@ -204,7 +204,7 @@ pub(super) fn apply(
                 }
 
                 let effective_prompt_tokens =
-                    crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+                    crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
                         input,
                         app.streaming.streaming_cache_read_tokens.unwrap_or(0),
                         app.streaming.streaming_cache_creation_tokens.unwrap_or(0),

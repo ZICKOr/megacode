@@ -315,5 +315,5 @@ Rules that override any instinct to "just submit it again":
 - Report IDs are verified against the platform adapter's shape
   (numeric on HackerOne/Intigriti/YesWeHack, alphanumeric on
   Bugcrowd). An unverifiable ID does not confirm a submission.
-- Drive it with `alphacode bug-bounty submissions --dir <hunt_dir>
+- Drive it with `megacode bug-bounty submissions --dir <hunt_dir>
   <begin|validate|draft|request-approval|approve|start|uncertain|reconcile|confirm|triage|close|list>`.

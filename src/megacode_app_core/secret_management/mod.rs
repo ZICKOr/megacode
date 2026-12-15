@@ -3,7 +3,7 @@
 //! # Integration status — wired into the log path only
 //!
 //! The redaction engine has exactly one production caller today: the
-//! logging funnel (`alphacode_logging::Logger::write_with_prefix` passes
+//! logging funnel (`megacode_logging::Logger::write_with_prefix` passes
 //! every file-bound log line through `redact_for_logs`, Ascension fix for
 //! audit W-06). A detected secret in a free-form log message therefore no
 //! longer reaches the on-disk log verbatim. Everything else in this

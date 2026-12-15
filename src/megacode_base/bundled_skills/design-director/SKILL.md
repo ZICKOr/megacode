@@ -432,8 +432,8 @@ large modular system (a domain contract with on-demand core, research,
 creative, capability, QA, and handoff modules); this bundled version
 condenses its method — intent inference, question-first research, the
 Visual World, capability-first routing, independent critique, the Craft
-Floor, and the Design Package handoff — into a single AlphaCode skill file,
-in AlphaCode's own words. No code, schemas, or media assets from the
+Floor, and the Design Package handoff — into a single MegaCode skill file,
+in MegaCode's own words. No code, schemas, or media assets from the
 original are included.
 
 Licensed under the MIT License, the same license as the source project.

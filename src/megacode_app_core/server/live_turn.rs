@@ -17,7 +17,7 @@ use super::{
     SwarmEvent, SwarmMember, truncate_detail, update_member_status,
     update_member_status_with_report,
 };
-use crate::alphacode_app_core::agent::Agent;
+use crate::megacode_app_core::agent::Agent;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;

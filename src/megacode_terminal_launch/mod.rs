@@ -9,19 +9,19 @@ pub struct TerminalCommand {
     pub title: Option<String>,
     pub fresh_spawn: bool,
     /// What this spawn is for (e.g. "resume", "selfdev", "swarm-agent").
-    /// Exported as `ALPHACODE_SPAWN_KIND` to spawn hooks and spawned terminals.
+    /// Exported as `MEGACODE_SPAWN_KIND` to spawn hooks and spawned terminals.
     pub kind: Option<String>,
-    /// The alphacode session this terminal will run, when known.
-    /// Exported as `ALPHACODE_SPAWN_SESSION_ID`.
+    /// The megacode session this terminal will run, when known.
+    /// Exported as `MEGACODE_SPAWN_SESSION_ID`.
     pub session_id: Option<String>,
-    /// Extra metadata env entries (e.g. `ALPHACODE_SPAWN_SWARM_ID`) exported to
+    /// Extra metadata env entries (e.g. `MEGACODE_SPAWN_SWARM_ID`) exported to
     /// spawn hooks and spawned terminals. Applied after the first-class
-    /// `ALPHACODE_SPAWN_*` keys, so entries here win on key collisions.
+    /// `MEGACODE_SPAWN_*` keys, so entries here win on key collisions.
     pub extra_env: Vec<(String, String)>,
     /// Terminal-identifying env vars captured from the *client* that requested
     /// this spawn (see [`snapshot_client_terminal_env`]). When set, these
     /// override the (possibly stale) server-inherited values for the same keys
-    /// and are also exported under a `ALPHACODE_CLIENT_*` prefix so spawn/focus
+    /// and are also exported under a `MEGACODE_CLIENT_*` prefix so spawn/focus
     /// hooks can target the terminal the user is actually attached to (#405).
     pub client_terminal_env: Vec<(String, String)>,
 }
@@ -77,7 +77,7 @@ impl TerminalCommand {
 /// Terminal/window-manager environment variables that identify *which*
 /// terminal, multiplexer, or display a client is attached to.
 ///
-/// The alphacode server process is long-lived and captures these at *its* startup,
+/// The megacode server process is long-lived and captures these at *its* startup,
 /// so once a client connects from a different terminal/tmux/zellij session the
 /// server's copies are stale. Spawn and focus hooks executed by the server then
 /// target the wrong terminal (see issue #405). To fix this, clients snapshot
@@ -351,7 +351,7 @@ fn resume_terminal_candidates_with_client_env(
 
     // A tmux client already owns the user's terminal layout. Prefer a pane in
     // that exact client over opening another emulator window. Explicit
-    // ALPHACODE_TERMINAL and configured spawn hooks still take precedence.
+    // MEGACODE_TERMINAL and configured spawn hooks still take precedence.
     if terminal_env_value(client_terminal_env, "TMUX").is_some()
         && terminal_env_value(client_terminal_env, "TMUX_PANE").is_some()
     {
@@ -391,14 +391,14 @@ fn resume_terminal_candidates_with_client_env(
 
 #[cfg(unix)]
 pub fn resume_terminal_candidates() -> Vec<String> {
-    let configured_terminal = std::env::var("ALPHACODE_TERMINAL").ok();
+    let configured_terminal = std::env::var("MEGACODE_TERMINAL").ok();
     resume_terminal_candidates_with_client_env(&[], configured_terminal.as_deref())
 }
 
 #[cfg(not(unix))]
 pub fn resume_terminal_candidates() -> Vec<String> {
     let mut candidates = Vec::new();
-    if let Ok(term) = std::env::var("ALPHACODE_TERMINAL") {
+    if let Ok(term) = std::env::var("MEGACODE_TERMINAL") {
         push_unique_terminal(&mut candidates, term);
     }
     if let Some(term) = detected_resume_terminal() {
@@ -419,7 +419,7 @@ pub fn spawn_command_in_new_terminal_with(
 
     #[cfg(unix)]
     let candidates = {
-        let configured_terminal = std::env::var("ALPHACODE_TERMINAL").ok();
+        let configured_terminal = std::env::var("MEGACODE_TERMINAL").ok();
         resume_terminal_candidates_with_client_env(
             &command.client_terminal_env,
             configured_terminal.as_deref(),
@@ -529,52 +529,52 @@ pub fn expand_home(program: &str) -> PathBuf {
     PathBuf::from(program)
 }
 
-/// The `ALPHACODE_SPAWN_*` metadata env exported to spawn hooks and to terminals
+/// The `MEGACODE_SPAWN_*` metadata env exported to spawn hooks and to terminals
 /// launched by the built-in fallback:
 ///
-/// - `ALPHACODE_SPAWN_KIND`: why this spawn happened ("resume", "selfdev",
+/// - `MEGACODE_SPAWN_KIND`: why this spawn happened ("resume", "selfdev",
 ///   "swarm-agent", ...), when known.
-/// - `ALPHACODE_SPAWN_SESSION_ID`: the alphacode session the window will run.
-/// - `ALPHACODE_SPAWN_TITLE`: the suggested window/tab title.
-/// - `ALPHACODE_SPAWN_CWD`: the working directory for the session.
-/// - `ALPHACODE_SPAWN_PROGRAM`: path of the alphacode binary to execute.
-/// - `ALPHACODE_SPAWN_COMMAND`: the full command line, shell-escaped, for hooks
+/// - `MEGACODE_SPAWN_SESSION_ID`: the megacode session the window will run.
+/// - `MEGACODE_SPAWN_TITLE`: the suggested window/tab title.
+/// - `MEGACODE_SPAWN_CWD`: the working directory for the session.
+/// - `MEGACODE_SPAWN_PROGRAM`: path of the megacode binary to execute.
+/// - `MEGACODE_SPAWN_COMMAND`: the full command line, shell-escaped, for hooks
 ///   (like tmux) that take a single shell-command string.
 ///
-/// `TerminalCommand::extra_env` entries (e.g. `ALPHACODE_SPAWN_SWARM_ID`,
-/// `ALPHACODE_SPAWN_COORDINATOR_SESSION_ID`) are appended last and win collisions.
+/// `TerminalCommand::extra_env` entries (e.g. `MEGACODE_SPAWN_SWARM_ID`,
+/// `MEGACODE_SPAWN_COORDINATOR_SESSION_ID`) are appended last and win collisions.
 fn spawn_metadata_env(command: &TerminalCommand, cwd: &Path) -> Vec<(String, String)> {
     let mut env: Vec<(String, String)> = Vec::new();
     if let Some(kind) = &command.kind {
-        env.push(("ALPHACODE_SPAWN_KIND".to_string(), kind.clone()));
+        env.push(("MEGACODE_SPAWN_KIND".to_string(), kind.clone()));
     }
     if let Some(session_id) = &command.session_id {
-        env.push(("ALPHACODE_SPAWN_SESSION_ID".to_string(), session_id.clone()));
+        env.push(("MEGACODE_SPAWN_SESSION_ID".to_string(), session_id.clone()));
     }
     if let Some(title) = &command.title {
-        env.push(("ALPHACODE_SPAWN_TITLE".to_string(), title.clone()));
+        env.push(("MEGACODE_SPAWN_TITLE".to_string(), title.clone()));
     }
     env.push((
-        "ALPHACODE_SPAWN_CWD".to_string(),
+        "MEGACODE_SPAWN_CWD".to_string(),
         cwd.to_string_lossy().into_owned(),
     ));
     env.push((
-        "ALPHACODE_SPAWN_PROGRAM".to_string(),
+        "MEGACODE_SPAWN_PROGRAM".to_string(),
         command.program.to_string_lossy().into_owned(),
     ));
     env.push((
-        "ALPHACODE_SPAWN_COMMAND".to_string(),
+        "MEGACODE_SPAWN_COMMAND".to_string(),
         shell_command(&command_parts(command)),
     ));
     // Re-export the requesting client's terminal env so spawn/focus hooks use
     // the client's terminal, not the server's stale startup env (#405). Each
     // var is exported both under its native name (overriding the inherited
     // value the spawned process/hook would otherwise see) and under a
-    // `ALPHACODE_CLIENT_<NAME>` alias so hooks can explicitly distinguish the
+    // `MEGACODE_CLIENT_<NAME>` alias so hooks can explicitly distinguish the
     // client's terminal from the server's.
     for (key, value) in sanitize_client_terminal_env(command.client_terminal_env.clone()) {
         env.push((key.clone(), value.clone()));
-        env.push((format!("ALPHACODE_CLIENT_{key}"), value.clone()));
+        env.push((format!("MEGACODE_CLIENT_{key}"), value.clone()));
     }
     env.extend(command.extra_env.iter().cloned());
     env
@@ -584,11 +584,11 @@ fn spawn_metadata_env(command: &TerminalCommand, cwd: &Path) -> Vec<(String, Str
 ///
 /// The hook command is parsed shell-style, then the target program and its
 /// arguments are appended as additional argv entries (the `$TERMINAL -e`
-/// convention), so `hook --flag` becomes `hook --flag <alphacode> <args...>`.
+/// convention), so `hook --flag` becomes `hook --flag <megacode> <args...>`.
 /// The hook runs in the session working directory with the full
-/// `ALPHACODE_SPAWN_*` metadata env set (see [`spawn_metadata_env`]); hooks that
+/// `MEGACODE_SPAWN_*` metadata env set (see [`spawn_metadata_env`]); hooks that
 /// need a single shell-command string (tmux, kitty `@ launch`) can use
-/// `$ALPHACODE_SPAWN_COMMAND` instead of the appended argv.
+/// `$MEGACODE_SPAWN_COMMAND` instead of the appended argv.
 pub fn build_hook_spawn_command(
     hook: &str,
     command: &TerminalCommand,
@@ -608,7 +608,7 @@ pub fn build_hook_spawn_command(
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     if command.fresh_spawn {
-        cmd.env("ALPHACODE_FRESH_SPAWN", "1");
+        cmd.env("MEGACODE_FRESH_SPAWN", "1");
     }
     for (key, value) in spawn_metadata_env(command, cwd) {
         cmd.env(key, value);
@@ -617,14 +617,14 @@ pub fn build_hook_spawn_command(
 }
 
 fn build_spawn_command(term: &str, command: &TerminalCommand, cwd: &Path) -> Option<Command> {
-    let title = command.title.as_deref().unwrap_or("alphacode");
+    let title = command.title.as_deref().unwrap_or("megacode");
     let mut cmd = Command::new(term);
     cmd.current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     if command.fresh_spawn {
-        cmd.env("ALPHACODE_FRESH_SPAWN", "1");
+        cmd.env("MEGACODE_FRESH_SPAWN", "1");
     }
 
     match term {
@@ -655,7 +655,7 @@ fn build_spawn_command(term: &str, command: &TerminalCommand, cwd: &Path) -> Opt
                 .args(["-na", "Ghostty", "--args", "-e", "/bin/bash", "-lc"])
                 .arg(shell);
             if command.fresh_spawn {
-                cmd.env("ALPHACODE_FRESH_SPAWN", "1");
+                cmd.env("MEGACODE_FRESH_SPAWN", "1");
             }
         }
         "kitty" => {
@@ -703,7 +703,7 @@ fn build_spawn_command(term: &str, command: &TerminalCommand, cwd: &Path) -> Opt
             // `open -a Terminal <binary> --args ...` does NOT execute the binary with
             // arguments; it asks Terminal to open the file as a document. On a default
             // macOS install (where Apple Terminal is the only available terminal), that
-            // means split/resume spawns silently fail to launch alphacode. Use AppleScript's
+            // means split/resume spawns silently fail to launch megacode. Use AppleScript's
             // `do script` so the command actually runs in a new Terminal window.
             cmd = Command::new("osascript");
             cmd.args(["-e", &macos_terminal_applescript(command, cwd)]);
@@ -717,8 +717,8 @@ fn build_spawn_command(term: &str, command: &TerminalCommand, cwd: &Path) -> Opt
         "cmd" => {
             // `start` treats its FIRST *quoted* argument as the window title
             // and the next token as the program. The title must always be
-            // force-quoted (even single words): unquoted, `start alphacode
-            // cmd.exe /K ...` runs a program named `alphacode` instead of
+            // force-quoted (even single words): unquoted, `start megacode
+            // cmd.exe /K ...` runs a program named `megacode` instead of
             // cmd.exe.
             cmd.args([
                 "/C",
@@ -735,7 +735,7 @@ fn build_spawn_command(term: &str, command: &TerminalCommand, cwd: &Path) -> Opt
     // Export spawn metadata to the terminal process so programs running
     // inside (shells, multiplexers) can also see why the window was opened.
     // Note: terminals launched indirectly (macOS `open`/`osascript` paths) do
-    // not inherit this env, matching the existing ALPHACODE_FRESH_SPAWN caveat.
+    // not inherit this env, matching the existing MEGACODE_FRESH_SPAWN caveat.
     for (key, value) in spawn_metadata_env(command, cwd) {
         cmd.env(key, value);
     }
@@ -785,7 +785,7 @@ fn macos_terminal_inner_script(command: &TerminalCommand, cwd: &Path) -> String 
         "cd {} && exec {}{}",
         sh_escape(&cwd.to_string_lossy()),
         if command.fresh_spawn {
-            "env ALPHACODE_FRESH_SPAWN=1 "
+            "env MEGACODE_FRESH_SPAWN=1 "
         } else {
             ""
         },
@@ -816,16 +816,15 @@ mod tests {
     fn spawn_metadata_env_reexports_client_terminal_env_with_native_and_client_keys() {
         // A spawn carrying the requesting client's terminal env (#405) should
         // export each var both natively (overriding the spawned process's
-        // inherited/stale value) and under a `ALPHACODE_CLIENT_*` alias so hooks can
+        // inherited/stale value) and under a `MEGACODE_CLIENT_*` alias so hooks can
         // distinguish the client's terminal from the server's.
-        let command =
-            TerminalCommand::new("/usr/local/bin/alphacode", vec!["--resume".to_string()])
-                .kind("swarm-agent")
-                .session_id("ses_405")
-                .client_terminal_env(vec![
-                    ("ZELLIJ_SESSION_NAME".to_string(), "sessionB".to_string()),
-                    ("DISPLAY".to_string(), ":1".to_string()),
-                ]);
+        let command = TerminalCommand::new("/usr/local/bin/megacode", vec!["--resume".to_string()])
+            .kind("swarm-agent")
+            .session_id("ses_405")
+            .client_terminal_env(vec![
+                ("ZELLIJ_SESSION_NAME".to_string(), "sessionB".to_string()),
+                ("DISPLAY".to_string(), ":1".to_string()),
+            ]);
         let env = spawn_metadata_env(&command, Path::new("/tmp/work"));
 
         let lookup = |key: &str| {
@@ -837,28 +836,27 @@ mod tests {
 
         assert_eq!(lookup("ZELLIJ_SESSION_NAME").as_deref(), Some("sessionB"));
         assert_eq!(
-            lookup("ALPHACODE_CLIENT_ZELLIJ_SESSION_NAME").as_deref(),
+            lookup("MEGACODE_CLIENT_ZELLIJ_SESSION_NAME").as_deref(),
             Some("sessionB")
         );
         assert_eq!(lookup("DISPLAY").as_deref(), Some(":1"));
-        assert_eq!(lookup("ALPHACODE_CLIENT_DISPLAY").as_deref(), Some(":1"));
+        assert_eq!(lookup("MEGACODE_CLIENT_DISPLAY").as_deref(), Some(":1"));
         // The first-class spawn metadata still flows through.
         assert_eq!(
-            lookup("ALPHACODE_SPAWN_KIND").as_deref(),
+            lookup("MEGACODE_SPAWN_KIND").as_deref(),
             Some("swarm-agent")
         );
     }
 
     #[test]
     fn spawn_metadata_env_without_client_env_has_no_client_keys() {
-        let command =
-            TerminalCommand::new("/usr/local/bin/alphacode", vec!["--resume".to_string()])
-                .kind("resume")
-                .session_id("ses_plain");
+        let command = TerminalCommand::new("/usr/local/bin/megacode", vec!["--resume".to_string()])
+            .kind("resume")
+            .session_id("ses_plain");
         let env = spawn_metadata_env(&command, Path::new("/tmp/work"));
         assert!(
-            !env.iter().any(|(k, _)| k.starts_with("ALPHACODE_CLIENT_")),
-            "no client terminal env should produce no ALPHACODE_CLIENT_* keys"
+            !env.iter().any(|(k, _)| k.starts_with("MEGACODE_CLIENT_")),
+            "no client terminal env should produce no MEGACODE_CLIENT_* keys"
         );
     }
 
@@ -868,7 +866,7 @@ mod tests {
         // `set_session_client_env` already filters it, a spawn must not rely on
         // that: forwarding `PATH`/`LD_PRELOAD` verbatim would hand a connecting
         // client arbitrary code execution in the hook/spawn process.
-        let command = TerminalCommand::new("/usr/local/bin/alphacode", Vec::new())
+        let command = TerminalCommand::new("/usr/local/bin/megacode", Vec::new())
             .kind("swarm-agent")
             .session_id("ses_peer")
             .client_terminal_env(vec![
@@ -880,12 +878,12 @@ mod tests {
 
         assert!(
             !env.iter()
-                .any(|(k, _)| k == "PATH" || k == "ALPHACODE_CLIENT_PATH"),
+                .any(|(k, _)| k == "PATH" || k == "MEGACODE_CLIENT_PATH"),
             "PATH from a client snapshot must never reach the spawn hook"
         );
         assert!(
             !env.iter()
-                .any(|(k, _)| k == "LD_PRELOAD" || k == "ALPHACODE_CLIENT_LD_PRELOAD"),
+                .any(|(k, _)| k == "LD_PRELOAD" || k == "MEGACODE_CLIENT_LD_PRELOAD"),
             "LD_PRELOAD from a client snapshot must never reach the spawn hook"
         );
         // The terminal var the snapshot legitimately carried still flows.
@@ -902,7 +900,7 @@ mod tests {
             ("TMUX_PANE".to_string(), "%3".to_string()),
             ("PATH".to_string(), "/tmp/evil".to_string()),
             ("LDYNAMIC".to_string(), "x".to_string()),
-            ("ALPHACODE_CLIENT_PATH".to_string(), "y".to_string()),
+            ("MEGACODE_CLIENT_PATH".to_string(), "y".to_string()),
         ]);
         assert_eq!(sanitized, vec![("TMUX_PANE".to_string(), "%3".to_string())]);
     }
@@ -1009,12 +1007,12 @@ mod tests {
     #[cfg(unix)]
     fn missing_tmux_binary_falls_back_to_detected_emulator() {
         let _guard = ENV_LOCK.lock().unwrap();
-        let previous_terminal = std::env::var_os("ALPHACODE_TERMINAL");
+        let previous_terminal = std::env::var_os("MEGACODE_TERMINAL");
         unsafe {
-            std::env::remove_var("ALPHACODE_TERMINAL");
+            std::env::remove_var("MEGACODE_TERMINAL");
         }
         let command =
-            TerminalCommand::new("/usr/local/bin/alphacode", vec![]).client_terminal_env(vec![
+            TerminalCommand::new("/usr/local/bin/megacode", vec![]).client_terminal_env(vec![
                 (
                     "TMUX".to_string(),
                     "/tmp/tmux-1000/default,123,0".to_string(),
@@ -1036,8 +1034,8 @@ mod tests {
             });
 
         match previous_terminal {
-            Some(value) => unsafe { std::env::set_var("ALPHACODE_TERMINAL", value) },
-            None => unsafe { std::env::remove_var("ALPHACODE_TERMINAL") },
+            Some(value) => unsafe { std::env::set_var("MEGACODE_TERMINAL", value) },
+            None => unsafe { std::env::remove_var("MEGACODE_TERMINAL") },
         }
         assert!(matches!(result, Ok(true)));
         assert_eq!(attempts, vec!["tmux", "kitty"]);
@@ -1047,7 +1045,7 @@ mod tests {
     #[cfg(unix)]
     fn tmux_spawn_opens_right_split_in_requesting_pane() {
         let command = TerminalCommand::new(
-            "/usr/local/bin/alphacode",
+            "/usr/local/bin/megacode",
             vec!["--resume".to_string(), "ses_tmux".to_string()],
         )
         .client_terminal_env(vec![
@@ -1074,7 +1072,7 @@ mod tests {
                 "%42",
                 "-c",
                 "/work/dir",
-                "/usr/local/bin/alphacode",
+                "/usr/local/bin/megacode",
                 "--resume",
                 "ses_tmux",
             ]
@@ -1085,8 +1083,8 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn shell_command_quotes_arguments() {
-        let shell = shell_command(&["alphacode".to_string(), "it's ok".to_string()]);
-        assert_eq!(shell, "'alphacode' 'it'\"'\"'s ok'");
+        let shell = shell_command(&["megacode".to_string(), "it's ok".to_string()]);
+        assert_eq!(shell, "'megacode' 'it'\"'\"'s ok'");
     }
 
     #[test]
@@ -1100,54 +1098,51 @@ mod tests {
 
     #[test]
     #[cfg(not(unix))]
-    fn windows_cmd_fallback_runs_alphacode_under_cmd_k() {
+    fn windows_cmd_fallback_runs_megacode_under_cmd_k() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from(r"C:\Program Files\alphacode\alphacode.exe"),
+            std::path::PathBuf::from(r"C:\Program Files\megacode\megacode.exe"),
             vec!["self-dev".to_string()],
         )
-        .title("alphacode");
+        .title("megacode");
         let cmd = build_spawn_command("cmd", &command, Path::new(r"C:\Users\me")).unwrap();
         let args: Vec<String> = cmd
             .get_args()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect();
         // The title must be quoted: `start` treats the first quoted token as
-        // the window title. Unquoted, `start alphacode cmd.exe /K ...` tries
-        // to run a program named `alphacode` instead of cmd.exe.
-        assert_eq!(
-            &args[..5],
-            ["/C", "start", "\"alphacode\"", "cmd.exe", "/K"]
-        );
-        assert!(args[5].contains(r#""C:\Program Files\alphacode\alphacode.exe""#));
+        // the window title. Unquoted, `start megacode cmd.exe /K ...` tries
+        // to run a program named `megacode` instead of cmd.exe.
+        assert_eq!(&args[..5], ["/C", "start", "\"megacode\"", "cmd.exe", "/K"]);
+        assert!(args[5].contains(r#""C:\Program Files\megacode\megacode.exe""#));
         assert!(args[5].contains("self-dev"));
     }
 
     #[test]
     #[cfg(target_os = "macos")]
-    fn macos_terminal_inner_script_runs_alphacode() {
+    fn macos_terminal_inner_script_runs_megacode() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from("/usr/local/bin/alphacode"),
+            std::path::PathBuf::from("/usr/local/bin/megacode"),
             vec!["--resume".to_string(), "abc-123".to_string()],
         );
         let script = macos_terminal_inner_script(&command, Path::new("/work/dir"));
         assert_eq!(
             script,
-            "cd '/work/dir' && exec '/usr/local/bin/alphacode' '--resume' 'abc-123'"
+            "cd '/work/dir' && exec '/usr/local/bin/megacode' '--resume' 'abc-123'"
         );
-        // Must actually exec alphacode, not the broken `open -a Terminal <file>` form.
-        assert!(script.contains("exec '/usr/local/bin/alphacode'"));
+        // Must actually exec megacode, not the broken `open -a Terminal <file>` form.
+        assert!(script.contains("exec '/usr/local/bin/megacode'"));
     }
 
     #[test]
     #[cfg(target_os = "macos")]
     fn macos_terminal_inner_script_injects_fresh_spawn() {
         let command =
-            TerminalCommand::new(std::path::PathBuf::from("/usr/local/bin/alphacode"), vec![])
+            TerminalCommand::new(std::path::PathBuf::from("/usr/local/bin/megacode"), vec![])
                 .fresh_spawn();
         let script = macos_terminal_inner_script(&command, Path::new("/tmp"));
         assert_eq!(
             script,
-            "cd '/tmp' && exec env ALPHACODE_FRESH_SPAWN=1 '/usr/local/bin/alphacode'"
+            "cd '/tmp' && exec env MEGACODE_FRESH_SPAWN=1 '/usr/local/bin/megacode'"
         );
     }
 
@@ -1155,7 +1150,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     fn macos_terminal_applescript_uses_do_script() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from("/usr/local/bin/alphacode"),
+            std::path::PathBuf::from("/usr/local/bin/megacode"),
             vec!["--resume".to_string(), "abc-123".to_string()],
         );
         let applescript = macos_terminal_applescript(&command, Path::new("/work/dir"));
@@ -1163,7 +1158,7 @@ mod tests {
         assert!(applescript.contains("do script"));
         // The shell's single quotes survive; AppleScript only escapes \\ and ".
         assert!(!applescript.contains("exec \\\""));
-        assert!(applescript.contains("'/usr/local/bin/alphacode'"));
+        assert!(applescript.contains("'/usr/local/bin/megacode'"));
     }
 
     // Reproduction for issue #203 part 3: when no terminal emulator can be
@@ -1172,7 +1167,7 @@ mod tests {
     #[test]
     fn no_terminal_available_returns_ok_false() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from("/usr/local/bin/alphacode"),
+            std::path::PathBuf::from("/usr/local/bin/megacode"),
             vec!["--resume".to_string(), "abc-123".to_string()],
         );
         let result = spawn_command_in_new_terminal_with(&command, Path::new("/tmp"), |_cmd| {
@@ -1218,13 +1213,13 @@ mod tests {
     #[test]
     fn hook_spawn_command_appends_program_args_and_exports_metadata() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from("/usr/local/bin/alphacode"),
+            std::path::PathBuf::from("/usr/local/bin/megacode"),
             vec!["--resume".to_string(), "ses_abc".to_string()],
         )
-        .title("🦊 alphacode ses_abc")
+        .title("🦊 megacode ses_abc")
         .kind("swarm-agent")
         .session_id("ses_abc")
-        .spawn_env("ALPHACODE_SPAWN_SWARM_ID", "swarm-1")
+        .spawn_env("MEGACODE_SPAWN_SWARM_ID", "swarm-1")
         .fresh_spawn();
 
         let cmd = build_hook_spawn_command("tmux-hook --flag", &command, Path::new("/work/dir"))
@@ -1237,7 +1232,7 @@ mod tests {
             .collect();
         assert_eq!(
             args,
-            vec!["--flag", "/usr/local/bin/alphacode", "--resume", "ses_abc"]
+            vec!["--flag", "/usr/local/bin/megacode", "--resume", "ses_abc"]
         );
         assert_eq!(
             cmd.get_current_dir(),
@@ -1246,36 +1241,36 @@ mod tests {
         );
 
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_KIND").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_KIND").as_deref(),
             Some("swarm-agent")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_SESSION_ID").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_SESSION_ID").as_deref(),
             Some("ses_abc")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_TITLE").as_deref(),
-            Some("🦊 alphacode ses_abc")
+            env_value(&cmd, "MEGACODE_SPAWN_TITLE").as_deref(),
+            Some("🦊 megacode ses_abc")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_CWD").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_CWD").as_deref(),
             Some("/work/dir")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_PROGRAM").as_deref(),
-            Some("/usr/local/bin/alphacode")
+            env_value(&cmd, "MEGACODE_SPAWN_PROGRAM").as_deref(),
+            Some("/usr/local/bin/megacode")
         );
         #[cfg(unix)]
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_COMMAND").as_deref(),
-            Some("'/usr/local/bin/alphacode' '--resume' 'ses_abc'")
+            env_value(&cmd, "MEGACODE_SPAWN_COMMAND").as_deref(),
+            Some("'/usr/local/bin/megacode' '--resume' 'ses_abc'")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_SWARM_ID").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_SWARM_ID").as_deref(),
             Some("swarm-1")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_FRESH_SPAWN").as_deref(),
+            env_value(&cmd, "MEGACODE_FRESH_SPAWN").as_deref(),
             Some("1")
         );
     }
@@ -1284,7 +1279,7 @@ mod tests {
     #[cfg(all(unix, not(target_os = "macos")))]
     fn builtin_terminal_spawn_exports_metadata_env() {
         let command = TerminalCommand::new(
-            std::path::PathBuf::from("/usr/local/bin/alphacode"),
+            std::path::PathBuf::from("/usr/local/bin/megacode"),
             vec!["--resume".to_string(), "ses_abc".to_string()],
         )
         .kind("resume")
@@ -1293,11 +1288,11 @@ mod tests {
         let cmd = build_spawn_command("kitty", &command, Path::new("/work/dir"))
             .expect("kitty spawn command should build");
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_KIND").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_KIND").as_deref(),
             Some("resume")
         );
         assert_eq!(
-            env_value(&cmd, "ALPHACODE_SPAWN_SESSION_ID").as_deref(),
+            env_value(&cmd, "MEGACODE_SPAWN_SESSION_ID").as_deref(),
             Some("ses_abc")
         );
     }
@@ -1309,7 +1304,7 @@ mod tests {
     // exercise them here on every platform.
     #[test]
     fn windows_arg_quote_handles_plain_and_complex() {
-        assert_eq!(windows_arg_quote("alphacode"), "alphacode");
+        assert_eq!(windows_arg_quote("megacode"), "megacode");
         assert_eq!(windows_arg_quote(""), "\"\"");
         assert_eq!(windows_arg_quote("with space"), "\"with space\"");
         // Pipe, ampersand, caret, angle-bracket and embedded double-quote
@@ -1325,8 +1320,8 @@ mod tests {
     #[test]
     fn windows_command_line_joins_quoted_args() {
         assert_eq!(
-            windows_command_line(&["alphacode".to_string(), "self-dev".to_string(),]),
-            "alphacode self-dev",
+            windows_command_line(&["megacode".to_string(), "self-dev".to_string(),]),
+            "megacode self-dev",
         );
         assert_eq!(
             windows_command_line(&[

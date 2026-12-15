@@ -12,12 +12,12 @@ fn configure_system_allocator() {
     const M_MMAP_THRESHOLD: i32 = -3;
 
     let arena_max =
-        parse_alloc_tuning_env("MEGACODE_GLIBC_ARENA_MAX", "ALPHACODE_GLIBC_ARENA_MAX", 4);
+        parse_alloc_tuning_env("MEGACODE_GLIBC_ARENA_MAX", "MEGACODE_GLIBC_ARENA_MAX", 4);
     let _ = unsafe { mallopt(M_ARENA_MAX, arena_max) };
 
     let mmap_threshold = parse_alloc_tuning_env(
         "MEGACODE_GLIBC_MMAP_THRESHOLD",
-        "ALPHACODE_GLIBC_MMAP_THRESHOLD",
+        "MEGACODE_GLIBC_MMAP_THRESHOLD",
         256 * 1024,
     );
     let _ = unsafe { mallopt(M_MMAP_THRESHOLD, mmap_threshold) };
@@ -71,11 +71,11 @@ fn run_main() -> Result<()> {
     // TLS sockets; the init cost of the ring crypto provider can dominate
     // startup for those subcommands, which are expected to return quickly.
     if let Some(source) = cli_launch_hint_source_invocation() {
-        return alphacode::setup_hints::run_setup_hotkey(false, false, false, Some(&source));
+        return megacode::setup_hints::run_setup_hotkey(false, false, false, Some(&source));
     }
 
     if is_macos_hotkey_listener_invocation() {
-        return alphacode::setup_hints::run_macos_hotkey_listener_main_thread();
+        return megacode::setup_hints::run_macos_hotkey_listener_main_thread();
     }
 
     #[allow(deprecated)]
@@ -85,7 +85,7 @@ fn run_main() -> Result<()> {
     // enable both IO and time drivers, and configure the scheduler for
     // low-latency agent workloads.
     let worker_threads = std::env::var("MEGACODE_WORKER_THREADS")
-        .or_else(|_| std::env::var("ALPHACODE_WORKER_THREADS"))
+        .or_else(|_| std::env::var("MEGACODE_WORKER_THREADS"))
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or_else(|| {
@@ -97,7 +97,7 @@ fn run_main() -> Result<()> {
         });
 
     let blocking_threads = std::env::var("MEGACODE_BLOCKING_THREADS")
-        .or_else(|_| std::env::var("ALPHACODE_BLOCKING_THREADS"))
+        .or_else(|_| std::env::var("MEGACODE_BLOCKING_THREADS"))
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(512);
@@ -123,12 +123,12 @@ fn run_main() -> Result<()> {
         .build()?;
 
     runtime
-        .block_on(async { alphacode::run().await })
+        .block_on(async { megacode::run().await })
         .inspect(|_| {
             // Flush the buffered log on the normal exit path. `LOGGER` is a
             // `static`, so its `Drop` never runs; this is the reliable place
             // to push the tail of the log to disk.
-            alphacode::alphacode_logging::flush();
+            megacode::megacode_logging::flush();
         })
 }
 

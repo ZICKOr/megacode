@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::ActiveProvider;
+use crate::megacode_provider_core::ActiveProvider;
 use crate::protocol::{AuthChanged, CatalogNamespace, RuntimeProviderKey};
 use crate::provider::ModelRoute;
 use crate::provider::activation::{ProviderActivation, RuntimeProviderId};
@@ -238,14 +238,14 @@ pub fn globally_preferred_default_route(routes: &[ModelRoute]) -> Option<ModelRo
 fn globally_preferred_model_rank(model: &str) -> (u8, usize) {
     let normalized = normalize_model_for_preference(model);
     let openai_default =
-        normalize_model_for_preference(crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL);
+        normalize_model_for_preference(crate::megacode_provider_core::DEFAULT_OPENAI_MODEL);
     let claude_default =
-        normalize_model_for_preference(crate::alphacode_provider_core::DEFAULT_CLAUDE_MODEL);
+        normalize_model_for_preference(crate::megacode_provider_core::DEFAULT_CLAUDE_MODEL);
 
     if normalized == openai_default {
         return (0, 0);
     }
-    // Some catalogs expose the clean release id instead of alphacode's Sol route.
+    // Some catalogs expose the clean release id instead of megacode's Sol route.
     if normalized == "gpt-5.6" {
         return (1, 0);
     }
@@ -319,7 +319,7 @@ const ALL_HIVE_MODELS: &[&str] = &["zai-org/glm-5.3-flash"];
 /// Copilot and Cursor proxy Claude/OpenAI models under their bare canonical ids
 /// (`copilot:claude-opus-4-8`), so they share the same "catalog lists the cheap
 /// model first" hazard as a direct login and get the combined Claude+OpenAI
-/// order. The Claude/OpenAI subscription default bias mirrors alphacode's global
+/// order. The Claude/OpenAI subscription default bias mirrors megacode's global
 /// default model. Bedrock/Azure/Gemini/Antigravity are native hosted catalogs
 /// whose route lists are often ordered oldest-first, so they get an explicit
 /// curated order too.
@@ -339,7 +339,7 @@ fn provider_preferred_model_orders(
         // Gemini (Code Assist OAuth) and Antigravity both serve Gemini models.
         Some("gemini") | Some("antigravity") => &[ALL_GEMINI_MODELS],
         // Alphax Free (bundled free gateway): rank curated free models first.
-        Some("alphax-free") => crate::alphacode_provider_metadata::alphax_free_preferred_orders(),
+        Some("alphax-free") => crate::megacode_provider_metadata::alphax_free_preferred_orders(),
         // Experiential Labs + TheHive AI free-gift catalogs: flagship first.
         Some("explabs") => &[ALL_EXPLABS_MODELS],
         Some("hive") => &[ALL_HIVE_MODELS],
@@ -377,7 +377,7 @@ fn preferred_model_rank(orders: &[&[&str]], model: &str) -> usize {
 ///   `accounts/fireworks/models/qwen3-coder` -> `qwen3-coder`
 ///   `models/gemini-3-pro-preview` -> `gemini-3-pro`
 fn normalize_model_for_preference(model: &str) -> String {
-    let mut id = crate::alphacode_provider_core::model_id::canonical(model);
+    let mut id = crate::megacode_provider_core::model_id::canonical(model);
 
     // Drop a `/`-qualified path prefix (`accounts/x/models/y`, `models/gemini`).
     if let Some(idx) = id.rfind('/') {
@@ -393,7 +393,7 @@ fn normalize_model_for_preference(model: &str) -> String {
     }
 
     // Drop a trailing release-date suffix.
-    id = crate::alphacode_provider_core::model_id::strip_date_suffix(&id).to_string();
+    id = crate::megacode_provider_core::model_id::strip_date_suffix(&id).to_string();
 
     // Drop a trailing `-preview`/`-exp`/`-latest` marketing suffix so Gemini
     // preview ids match their canonical family entry.
@@ -781,12 +781,12 @@ fn route_matches_activation(route: &ModelRoute, activation: &AuthActivationResul
                 crate::provider::ModelRouteApiMethod::CodeAssistOAuth
             );
         }
-        "alphacode" => {
-            // AlphaCode subscription routes deliberately keep their managed public
+        "megacode" => {
+            // MegaCode subscription routes deliberately keep their managed public
             // identity even though the runtime reuses OpenRouter transport code.
             return matches!(
                 api_method,
-                crate::provider::ModelRouteApiMethod::AlphacodeSubscription
+                crate::provider::ModelRouteApiMethod::MegacodeSubscription
             );
         }
         "azure-openai" => {
@@ -840,16 +840,16 @@ pub fn normalized_auth_provider_id(provider_hint: Option<&str>) -> Option<&'stat
 
 /// Pick the preferred first-run provider when the machine already has working
 /// OpenAI and/or Anthropic credentials. Keep this aligned with
-/// `crate::alphacode_provider_core::auto_default_provider`: Claude wins when both families
+/// `crate::megacode_provider_core::auto_default_provider`: Claude wins when both families
 /// are available, and OAuth wins over an API key within the same family.
 ///
 /// Returning the auth-specific provider id (`openai` vs `openai-api`, `claude`
 /// vs `claude-api`) matters because post-login activation uses it to select the
 /// matching route and its strongest available model.
 pub fn preferred_frontier_auth_provider(
-    status: &crate::alphacode_base::auth::AuthStatus,
+    status: &crate::megacode_base::auth::AuthStatus,
 ) -> Option<&'static str> {
-    use crate::alphacode_base::auth::AuthState;
+    use crate::megacode_base::auth::AuthState;
 
     if status.anthropic.state == AuthState::Available {
         if status.anthropic.has_oauth && status.anthropic.oauth_state == AuthState::Available {
@@ -888,7 +888,7 @@ fn normalized_login_provider_id(provider_id: &str) -> Option<&'static str> {
             Some("openai-api")
         }
         "openrouter" => Some("openrouter"),
-        "alphacode" | "subscription" | "alphacode-subscription" => Some("alphacode"),
+        "megacode" | "subscription" | "megacode-subscription" => Some("megacode"),
         "bedrock" | "aws-bedrock" | "aws_bedrock" => Some("bedrock"),
         "cursor" => Some("cursor"),
         "copilot" => Some("copilot"),
@@ -942,14 +942,14 @@ fn api_key_env_bindings_for_provider(provider_id: &str) -> Vec<(String, String)>
             "OPENROUTER_API_KEY".to_string(),
             "openrouter.env".to_string(),
         )],
-        "alphacode" => vec![
+        "megacode" => vec![
             (
-                crate::subscription_catalog::ALPHACODE_API_KEY_ENV.to_string(),
-                crate::subscription_catalog::ALPHACODE_ENV_FILE.to_string(),
+                crate::subscription_catalog::MEGACODE_API_KEY_ENV.to_string(),
+                crate::subscription_catalog::MEGACODE_ENV_FILE.to_string(),
             ),
             (
-                crate::subscription_catalog::ALPHACODE_API_BASE_ENV.to_string(),
-                crate::subscription_catalog::ALPHACODE_ENV_FILE.to_string(),
+                crate::subscription_catalog::MEGACODE_API_BASE_ENV.to_string(),
+                crate::subscription_catalog::MEGACODE_ENV_FILE.to_string(),
             ),
         ],
         "bedrock" => vec![
@@ -998,7 +998,7 @@ fn api_key_env_bindings_for_provider(provider_id: &str) -> Vec<(String, String)>
 /// Make freshly saved credentials win over stale env vars inherited by this
 /// process (issue #453).
 ///
-/// `/login` persists API keys to the per-provider env file under the alphacode
+/// `/login` persists API keys to the per-provider env file under the megacode
 /// config dir, but credential resolution
 /// ([`crate::provider_catalog::load_api_key_from_env_or_config`]) prefers the
 /// process env var. A long-lived server that inherited a stale
@@ -1048,7 +1048,7 @@ fn sync_process_env_from_saved_credentials(
             continue;
         }
         let had_stale_env = env_value.is_some();
-        crate::alphacode_core::env::set_var(&env_key, &file_value);
+        crate::megacode_core::env::set_var(&env_key, &file_value);
         crate::logging::auth_event(
             "auth_changed_env_synced_from_file",
             provider_id,
@@ -1145,7 +1145,7 @@ fn direct_provider_activation(provider_id: &str) -> Option<ProviderActivation> {
         "openai" => (RuntimeProviderId::OpenAi, ActiveProvider::OpenAI),
         "openai-api" => (RuntimeProviderId::OpenAiApiKey, ActiveProvider::OpenAI),
         "openrouter" => (RuntimeProviderId::OpenRouter, ActiveProvider::OpenRouter),
-        "alphacode" => (RuntimeProviderId::Alphacode, ActiveProvider::OpenRouter),
+        "megacode" => (RuntimeProviderId::Megacode, ActiveProvider::OpenRouter),
         "bedrock" => (RuntimeProviderId::Bedrock, ActiveProvider::Bedrock),
         "muse" => (RuntimeProviderId::Muse, ActiveProvider::Muse),
         "cursor" => (RuntimeProviderId::Cursor, ActiveProvider::Cursor),
@@ -1177,7 +1177,7 @@ pub fn model_switch_request_for_provider_id(
         Some("openai") => format!("openai-oauth:{}", model),
         Some("openai-api") => format!("openai-api:{}", model),
         Some("openrouter") => format!("openrouter:{}", model),
-        Some("alphacode") => model.to_string(),
+        Some("megacode") => model.to_string(),
         Some("bedrock") => format!("bedrock:{}", model),
         Some("muse") => format!("muse:{model}"),
         Some("cursor") => format!("cursor:{}", model),

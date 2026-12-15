@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn import_review_cursor_navigation_wraps() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let mut review = ImportReview::new(vec![
         ExternalAuthReviewCandidate::fixture("Cursor", "Cursor"),
@@ -45,8 +45,8 @@ fn import_review_cursor_navigation_wraps() {
 
 #[test]
 fn import_review_decision_timer_counts_down_and_times_out() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{DECISION_TIMEOUT, ImportReview};
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{DECISION_TIMEOUT, ImportReview};
 
     let mut review =
         ImportReview::new(vec![ExternalAuthReviewCandidate::fixture("Cursor", "Cursor")]).unwrap();
@@ -62,7 +62,7 @@ fn import_review_decision_timer_counts_down_and_times_out() {
 
 #[test]
 fn continue_prompt_key_y_consumes_and_advances() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = onboarding_test_app();
         if let Some(flow) = app.onboarding_flow.as_mut() {
             flow.phase = OnboardingPhase::ContinuePrompt {
@@ -92,9 +92,9 @@ fn continue_prompt_key_ignored_when_not_in_phase() {
 
 #[test]
 fn liveness_import_review_decline_all_then_enter_escapes() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
+    with_temp_megacode_home(|| {
         // The import list is the richest interactive phase. Declining every login
         // ("n") then committing (Enter) must never spawn an async import (so it
         // can't hang) and must land on the recovery screen, from which a final
@@ -136,8 +136,8 @@ fn liveness_import_review_decline_all_then_enter_escapes() {
 
 #[test]
 fn liveness_stuck_import_is_recovered_by_the_tick_watchdog() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+    with_temp_megacode_home(|| {
         // Simulate the dangerous state: the import was committed (progress screen
         // showing) but its `LoginCompleted` event never arrived. The flow sits in
         // Login{import:None} with `onboarding_import_in_progress` set. Without the
@@ -183,9 +183,9 @@ fn liveness_stuck_import_is_recovered_by_the_tick_watchdog() {
 
 #[test]
 fn import_failure_reason_is_cleaned_and_capitalized() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{ImportReview, OnboardingPhase};
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -219,8 +219,8 @@ fn import_failure_reason_is_cleaned_and_capitalized() {
 
 #[test]
 fn import_failure_h_key_prepares_agent_repair_brief() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -245,15 +245,15 @@ fn import_failure_h_key_prepares_agent_repair_brief() {
             .find(|m| m.content.contains("Agent repair brief"))
             .map(|m| m.content.clone())
             .expect("repair brief message");
-        assert!(brief.contains("alphacode auth-test --provider openai --json"), "{brief}");
+        assert!(brief.contains("megacode auth-test --provider openai --json"), "{brief}");
         assert!(brief.contains("--api-key-stdin"), "{brief}");
         assert!(brief.contains("the saved credential was rejected"), "{brief}");
         // The brief was also persisted to a stable path a helper agent can read.
-        let brief_path = crate::alphacode_tui::tui::app::onboarding_repair::repair_brief_path()
+        let brief_path = crate::megacode_tui::tui::app::onboarding_repair::repair_brief_path()
             .expect("repair brief path");
         assert!(brief_path.exists(), "brief file should be written: {brief_path:?}");
         let on_disk = std::fs::read_to_string(&brief_path).expect("read brief file");
-        assert!(on_disk.contains("alphacode auth-test --provider openai --json"), "{on_disk}");
+        assert!(on_disk.contains("megacode auth-test --provider openai --json"), "{on_disk}");
         assert!(brief.contains(&brief_path.display().to_string()), "brief cites its own path");
         // Staying on the recovery screen, Enter still opens the provider picker.
         assert!(app.handle_onboarding_continue_prompt_key(KeyCode::Enter));
@@ -263,8 +263,8 @@ fn import_failure_h_key_prepares_agent_repair_brief() {
 
 #[test]
 fn import_failure_h_key_is_inert_without_a_recorded_error() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -280,10 +280,10 @@ fn import_failure_h_key_is_inert_without_a_recorded_error() {
 
 #[test]
 fn import_summary_defaults_to_continue_and_enter_imports_all() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -318,10 +318,10 @@ fn import_summary_defaults_to_continue_and_enter_imports_all() {
 
 #[test]
 fn import_summary_choose_pill_opens_checkbox_list() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -355,7 +355,7 @@ fn import_summary_choose_pill_opens_checkbox_list() {
 
         // The welcome snapshot reports choose mode so the renderer switches.
         match app.onboarding_welcome_kind() {
-            crate::alphacode_tui::tui::OnboardingWelcomeKind::Login {
+            crate::megacode_tui::tui::OnboardingWelcomeKind::Login {
                 import: Some(prompt),
                 ..
             } => assert!(prompt.choosing),
@@ -430,7 +430,7 @@ fn recent_project_review_falls_back_cleanly_when_no_repo_is_known() {
                 .map(|key| (*key, std::env::var(key).ok()))
                 .collect();
             for key in CREDENTIAL_KEYS {
-                crate::alphacode_core::env::remove_var(key);
+                crate::megacode_core::env::remove_var(key);
             }
             // The default OpenAI-compatible profile advertises
             // `requires_api_key: false`, which makes openrouter look
@@ -438,26 +438,26 @@ fn recent_project_review_falls_back_cleanly_when_no_repo_is_known() {
             // empties `suggestion_prompts()` and lands the fallback on `None`
             // instead of the suggestions screen. Pin the no-auth gate off so
             // this test stays deterministic regardless of ambient config.
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             Self { saved }
         }
     }
 
     impl Drop for CredentialEnvGuard {
         fn drop(&mut self) {
-            crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH");
+            crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH");
             for (key, value) in self.saved.drain(..) {
                 match value {
-                    Some(value) => crate::alphacode_core::env::set_var(key, value),
-                    None => crate::alphacode_core::env::remove_var(key),
+                    Some(value) => crate::megacode_core::env::set_var(key, value),
+                    None => crate::megacode_core::env::remove_var(key),
                 }
             }
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
         }
     }
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Construct the guard inside the temp-home closure so the env
         // mutations below happen under `lock_test_env()` rather than racing
         // with parallel tests that may be probing auth status concurrently.
@@ -485,10 +485,10 @@ fn recent_project_review_falls_back_cleanly_when_no_repo_is_known() {
 
 #[test]
 fn telemetry_pill_opens_settings_page_and_commits_choice() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::{ImportReview, TelemetryLevel};
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::{ImportReview, TelemetryLevel};
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -537,10 +537,10 @@ fn telemetry_pill_opens_settings_page_and_commits_choice() {
 
 #[test]
 fn telemetry_page_send_nothing_disables_telemetry_and_esc_turns_telemetry_off() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();

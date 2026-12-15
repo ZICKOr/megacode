@@ -60,7 +60,7 @@ impl Config {
 - Animation FPS: {}
 - Redraw FPS: {}
 - Copy badge Alt label: {}
-- Show alphagrep output: {}
+- Show megagrep output: {}
 - Tool call details: {}
 - Theme: {}
 - Custom colors: {}
@@ -126,7 +126,7 @@ impl Config {
 - Discord replies: {}
 
 *Edit the config file or set environment variables to customize.*
-*Environment variables (e.g., `ALPHACODE_SCROLL_UP_KEY`, `ALPHACODE_GATEWAY_ENABLED`) override file settings.*"#,
+*Environment variables (e.g., `MEGACODE_SCROLL_UP_KEY`, `MEGACODE_GATEWAY_ENABLED`) override file settings.*"#,
             path,
             self.keybindings.scroll_up,
             self.keybindings.scroll_down,
@@ -196,7 +196,7 @@ impl Config {
             } else {
                 self.display.copy_badge_alt_label.trim()
             },
-            self.display.show_alphagrep_output,
+            self.display.show_megagrep_output,
             self.display.tool_call_details,
             if self.display.theme.trim().is_empty() {
                 "auto"

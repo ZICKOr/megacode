@@ -53,7 +53,7 @@ jobs:
           assert build['workflowName'] == 'release' and ci['workflowName'] == 'ci'
           assert ci['headBranch'] == 'main'
           gates = [j for j in build['jobs'] if j['name'] != 'publish release']
-          archives = [f'alphacode-{p}-{a}' for p, arches in [
+          archives = [f'megacode-{p}-{a}' for p, arches in [
               ('linux', ('arm64', 'x86_64')), ('macos', ('arm64', 'x86_64')),
               ('windows', ('arm64', 'x86_64')), ('linux-musl', ('aarch64', 'x86_64'))]
               for a in arches]
@@ -75,7 +75,7 @@ jobs:
           import hashlib, pathlib
           root = pathlib.Path('artifacts')
           expected = {
-              f'alphacode-{platform}-{arch}.{ext}'
+              f'megacode-{platform}-{arch}.{ext}'
               for platform, arches, ext in [
                   ('linux', ('arm64', 'x86_64'), 'tar.gz'),
                   ('linux-musl', ('aarch64', 'x86_64'), 'tar.gz'),

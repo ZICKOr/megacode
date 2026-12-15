@@ -30,10 +30,10 @@ fn test_render_messages_renders_reasoning_before_answer_in_stored_order() {
     // ToolUse]` (see agent/turn_loops.rs push order). On resume/re-render the
     // reasoning must still appear *before* the answer text to match the live
     // streaming order, even though the Text block is stored first.
-    use crate::alphacode_render_core::REASONING_SENTINEL;
+    use crate::megacode_render_core::REASONING_SENTINEL;
 
     let _env_lock = lock_env();
-    let _mode = EnvVarGuard::set("ALPHACODE_REASONING_DISPLAY", "full");
+    let _mode = EnvVarGuard::set("MEGACODE_REASONING_DISPLAY", "full");
     crate::config::invalidate_config_cache();
 
     let mut session = Session::create_with_id(
@@ -73,10 +73,10 @@ fn test_render_messages_renders_reasoning_before_answer_in_stored_order() {
 
 #[test]
 fn test_render_messages_renders_persisted_reasoning() {
-    use crate::alphacode_render_core::REASONING_SENTINEL;
+    use crate::megacode_render_core::REASONING_SENTINEL;
 
     let _env_lock = lock_env();
-    let _mode = EnvVarGuard::set("ALPHACODE_REASONING_DISPLAY", "full");
+    let _mode = EnvVarGuard::set("MEGACODE_REASONING_DISPLAY", "full");
     crate::config::invalidate_config_cache();
 
     let mut session = Session::create_with_id(
@@ -122,10 +122,10 @@ fn test_render_messages_renders_persisted_reasoning() {
 
 #[test]
 fn test_render_messages_renders_legacy_reasoning_variant() {
-    use crate::alphacode_render_core::REASONING_SENTINEL;
+    use crate::megacode_render_core::REASONING_SENTINEL;
 
     let _env_lock = lock_env();
-    let _mode = EnvVarGuard::set("ALPHACODE_REASONING_DISPLAY", "full");
+    let _mode = EnvVarGuard::set("MEGACODE_REASONING_DISPLAY", "full");
     crate::config::invalidate_config_cache();
 
     let mut session = Session::create_with_id(
@@ -154,10 +154,10 @@ fn test_render_messages_renders_legacy_reasoning_variant() {
 
 #[test]
 fn test_render_messages_hides_persisted_reasoning_in_current_mode() {
-    use crate::alphacode_render_core::REASONING_SENTINEL;
+    use crate::megacode_render_core::REASONING_SENTINEL;
 
     let _env_lock = lock_env();
-    let _mode = EnvVarGuard::set("ALPHACODE_REASONING_DISPLAY", "current");
+    let _mode = EnvVarGuard::set("MEGACODE_REASONING_DISPLAY", "current");
     crate::config::invalidate_config_cache();
 
     let mut session = Session::create_with_id(
@@ -201,10 +201,10 @@ fn test_render_messages_hides_persisted_reasoning_in_current_mode() {
 
 #[test]
 fn test_render_messages_hides_persisted_reasoning_in_off_mode() {
-    use crate::alphacode_render_core::REASONING_SENTINEL;
+    use crate::megacode_render_core::REASONING_SENTINEL;
 
     let _env_lock = lock_env();
-    let _mode = EnvVarGuard::set("ALPHACODE_REASONING_DISPLAY", "off");
+    let _mode = EnvVarGuard::set("MEGACODE_REASONING_DISPLAY", "off");
     crate::config::invalidate_config_cache();
 
     let mut session = Session::create_with_id(

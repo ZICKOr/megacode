@@ -4,22 +4,22 @@ use super::keybind::{
 };
 use super::markdown::IncrementalMarkdownRenderer;
 use super::stream_buffer::StreamBuffer;
-use crate::alphacode_tui::bus::{Bus, BusEvent, LoginCompleted, ToolEvent, ToolStatus};
-use crate::alphacode_tui::compaction::CompactionEvent;
-use crate::alphacode_tui::config::config;
-use crate::alphacode_tui::id;
-use crate::alphacode_tui::mcp::McpManager;
-use crate::alphacode_tui::message::{
+use crate::megacode_tui::bus::{Bus, BusEvent, LoginCompleted, ToolEvent, ToolStatus};
+use crate::megacode_tui::compaction::CompactionEvent;
+use crate::megacode_tui::config::config;
+use crate::megacode_tui::id;
+use crate::megacode_tui::mcp::McpManager;
+use crate::megacode_tui::message::{
     ContentBlock, Message, Role, StreamEvent, TOOL_OUTPUT_MISSING_TEXT, ToolCall, ToolDefinition,
 };
-use crate::alphacode_tui::provider::Provider;
-use crate::alphacode_tui::runtime_memory_log::RuntimeMemoryLogController;
-use crate::alphacode_tui::session::{Session, StoredMessage};
-use crate::alphacode_tui::skill::SkillRegistry;
-use crate::alphacode_tui::tool::selfdev::ReloadContext;
-use crate::alphacode_tui::tool::{Registry, ToolContext};
-use crate::alphacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
-use crate::alphacode_tui_messages::DisplayMessage;
+use crate::megacode_tui::provider::Provider;
+use crate::megacode_tui::runtime_memory_log::RuntimeMemoryLogController;
+use crate::megacode_tui::session::{Session, StoredMessage};
+use crate::megacode_tui::skill::SkillRegistry;
+use crate::megacode_tui::tool::selfdev::ReloadContext;
+use crate::megacode_tui::tool::{Registry, ToolContext};
+use crate::megacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
+use crate::megacode_tui_messages::DisplayMessage;
 use anyhow::Result;
 use auth::PendingLogin;
 use crossterm::event::{
@@ -41,7 +41,7 @@ use tokio::sync::RwLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AppRuntimeMode {
-    /// Normal product TUI. The client renders state owned by the alphacode server.
+    /// Normal product TUI. The client renders state owned by the megacode server.
     RemoteClient,
     /// Deterministic playback of recorded session/server events. Never calls live providers.
     Replay,
@@ -129,7 +129,7 @@ pub(crate) fn extract_input_shell_command(input: &str) -> Option<&str> {
 pub(crate) const COMMAND_SUGGESTION_VISIBLE_LIMIT: usize = 8;
 
 fn active_runtime_provider_key() -> Option<String> {
-    std::env::var("ALPHACODE_RUNTIME_PROVIDER")
+    std::env::var("MEGACODE_RUNTIME_PROVIDER")
         .ok()
         .map(|value| value.trim().to_ascii_lowercase())
         .filter(|value| !value.is_empty())
@@ -320,12 +320,12 @@ impl App {
     const KV_CACHE_MAX_MISS_SAMPLES: usize = 12;
 }
 
-// The cache-relevant projection lives in `alphacode-message-types` (re-exported
+// The cache-relevant projection lives in `megacode-message-types` (re-exported
 // through `crate::message`) so this local path and the server event path in
-// `alphacode-app-core::agent::kv_cache_request_event` hash messages identically.
+// `megacode-app-core::agent::kv_cache_request_event` hash messages identically.
 // If the two projections drift, remote sessions report false
 // `harness:_prefix_changed` KV-cache misses.
-use crate::alphacode_tui::message::{cache_relevant_message_value, cache_relevant_messages};
+use crate::megacode_tui::message::{cache_relevant_message_value, cache_relevant_messages};
 
 #[cfg(test)]
 mod tests;

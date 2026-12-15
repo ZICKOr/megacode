@@ -9,7 +9,7 @@ struct EnvGuard {
 impl EnvGuard {
     fn set(key: &'static str, value: &Path) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value.as_os_str());
+        crate::megacode_core::env::set_var(key, value.as_os_str());
         Self { key, previous }
     }
 }
@@ -17,8 +17,8 @@ impl EnvGuard {
 impl Drop for EnvGuard {
     fn drop(&mut self) {
         match &self.previous {
-            Some(value) => crate::alphacode_core::env::set_var(self.key, value),
-            None => crate::alphacode_core::env::remove_var(self.key),
+            Some(value) => crate::megacode_core::env::set_var(self.key, value),
+            None => crate::megacode_core::env::remove_var(self.key),
         }
     }
 }
@@ -131,7 +131,7 @@ fn end_to_end_checkpoint_taxonomy_covers_user_ready_ladder() {
         checkpoints::TOOL_CALL_PARSE,
         checkpoints::TOOL_EXECUTION_LOOP,
         checkpoints::TOOL_RESULT_FOLLOWUP,
-        checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+        checkpoints::REAL_MEGACODE_TOOL_SMOKE,
         checkpoints::REASONING_CAPABILITY,
         checkpoints::RESTART_PERSISTENCE,
         checkpoints::NEGATIVE_ERROR_UX,
@@ -223,9 +223,9 @@ fn coverage_entry(
         expected_checkpoints: checkpoint_statuses.keys().cloned().collect(),
         result: LiveVerificationResult::Passed,
         retest_after: Utc::now() + Duration::days(1),
-        alphacode_version: "test".to_string(),
-        alphacode_git_hash: "test".to_string(),
-        alphacode_git_dirty: false,
+        megacode_version: "test".to_string(),
+        megacode_git_hash: "test".to_string(),
+        megacode_git_dirty: false,
         user_ready: false,
         readiness_gaps: Vec::new(),
         checkpoint_statuses,
@@ -365,7 +365,7 @@ fn strict_coverage_keeps_passing_run_when_newer_run_skips_same_checkpoints() {
                 LiveVerificationStageStatus::Skipped,
             ),
             (
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
                 LiveVerificationStageStatus::Skipped,
             ),
         ]),

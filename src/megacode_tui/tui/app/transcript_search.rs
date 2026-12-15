@@ -2,7 +2,7 @@
 //!
 //! The app owns the query, the case-sensitivity mode and the selection; the
 //! renderer owns the hit index (see
-//! [`crate::alphacode_tui::tui::transcript_search`]). This module wires the
+//! [`crate::megacode_tui::tui::transcript_search`]). This module wires the
 //! two together: it opens and closes the overlay, edits the query, and moves
 //! the selection — scrolling the viewport to the selected hit so the user
 //! actually sees where they are.
@@ -10,10 +10,10 @@
 use crossterm::event::{KeyCode, KeyModifiers};
 
 use super::App;
-use crate::alphacode_tui::tui::core::{
+use crate::megacode_tui::tui::core::{
     next_grapheme_boundary, prev_grapheme_boundary, snap_grapheme_caret,
 };
-use crate::alphacode_tui::tui::transcript_search::{
+use crate::megacode_tui::tui::transcript_search::{
     TranscriptSearchMatch, TranscriptSearchState, TranscriptSearchView,
 };
 

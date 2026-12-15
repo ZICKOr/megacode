@@ -156,8 +156,7 @@ mod tests {
 
     #[test]
     fn cache_returns_the_value_while_the_file_is_unchanged() {
-        let dir =
-            std::env::temp_dir().join(format!("alphacode-token-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("megacode-token-cache-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("tokens.json");
         std::fs::write(&path, b"{\"v\":1}").unwrap();
@@ -178,7 +177,7 @@ mod tests {
     #[test]
     fn invalidate_removes_the_entry() {
         let dir =
-            std::env::temp_dir().join(format!("alphacode-token-cache-inv-{}", std::process::id()));
+            std::env::temp_dir().join(format!("megacode-token-cache-inv-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("tokens.json");
         std::fs::write(&path, b"{}").unwrap();

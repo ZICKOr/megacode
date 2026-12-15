@@ -552,9 +552,9 @@ fn test_ctx(session_id: &str) -> ToolContext {
 #[tokio::test]
 async fn todo_only_write_with_stale_low_ownership_goals_is_not_rejected() {
     let _guard = crate::storage::lock_test_env();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
     let dir = tempfile::TempDir::new().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
     let session = "ownership-gate-stale";
 
     // First write: set up a group with low ownership.
@@ -623,8 +623,8 @@ async fn todo_only_write_with_stale_low_ownership_goals_is_not_rejected() {
     assert_eq!(todos[0].status, "completed");
 
     match previous_home {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
     }
 }
 
@@ -633,9 +633,9 @@ async fn todo_only_write_with_stale_low_ownership_goals_is_not_rejected() {
 #[tokio::test]
 async fn ownership_gate_still_blocks_when_goals_are_sent() {
     let _guard = crate::storage::lock_test_env();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
     let dir = tempfile::TempDir::new().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
     let session = "ownership-gate-active";
 
     // Complete a todo AND send a goal with low ownership.
@@ -676,8 +676,8 @@ async fn ownership_gate_still_blocks_when_goals_are_sent() {
     );
 
     match previous_home {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
     }
 }
 
@@ -688,9 +688,9 @@ async fn ownership_gate_still_blocks_when_goals_are_sent() {
 #[tokio::test]
 async fn a_moderate_first_write_returns_no_continuation_and_records_instead() {
     let _guard = crate::storage::lock_test_env();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
     let dir = tempfile::TempDir::new().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
     let session = "gate-deferral-execute";
 
     let output = TodoTool::new()
@@ -779,8 +779,8 @@ async fn a_moderate_first_write_returns_no_continuation_and_records_instead() {
     );
 
     match previous_home {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
     }
 }
 

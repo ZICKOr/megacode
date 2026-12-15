@@ -10,7 +10,7 @@
 //! these paths; the action verbs accept them.
 
 use super::osa;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use serde_json::json;

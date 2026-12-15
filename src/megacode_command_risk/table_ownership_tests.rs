@@ -49,7 +49,7 @@ fn shell_and_wrapper_tables_have_one_production_owner() {
                 .count();
             assert!(
                 shells < 3 && wrappers < 3,
-                "{} declares overlapping command table {}; use alphacode_command_risk tables instead",
+                "{} declares overlapping command table {}; use megacode_command_risk tables instead",
                 file.display(),
                 &array[1]
             );

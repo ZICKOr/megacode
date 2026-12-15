@@ -44,7 +44,7 @@
 //! small, absolute, path-based deny that does not depend on parsing the
 //! command correctly, which is what makes it the only absolute tier.
 
-use crate::alphacode_command_risk::{RiskAssessment, RiskLevel};
+use crate::megacode_command_risk::{RiskAssessment, RiskLevel};
 
 /// Environment variable that explicitly pre-authorizes the `Confirm`
 /// prompt tier for headless/unattended runs, where no human (and no
@@ -53,7 +53,7 @@ use crate::alphacode_command_risk::{RiskAssessment, RiskLevel};
 /// Accepted values are `1`, `true`, `yes` and `on` (case-insensitive);
 /// anything else — including the variable being unset — means "not
 /// authorized". This never unlocks the catastrophic tier.
-pub const ALLOW_DESTRUCTIVE_CONFIRM_ENV: &str = "ALPHACODE_ALLOW_DESTRUCTIVE_CONFIRM";
+pub const ALLOW_DESTRUCTIVE_CONFIRM_ENV: &str = "MEGACODE_ALLOW_DESTRUCTIVE_CONFIRM";
 
 /// Whether [`ALLOW_DESTRUCTIVE_CONFIRM_ENV`] is set to an accepted value
 /// in this process's environment.
@@ -198,7 +198,7 @@ pub fn gate_with_headless_opt_in(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_command_risk::RiskFinding;
+    use crate::megacode_command_risk::RiskFinding;
 
     fn assessment(level: RiskLevel, target: Option<&str>) -> RiskAssessment {
         RiskAssessment {

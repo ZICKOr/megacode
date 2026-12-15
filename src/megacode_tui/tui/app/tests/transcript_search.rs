@@ -9,7 +9,7 @@
 /// Render one frame of the TUI and return the visible text.
 fn render_frame(app: &App, terminal: &mut ratatui::Terminal<ratatui::backend::TestBackend>) {
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, app))
         .expect("draw");
 }
 
@@ -35,8 +35,8 @@ fn screen_text(terminal: &ratatui::Terminal<ratatui::backend::TestBackend>) -> S
 /// test losing an OpenAI suggestion. These tests only need an app and a
 /// transcript, so they skip the global churn.
 fn app_with_transcript(messages: &[&str]) -> App {
-    ensure_test_alphacode_home_if_unset();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    ensure_test_megacode_home_if_unset();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(MockProvider);
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -388,7 +388,7 @@ fn the_find_command_opens_the_overlay_with_a_query() {
     let mut app = app_with_transcript(&["alpha needle beta"]);
 
     assert!(
-        crate::alphacode_tui::tui::app::commands::handle_find_command(&mut app, "/find needle"),
+        crate::megacode_tui::tui::app::commands::handle_find_command(&mut app, "/find needle"),
         "/find must be handled"
     );
 
@@ -400,7 +400,7 @@ fn the_find_command_opens_the_overlay_with_a_query() {
 #[test]
 fn the_find_command_is_registered() {
     let registered: Vec<&str> =
-        crate::alphacode_tui::tui::app::registered_command_entries()
+        crate::megacode_tui::tui::app::registered_command_entries()
             .map(|(name, _)| name)
             .collect();
     assert!(
@@ -413,11 +413,11 @@ fn the_find_command_is_registered() {
 /// wired into it separately.
 #[test]
 fn the_remote_client_opens_the_search_too() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = app_with_transcript(&["alpha needle beta"]);
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
 

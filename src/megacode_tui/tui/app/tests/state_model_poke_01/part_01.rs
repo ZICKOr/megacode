@@ -74,7 +74,7 @@ fn test_request_payload_too_large_error_detection() {
 
 #[test]
 fn test_strip_oversized_images_drops_oldest_first() {
-    use crate::alphacode_tui::message::ContentBlock;
+    use crate::megacode_tui::message::ContentBlock;
     let mut app = create_test_app();
     app.session.replace_messages(Vec::new());
 
@@ -321,7 +321,7 @@ fn live_generation_average_reconciles_estimates_and_fits_the_composer_status() {
 
     let render = |app: &App, width| {
         let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 24)).unwrap();
-        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app)).unwrap();
+        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app)).unwrap();
         let buffer = terminal.backend().buffer();
         (0..24).map(|y| {
             (0..width).map(|x| buffer[(x, y)].symbol()).collect::<String>()
@@ -701,10 +701,10 @@ fn test_diagram_focus_toggle_and_pan() {
     let _render_lock = scroll_render_test_lock();
     let mut app = create_test_app();
     app.diagram_mode = crate::config::DiagramDisplayMode::Pinned;
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
 
     // Ctrl+L focuses diagram when available
     app.handle_key(KeyCode::Char('l'), KeyModifiers::CONTROL)
@@ -722,8 +722,8 @@ fn test_diagram_focus_toggle_and_pan() {
         .unwrap();
     assert!(!app.diagram_focus);
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Ctrl+L is the view-only clear: display messages go away, but provider
@@ -814,11 +814,11 @@ fn test_diagram_cycle_ctrl_arrows() {
     let mut app = create_test_app();
     app.diagram_mode = crate::config::DiagramDisplayMode::Pinned;
     app.diagram_focus = true;
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x3, 140, 100, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x3, 140, 100, None);
 
     assert_eq!(app.diagram_index, 0);
     app.handle_key(KeyCode::Right, KeyModifiers::CONTROL)
@@ -834,8 +834,8 @@ fn test_diagram_cycle_ctrl_arrows() {
         .unwrap();
     assert_eq!(app.diagram_index, 2);
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -849,10 +849,10 @@ fn test_cycle_diagram_resets_view_to_fit() {
     app.diagram_scroll_x = 12;
     app.diagram_scroll_y = 7;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x1, 100, 80, None);
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x2, 120, 90, None);
 
     app.cycle_diagram(1);
 
@@ -861,8 +861,8 @@ fn test_cycle_diagram_resets_view_to_fit() {
     assert_eq!(app.diagram_scroll_x, 0);
     assert_eq!(app.diagram_scroll_y, 0);
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -902,9 +902,9 @@ fn test_side_panel_visibility_change_resets_diagram_fit_context() {
     app.diagram_pane_enabled = true;
     app.diagram_pane_position = crate::config::DiagramPanePosition::Side;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0xabc, 900, 450, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0xabc, 900, 450, None);
 
     app.normalize_diagram_state();
     assert_eq!(app.last_visible_diagram_hash, Some(0xabc));
@@ -933,8 +933,8 @@ fn test_side_panel_visibility_change_resets_diagram_fit_context() {
     app.set_side_panel_snapshot(crate::side_panel::SidePanelSnapshot::default());
     assert_eq!(app.last_visible_diagram_hash, Some(0xabc));
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -1022,23 +1022,23 @@ fn test_pinned_side_diagram_layout_allocates_right_pane() {
     app.diagram_pane_position = crate::config::DiagramPanePosition::Side;
     app.diagram_pane_ratio = 40;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(
         0x111,
         900,
         450,
         Some("side".to_string()),
     );
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
     let diagram = frame.layout.diagram_area.expect("diagram area");
     let messages = frame.layout.messages_area.expect("messages area");
 
@@ -1062,9 +1062,9 @@ fn test_pinned_side_diagram_layout_allocates_right_pane() {
             .any(|s| s == "draw_pinned_diagram")
     );
 
-    crate::alphacode_tui::tui::visual_debug::disable();
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::visual_debug::disable();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -1076,23 +1076,23 @@ fn test_pinned_top_diagram_layout_allocates_top_pane() {
     app.diagram_pane_position = crate::config::DiagramPanePosition::Top;
     app.diagram_pane_ratio = 35;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(
         0x222,
         500,
         900,
         Some("top".to_string()),
     );
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
     let diagram = frame.layout.diagram_area.expect("diagram area");
     let messages = frame.layout.messages_area.expect("messages area");
 
@@ -1109,7 +1109,7 @@ fn test_pinned_top_diagram_layout_allocates_top_pane() {
     // header must include the complete canonical wordmark, its separator,
     // and all three identity rows. Derive the art footprint from the same
     // brand source rather than retaining the old compact-only height.
-    let wordmark = crate::alphacode_brand::wordmark_for(usize::from(diagram.width.saturating_sub(4)))
+    let wordmark = crate::megacode_brand::wordmark_for(usize::from(diagram.width.saturating_sub(4)))
         .expect("wide wordmark");
     let expected_header_rows = wordmark.len() as u16 + 1 + 3;
     assert_eq!(
@@ -1124,7 +1124,7 @@ fn test_pinned_top_diagram_layout_allocates_top_pane() {
         .take(usize::from(expected_header_rows))
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(banner.contains(crate::alphacode_brand::DISPLAY_NAME));
+    assert!(banner.contains(crate::megacode_brand::DISPLAY_NAME));
     for row in wordmark {
         assert!(
             banner.contains(row.trim()),
@@ -1138,8 +1138,8 @@ fn test_pinned_top_diagram_layout_allocates_top_pane() {
             .any(|s| s == "draw_pinned_diagram")
     );
 
-    crate::alphacode_tui::tui::visual_debug::disable();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::visual_debug::disable();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -1150,18 +1150,18 @@ fn test_pinned_diagram_not_shown_when_terminal_too_narrow() {
     app.diagram_pane_enabled = true;
     app.diagram_pane_position = crate::config::DiagramPanePosition::Side;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x333, 900, 450, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x333, 900, 450, None);
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
     let backend = ratatui::backend::TestBackend::new(30, 20);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
     assert!(
         frame.layout.diagram_area.is_none(),
         "diagram pane should be suppressed on narrow terminal"
@@ -1173,9 +1173,9 @@ fn test_pinned_diagram_not_shown_when_terminal_too_narrow() {
             .any(|s| s == "draw_pinned_diagram")
     );
 
-    crate::alphacode_tui::tui::visual_debug::disable();
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::visual_debug::disable();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -1192,24 +1192,24 @@ fn test_pinned_tall_diagram_does_not_crush_transcript() {
     app.diagram_pane_position = crate::config::DiagramPanePosition::Side;
     app.diagram_pane_ratio = 40;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
     // Tall portrait diagram like the flowchart that triggered the bug.
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(
+    crate::megacode_tui::tui::mermaid::register_active_diagram(
         0x444,
         1320,
         1800,
         Some("tall".to_string()),
     );
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
     let diagram = frame.layout.diagram_area.expect("diagram area");
     let messages = frame.layout.messages_area.expect("messages area");
 
@@ -1229,9 +1229,9 @@ fn test_pinned_tall_diagram_does_not_crush_transcript() {
     assert!(messages.x + messages.width <= diagram.x);
     assert_eq!(diagram.x + diagram.width, 120);
 
-    crate::alphacode_tui::tui::visual_debug::disable();
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::visual_debug::disable();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -1253,14 +1253,14 @@ fn test_workspace_info_widget_appears_in_visual_debug_frame_when_enabled() {
         &[current_session.clone(), "workspace_peer".to_string()],
     );
 
-    crate::alphacode_tui::tui::visual_debug::enable();
+    crate::megacode_tui::tui::visual_debug::enable();
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
-    let frame = crate::alphacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
+    let frame = crate::megacode_tui::tui::visual_debug::latest_frame().expect("frame capture");
     let widget = frame
         .layout
         .widget_placements
@@ -1288,7 +1288,7 @@ fn test_workspace_info_widget_appears_in_visual_debug_frame_when_enabled() {
         "workspace widget should be present in info widget capture"
     );
 
-    crate::alphacode_tui::tui::visual_debug::disable();
+    crate::megacode_tui::tui::visual_debug::disable();
     app.workspace_client.reset_for_tests();
 }
 
@@ -1301,14 +1301,14 @@ fn test_mouse_scroll_over_diff_pane_scrolls_side_panel_without_changing_focus() 
     app.diff_pane_focus = false;
     app.diff_pane_auto_scroll = true;
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         45,
         5,
@@ -1328,14 +1328,14 @@ fn test_mouse_scroll_animation_preserves_side_pane_scroll_sensitivity() {
     app.diff_pane_scroll = 5;
     app.diff_pane_auto_scroll = true;
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         45,
         5,
@@ -1347,10 +1347,10 @@ fn test_mouse_scroll_animation_preserves_side_pane_scroll_sensitivity() {
         "one wheel notch should drain the full side-pane scroll amount"
     );
 
-    let _ = crate::alphacode_tui::tui::app::local::handle_tick(&mut app);
+    let _ = crate::megacode_tui::tui::app::local::handle_tick(&mut app);
     assert_eq!(app.diff_pane_scroll, 8);
 
-    crate::alphacode_tui::tui::app::local::handle_tick(&mut app);
+    crate::megacode_tui::tui::app::local::handle_tick(&mut app);
     assert_eq!(
         app.diff_pane_scroll, 8,
         "ticks should not add extra scroll after the wheel notch drained"
@@ -1378,14 +1378,14 @@ fn test_mouse_scroll_over_tool_side_panel_scrolls_shared_right_pane_without_chan
         }],
     };
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         45,
         5,
@@ -1407,9 +1407,9 @@ fn test_side_pane_scroll_by_clamps_to_rendered_extent() {
     let mut app = create_test_app();
 
     // Simulate a rendered frame: 30 content lines in a 20-line viewport.
-    crate::alphacode_tui::tui::ui::set_pinned_pane_total_lines(30);
-    crate::alphacode_tui::tui::ui::set_last_diff_pane_max_scroll(10);
-    crate::alphacode_tui::tui::ui::set_last_diff_pane_effective_scroll(10);
+    crate::megacode_tui::tui::ui::set_pinned_pane_total_lines(30);
+    crate::megacode_tui::tui::ui::set_last_diff_pane_max_scroll(10);
+    crate::megacode_tui::tui::ui::set_last_diff_pane_effective_scroll(10);
 
     // Follow-bottom sentinel resolves to the on-screen position before moving.
     app.diff_pane_scroll = usize::MAX;

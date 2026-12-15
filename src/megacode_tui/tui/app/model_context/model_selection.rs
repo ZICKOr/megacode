@@ -53,7 +53,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
 
     if trimmed == "/model" || trimmed == "/models" {
         app.record_keybinding_slow(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
         );
         app.open_model_picker();
         return true;
@@ -62,7 +62,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
     // /set model is an alias for /model
     if trimmed == "/set model" || trimmed == "/set models" {
         app.record_keybinding_slow(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
         );
         app.open_model_picker();
         return true;
@@ -73,7 +73,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
         .or_else(|| trimmed.strip_prefix("/model "))
     {
         app.record_keybinding_slow(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
         );
         let model_name = model_name.trim();
 
@@ -101,7 +101,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
                     .map(|method| format!(" (via {})", method))
                     .unwrap_or_default();
                 let pretty_active =
-                    crate::alphacode_provider_metadata::internal_model_display_name(&active_model)
+                    crate::megacode_provider_metadata::internal_model_display_name(&active_model)
                         .unwrap_or(&active_model)
                         .to_string();
                 app.push_display_message(DisplayMessage {
@@ -121,7 +121,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
                 // Reporting that as a provider failure blames the wrong thing
                 // and then recommends `/model`, which is the other name of the
                 // command that just failed.
-                if error_text.contains(crate::alphacode_provider_core::MODEL_SWITCH_UNSUPPORTED) {
+                if error_text.contains(crate::megacode_provider_core::MODEL_SWITCH_UNSUPPORTED) {
                     app.push_display_message(DisplayMessage::error(
                         model_switch_unavailable_message(model_name, app, &error_text),
                     ));
@@ -140,8 +140,8 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
                 if model_name.contains('/') && !is_current_provider_model {
                     msg = format!(
                         "{}\n\n💡 Models with '/' (like '{}') use the 'provider/model' format.\n \
-   Try TokenRouter (free tier): `alphacode --provider tokenrouter --model {}`\n \
-   Or OpenRouter: `alphacode --provider openrouter --model {}`",
+   Try TokenRouter (free tier): `megacode --provider tokenrouter --model {}`\n \
+   Or OpenRouter: `megacode --provider openrouter --model {}`",
                         msg, model_name, model_name, model_name
                     );
                 }
@@ -154,7 +154,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
 
     if trimmed == "/effort" {
         app.record_keybinding_slow(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
         );
         let (current, efforts) = if app.is_remote {
             let (provider, model) = app.remote_effort_identity();
@@ -191,7 +191,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
                 "Effort: {}\nAvailable: {}\nUse /effort <level> or {} to change.",
                 current_label,
                 list.join(" · "),
-                crate::alphacode_tui::tui::keybind::effort_switch_keys_label()
+                crate::megacode_tui::tui::keybind::effort_switch_keys_label()
             )));
         }
         return true;
@@ -205,7 +205,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_model_command(
             return true;
         }
         app.record_keybinding_slow(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
         );
         let level = level.trim();
         match app.provider.set_reasoning_effort(level) {

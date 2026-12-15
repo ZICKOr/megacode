@@ -22,6 +22,7 @@ import {
   Sliders,
   FileDown,
   RotateCcw,
+  RefreshCw,
 } from 'lucide-react';
 import { cn } from '../../utils/helpers';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -52,6 +53,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { command: '/rewind', name: 'Rewind Turn', category: 'Context', icon: RotateCcw, descEn: 'Rewind conversation to an earlier checkpoint', descAr: 'إرجاع المحادثة إلى نقطة سابقة', syntax: '/rewind' },
   { command: '/copy', name: 'Copy Markdown', category: 'Context', icon: FileDown, descEn: 'Export conversation transcript as Markdown', descAr: 'تصدير ونسخ المحادثة بصيغة Markdown', syntax: '/copy' },
   { command: '/doctor', name: 'Doctor Diagnostics', category: 'System', icon: Stethoscope, descEn: 'Inspect toolchain, providers, and recon binaries', descAr: 'فحص صحة النظام وأدوات الاستطلاع', syntax: '/doctor' },
+  { command: '/update', name: 'Update MegaCode', category: 'System', icon: RefreshCw, descEn: 'Download and install the latest version', descAr: 'تحديث ميجاكود وتثبيت أحدث إصدار', syntax: '/update' },
   { command: '/usage', name: 'Usage & Cost', category: 'System', icon: BarChart3, descEn: 'Show real token consumption and provider limits', descAr: 'عرض استهلاك التوكنز والتكلفة الحقيقية', syntax: '/usage' },
   { command: '/memory', name: 'Project Memory', category: 'Context', icon: Brain, descEn: 'Inspect, add, or delete persistent project memories', descAr: 'إدارة ذاكرة المشروع الدائمة', syntax: '/memory' },
   { command: '/config', name: 'Configuration', category: 'System', icon: Sliders, descEn: 'Configure output style, alignment, and Arabic shaping', descAr: 'إعدادات المخرجات والمحاذاة وتشكيل العربية', syntax: '/config' },

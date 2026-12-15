@@ -12,7 +12,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_dictation_command(
 
     if trimmed.starts_with("/dictate ") || trimmed.starts_with("/dictation ") {
         app.push_display_message(DisplayMessage::error(
-            "Usage: /dictate\nConfigure [dictation] in ~/.alphacode/config.toml to customize command, mode, hotkey, and timeout."
+            "Usage: /dictate\nConfigure [dictation] in ~/.megacode/config.toml to customize command, mode, hotkey, and timeout."
                 .to_string(),
         ));
         return true;
@@ -140,20 +140,20 @@ pub(super) fn handle_tool_call_details_command(app: &mut App, trimmed: &str) -> 
     true
 }
 
-pub(super) fn handle_show_alphagrep_output_command(app: &mut App, trimmed: &str) -> bool {
-    if trimmed != "/show-alphagrep-output" && !trimmed.starts_with("/show-alphagrep-output ") {
+pub(super) fn handle_show_megagrep_output_command(app: &mut App, trimmed: &str) -> bool {
+    if trimmed != "/show-megagrep-output" && !trimmed.starts_with("/show-megagrep-output ") {
         return false;
     }
 
     let rest = trimmed
-        .strip_prefix("/show-alphagrep-output")
+        .strip_prefix("/show-megagrep-output")
         .unwrap_or_default()
         .trim();
 
     if rest.is_empty() || matches!(rest, "show" | "status") {
-        let current = crate::config::config().display.show_alphagrep_output;
+        let current = crate::config::config().display.show_megagrep_output;
         app.push_display_message(DisplayMessage::system(format!(
-            "Show alphagrep output is currently {}.\n\nWhen on, the full alphagrep search results render inline in the transcript instead of just the one-line summary.\n\nUse /show-alphagrep-output on or /show-alphagrep-output off to change it.",
+            "Show megagrep output is currently {}.\n\nWhen on, the full megagrep search results render inline in the transcript instead of just the one-line summary.\n\nUse /show-megagrep-output on or /show-megagrep-output off to change it.",
             if current { "on" } else { "off" }
         )));
         return true;
@@ -161,22 +161,22 @@ pub(super) fn handle_show_alphagrep_output_command(app: &mut App, trimmed: &str)
 
     let Some(enabled) = parse_on_off_value(rest) else {
         app.push_display_message(DisplayMessage::error(
-            "Usage: /show-alphagrep-output (show), /show-alphagrep-output on, or /show-alphagrep-output off".to_string(),
+            "Usage: /show-megagrep-output (show), /show-megagrep-output on, or /show-megagrep-output off".to_string(),
         ));
         return true;
     };
 
     app.set_status_notice(format!(
-        "Show alphagrep output: {}",
+        "Show megagrep output: {}",
         if enabled { "on" } else { "off" }
     ));
-    match crate::config::Config::set_show_alphagrep_output(enabled) {
+    match crate::config::Config::set_show_megagrep_output(enabled) {
         Ok(()) => app.push_display_message(DisplayMessage::system(format!(
-            "Saved show alphagrep output: {}. Applied to this session immediately.",
+            "Saved show megagrep output: {}. Applied to this session immediately.",
             if enabled { "on" } else { "off" }
         ))),
         Err(error) => app.push_display_message(DisplayMessage::error(format!(
-            "Applied show alphagrep output {} for this session, but failed to save it as the default: {}",
+            "Applied show megagrep output {} for this session, but failed to save it as the default: {}",
             if enabled { "on" } else { "off" },
             error
         ))),
@@ -200,7 +200,7 @@ pub(super) fn handle_alignment_command(app: &mut App, trimmed: &str) -> bool {
         app.push_display_message(DisplayMessage::system(format!(
             "Alignment is currently {}.\nSaved default: {}.\n\nUse /alignment centered or /alignment left to change it permanently, or press {} to toggle it for the current session.",
             alignment_label(app.centered),
-            alignment_label(saved), crate::alphacode_tui_core::keybind::alt_chord("C")
+            alignment_label(saved), crate::megacode_tui_core::keybind::alt_chord("C")
         )));
         return true;
     }
@@ -302,7 +302,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
         return true;
     }
 
-    if handle_show_alphagrep_output_command(app, trimmed) {
+    if handle_show_megagrep_output_command(app, trimmed) {
         return true;
     }
 
@@ -465,7 +465,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
         return true;
     }
 
-    // /init — initialize project configuration (ALPHACODE.md)
+    // /init — initialize project configuration (MEGACODE.md)
     if trimmed == "/init" {
         handle_init_command(app);
         return true;
@@ -476,12 +476,12 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
     }
 
     if trimmed == "/subscription" || trimmed == "/subscription status" {
-        app.show_alphacode_subscription_status();
+        app.show_megacode_subscription_status();
         return true;
     }
 
     if trimmed == "/config" {
-        use crate::alphacode_tui::config::config;
+        use crate::megacode_tui::config::config;
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
             content: config().display_string(),
@@ -499,7 +499,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
     }
 
     if trimmed == "/config init" || trimmed == "/config create" {
-        use crate::alphacode_tui::config::Config;
+        use crate::megacode_tui::config::Config;
         match Config::create_default_config_file() {
             Ok(path) => {
                 app.push_display_message(DisplayMessage {
@@ -529,7 +529,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
     }
 
     if trimmed == "/config edit" {
-        use crate::alphacode_tui::config::Config;
+        use crate::megacode_tui::config::Config;
         if let Some(path) = Config::path() {
             if !path.exists()
                 && let Err(e) = Config::create_default_config_file()
@@ -549,7 +549,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_config_command(
             app.push_display_message(DisplayMessage {
                 role: "system".to_string(),
                 content: format!(
-                    "Opening config in editor...\n{} {}\n\n*Restart alphacode after editing for changes to take effect.*",
+                    "Opening config in editor...\n{} {}\n\n*Restart megacode after editing for changes to take effect.*",
                     editor,
                     path.display()
                 ),

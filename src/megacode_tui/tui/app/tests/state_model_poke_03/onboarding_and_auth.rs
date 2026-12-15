@@ -7,9 +7,9 @@ fn test_tui_api_key_auth_refreshes_catalog_shows_diff_without_opening_picker() {
     // This test publishes to the process-global bus, so it has to be
     // serialized against the other bus participants in this file.
     let _bus_guard = crate::bus::Bus::test_bus_lock();
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider = AuthUxStateSpaceProvider {
         authed: StdArc::new(AtomicBool::new(false)),
@@ -98,9 +98,9 @@ fn test_tui_api_key_auth_refreshes_catalog_shows_diff_without_opening_picker() {
 #[test]
 fn test_login_completed_spawns_auth_refresh_when_runtime_is_available() {
     let _env_lock = crate::storage::lock_test_env();
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let started = StdArc::new(AtomicBool::new(false));
     let completed = StdArc::new(AtomicBool::new(false));
@@ -142,9 +142,9 @@ fn test_login_completed_spawns_auth_refresh_when_runtime_is_available() {
 #[test]
 fn test_model_picker_stays_usable_during_async_post_login_catalog_activation() {
     let _env_lock = crate::storage::lock_test_env();
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let logged_in = StdArc::new(StdMutex::new(false));
     let provider: Arc<dyn Provider> = Arc::new(AuthRefreshingMockProvider {
@@ -184,7 +184,7 @@ fn test_model_picker_stays_usable_during_async_post_login_catalog_activation() {
         .await
         .expect("post-login activation should finish")
     });
-    assert!(crate::alphacode_tui::tui::app::local::handle_bus_event(
+    assert!(crate::megacode_tui::tui::app::local::handle_bus_event(
         &mut app,
         Ok(ready)
     ));
@@ -209,7 +209,7 @@ fn test_model_picker_stays_usable_during_async_post_login_catalog_activation() {
 fn test_login_completed_surfaces_new_provider_models_in_local_model_picker() {
     // `/model` after a login reflects process-global auth + catalog state, so
     // this has to be serialized against the tests that scope their own
-    // `ALPHACODE_HOME` and auth store; otherwise a sibling test's credentials
+    // `MEGACODE_HOME` and auth store; otherwise a sibling test's credentials
     // decide which routes the picker keeps and the Copilot entries vanish.
     let _env_lock = crate::storage::lock_test_env();
     let mut app = create_auth_refresh_test_app();
@@ -263,30 +263,30 @@ fn test_azure_login_completion_switches_local_model_without_completion() {
         "AZURE_OPENAI_MODEL",
         "AZURE_OPENAI_API_KEY",
         "AZURE_OPENAI_USE_ENTRA",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_RUNTIME_PROVIDER",
-        "ALPHACODE_ACTIVE_PROVIDER",
-        "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_RUNTIME_PROVIDER",
+        "MEGACODE_ACTIVE_PROVIDER",
+        "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
     ]);
-    crate::alphacode_core::env::set_var(
+    crate::megacode_core::env::set_var(
         "AZURE_OPENAI_ENDPOINT",
         "https://example.openai.azure.com",
     );
-    crate::alphacode_core::env::set_var("AZURE_OPENAI_MODEL", "azure-deployment");
-    crate::alphacode_core::env::set_var("AZURE_OPENAI_API_KEY", "test-key");
-    crate::alphacode_core::env::set_var("AZURE_OPENAI_USE_ENTRA", "0");
+    crate::megacode_core::env::set_var("AZURE_OPENAI_MODEL", "azure-deployment");
+    crate::megacode_core::env::set_var("AZURE_OPENAI_API_KEY", "test-key");
+    crate::megacode_core::env::set_var("AZURE_OPENAI_USE_ENTRA", "0");
 
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let model = StdArc::new(StdMutex::new("old-model".to_string()));
     let auth_changed = StdArc::new(AtomicUsize::new(0));
@@ -305,8 +305,8 @@ fn test_azure_login_completion_switches_local_model_without_completion() {
     // starts.
     app.onboarding_startup_checked = true;
     app.onboarding_flow = Some(
-        crate::alphacode_tui::tui::app::onboarding_flow::OnboardingFlow {
-            phase: crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase::Done,
+        crate::megacode_tui::tui::app::onboarding_flow::OnboardingFlow {
+            phase: crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase::Done,
         },
     );
     app.diff_mode = crate::config::DiffDisplayMode::Inline;
@@ -327,7 +327,7 @@ fn test_azure_login_completion_switches_local_model_without_completion() {
     assert_eq!(auth_changed.load(Ordering::SeqCst), 1);
     assert_eq!(complete_calls.load(Ordering::SeqCst), 0);
     assert_eq!(
-        std::env::var("ALPHACODE_RUNTIME_PROVIDER").as_deref(),
+        std::env::var("MEGACODE_RUNTIME_PROVIDER").as_deref(),
         Ok("azure-openai")
     );
     assert_eq!(
@@ -484,7 +484,7 @@ fn test_login_picker_preview_stays_open_and_updates_filter() {
         .as_ref()
         .expect("login picker preview should be open");
     assert!(picker.preview);
-    assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Login);
+    assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Login);
     assert_eq!(picker.filter, "za");
     assert!(
         picker
@@ -508,7 +508,7 @@ fn test_login_picker_preview_enter_starts_login_flow() {
 
     assert!(app.inline_interactive_state.is_none());
     match app.pending_login {
-        Some(crate::alphacode_tui::tui::app::auth::PendingLogin::ApiKeyProfile {
+        Some(crate::megacode_tui::tui::app::auth::PendingLogin::ApiKeyProfile {
             provider,
             openai_compatible_profile: Some(profile),
             ..
@@ -537,7 +537,7 @@ fn test_typing_login_auto_inserts_filter_space() {
         .as_ref()
         .expect("login picker preview should be open");
     assert!(picker.preview);
-    assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Login);
+    assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Login);
     assert_eq!(picker.filter, "");
 
     // A habitual manually-typed space is swallowed instead of doubling up.
@@ -575,7 +575,7 @@ fn test_login_preview_enter_without_selection_focuses_picker_instead_of_logging_
         .as_ref()
         .expect("login picker should stay open after bare Enter");
     assert!(!picker.preview, "picker should be focused (not preview)");
-    assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Login);
+    assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Login);
     assert!(app.pending_login.is_none());
     assert_eq!(app.input(), "");
 }
@@ -609,7 +609,7 @@ fn test_login_preview_enter_after_navigation_starts_selected_login() {
 
 #[test]
 fn alphax_free_remote_login_delegates_activation_to_server() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // This test publishes a `LoginCompleted` to the process-global bus, so
         // it has to be serialized against the tests that read that bus.
         let _bus_guard = crate::bus::Bus::test_bus_lock();

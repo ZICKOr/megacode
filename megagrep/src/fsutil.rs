@@ -1,6 +1,6 @@
 //! Shared filesystem plumbing: scoped, ignore-aware walking and text reads.
 //!
-//! Every mode in alphagrep starts from the same picture of a repository: a
+//! Every mode in megagrep starts from the same picture of a repository: a
 //! root directory, optional glob/type filters, and the user's ignore settings.
 //! This module owns that picture so grep, find, outline, and trace cannot drift
 //! apart in what they consider a searchable file.

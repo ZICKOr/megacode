@@ -3,7 +3,7 @@
 //! Historically every surface spelled the product name itself: the header
 //! wordmark, the splash banner, the status bar, the terminal window title and
 //! the side-panel session widget each embedded their own literal, and they had
-//! drifted (`alphacode` vs `Alphacode` vs `ALPHACODE`). Reading the name from
+//! drifted (`megacode` vs `Megacode` vs `MEGACODE`). Reading the name from
 //! one module makes that class of drift impossible and gives a single edit
 //! point for a future rename.
 //!
@@ -12,14 +12,14 @@
 //! Only [`DISPLAY_NAME`], [`MARK`] and [`HOMEPAGE`] are display values and are
 //! free to change. [`SLUG`] is the lowercase token that already appears inside
 //! machine-facing and sentence-facing contexts — the executable name, the
-//! `alphacode doctor` invocation, the docs/URL stem. Anything that is a
+//! `megacode doctor` invocation, the docs/URL stem. Anything that is a
 //! *protocol* or *interface* value is deliberately **not** here and stays
 //! lowercase at its own definition site:
 //!
-//! - environment variables (`ALPHACODE_*`),
-//! - process-title prefixes parsed elsewhere (`alphacode:c:` — see
-//!   [`crate::alphacode_base::process_title`] and
-//!   [`crate::alphacode_base::dictation`]),
+//! - environment variables (`MEGACODE_*`),
+//! - process-title prefixes parsed elsewhere (`megacode:c:` — see
+//!   [`crate::megacode_base::process_title`] and
+//!   [`crate::megacode_base::dictation`]),
 //! - provider ids, route ids, config keys, on-disk file and directory names.
 //!
 //! Do not route those through this module.
@@ -120,7 +120,7 @@ pub const WORDMARK_LADDER: [&[&str]; 5] = [
     WORDMARK_MINIMAL_ROWS,
 ];
 
-/// `"AlphaCode ◆"`-style label with the mark leading, ready to drop into a
+/// `"MegaCode ◆"`-style label with the mark leading, ready to drop into a
 /// bordered widget title. Kept here so every widget title that shows the brand
 /// uses identical spacing.
 pub fn mark_label() -> String {
@@ -188,13 +188,13 @@ pub fn window_title(label: Option<&str>, is_selfdev: bool) -> String {
     }
 }
 
-/// Brand label padded for a ratatui `Block` title (`" ◆ AlphaCode "`).
+/// Brand label padded for a ratatui `Block` title (`" ◆ MegaCode "`).
 pub fn widget_title() -> String {
     format!(" {MARK} {DISPLAY_NAME} ")
 }
 
 /// Branded section title for a widget that shows one named section, e.g.
-/// `" ◆ AlphaCode · Session "`. Keeping the section name means the widget still
+/// `" ◆ MegaCode · Session "`. Keeping the section name means the widget still
 /// says what it is; the brand just rides alongside it.
 pub fn section_title(section: &str) -> String {
     let section = section.trim();
@@ -264,7 +264,7 @@ mod tests {
                 "wordmark must be a real string, not raw escape text: {wordmark:?}"
             );
             assert!(
-                !wordmark.contains("megacode") && !wordmark.contains("alphacode"),
+                !wordmark.contains("megacode"),
                 "wordmarks are display chrome and must use the branded spelling: {wordmark:?}"
             );
         }
@@ -509,7 +509,7 @@ mod tests {
     fn startup_banner_keeps_big_ascii_art_on_non_unicode_terminals() {
         for width in [47, 60, 80, 200] {
             let banner =
-                crate::alphacode_core::output_style::startup_banner_with_unicode(width, false);
+                crate::megacode_core::output_style::startup_banner_with_unicode(width, false);
             assert!(
                 !banner.is_empty(),
                 "width {width} must render the big ASCII banner"
@@ -527,7 +527,7 @@ mod tests {
                 );
             }
         }
-        let narrow = crate::alphacode_core::output_style::startup_banner_with_unicode(40, false);
+        let narrow = crate::megacode_core::output_style::startup_banner_with_unicode(40, false);
         assert!(
             narrow.contains("M E G A C O D E"),
             "narrow terminal degrades: {narrow:?}"
@@ -547,6 +547,6 @@ mod tests {
             "MegaCode \u{00b7} Release planning [self-dev]"
         );
         assert!(!window_title(Some("x"), false).contains("megacode"));
-        assert!(!window_title(Some("x"), false).contains("alphacode"));
+        assert!(!window_title(Some("x"), false).contains("megacode"));
     }
 }

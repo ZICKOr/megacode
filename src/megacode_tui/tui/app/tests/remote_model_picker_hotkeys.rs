@@ -4,20 +4,20 @@
 // `model_picker_preview_hotkey`. They fell through to the remote global
 // Ctrl-key handling and were swallowed as unrecognized hotkeys.
 
-fn remote_model_picker_preview_state() -> crate::alphacode_tui::tui::InlineInteractiveState {
-    crate::alphacode_tui::tui::InlineInteractiveState {
-        kind: crate::alphacode_tui::tui::PickerKind::Model,
+fn remote_model_picker_preview_state() -> crate::megacode_tui::tui::InlineInteractiveState {
+    crate::megacode_tui::tui::InlineInteractiveState {
+        kind: crate::megacode_tui::tui::PickerKind::Model,
         filtered: vec![0],
-        entries: vec![crate::alphacode_tui::tui::PickerEntry {
+        entries: vec![crate::megacode_tui::tui::PickerEntry {
             name: "gpt-5.5".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "openai-api".to_string(),
                 available: true,
                 detail: String::new(),
                 estimated_reference_cost_micros: None,
-             ..crate::alphacode_tui::tui::PickerOption::default()}],
-            action: crate::alphacode_tui::tui::PickerAction::Model,
+             ..crate::megacode_tui::tui::PickerOption::default()}],
+            action: crate::megacode_tui::tui::PickerAction::Model,
             selected_option: 0,
             is_current: false,
             is_default: false,
@@ -40,11 +40,11 @@ fn remote_model_picker_preview_state() -> crate::alphacode_tui::tui::InlineInter
 
 #[test]
 fn test_remote_model_picker_preview_ctrl_n_toggles_favorite() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         app.inline_interactive_state = Some(remote_model_picker_preview_state());
@@ -90,11 +90,11 @@ fn test_remote_model_picker_preview_ctrl_n_toggles_favorite() {
 
 #[test]
 fn test_remote_model_picker_preview_ctrl_o_sets_default() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         app.inline_interactive_state = Some(remote_model_picker_preview_state());

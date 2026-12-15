@@ -69,9 +69,9 @@ MAX_BULLET_CHARS = 300
 # carries the rest.
 MAX_BULLETS = 10
 
-LOGO_URL = "https://raw.githubusercontent.com/dragonked2/alphacode/main/logo.png"
+LOGO_URL = "https://raw.githubusercontent.com/ZICKOr/megacode/main/logo.png"
 BRAND_COLOR = 5814783
-FOOTER_TEXT = "AlphaCode - Terminal-native coding agent"
+FOOTER_TEXT = "MegaCode - Terminal-native coding agent"
 
 
 def truncate_chars(text: str, limit: int) -> tuple[str, bool]:
@@ -225,7 +225,7 @@ def build_payload(tag: str, repo: str, notes: str) -> dict:
         summary += TRUNCATION_NOTICE
 
     release_url = f"https://github.com/{repo}/releases/tag/{tag}" if repo else ""
-    title, _ = truncate_chars(f"AlphaCode {tag} released", EMBED_TITLE_MAX)
+    title, _ = truncate_chars(f"MegaCode {tag} released", EMBED_TITLE_MAX)
 
     fields = [
         {"name": "Version", "value": tag[:FIELD_VALUE_MAX], "inline": True},
@@ -250,7 +250,7 @@ def build_payload(tag: str, repo: str, notes: str) -> dict:
         embed["url"] = release_url
 
     return {
-        "username": "AlphaCode Release Bot",
+        "username": "MegaCode Release Bot",
         "avatar_url": LOGO_URL,
         "embeds": [embed],
         # Suppress link previews so the embed is the only card in the channel.
@@ -266,7 +266,7 @@ def _multipart(payload: dict, filename: str, body: bytes) -> tuple[bytes, str]:
     the value starts with ``@`` -- makes Discord treat the JSON as an upload and
     echo it back verbatim. The attachment must be named ``files[0]``.
     """
-    boundary = "----AlphaCode" + uuid.uuid4().hex
+    boundary = "----MegaCode" + uuid.uuid4().hex
     chunks: list[bytes] = []
 
     def text_part(name: str, value: str) -> None:
@@ -312,7 +312,7 @@ def post(webhook_url: str, payload: dict, tag: str, notes: str) -> int:
         method="POST",
         headers={
             "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "User-Agent": "alphacode-release-bot",
+            "User-Agent": "megacode-release-bot",
         },
     )
     try:
@@ -338,7 +338,7 @@ def post(webhook_url: str, payload: dict, tag: str, notes: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Post an AlphaCode release announcement to Discord."
+        description="Post an MegaCode release announcement to Discord."
     )
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.2.3")
     parser.add_argument(

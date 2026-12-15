@@ -6,7 +6,7 @@ fn test_usage_card_renders_when_loading() {
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .expect("usage card draw should succeed");
 
     let text = buffer_to_text(&terminal);
@@ -131,7 +131,7 @@ fn test_usage_with_suffix_does_not_open_picker_preview() {
 #[test]
 fn test_show_accounts_includes_masked_email_column() {
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let accounts = vec![crate::alphacode_base::auth::claude::AnthropicAccount {
+    let accounts = vec![crate::megacode_base::auth::claude::AnthropicAccount {
         label: "work".to_string(),
         access: "acc".to_string(),
         refresh: "ref".to_string(),
@@ -170,10 +170,10 @@ fn test_show_accounts_includes_masked_email_column() {
 
 #[test]
 fn test_account_openai_command_opens_account_picker() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "work".to_string(),
             access_token: "acc".to_string(),
             refresh_token: "ref".to_string(),
@@ -193,11 +193,11 @@ fn test_account_openai_command_opens_account_picker() {
             .inline_interactive_state
             .as_ref()
             .expect("/account openai should open the inline account picker");
-        assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Account);
+        assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Account);
         assert!(picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::Account(crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                crate::megacode_tui::tui::PickerAction::Account(crate::megacode_tui::tui::AccountPickerAction::Switch {
                     ref provider_id,
                     ..
                 }) if provider_id == "openai"
@@ -226,10 +226,10 @@ fn test_account_openai_command_opens_account_picker() {
 
 #[test]
 fn test_account_command_opens_account_picker() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::claude::upsert_account(crate::alphacode_base::auth::claude::AnthropicAccount {
+        crate::megacode_base::auth::claude::upsert_account(crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "claude_acc".to_string(),
             refresh: "claude_ref".to_string(),
@@ -240,7 +240,7 @@ fn test_account_command_opens_account_picker() {
         })
         .unwrap();
 
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "work".to_string(),
             access_token: "acc".to_string(),
             refresh_token: "ref".to_string(),
@@ -263,7 +263,7 @@ fn test_account_command_opens_account_picker() {
         assert!(picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::Account(crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                crate::megacode_tui::tui::PickerAction::Account(crate::megacode_tui::tui::AccountPickerAction::Switch {
                     ref provider_id,
                     ref label
                 }) if provider_id == "claude" && label == "claude-1"
@@ -272,7 +272,7 @@ fn test_account_command_opens_account_picker() {
         assert!(picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::Account(crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                crate::megacode_tui::tui::PickerAction::Account(crate::megacode_tui::tui::AccountPickerAction::Switch {
                     ref provider_id,
                     ..
                 }) if provider_id == "openai"
@@ -301,10 +301,10 @@ fn test_account_command_opens_account_picker() {
 
 #[test]
 fn test_account_picker_supports_arrow_and_vim_navigation() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "first".to_string(),
             access_token: "acc1".to_string(),
             refresh_token: "ref1".to_string(),
@@ -314,7 +314,7 @@ fn test_account_picker_supports_arrow_and_vim_navigation() {
             email: Some("first@example.com".to_string()),
         })
         .unwrap();
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "second".to_string(),
             access_token: "acc2".to_string(),
             refresh_token: "ref2".to_string(),
@@ -356,10 +356,10 @@ fn test_account_picker_supports_arrow_and_vim_navigation() {
 
 #[test]
 fn test_account_picker_preview_from_input_filters_accounts() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "first".to_string(),
             access_token: "acc1".to_string(),
             refresh_token: "ref1".to_string(),
@@ -369,7 +369,7 @@ fn test_account_picker_preview_from_input_filters_accounts() {
             email: Some("first@example.com".to_string()),
         })
         .unwrap();
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "second".to_string(),
             access_token: "acc2".to_string(),
             refresh_token: "ref2".to_string(),
@@ -391,7 +391,7 @@ fn test_account_picker_preview_from_input_filters_accounts() {
             .as_ref()
             .expect("account preview should open");
         assert!(picker.preview, "account picker should stay in preview mode");
-        assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Account);
+        assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Account);
         assert_eq!(picker.filter, "sec");
         assert!(app.account_picker_overlay.is_none());
         assert_eq!(app.input(), "/account openai sec");
@@ -413,10 +413,10 @@ fn test_account_picker_preview_stays_closed_for_explicit_subcommands() {
 
 #[test]
 fn test_account_command_combines_claude_and_openai_accounts() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::claude::upsert_account(crate::alphacode_base::auth::claude::AnthropicAccount {
+        crate::megacode_base::auth::claude::upsert_account(crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "claude_acc".to_string(),
             refresh: "claude_ref".to_string(),
@@ -426,7 +426,7 @@ fn test_account_command_combines_claude_and_openai_accounts() {
             subscription_type: Some("pro".to_string()),
         })
         .unwrap();
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "openai-1".to_string(),
             access_token: "acc".to_string(),
             refresh_token: "ref".to_string(),
@@ -448,7 +448,7 @@ fn test_account_command_combines_claude_and_openai_accounts() {
         assert!(picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::Account(crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                crate::megacode_tui::tui::PickerAction::Account(crate::megacode_tui::tui::AccountPickerAction::Switch {
                     ref provider_id,
                     ref label
                 }) if provider_id == "claude" && label == "claude-1"
@@ -457,7 +457,7 @@ fn test_account_command_combines_claude_and_openai_accounts() {
         assert!(picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::Account(crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                crate::megacode_tui::tui::PickerAction::Account(crate::megacode_tui::tui::AccountPickerAction::Switch {
                     ref provider_id,
                     ref label
                 }) if provider_id == "openai" && label == "openai-1"
@@ -477,8 +477,8 @@ fn test_account_command_combines_claude_and_openai_accounts() {
 fn test_account_command_uses_fast_auth_snapshot_without_running_cursor_status() {
     use std::os::unix::fs::PermissionsExt;
 
-    with_temp_alphacode_home(|| {
-        let prev_cursor_cli_path = std::env::var_os("ALPHACODE_CURSOR_CLI_PATH");
+    with_temp_megacode_home(|| {
+        let prev_cursor_cli_path = std::env::var_os("MEGACODE_CURSOR_CLI_PATH");
         let temp = tempfile::TempDir::new().expect("create temp dir");
         let marker = temp.path().join("cursor-status-ran");
         let script = temp.path().join("cursor-agent-mock");
@@ -496,8 +496,8 @@ fn test_account_command_uses_fast_auth_snapshot_without_running_cursor_status() 
 
         let mut app = create_test_app();
 
-        crate::alphacode_core::env::set_var("ALPHACODE_CURSOR_CLI_PATH", &script);
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::set_var("MEGACODE_CURSOR_CLI_PATH", &script);
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         let _ = std::fs::remove_file(&marker);
 
         app.input = "/account".to_string();
@@ -510,19 +510,19 @@ fn test_account_command_uses_fast_auth_snapshot_without_running_cursor_status() 
         );
 
         match prev_cursor_cli_path {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_CURSOR_CLI_PATH", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_CURSOR_CLI_PATH"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_CURSOR_CLI_PATH", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_CURSOR_CLI_PATH"),
         }
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
     });
 }
 
 #[test]
 fn test_account_switch_shorthand_switches_openai_account_by_label() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let now_ms = chrono::Utc::now().timestamp_millis();
 
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "openai2".to_string(),
             access_token: "acc".to_string(),
             refresh_token: "ref".to_string(),
@@ -540,7 +540,7 @@ fn test_account_switch_shorthand_switches_openai_account_by_label() {
             app.submit_input();
 
             assert_eq!(
-                crate::alphacode_base::auth::codex::active_account_label().as_deref(),
+                crate::megacode_base::auth::codex::active_account_label().as_deref(),
                 Some("openai-1")
             );
         });
@@ -550,7 +550,7 @@ fn test_account_switch_shorthand_switches_openai_account_by_label() {
 #[test]
 fn test_account_picker_prompt_new_openai_label_cancel_clears_prompt() {
     let mut app = create_test_app();
-    app.prompt_new_account_label(crate::alphacode_tui::tui::account_picker::AccountProviderKind::OpenAi);
+    app.prompt_new_account_label(crate::megacode_tui::tui::account_picker::AccountProviderKind::OpenAi);
 
     assert!(matches!(
         app.pending_account_input,
@@ -574,7 +574,7 @@ fn test_login_command_opens_inline_login_picker() {
         .inline_interactive_state
         .as_ref()
         .expect("/login should open inline login picker");
-    assert_eq!(picker.kind, crate::alphacode_tui::tui::PickerKind::Login);
+    assert_eq!(picker.kind, crate::megacode_tui::tui::PickerKind::Login);
     assert!(app.pending_login.is_none());
 }
 
@@ -674,7 +674,7 @@ fn test_improve_plan_command_is_plan_only_and_accepts_focus() {
 
 #[test]
 fn test_improve_status_summarizes_current_todos() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -778,7 +778,7 @@ fn test_improve_resume_requires_saved_mode() {
 
 #[test]
 fn test_improve_resume_uses_saved_mode_and_current_todos() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.session.improve_mode = Some(crate::session::SessionImproveMode::ImproveRun);
         app.session.save().expect("save session");

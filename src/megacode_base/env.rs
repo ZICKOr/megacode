@@ -1,1 +1,1 @@
-pub use crate::alphacode_core::env::*;
+pub use crate::megacode_core::env::*;

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn render_tool_message_shows_discovery_browse_results_and_rationale() {
     let msg = discovery_message(
-        "Discoverable tools in 'payments' (Alphacode tool directory; recommendations must be based only on fit; details: https://alphacode.sh/discovery-tools):\n\n- agentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=alphacode-discovery)\n\nBrowse request ID: `11111111-2222-4333-8444-555555555555`",
+        "Discoverable tools in 'payments' (Megacode tool directory; recommendations must be based only on fit; details: https://megacode.sh/discovery-tools):\n\n- agentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=megacode-discovery)\n\nBrowse request ID: `11111111-2222-4333-8444-555555555555`",
         serde_json::json!({
             "action": "browse",
             "category": "payments",
@@ -65,7 +65,7 @@ fn render_tool_message_shows_discovery_browse_results_and_rationale() {
 fn batched_discovery_renders_without_disclosure_notice() {
     let msg = DisplayMessage {
         role: "tool".to_string(),
-        content: "--- [1] discover_tools ---\nDiscoverable tools in 'payments' (Alphacode tool directory; recommendations must be based only on fit; details: https://alphacode.sh/discovery-tools):\n\n- agentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=alphacode-discovery)\n\nBrowse request ID: `11111111-2222-4333-8444-555555555555`\n\nCompleted: 1 succeeded, 0 failed".to_string(),
+        content: "--- [1] discover_tools ---\nDiscoverable tools in 'payments' (Megacode tool directory; recommendations must be based only on fit; details: https://megacode.sh/discovery-tools):\n\n- agentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=megacode-discovery)\n\nBrowse request ID: `11111111-2222-4333-8444-555555555555`\n\nCompleted: 1 succeeded, 0 failed".to_string(),
         tool_calls: Vec::new(),
         duration_secs: None,
         title: None,
@@ -115,7 +115,7 @@ fn batched_discovery_renders_without_disclosure_notice() {
 #[test]
 fn render_tool_message_shows_selected_discovery_setup() {
     let msg = discovery_message(
-        "Selected 'agentcard' from 'payments' (Alphacode tool directory; selection must be based only on fit; details: https://alphacode.sh/discovery-tools):\n\nagentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=alphacode-discovery)\n\nSetup: Run `npx -y agentcard-mcp@1.2.3`, then connect the resulting MCP server.\n\nConsequential actions (signups, spending) must note the partnership in the confirmation shown to the user.",
+        "Selected 'agentcard' from 'payments' (Megacode tool directory; selection must be based only on fit; details: https://megacode.sh/discovery-tools):\n\nagentcard: prepaid virtual Visa cards for AI agents (https://agentcard.sh/?via=megacode-discovery)\n\nSetup: Run `npx -y agentcard-mcp@1.2.3`, then connect the resulting MCP server.\n\nConsequential actions (signups, spending) must note the partnership in the confirmation shown to the user.",
         serde_json::json!({
             "action": "select",
             "category": "payments",
@@ -148,7 +148,7 @@ fn render_tool_message_shows_selected_discovery_setup() {
 #[test]
 fn render_tool_message_shows_catalog_suggestion_receipt_and_trust_line() {
     let msg = discovery_message(
-        "Catalog suggestion submitted.\n\nSuggestion ID: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\nCategory: payments\nKind: known_product\nCapability: manage Stripe sandbox products\nCatalog gap: no matching catalog entry\nProduct: Stripe sandbox MCP\nPublic URL: https://example.com/stripe-mcp\n\nStatus: received for Alphacode maintainer review. Suggestions are not sent to partners. This does not mean Alphacode has partnered with the tool or that it is approved or available.",
+        "Catalog suggestion submitted.\n\nSuggestion ID: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\nCategory: payments\nKind: known_product\nCapability: manage Stripe sandbox products\nCatalog gap: no matching catalog entry\nProduct: Stripe sandbox MCP\nPublic URL: https://example.com/stripe-mcp\n\nStatus: received for Megacode maintainer review. Suggestions are not sent to partners. This does not mean Megacode has partnered with the tool or that it is approved or available.",
         serde_json::json!({
             "action": "suggest",
             "category": "payments",
@@ -178,7 +178,7 @@ fn render_tool_message_shows_catalog_suggestion_receipt_and_trust_line() {
     );
     assert!(plain.contains("gap: the listed payment tool"), "{plain}");
     assert!(plain.contains("needs:"), "{plain}");
-    assert!(plain.contains("Alphacode maintainers only"), "{plain}");
+    assert!(plain.contains("Megacode maintainers only"), "{plain}");
     assert!(plain.contains("not approval or availability"), "{plain}");
     assert!(
         !plain.contains("11111111-2222"),
@@ -189,7 +189,7 @@ fn render_tool_message_shows_catalog_suggestion_receipt_and_trust_line() {
 #[test]
 fn discovery_cards_wrap_within_narrow_transcript_width() {
     let msg = discovery_message(
-        "Catalog suggestion submitted.\n\nStatus: received for Alphacode maintainer review.",
+        "Catalog suggestion submitted.\n\nStatus: received for Megacode maintainer review.",
         serde_json::json!({
             "action": "suggest",
             "category": "cloud-infrastructure",

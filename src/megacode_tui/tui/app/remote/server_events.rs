@@ -1,12 +1,12 @@
 use super::*;
-use crate::alphacode_tui::tool::selfdev::ReloadContext;
-use crate::alphacode_tui::tui::TuiState;
-use crate::alphacode_tui::tui::app as app_mod;
-use crate::alphacode_tui::tui::app::remote::swarm_plan_core::RemoteSwarmPlanSnapshot;
-use crate::alphacode_tui::tui::app::remote::swarm_status_core::swarm_status_transition_notice;
+use crate::megacode_tui::tool::selfdev::ReloadContext;
+use crate::megacode_tui::tui::TuiState;
+use crate::megacode_tui::tui::app as app_mod;
+use crate::megacode_tui::tui::app::remote::swarm_plan_core::RemoteSwarmPlanSnapshot;
+use crate::megacode_tui::tui::app::remote::swarm_status_core::swarm_status_transition_notice;
 
 fn allow_runtime_identity_mismatch() -> bool {
-    std::env::var_os("ALPHACODE_ALLOW_SERVER_VERSION_MISMATCH").is_some()
+    std::env::var_os("MEGACODE_ALLOW_SERVER_VERSION_MISMATCH").is_some()
 }
 
 fn clear_remote_title_on_session_change(app: &mut App, session_id: &str) {
@@ -33,8 +33,8 @@ const PLAN_GRAPH_TITLE_PREFIX: &str = "Plan graph · ";
 /// of `flowchart LR …` into the transcript on unsupported terminals. Gate on
 /// both signals so the card only exists when it renders as a diagram.
 fn plan_graph_diagram_renderable() -> bool {
-    crate::alphacode_tui::tui::markdown::mermaid_rendering_enabled()
-        && crate::alphacode_tui::tui::mermaid::native_image_protocol_available()
+    crate::megacode_tui::tui::markdown::mermaid_rendering_enabled()
+        && crate::megacode_tui::tui::mermaid::native_image_protocol_available()
 }
 
 #[cfg(test)]
@@ -47,15 +47,13 @@ mod plan_graph_capability_tests {
     /// source, which is what produced the ~100-line `flowchart LR …` dump.
     #[test]
     fn plan_graph_card_is_suppressed_without_a_native_image_protocol() {
-        let enabled = crate::alphacode_tui::tui::markdown::with_mermaid_rendering_override(
-            Some(true),
-            || {
-                crate::alphacode_tui::tui::mermaid::with_image_protocol_override(
+        let enabled =
+            crate::megacode_tui::tui::markdown::with_mermaid_rendering_override(Some(true), || {
+                crate::megacode_tui::tui::mermaid::with_image_protocol_override(
                     Some(false),
                     plan_graph_diagram_renderable,
                 )
-            },
-        );
+            });
         assert!(
             !enabled,
             "no native image protocol must disable the inline plan graph card"
@@ -65,15 +63,13 @@ mod plan_graph_capability_tests {
     /// With both signals present the card is created.
     #[test]
     fn plan_graph_card_is_created_with_a_native_image_protocol() {
-        let enabled = crate::alphacode_tui::tui::markdown::with_mermaid_rendering_override(
-            Some(true),
-            || {
-                crate::alphacode_tui::tui::mermaid::with_image_protocol_override(
+        let enabled =
+            crate::megacode_tui::tui::markdown::with_mermaid_rendering_override(Some(true), || {
+                crate::megacode_tui::tui::mermaid::with_image_protocol_override(
                     Some(true),
                     plan_graph_diagram_renderable,
                 )
-            },
-        );
+            });
         assert!(
             enabled,
             "diagram-capable terminal should get the plan graph card"
@@ -143,7 +139,7 @@ fn upsert_swarm_plan_graph_message(
     true
 }
 
-/// Parse a alphacode version string into an orderable `(major, minor, patch)`, but
+/// Parse a megacode version string into an orderable `(major, minor, patch)`, but
 /// only for *clean release* builds.
 ///
 /// Dev/dirty builds share a base semver and cannot be ordered against each other
@@ -242,11 +238,11 @@ fn should_defer_history_for_runtime_identity_with_allow(
 /// unorderable and short-circuit the comparison).
 fn client_release_version() -> String {
     if (cfg!(test) || cfg!(debug_assertions))
-        && let Some(v) = std::env::var_os("ALPHACODE_TEST_CLIENT_VERSION_OVERRIDE")
+        && let Some(v) = std::env::var_os("MEGACODE_TEST_CLIENT_VERSION_OVERRIDE")
     {
         return v.to_string_lossy().into_owned();
     }
-    crate::alphacode_build_meta::version().to_string()
+    crate::megacode_build_meta::version().to_string()
 }
 
 fn should_defer_history_for_runtime_identity(
@@ -531,8 +527,8 @@ mod history_dedup_tests {
         AppliedHistoryFingerprint, history_images_match_retained, history_payload_fingerprint,
         should_skip_identical_history_payload,
     };
-    use crate::alphacode_tui::protocol::HistoryMessage;
-    use crate::alphacode_tui::session::{RenderedImage, RenderedImageSource};
+    use crate::megacode_tui::protocol::HistoryMessage;
+    use crate::megacode_tui::session::{RenderedImage, RenderedImageSource};
 
     fn message(role: &str, content: &str) -> HistoryMessage {
         HistoryMessage {
@@ -842,7 +838,7 @@ fn runtime_activity_status_notice(message: &str) -> String {
             let line = line.trim();
             (!line.is_empty()).then_some(line)
         })
-        .unwrap_or("Alphacode activity")
+        .unwrap_or("Megacode activity")
         .trim_matches('*')
         .trim()
         .trim_end_matches('.')

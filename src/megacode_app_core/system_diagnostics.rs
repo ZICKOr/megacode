@@ -192,7 +192,7 @@ fn check_rust_toolchain() -> Vec<CheckResult> {
 
     // Check rustc
     let start = Instant::now();
-    let output = crate::alphacode_base::platform::helper_command("rustc")
+    let output = crate::megacode_base::platform::helper_command("rustc")
         .arg("--version")
         .output();
     match output {
@@ -234,7 +234,7 @@ fn check_rust_toolchain() -> Vec<CheckResult> {
 
     // Check cargo
     let start = Instant::now();
-    let output = crate::alphacode_base::platform::helper_command("cargo")
+    let output = crate::megacode_base::platform::helper_command("cargo")
         .arg("--version")
         .output();
     match output {
@@ -263,7 +263,7 @@ fn check_rust_toolchain() -> Vec<CheckResult> {
 
     // Check clippy
     let start = Instant::now();
-    let output = crate::alphacode_base::platform::helper_command("cargo")
+    let output = crate::megacode_base::platform::helper_command("cargo")
         .args(["clippy", "--version"])
         .output();
     match output {
@@ -361,13 +361,13 @@ fn check_config_files(work_dir: Option<&Path>) -> Vec<CheckResult> {
     let mut results = Vec::new();
     let dir = work_dir.unwrap_or_else(|| Path::new("."));
 
-    // Check for .alphacode config directory
+    // Check for .megacode config directory
     let start = Instant::now();
-    let config_dir = dir.join(".alphacode");
+    let config_dir = dir.join(".megacode");
     if config_dir.is_dir() {
         results.push(CheckResult {
             category: "Configuration".to_string(),
-            name: ".alphacode directory".to_string(),
+            name: ".megacode directory".to_string(),
             severity: Severity::Ok,
             detail: "Project-local config found".to_string(),
             elapsed_ms: start.elapsed().as_millis() as u64,
@@ -376,7 +376,7 @@ fn check_config_files(work_dir: Option<&Path>) -> Vec<CheckResult> {
     } else {
         results.push(CheckResult {
             category: "Configuration".to_string(),
-            name: ".alphacode directory".to_string(),
+            name: ".megacode directory".to_string(),
             severity: Severity::Ok,
             detail: "No project-local config (using global defaults)".to_string(),
             elapsed_ms: start.elapsed().as_millis() as u64,
@@ -387,7 +387,7 @@ fn check_config_files(work_dir: Option<&Path>) -> Vec<CheckResult> {
     // Check for MCP config
     let start = Instant::now();
     let mcp_json = dir.join(".mcp.json");
-    let mcp_json_alpha = dir.join(".alphacode").join("mcp.json");
+    let mcp_json_alpha = dir.join(".megacode").join("mcp.json");
     if mcp_json.exists() || mcp_json_alpha.exists() {
         results.push(CheckResult {
             category: "Configuration".to_string(),
@@ -422,7 +422,7 @@ fn check_optional_tools() -> Vec<CheckResult> {
 
     for (binary, desc, optional) in tools {
         let start = Instant::now();
-        let found = crate::alphacode_base::platform::helper_command(binary)
+        let found = crate::megacode_base::platform::helper_command(binary)
             .arg("--version")
             .output()
             .map(|o| o.status.success())
@@ -436,7 +436,7 @@ fn check_optional_tools() -> Vec<CheckResult> {
 
         let detail = if found {
             // Try to get version
-            crate::alphacode_base::platform::helper_command(binary)
+            crate::megacode_base::platform::helper_command(binary)
                 .arg("--version")
                 .output()
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
@@ -467,7 +467,7 @@ fn check_disk_space(work_dir: Option<&Path>) -> Vec<CheckResult> {
     let start = Instant::now();
 
     // Check if we can write to the workspace
-    let test_file = dir.join(".alphacode_write_test");
+    let test_file = dir.join(".megacode_write_test");
     match std::fs::write(&test_file, "test") {
         Ok(_) => {
             let _ = std::fs::remove_file(&test_file);
@@ -521,7 +521,7 @@ fn check_git_status(work_dir: Option<&Path>) -> Vec<CheckResult> {
 
     // Check if in a git repo
     let start = Instant::now();
-    let output = crate::alphacode_base::platform::helper_command("git")
+    let output = crate::megacode_base::platform::helper_command("git")
         .args(["rev-parse", "--is-inside-work-tree"])
         .current_dir(dir)
         .output();
@@ -541,7 +541,7 @@ fn check_git_status(work_dir: Option<&Path>) -> Vec<CheckResult> {
 
                 // Check for uncommitted changes
                 let start = Instant::now();
-                let status = crate::alphacode_base::platform::helper_command("git")
+                let status = crate::megacode_base::platform::helper_command("git")
                     .args(["status", "--porcelain"])
                     .current_dir(dir)
                     .output();
@@ -571,7 +571,7 @@ fn check_git_status(work_dir: Option<&Path>) -> Vec<CheckResult> {
 
                 // Check current branch
                 let start = Instant::now();
-                let branch = crate::alphacode_base::platform::helper_command("git")
+                let branch = crate::megacode_base::platform::helper_command("git")
                     .args(["branch", "--show-current"])
                     .current_dir(dir)
                     .output();

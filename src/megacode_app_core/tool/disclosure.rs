@@ -30,7 +30,7 @@
 
 use std::collections::HashSet;
 
-use crate::alphacode_message_types::ToolDefinition;
+use crate::megacode_message_types::ToolDefinition;
 
 /// Advertisement tier for a tool definition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -113,7 +113,7 @@ pub fn tier_for(name: &str) -> ToolTier {
         "edit",
         "apply_patch",
         "bash",
-        "alphagrep",
+        "megagrep",
         "grep",
         "file_grep",
         "ls",
@@ -154,6 +154,8 @@ pub fn tier_for(name: &str) -> ToolTier {
         "session_search",
         "side_panel",
         "doctor",
+        "lsp",
+        "question",
         // Desktop / OS integration.
         "open",
         "clipboard",
@@ -335,7 +337,7 @@ mod tests {
         let sel = DisclosureSelection::new();
         let forced = HashSet::new();
         let none = HashSet::new();
-        for name in ["read", "write", "edit", "bash", "alphagrep", "todo"] {
+        for name in ["read", "write", "edit", "bash", "megagrep", "todo"] {
             assert!(
                 sel.is_visible(name, DisclosurePolicy::Progressive, &forced, &none),
                 "{name} must stay advertised"

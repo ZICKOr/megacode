@@ -3,14 +3,14 @@ use super::*;
 
 #[test]
 fn render_assistant_message_renders_plan_block_as_card() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::assistant(
         "Here is the plan:\n\n```plan\n# Ship compact mode\n\n## Goal\nAdd a compact message mode.\n\n## Approach\n1. Add config flag\n2. Wire renderer\n```\n\nLet me know if this works.",
     );
 
     let lines = render_assistant_message(&msg, 100, crate::config::DiffDisplayMode::Off);
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
     let plain = lines
         .iter()
         .map(extract_line_text)
@@ -31,12 +31,12 @@ fn render_assistant_message_renders_plan_block_as_card() {
 
 #[test]
 fn render_assistant_message_plan_card_survives_unterminated_fence() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::assistant("```plan\n# Streaming plan\n\n- step one");
 
     let lines = render_assistant_message(&msg, 80, crate::config::DiffDisplayMode::Off);
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
     let plain = lines
         .iter()
         .map(extract_line_text)
@@ -49,14 +49,14 @@ fn render_assistant_message_plan_card_survives_unterminated_fence() {
 
 #[test]
 fn render_assistant_message_plan_card_keeps_nested_fences_inside() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::assistant(
-        "```plan\n# Validation plan\n\n```bash\ncargo test -p alphacode-tui\n```\n\nAfter the block.\n```\n\nOutside text.",
+        "```plan\n# Validation plan\n\n```bash\ncargo test -p megacode-tui\n```\n\nAfter the block.\n```\n\nOutside text.",
     );
 
     let lines = render_assistant_message(&msg, 100, crate::config::DiffDisplayMode::Off);
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
     let plain = lines
         .iter()
         .map(extract_line_text)
@@ -65,7 +65,7 @@ fn render_assistant_message_plan_card_keeps_nested_fences_inside() {
 
     assert!(plain.contains("📋 Validation plan"), "plain: {plain}");
     assert!(
-        plain.contains("cargo test -p alphacode-tui"),
+        plain.contains("cargo test -p megacode-tui"),
         "plain: {plain}"
     );
     assert!(plain.contains("After the block."), "plain: {plain}");
@@ -74,7 +74,7 @@ fn render_assistant_message_plan_card_keeps_nested_fences_inside() {
     let bash_line = lines
         .iter()
         .map(extract_line_text)
-        .find(|line| line.contains("cargo test -p alphacode-tui"))
+        .find(|line| line.contains("cargo test -p megacode-tui"))
         .expect("missing bash line");
     assert!(
         bash_line.trim_start().starts_with('│'),
@@ -90,8 +90,8 @@ fn split_plan_segments_returns_none_without_plan_block() {
 
 #[test]
 fn render_assistant_message_truncates_tool_calls_to_single_line() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage {
         role: "assistant".to_string(),
         content: "Done.".to_string(),
@@ -131,13 +131,13 @@ fn render_assistant_message_truncates_tool_calls_to_single_line() {
         tool_lines.iter().all(|line| line.width() <= 20),
         "tool-call summary line should respect available width: {tool_lines:?}"
     );
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_assistant_message_centers_single_line_tool_summary() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage {
         role: "assistant".to_string(),
         content: "Done.".to_string(),
@@ -182,13 +182,13 @@ fn render_assistant_message_centers_single_line_tool_summary() {
         "centered tool summary should use a shared left-aligned block pad"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_assistant_message_without_body_does_not_add_extra_blank_line_before_tool_summary() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage {
         role: "assistant".to_string(),
         content: String::new(),
@@ -204,13 +204,13 @@ fn render_assistant_message_without_body_does_not_add_extra_blank_line_before_to
     assert_eq!(rendered.len(), 1, "rendered={rendered:?}");
     assert!(rendered[0].contains("tool:"), "rendered={rendered:?}");
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_assistant_message_centered_mode_keeps_markdown_unpadded_for_center_alignment() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage::assistant(
         "streaming-block streaming-block streaming-block streaming-block",
     );
@@ -234,13 +234,13 @@ fn render_assistant_message_centered_mode_keeps_markdown_unpadded_for_center_ali
         "assistant render should leave centered prose alignment unset for outer centering"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_assistant_message_recenters_structured_markdown_to_actual_width() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage::assistant("- one\n- two");
 
     let lines = render_assistant_message(&msg, 140, crate::config::DiffDisplayMode::Off);
@@ -269,13 +269,13 @@ fn render_assistant_message_recenters_structured_markdown_to_actual_width() {
         "bullet markers should remain flush-left within the centered block: {rendered:?}"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_assistant_message_plan_card_wraps_instead_of_truncating() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     // Long paragraph and long list items must wrap inside the card, not be
     // clipped at the right border by render_rounded_box's truncation.
     let plan_body = "# Long content plan\n\n\
@@ -320,7 +320,7 @@ fn render_assistant_message_plan_card_wraps_instead_of_truncating() {
             );
         }
     }
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]

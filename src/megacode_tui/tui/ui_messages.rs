@@ -1,7 +1,7 @@
 use super::*;
 #[path = "ui_messages_cache.rs"]
 mod cache_support;
-use crate::alphacode_tui::message::{
+use crate::megacode_tui::message::{
     ParsedBackgroundTaskNotification, ParsedBackgroundTaskProgressNotification,
     parse_background_task_notification_markdown,
     parse_background_task_progress_notification_markdown, strip_ansi_escape_sequences,
@@ -26,7 +26,7 @@ pub(crate) fn render_usage_message(
     width: u16,
     _diff_mode: crate::config::DiffDisplayMode,
 ) -> Vec<Line<'static>> {
-    let border_style = Style::default().fg(crate::alphacode_tui_style::theme::border_color());
+    let border_style = Style::default().fg(crate::megacode_tui_style::theme::border_color());
     let title = msg.title.as_deref().unwrap_or("Usage");
     let inner_width = width.saturating_sub(8).max(24) as usize;
     let content_width = inner_width.min(96);
@@ -87,8 +87,8 @@ use system_notices::width_stable_system_title;
 
 #[path = "ui_messages/assistant_content.rs"]
 mod assistant_content;
-use assistant_content::render_alphagrep_output_body;
 pub(crate) use assistant_content::render_assistant_message;
+use assistant_content::render_megagrep_output_body;
 use assistant_content::render_plaintext_lines;
 pub(crate) use assistant_content::render_reasoning_message;
 

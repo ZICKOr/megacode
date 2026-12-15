@@ -150,7 +150,7 @@ pub(super) fn draw_input_menu(
     let Some((rect, framed)) = input_menu_rect(input_area, frame.area(), body_rows) else {
         return;
     };
-    let background = crate::alphacode_tui_style::theme::tool_bg_color();
+    let background = crate::megacode_tui_style::theme::tool_bg_color();
     let mut block = ratatui::widgets::Block::default().style(Style::default().bg(background));
     if framed {
         let title = super::super::box_utils::truncate_line_with_ellipsis_to_width(
@@ -159,7 +159,7 @@ pub(super) fn draw_input_menu(
         );
         block = block
             .borders(ratatui::widgets::Borders::ALL)
-            .border_type(crate::alphacode_tui_style::Radius::Card.to_border_type())
+            .border_type(crate::megacode_tui_style::Radius::Card.to_border_type())
             .border_style(Style::default().fg(BrandTheme::accent()))
             .title(title.style(Style::default().fg(BrandTheme::accent()).bold()));
     }
@@ -335,7 +335,7 @@ pub(super) fn history_match_spans(
     width: usize,
     base: Style,
 ) -> Vec<Span<'static>> {
-    use crate::alphacode_fuzzy::fuzzy_match_positions;
+    use crate::megacode_fuzzy::fuzzy_match_positions;
     use unicode_width::UnicodeWidthStr;
 
     let preview = normalize_repaint_sensitive_notice_text(preview);
@@ -594,7 +594,7 @@ pub(super) fn highlight_command_spans(
 ) -> Vec<Span<'static>> {
     let positions: Vec<usize> = match needle {
         Some(n) if !n.is_empty() && n != "/" => {
-            let mut positions = crate::alphacode_tui::tui::fuzzy::fuzzy_match_positions(n, cmd);
+            let mut positions = crate::megacode_tui::tui::fuzzy::fuzzy_match_positions(n, cmd);
             // The leading '/' of a command token is structurally part of the
             // decoration, never part of the matched keyword — render it dimmed
             // like the rest of the command chrome, not brightened.

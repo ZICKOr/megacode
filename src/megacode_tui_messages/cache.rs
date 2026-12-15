@@ -1,5 +1,5 @@
-use crate::alphacode_config_types::{DiagramDisplayMode, DiffDisplayMode};
-use crate::alphacode_tui_messages::DisplayMessage;
+use crate::megacode_config_types::{DiagramDisplayMode, DiffDisplayMode};
+use crate::megacode_tui_messages::DisplayMessage;
 use ratatui::layout::Alignment;
 use ratatui::text::{Line, Span};
 use std::collections::{HashMap, VecDeque};
@@ -15,7 +15,7 @@ struct MessageCacheKey {
     centered: bool,
     mermaid_epoch: u64,
     mermaid_aspect_bucket: Option<u16>,
-    show_alphagrep_output: bool,
+    show_megagrep_output: bool,
     tool_call_details: bool,
 }
 
@@ -95,7 +95,7 @@ pub struct MessageCacheContext {
     pub centered: bool,
     pub mermaid_epoch: u64,
     pub mermaid_aspect_bucket: Option<u16>,
-    pub show_alphagrep_output: bool,
+    pub show_megagrep_output: bool,
     pub tool_call_details: bool,
 }
 
@@ -174,7 +174,7 @@ where
         centered: context.centered,
         mermaid_epoch: context.mermaid_epoch,
         mermaid_aspect_bucket: context.mermaid_aspect_bucket,
-        show_alphagrep_output: context.show_alphagrep_output,
+        show_megagrep_output: context.show_megagrep_output,
         tool_call_details: context.tool_call_details,
     };
 

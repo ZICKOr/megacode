@@ -12,7 +12,7 @@ impl EnvGuard {
             .map(|key| (*key, std::env::var(key).ok()))
             .collect();
         for key in keys {
-            crate::alphacode_core::env::remove_var(key);
+            crate::megacode_core::env::remove_var(key);
         }
         Self { _lock: lock, saved }
     }
@@ -22,9 +22,9 @@ impl Drop for EnvGuard {
     fn drop(&mut self) {
         for (key, value) in self.saved.drain(..) {
             if let Some(value) = value {
-                crate::alphacode_core::env::set_var(key, value);
+                crate::megacode_core::env::set_var(key, value);
             } else {
-                crate::alphacode_core::env::remove_var(key);
+                crate::megacode_core::env::remove_var(key);
             }
         }
     }

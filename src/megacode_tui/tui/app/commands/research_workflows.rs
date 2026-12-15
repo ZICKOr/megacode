@@ -23,7 +23,7 @@ pub(super) fn handle_selfdev_command(app: &mut App, trimmed: &str) -> bool {
 
     if rest == "help" {
         app.push_display_message(DisplayMessage::system(
-            "/selfdev\nSpawn a new self-dev alphacode session in a separate terminal.\n\n/selfdev <prompt>\nSpawn a new self-dev session and auto-deliver the prompt to it.\n\n/selfdev status\nShow current self-dev/build status."
+            "/selfdev\nSpawn a new self-dev megacode session in a separate terminal.\n\n/selfdev <prompt>\nSpawn a new self-dev session and auto-deliver the prompt to it.\n\n/selfdev status\nShow current self-dev/build status."
                 .to_string(),
         ));
         return true;
@@ -60,7 +60,7 @@ pub(super) fn handle_selfdev_command(app: &mut App, trimmed: &str) -> bool {
                     "Created self-dev session {} but could not auto-open a supported terminal.\n\nRun manually:\n{}",
                     launch.session_id,
                     launch.command_preview().unwrap_or_else(|| format!(
-                        "alphacode --resume {} self-dev",
+                        "megacode --resume {} self-dev",
                         launch.session_id
                     ))
                 )
@@ -282,7 +282,7 @@ pub(super) fn build_test_verification_prompt(claim: &str) -> String {
         claim.trim()
     };
     format!(
-        "Run Alphacode's /test verification orchestrator for: {target}\n\n\
+        "Run Megacode's /test verification orchestrator for: {target}\n\n\
 Goal: become as sure as reasonably possible before the user checks manually. Do not stop at compile success. Build and execute a verification plan, update todos as needed, and finish with an evidence-backed proof packet.\n\n\
 Required verification layers to consider and run when applicable:\n\
 1. Reproduction-first: if this is a bug, create or identify the exact failing repro and prove it now passes.\n\

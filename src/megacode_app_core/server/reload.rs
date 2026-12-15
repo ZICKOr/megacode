@@ -1,8 +1,8 @@
-use crate::alphacode_agent_runtime::InterruptSignal;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::server::reload_recovery::ReloadRecoveryRole;
-use crate::alphacode_app_core::server::{SwarmEvent, SwarmEventType, SwarmMember};
-use crate::alphacode_app_core::tool::selfdev::ReloadContext;
+use crate::megacode_agent_runtime::InterruptSignal;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::server::reload_recovery::ReloadRecoveryRole;
+use crate::megacode_app_core::server::{SwarmEvent, SwarmEventType, SwarmMember};
+use crate::megacode_app_core::tool::selfdev::ReloadContext;
 use std::collections::HashMap;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -16,8 +16,8 @@ const RELOAD_GRACEFUL_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 fn prepare_server_exec(cmd: &mut std::process::Command, socket_path: &std::path::Path) {
     // The replacement daemon must own the published socket paths. Unlink them
     // before exec so we never inherit a stale on-disk endpoint through reload.
-    crate::alphacode_app_core::server::cleanup_socket_pair(socket_path);
-    cmd.env_remove("ALPHACODE_READY_FD");
+    crate::megacode_app_core::server::cleanup_socket_pair(socket_path);
+    cmd.env_remove("MEGACODE_READY_FD");
 
     // The shared daemon may have inherited stderr from the client process that
     // originally spawned it. Once that client exits, later reload execs can hit
@@ -76,9 +76,9 @@ fn replace_server_process(binary: &std::path::Path, socket: &std::path::Path) ->
 }
 
 async fn receive_reload_signal(
-    rx: &mut watch::Receiver<Option<crate::alphacode_app_core::server::ReloadSignal>>,
+    rx: &mut watch::Receiver<Option<crate::megacode_app_core::server::ReloadSignal>>,
     last_request_id: &mut Option<String>,
-) -> Option<crate::alphacode_app_core::server::ReloadSignal> {
+) -> Option<crate::megacode_app_core::server::ReloadSignal> {
     // The reload watch channel keeps holding the last `Some(signal)` after it is
     // sent (it is never reset to `None`), so `borrow_and_update` would keep
     // handing back the same signal on every loop iteration. In production the
@@ -137,15 +137,15 @@ pub(super) async fn await_reload_signal(
             }),
         );
         let reload_started = std::time::Instant::now();
-        crate::alphacode_app_core::server::write_reload_state(
+        crate::megacode_app_core::server::write_reload_state(
             &signal.request_id,
             &signal.hash,
-            crate::alphacode_app_core::server::ReloadPhase::Starting,
+            crate::megacode_app_core::server::ReloadPhase::Starting,
             signal.triggering_session.clone(),
         );
         super::acknowledge_reload_signal(&signal);
 
-        if std::env::var("ALPHACODE_TEST_SESSION")
+        if std::env::var("MEGACODE_TEST_SESSION")
             .map(|value| {
                 let trimmed = value.trim();
                 !trimmed.is_empty() && trimmed != "0" && !trimmed.eq_ignore_ascii_case("false")
@@ -153,7 +153,7 @@ pub(super) async fn await_reload_signal(
             .unwrap_or(false)
         {
             crate::logging::info(
-                "Server: ALPHACODE_TEST_SESSION set, skipping process exec for reload test",
+                "Server: MEGACODE_TEST_SESSION set, skipping process exec for reload test",
             );
             continue;
         }
@@ -183,16 +183,16 @@ pub(super) async fn await_reload_signal(
             "Server: graceful shutdown completed for reload request={} after {}ms state={}",
             signal.request_id,
             reload_started.elapsed().as_millis(),
-            crate::alphacode_app_core::server::reload_state_summary(
-                std::time::Duration::from_secs(60)
-            )
+            crate::megacode_app_core::server::reload_state_summary(std::time::Duration::from_secs(
+                60
+            ))
         ));
         super::reload_trace::record_value(
             &signal.request_id,
             "graceful_shutdown_complete",
             serde_json::json!({
                 "elapsed_ms": reload_started.elapsed().as_millis(),
-                "state": crate::alphacode_app_core::server::reload_state_summary(std::time::Duration::from_secs(60)),
+                "state": crate::megacode_app_core::server::reload_state_summary(std::time::Duration::from_secs(60)),
             }),
         );
 
@@ -229,7 +229,7 @@ pub(super) async fn await_reload_signal(
                     binary,
                     socket,
                     reload_started.elapsed().as_millis(),
-                    crate::alphacode_app_core::server::reload_state_summary(
+                    crate::megacode_app_core::server::reload_state_summary(
                         std::time::Duration::from_secs(60)
                     )
                 ));
@@ -244,10 +244,10 @@ pub(super) async fn await_reload_signal(
                     }),
                 );
                 let err = replace_server_process(&binary, &socket);
-                crate::alphacode_app_core::server::write_reload_state(
+                crate::megacode_app_core::server::write_reload_state(
                     &signal.request_id,
                     &signal.hash,
-                    crate::alphacode_app_core::server::ReloadPhase::Failed,
+                    crate::megacode_app_core::server::ReloadPhase::Failed,
                     Some(err.to_string()),
                 );
                 crate::logging::error(&format!(
@@ -255,18 +255,18 @@ pub(super) async fn await_reload_signal(
                     label, binary, err
                 ));
             } else {
-                crate::alphacode_app_core::server::write_reload_state(
+                crate::megacode_app_core::server::write_reload_state(
                     &signal.request_id,
                     &signal.hash,
-                    crate::alphacode_app_core::server::ReloadPhase::Failed,
+                    crate::megacode_app_core::server::ReloadPhase::Failed,
                     Some(format!("missing binary: {}", binary.display())),
                 );
             }
         } else {
-            crate::alphacode_app_core::server::write_reload_state(
+            crate::megacode_app_core::server::write_reload_state(
                 &signal.request_id,
                 &signal.hash,
-                crate::alphacode_app_core::server::ReloadPhase::Failed,
+                crate::megacode_app_core::server::ReloadPhase::Failed,
                 Some("no reloadable binary found".to_string()),
             );
         }

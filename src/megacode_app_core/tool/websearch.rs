@@ -1,5 +1,5 @@
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::config::WebSearchEngine;
+use crate::megacode_app_core::config::WebSearchEngine;
 use anyhow::{Context as _, Result};
 use async_trait::async_trait;
 use futures::StreamExt;
@@ -113,11 +113,11 @@ impl Tool for WebSearchTool {
                 "engine": {
                     "type": "string",
                     "enum": ["bing_rss", "duckduckgo", "bing", "searxng"],
-                    "description": "Engine. Defaults to keyless Bing RSS. SearXNG uses ALPHACODE_SEARXNG_URL and needs no API key."
+                    "description": "Engine. Defaults to keyless Bing RSS. SearXNG uses MEGACODE_SEARXNG_URL and needs no API key."
                 },
                 "bing_market": {
                     "type": "string",
-                    "description": "Optional Bing market, e.g. en-US or zh-CN. Defaults to ALPHACODE_BING_MARKET or en-US."
+                    "description": "Optional Bing market, e.g. en-US or zh-CN. Defaults to MEGACODE_BING_MARKET or en-US."
                 }
             }
         })
@@ -209,7 +209,7 @@ impl Tool for WebSearchTool {
             && let Some(err) = last_error
         {
             anyhow::bail!(
-                "Web search unavailable: {err}. Public search engines may be temporarily unavailable. Retry later or set ALPHACODE_SEARXNG_URL to a trusted public SearXNG instance with JSON enabled (no API key required)."
+                "Web search unavailable: {err}. Public search engines may be temporarily unavailable. Retry later or set MEGACODE_SEARXNG_URL to a trusted public SearXNG instance with JSON enabled (no API key required)."
             );
         }
 
@@ -220,7 +220,7 @@ impl Tool for WebSearchTool {
                  DuckDuckGo/Bing engines may be blocked here by TLS fingerprinting \
                  or IP reputation (common on Linux/servers). Workarounds:\n\
                  - Point at a SearXNG instance: set `websearch.searxng_url` (or \
-                 ALPHACODE_SEARXNG_URL) and use engine \"searxng\".\n\
+                 MEGACODE_SEARXNG_URL) and use engine \"searxng\".\n\
                  - Or try engine \"bing_rss\" for keyless RSS search.",
                 params.query
             )));
@@ -279,10 +279,10 @@ impl WebSearchSendWithRetry for reqwest::RequestBuilder {
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<reqwest::Response>> + Send + 'a>>
     {
         Box::pin(async move {
-            let mut policy = crate::alphacode_provider_core::retry::RetryPolicy::for_http_tools();
+            let mut policy = crate::megacode_provider_core::retry::RetryPolicy::for_http_tools();
             policy.retry_non_idempotent = true;
             policy.max_attempts = 3;
-            crate::alphacode_provider_core::retry::send_builder_with_retry(
+            crate::megacode_provider_core::retry::send_builder_with_retry(
                 client, self, &policy, label,
             )
             .await
@@ -349,7 +349,7 @@ impl WebSearchTool {
                 ))
                 .await;
             }
-            let user_agent = crate::alphacode_provider_core::with_alphacode_brand(
+            let user_agent = crate::megacode_provider_core::with_megacode_brand(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
             );
             let response = self
@@ -478,7 +478,7 @@ impl WebSearchTool {
         // a known false-positive marker in a Windows executable; a neutral
         // crawler token is accurate and carries the same request semantics.
         let user_agent =
-            crate::alphacode_provider_core::with_alphacode_brand("Mozilla/5.0 (compatible)");
+            crate::megacode_provider_core::with_megacode_brand("Mozilla/5.0 (compatible)");
         let response = self
             .client
             .get(&url)
@@ -538,7 +538,7 @@ impl WebSearchTool {
         // build carrying X11/macOS client identities is a known
         // false-positive marker (see scripts/verify-no-av-triggers.py).
         let user_agent =
-            crate::alphacode_provider_core::with_alphacode_brand("Mozilla/5.0 (compatible)");
+            crate::megacode_provider_core::with_megacode_brand("Mozilla/5.0 (compatible)");
         let response = self
             .client
             .get(&endpoint)
@@ -936,7 +936,7 @@ mod tests {
             </li>
             <li class="b_algo"><h2><a href="https://www.bing.com/aclk">ad</a></h2></li>
             <li class="b_algo">
-              <h2><a href="https://example.org/alphacode">Alphacode</a></h2>
+              <h2><a href="https://example.org/megacode">Megacode</a></h2>
               <div class="b_caption"><p>Agentic coding.</p></div>
             </li>
         "#;
@@ -946,7 +946,7 @@ mod tests {
         assert_eq!(results[0].title, "Rust & Cargo");
         assert_eq!(results[0].url, "https://example.com/rust");
         assert_eq!(results[0].snippet, "A systems language.");
-        assert_eq!(results[1].title, "Alphacode");
+        assert_eq!(results[1].title, "Megacode");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Launcher)
 $ErrorActionPreference = 'Stop'
 
-$root = Join-Path ([IO.Path]::GetTempPath()) ('alphacode-launcher-test-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ('megacode-launcher-test-' + [guid]::NewGuid().ToString('N'))
 $workspace = Join-Path $root 'workspace with spaces'
 $null = New-Item -ItemType Directory -Path $workspace -Force
 $launcherUnderTest = Join-Path $root 'MegaCode.Desktop.exe'
@@ -36,5 +36,5 @@ if ($invocation[0] -cne '--gui' -or $invocation[1] -ne $workspace) {
     throw 'Desktop launcher failed to pass --gui or the working directory to the adjacent executable'
 }
 $resources = [Reflection.Assembly]::ReflectionOnlyLoadFrom($launcherUnderTest).GetManifestResourceNames()
-if ($resources -contains 'AlphaCode.UI') { throw 'Legacy UI is embedded in the desktop launcher' }
+if ($resources -contains 'MegaCode.UI') { throw 'Legacy UI is embedded in the desktop launcher' }
 Write-Output 'Desktop launcher starts the adjacent React GUI and preserves the working directory.'

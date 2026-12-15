@@ -41,7 +41,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::alphacode_security_core::finding::{Confidence, Finding, VulnerabilityClass};
+use crate::megacode_security_core::finding::{Confidence, Finding, VulnerabilityClass};
 
 #[cfg(test)]
 #[path = "authz_regression_tests.rs"]

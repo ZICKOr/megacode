@@ -1,4 +1,4 @@
-use crate::alphacode_agent_runtime::{SoftInterruptMessage, SoftInterruptSource};
+use crate::megacode_agent_runtime::{SoftInterruptMessage, SoftInterruptSource};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -63,7 +63,7 @@ impl From<PersistedSoftInterrupt> for SoftInterruptMessage {
 }
 
 fn dir_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("pending-soft-interrupts"))
+    Ok(crate::storage::megacode_dir()?.join("pending-soft-interrupts"))
 }
 
 fn path_for_session(session_id: &str) -> Result<PathBuf> {

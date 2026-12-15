@@ -1,8 +1,8 @@
-//! Provider-doctor diagnostics for alphacode.
+//! Provider-doctor diagnostics for megacode.
 //!
-//! Sits downstream of `alphacode-base` so edits to the doctor cluster do not
+//! Sits downstream of `megacode-base` so edits to the doctor cluster do not
 //! rebuild the base -> app-core -> tui spine:
-//! - [`provider_e2e`]: the strict end-to-end runner behind `alphacode
+//! - [`provider_e2e`]: the strict end-to-end runner behind `megacode
 //!   provider-doctor` (offline/catalog/full tiers, native + OpenAI-compatible
 //!   drivers).
 //! - [`live_provider_probes`]: the live HTTP/native-runtime probes the doctor

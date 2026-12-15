@@ -48,7 +48,7 @@ pub(super) struct DispatchContext<'a> {
     pub(super) swarm_mutation_runtime: &'a SwarmMutationRuntime,
     pub(super) swarm_plans: &'a Arc<RwLock<HashMap<String, VersionedPlan>>>,
     pub(super) swarms_by_id: &'a Arc<RwLock<HashMap<String, HashSet<String>>>>,
-    pub(super) writer: &'a Arc<Mutex<crate::alphacode_app_core::transport::WriteHalf>>,
+    pub(super) writer: &'a Arc<Mutex<crate::megacode_app_core::transport::WriteHalf>>,
 }
 
 pub(super) enum DispatchOutcome {

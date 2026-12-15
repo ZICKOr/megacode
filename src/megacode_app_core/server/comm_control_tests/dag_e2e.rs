@@ -1,13 +1,13 @@
 // End-to-end task-DAG flow through the real server handlers and assignment loop.
 //
-// Unlike the engine unit tests (which exercise `crate::alphacode_plan::dag` in isolation),
+// Unlike the engine unit tests (which exercise `crate::megacode_plan::dag` in isolation),
 // this drives the live `comm_graph` handlers against real server state
 // (swarm_members / swarms_by_id / swarm_plans / coordinators) and then the real
 // `handle_comm_assign_task` path, proving the substrate works request-to-plan and
 // that forward dataflow reaches a downstream assignment.
 
-use crate::alphacode_app_core::protocol::TaskGraphNodeSpec;
-use crate::alphacode_app_core::server::comm_graph::{
+use crate::megacode_app_core::protocol::TaskGraphNodeSpec;
+use crate::megacode_app_core::server::comm_graph::{
     handle_comm_complete_node, handle_comm_expand_node, handle_comm_seed_graph,
 };
 
@@ -28,9 +28,9 @@ struct GraphFixture {
     worker: String,
     client_tx: mpsc::UnboundedSender<ServerEvent>,
     client_rx: mpsc::UnboundedReceiver<ServerEvent>,
-    sessions: crate::alphacode_app_core::server::SessionAgents,
-    soft_interrupt_queues: crate::alphacode_app_core::server::SessionInterruptQueues,
-    client_connections: Arc<RwLock<HashMap<String, crate::alphacode_app_core::server::ClientConnectionInfo>>>,
+    sessions: crate::megacode_app_core::server::SessionAgents,
+    soft_interrupt_queues: crate::megacode_app_core::server::SessionInterruptQueues,
+    client_connections: Arc<RwLock<HashMap<String, crate::megacode_app_core::server::ClientConnectionInfo>>>,
     swarm_members: Arc<RwLock<HashMap<String, SwarmMember>>>,
     swarms_by_id: Arc<RwLock<HashMap<String, HashSet<String>>>>,
     swarm_plans: Arc<RwLock<HashMap<String, VersionedPlan>>>,
@@ -487,7 +487,7 @@ async fn e2e_deep_assignment_carries_fanout_and_artifact_contract() {
     };
     let prompt = queued.expect("deep assignment should queue a task prompt for the worker");
     assert!(
-        prompt.contains(crate::alphacode_swarm_core::SWARM_DEEP_NODE_MARKER),
+        prompt.contains(crate::megacode_swarm_core::SWARM_DEEP_NODE_MARKER),
         "deep assignment prompt must carry the deep-node contract, got: {prompt}"
     );
     assert!(prompt.contains("action=\"expand_node\", node_id=\"explore.a\""));
@@ -530,7 +530,7 @@ async fn e2e_deep_assignment_carries_fanout_and_artifact_contract() {
     }
     .expect("light assignment should also queue a task prompt");
     assert!(
-        !light_prompt.contains(crate::alphacode_swarm_core::SWARM_DEEP_NODE_MARKER),
+        !light_prompt.contains(crate::megacode_swarm_core::SWARM_DEEP_NODE_MARKER),
         "light assignments must not carry the deep contract"
     );
 }
@@ -644,7 +644,7 @@ async fn e2e_deep_gate_assignment_carries_inject_gap_contract() {
         })
     }
     .expect("gate assignment should queue a task prompt for the worker");
-    assert!(prompt.contains(crate::alphacode_swarm_core::SWARM_DEEP_NODE_MARKER));
+    assert!(prompt.contains(crate::megacode_swarm_core::SWARM_DEEP_NODE_MARKER));
     assert!(
         prompt.contains(&format!("action=\"inject_gap\", gate_id=\"{gate_id}\"")),
         "gate prompt must carry the inject_gap contract, got: {prompt}"
@@ -730,7 +730,7 @@ async fn e2e_complete_flows_artifact_to_downstream_assignment() {
         let api = plan.items.iter().find(|i| i.id == "api").unwrap();
         assert_eq!(api.status, "completed");
         assert!(plan.node_meta["api"].artifact_json.is_some());
-        let ready = crate::alphacode_plan::next_runnable_item_ids(&plan.items, None);
+        let ready = crate::megacode_plan::next_runnable_item_ids(&plan.items, None);
         assert!(
             ready.contains(&"ui".to_string()),
             "ui should be ready: {ready:?}"
@@ -858,7 +858,7 @@ async fn e2e_composite_rewake_prefers_planner_via_assign_next() {
     .await;
 
     // assign_next should route the composite synthesis back to the planner.
-    let resolved = crate::alphacode_app_core::server::comm_control::resolve_assignment_target_for_task_test_hook(
+    let resolved = crate::megacode_app_core::server::comm_control::resolve_assignment_target_for_task_test_hook(
         &fx.coord,
         &fx.swarm_id,
         "root",
@@ -880,7 +880,7 @@ async fn e2e_solo_seeder_is_elected_coordinator_and_can_assign() {
     let seeder = "seeder".to_string();
     let worker = "worker".to_string();
     let (client_tx, _client_rx) = mpsc::unbounded_channel();
-    let sessions: crate::alphacode_app_core::server::SessionAgents = Arc::new(RwLock::new(HashMap::from([
+    let sessions: crate::megacode_app_core::server::SessionAgents = Arc::new(RwLock::new(HashMap::from([
         (seeder.clone(), test_agent().await),
         (worker.clone(), test_agent().await),
     ])));
@@ -903,9 +903,9 @@ async fn e2e_solo_seeder_is_elected_coordinator_and_can_assign() {
     let event_counter = Arc::new(AtomicU64::new(1));
     let swarm_event_tx = broadcast::channel(64).0;
     let mutation_runtime = SwarmMutationRuntime::default();
-    let soft_interrupt_queues: crate::alphacode_app_core::server::SessionInterruptQueues =
+    let soft_interrupt_queues: crate::megacode_app_core::server::SessionInterruptQueues =
         Arc::new(RwLock::new(HashMap::new()));
-    let client_connections: Arc<RwLock<HashMap<String, crate::alphacode_app_core::server::ClientConnectionInfo>>> =
+    let client_connections: Arc<RwLock<HashMap<String, crate::megacode_app_core::server::ClientConnectionInfo>>> =
         Arc::new(RwLock::new(HashMap::new()));
 
     handle_comm_seed_graph(

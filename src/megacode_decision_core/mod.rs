@@ -1,4 +1,4 @@
-//! Decision Plane for AlphaCode.
+//! Decision Plane for MegaCode.
 //!
 //! Provides bounded, typed judgment capabilities that complement the existing
 //! generative reasoning system. The Decision Plane handles small, repeated,
@@ -7,7 +7,7 @@
 //! # Architecture
 //!
 //! ```text
-//!                    ALPHACODE
+//!                    MEGACODE
 //!                        │
 //!          ┌─────────────┴─────────────┐
 //!          │                           │

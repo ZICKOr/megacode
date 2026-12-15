@@ -77,64 +77,11 @@ fn compact_tool_definition(tool: &ToolDefinition) -> ToolDefinition {
 
 fn tool_terms(text: &str) -> std::collections::HashSet<String> {
     const STOP_WORDS: &[&str] = &[
-        "a",
-        "about",
-        "after",
-        "all",
-        "also",
-        "an",
-        "and",
-        "any",
-        "are",
-        "as",
-        "at",
-        "be",
-        "before",
-        "but",
-        "by",
-        "can",
-        "could",
-        "do",
-        "for",
-        "from",
-        "get",
-        "give",
-        "help",
-        "how",
-        "i",
-        "in",
-        "into",
-        "is",
-        "it",
-        "me",
-        "my",
-        "of",
-        "on",
-        "or",
-        "please",
-        "should",
-        "some",
-        "that",
-        "the",
-        "their",
-        "them",
-        "there",
-        "this",
-        "to",
-        "use",
-        "using",
-        "want",
-        "we",
-        "what",
-        "when",
-        "where",
-        "which",
-        "with",
-        "would",
-        "you",
-        "your",
-        "alphacode",
-        "tool",
+        "a", "about", "after", "all", "also", "an", "and", "any", "are", "as", "at", "be",
+        "before", "but", "by", "can", "could", "do", "for", "from", "get", "give", "help", "how",
+        "i", "in", "into", "is", "it", "me", "my", "of", "on", "or", "please", "should", "some",
+        "that", "the", "their", "them", "there", "this", "to", "use", "using", "want", "we",
+        "what", "when", "where", "which", "with", "would", "you", "your", "megacode", "tool",
         "tools",
     ];
     text.split(|character: char| !character.is_ascii_alphanumeric())
@@ -175,7 +122,7 @@ fn local_tool_relevance(
             | "multiedit"
             | "apply_patch"
             | "patch"
-            | "alphagrep"
+            | "megagrep"
             | "grep"
             | "glob"
             | "ls"
@@ -442,7 +389,7 @@ impl Agent {
         // return below used to silently disable it in ordinary sessions.
         if result.is_ok()
             && self.goal_contract.as_ref().is_some_and(|contract| {
-                contract.phase == crate::alphacode_task_types::goal_contract::ContractPhase::Report
+                contract.phase == crate::megacode_task_types::goal_contract::ContractPhase::Report
             })
         {
             self.run_quality_gate_on_report();
@@ -1213,11 +1160,11 @@ impl Agent {
         // Use the shared banner art when the terminal can render it, and fall
         // back to the plain heading so narrow or ASCII-only terminals still
         // get an unambiguous greeting instead of a wrapped logo.
-        let banner = crate::alphacode_core::output_style::styled_startup_banner(
-            crate::alphacode_core::console::terminal_width(),
+        let banner = crate::megacode_core::output_style::styled_startup_banner(
+            crate::megacode_core::console::terminal_width(),
         );
         if banner.is_empty() {
-            println!("{} - Coding Agent", crate::alphacode_brand::DISPLAY_NAME);
+            println!("{} - Coding Agent", crate::megacode_brand::DISPLAY_NAME);
         } else {
             println!("{banner}");
         }

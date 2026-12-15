@@ -108,7 +108,7 @@ pub(super) fn estimate_prepared_chat_frame_bytes(
         .sections
         .iter()
         .map(|section| {
-            if section.kind == crate::alphacode_tui_messages::PreparedSectionKind::Body
+            if section.kind == crate::megacode_tui_messages::PreparedSectionKind::Body
                 && let Some(bytes) = body_bytes
             {
                 bytes

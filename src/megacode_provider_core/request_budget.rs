@@ -1,4 +1,4 @@
-//! Rolling request budgets and cooldowns shared by local Alphacode processes.
+//! Rolling request budgets and cooldowns shared by local Megacode processes.
 //! Files contain timestamps only; names hash the origin, never credentials.
 //! The OS file lock is released on cancellation/process exit. No lock is held
 //! while sleeping or making network calls.
@@ -25,11 +25,11 @@ impl Limits {
         let tokenharbor = matches!(origin, url::Origin::Tuple(_, host, _) if host.to_string() == "tokenharbor.ai");
         Self {
             minute: env_limit(
-                "ALPHACODE_PROVIDER_REQUESTS_PER_MINUTE",
+                "MEGACODE_PROVIDER_REQUESTS_PER_MINUTE",
                 if tokenharbor { 50 } else { 0 },
             ),
             hour: env_limit(
-                "ALPHACODE_PROVIDER_REQUESTS_PER_HOUR",
+                "MEGACODE_PROVIDER_REQUESTS_PER_HOUR",
                 if tokenharbor { 1500 } else { 0 },
             ),
         }
@@ -142,12 +142,12 @@ fn ledger_path(key: &str) -> Result<PathBuf> {
     #[cfg(not(test))]
     let root = dirs::cache_dir()
         .context("No local cache directory for provider budgets")?
-        .join("alphacode")
+        .join("megacode")
         .join("provider-limits");
     // Local-server tests must never modify the user's real quota/cooldowns.
     #[cfg(test)]
     let root = std::env::temp_dir().join(format!(
-        "alphacode-provider-budget-tests-{}",
+        "megacode-provider-budget-tests-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root)?;
@@ -200,15 +200,15 @@ pub(super) async fn note_cooldown(origin: &url::Origin, delay: Duration) -> Resu
 /// jobs. All backends, clones and local processes share this small allowance.
 pub(crate) async fn try_background() -> Result<bool> {
     let limits = Limits {
-        minute: env_limit("ALPHACODE_MEMORY_REQUESTS_PER_MINUTE", 12),
-        hour: env_limit("ALPHACODE_MEMORY_REQUESTS_PER_HOUR", 120),
+        minute: env_limit("MEGACODE_MEMORY_REQUESTS_PER_MINUTE", 12),
+        hour: env_limit("MEGACODE_MEMORY_REQUESTS_PER_HOUR", 120),
     };
     let key = "background-memory".to_string();
-    // Sidecar tests already isolate app state with temporary ALPHACODE_HOME.
+    // Sidecar tests already isolate app state with temporary MEGACODE_HOME.
     #[cfg(test)]
     let key = format!(
         "{key}:{}",
-        std::env::var("ALPHACODE_HOME").unwrap_or_default()
+        std::env::var("MEGACODE_HOME").unwrap_or_default()
     );
     Ok(shared(key, limits, None).await?.is_zero())
 }
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn subprocess_admission_worker() {
-        let Some(path) = std::env::var_os("ALPHACODE_BUDGET_TEST_FILE") else {
+        let Some(path) = std::env::var_os("MEGACODE_BUDGET_TEST_FILE") else {
             return;
         };
         assert!(
@@ -312,7 +312,7 @@ mod tests {
         );
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &name, "--nocapture"])
-            .env("ALPHACODE_BUDGET_TEST_FILE", &path)
+            .env("MEGACODE_BUDGET_TEST_FILE", &path)
             .output()
             .unwrap();
         assert!(

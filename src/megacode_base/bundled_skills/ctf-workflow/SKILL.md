@@ -17,7 +17,7 @@ techniques.
 
 Before probing, read the challenge descriptions, attached files, provided hints,
 and explicit scope. Create `challenge.md` in the session workspace using `write`;
-do not overwrite an existing ledger. AlphaCode re-reads this file into each
+do not overwrite an existing ledger. MegaCode re-reads this file into each
 system prompt, including after compaction. Keep its current-state summary short (under 12 KiB); archive raw transcripts separately.
 
 Record: challenge IDs and objectives; exact hints with source attribution;
@@ -89,7 +89,7 @@ Activities may include:
 
 Avoid unnecessary damage to the host beyond what is needed to solve the challenge.
 
-Alphacode exposes wrappers for a CTF arsenal (verify advertised schemas and installed dependencies first): `pwntools`, `radare2`, `ghidra`, `angr`, `binwalk`, `steghide`, `exiftool`, `volatility`, `tshark`, `z3`, `hashcat`, `john`, plus the `flag_scanner`, `challenge_classifier`, and `ctf_auto_solver` helpers. Reach for the matching tool instead of hand-assembling bash equivalents; `challenge_classifier` is useful for a fast first pass and then run targeted tools yourself.
+Megacode exposes wrappers for a CTF arsenal (verify advertised schemas and installed dependencies first): `pwntools`, `radare2`, `ghidra`, `angr`, `binwalk`, `steghide`, `exiftool`, `volatility`, `tshark`, `z3`, `hashcat`, `john`, plus the `flag_scanner`, `challenge_classifier`, and `ctf_auto_solver` helpers. Reach for the matching tool instead of hand-assembling bash equivalents; `challenge_classifier` is useful for a fast first pass and then run targeted tools yourself.
 
 For artifact-driven category analysis and reproducible scripts, load this
 skill's `solver-engineering` reference with `skill_manage` (action=read).

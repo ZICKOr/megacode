@@ -18,13 +18,13 @@ pub fn color_capability() -> ColorCapability {
 
 /// Terminals whose GPU glyph atlas corrupts under heavy per-cell *truecolor*
 /// churn (the macOS 26 "garbled glyphs" bug in the VS Code integrated terminal
-/// and Apple Terminal; see issue #330 and `crate::alphacode_tui_style::color`). Capping
+/// and Apple Terminal; see issue #330 and `crate::megacode_tui_style::color`). Capping
 /// these to the 256-color palette bounds the distinct-color space the atlas
 /// must cache, keeping markdown/mermaid colors readable. Mirrors the detection
-/// in `crate::alphacode_tui_style::color::fragile_glyph_cache_terminal`. Overridable with
-/// `ALPHACODE_GLYPH_SAFE_MODE=on|off`.
+/// in `crate::megacode_tui_style::color::fragile_glyph_cache_terminal`. Overridable with
+/// `MEGACODE_GLYPH_SAFE_MODE=on|off`.
 fn fragile_glyph_cache_terminal() -> bool {
-    if let Ok(raw) = std::env::var("ALPHACODE_GLYPH_SAFE_MODE") {
+    if let Ok(raw) = std::env::var("MEGACODE_GLYPH_SAFE_MODE") {
         match raw.trim().to_ascii_lowercase().as_str() {
             "1" | "true" | "yes" | "on" => return true,
             "0" | "false" | "no" | "off" => return false,
@@ -436,7 +436,7 @@ mod fragile_glyph_tests {
     fn override_off_forces_truecolor() {
         temp_env_scope(
             &[
-                ("ALPHACODE_GLYPH_SAFE_MODE", Some("off")),
+                ("MEGACODE_GLYPH_SAFE_MODE", Some("off")),
                 ("TERM_PROGRAM", Some("vscode")),
             ],
             || assert!(!fragile_glyph_cache_terminal()),
@@ -445,7 +445,7 @@ mod fragile_glyph_tests {
 
     #[test]
     fn override_on_forces_quantize() {
-        temp_env_scope(&[("ALPHACODE_GLYPH_SAFE_MODE", Some("on"))], || {
+        temp_env_scope(&[("MEGACODE_GLYPH_SAFE_MODE", Some("on"))], || {
             assert!(fragile_glyph_cache_terminal())
         });
     }
@@ -455,21 +455,21 @@ mod fragile_glyph_tests {
     fn detects_vscode_and_apple_terminal() {
         temp_env_scope(
             &[
-                ("ALPHACODE_GLYPH_SAFE_MODE", None),
+                ("MEGACODE_GLYPH_SAFE_MODE", None),
                 ("TERM_PROGRAM", Some("vscode")),
             ],
             || assert!(fragile_glyph_cache_terminal()),
         );
         temp_env_scope(
             &[
-                ("ALPHACODE_GLYPH_SAFE_MODE", None),
+                ("MEGACODE_GLYPH_SAFE_MODE", None),
                 ("TERM_PROGRAM", Some("Apple_Terminal")),
             ],
             || assert!(fragile_glyph_cache_terminal()),
         );
         temp_env_scope(
             &[
-                ("ALPHACODE_GLYPH_SAFE_MODE", None),
+                ("MEGACODE_GLYPH_SAFE_MODE", None),
                 ("TERM_PROGRAM", Some("ghostty")),
             ],
             || assert!(!fragile_glyph_cache_terminal()),

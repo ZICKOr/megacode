@@ -55,7 +55,7 @@ impl MermaidCache {
     pub(super) fn new() -> Self {
         let cache_dir = dirs::cache_dir()
             .unwrap_or_else(std::env::temp_dir)
-            .join("alphacode")
+            .join("megacode")
             .join("mermaid");
 
         let _ = fs::create_dir_all(&cache_dir);
@@ -852,10 +852,10 @@ fn deferred_render_sender() -> &'static mpsc::Sender<DeferredRenderTask> {
     DEFERRED_RENDER_TX.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<DeferredRenderTask>();
         if let Err(err) = std::thread::Builder::new()
-            .name("alphacode-mermaid-deferred".to_string())
+            .name("megacode-mermaid-deferred".to_string())
             .spawn(move || deferred_render_worker(rx))
         {
-            crate::alphacode_tui_mermaid::log_warn(&format!(
+            crate::megacode_tui_mermaid::log_warn(&format!(
                 "Failed to spawn mermaid deferred worker, falling back to synchronous rendering: {}",
                 err
             ));
@@ -896,7 +896,7 @@ fn deferred_render_worker(rx: mpsc::Receiver<DeferredRenderTask>) {
             pending.remove(&task.render_key);
         }
         bump_deferred_render_epoch();
-        crate::alphacode_tui_mermaid::notify_render_completed();
+        crate::megacode_tui_mermaid::notify_render_completed();
     }
 }
 
@@ -1219,7 +1219,7 @@ fn render_mermaid_sized_internal(
         // `suppress_panic_output` installs one hook exactly once and consults
         // a thread-local flag, so only panics raised on this thread are muted
         // and other threads keep their normal crash output.
-        let panic_guard = crate::alphacode_core::panic_util::suppress_panic_output();
+        let panic_guard = crate::megacode_core::panic_util::suppress_panic_output();
 
         let render_start = Instant::now();
         let render_result = panic::catch_unwind(move || -> Result<RenderStageBreakdown, String> {
@@ -1405,7 +1405,7 @@ mod font_prewarm_tests {
         // path below).
         assert!(super::is_mermaid_lang("mermaid"));
         assert!(
-            crate::alphacode_tui_mermaid::SVG_FONT_DB_PREWARM_STARTED
+            crate::megacode_tui_mermaid::SVG_FONT_DB_PREWARM_STARTED
                 .get()
                 .is_some(),
             "first mermaid sighting must kick off the font-DB prewarm"
@@ -1419,7 +1419,7 @@ mod width_selection_tests {
 
     fn test_cache(name: &str) -> MermaidCache {
         let cache_dir = std::env::temp_dir().join(format!(
-            "alphacode-mermaid-width-{name}-{}-{:?}",
+            "megacode-mermaid-width-{name}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));

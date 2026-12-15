@@ -1,7 +1,7 @@
 //! Validate the protocol between a provider stream and a turn consumer.
 
 use super::EventStream;
-use crate::alphacode_message_types::StreamEvent;
+use crate::megacode_message_types::StreamEvent;
 use futures::StreamExt;
 use serde_json::value::RawValue;
 use std::collections::HashSet;

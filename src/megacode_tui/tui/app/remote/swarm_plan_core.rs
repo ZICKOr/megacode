@@ -1,5 +1,5 @@
-use crate::alphacode_tui::plan::PlanItem;
-use crate::alphacode_tui::protocol::PlanGraphStatus;
+use crate::megacode_tui::plan::PlanItem;
+use crate::megacode_tui::protocol::PlanGraphStatus;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct RemoteSwarmPlanSnapshot {
@@ -83,8 +83,8 @@ impl RemoteSwarmPlanSnapshot {
 #[cfg(test)]
 mod tests {
     use super::RemoteSwarmPlanSnapshot;
-    use crate::alphacode_tui::plan::PlanItem;
-    use crate::alphacode_tui::protocol::PlanGraphStatus;
+    use crate::megacode_tui::plan::PlanItem;
+    use crate::megacode_tui::protocol::PlanGraphStatus;
 
     fn plan_item(id: &str, status: &str) -> PlanItem {
         PlanItem {
@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn swarm_plan_status_notice_deep_mode_surfaces_low_confidence_ids() {
         // low_confidence_ids is deep-mode routing data (see PlanGraphStatus docs
-        // in alphacode-protocol): completed items with shaky self-reported coverage.
+        // in megacode-protocol): completed items with shaky self-reported coverage.
         let mut summary = summary_fixture();
         summary.mode = "deep".to_string();
         summary.low_confidence_ids = vec!["task-1".to_string(), "task-3".to_string()];

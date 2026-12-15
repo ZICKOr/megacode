@@ -441,8 +441,8 @@ fn download_model(model_dir: &Path) -> Result<()> {
 
 fn download_model_blocking(model_dir: &Path) -> Result<()> {
     let client = reqwest::blocking::Client::builder()
-        .user_agent(crate::alphacode_provider_core::with_alphacode_brand(
-            "Alphacode embedding downloader",
+        .user_agent(crate::megacode_provider_core::with_megacode_brand(
+            "Megacode embedding downloader",
         ))
         .timeout(std::time::Duration::from_secs(300))
         .build()?;
@@ -539,7 +539,7 @@ mod tests {
     #[test]
     fn minilm_embedding_is_numerically_stable_across_inference_engines() {
         let dir = std::env::var_os("HOME")
-            .map(|h| std::path::PathBuf::from(h).join(".alphacode/models/all-MiniLM-L6-v2"))
+            .map(|h| std::path::PathBuf::from(h).join(".megacode/models/all-MiniLM-L6-v2"))
             .filter(|d| is_model_available(d));
         let Some(dir) = dir else {
             eprintln!("skip: MiniLM model not present locally");
@@ -577,7 +577,7 @@ mod tests {
     #[test]
     fn minilm_related_beats_unrelated_if_present() {
         let dir = std::env::var_os("HOME")
-            .map(|h| std::path::PathBuf::from(h).join(".alphacode/models/all-MiniLM-L6-v2"))
+            .map(|h| std::path::PathBuf::from(h).join(".megacode/models/all-MiniLM-L6-v2"))
             .filter(|d| is_model_available(d));
         match dir {
             Some(d) => related_beats_unrelated(&d),
@@ -593,7 +593,7 @@ mod tests {
     #[test]
     fn alt_model_related_beats_unrelated_if_present() {
         let dir = std::env::var_os("HOME")
-            .map(|h| std::path::PathBuf::from(h).join("alphacode-memory-bench/models/e5-small-v2"))
+            .map(|h| std::path::PathBuf::from(h).join("megacode-memory-bench/models/e5-small-v2"))
             .filter(|d| is_model_available(d));
         let Some(d) = dir else {
             eprintln!("skip: e5-small-v2 model not present locally");
@@ -616,7 +616,7 @@ mod tests {
     #[test]
     fn cross_encoder_scores_relevant_higher_if_present() {
         let dir = std::env::var_os("HOME")
-            .map(|h| std::path::PathBuf::from(h).join("alphacode-memory-bench/models/ce-minilm-l6"))
+            .map(|h| std::path::PathBuf::from(h).join("megacode-memory-bench/models/ce-minilm-l6"))
             .filter(|d| d.join("model.onnx").exists() && d.join("tokenizer.json").exists());
         let Some(d) = dir else {
             eprintln!("skip: cross-encoder model not present locally");

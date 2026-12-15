@@ -1,9 +1,9 @@
-# Alphacode audit: provider request volume, token waste, speed, and output
+# Megacode audit: provider request volume, token waste, speed, and output
 
-**Scope.** Preliminary code-review inventory of the single-package Cargo workspace `alphacode`
-(`src/alphacode_*` are modules), originally reviewed at 1.1.34; the description cap is integrated into 1.1.35.
+**Scope.** Preliminary code-review inventory of the single-package Cargo workspace `megacode`
+(`src/megacode_*` are modules), originally reviewed at 1.1.34; the description cap is integrated into 1.1.35.
 **Constraint honored:** *retry logic is NOT modified.* Nothing in
-`src/alphacode_provider_core/retry.rs`, `retry_after.rs`, `transport.rs`, `gate.rs`,
+`src/megacode_provider_core/retry.rs`, `retry_after.rs`, `transport.rs`, `gate.rs`,
 `request_budget.rs`, `attempt_tracker.rs`, `failover.rs`, per-provider retry loops,
 `maybe_continue_after_provider_error`, backoff, `stream_rate_limit_retry_budget`,
 `MAX_*` retry constants, or the `is_transient*`/`is_provider_busy*` predicates was
@@ -21,8 +21,8 @@ being an additional request does not establish that a call is wasteful. Do not
 cache or deduplicate inference responses without checking context, freshness,
 side effects, and whether the user requested a distinct generation.
 
-This document is also the "teach alphacode your knowledge" artifact: it records
-how alphacode talks to providers, why it can hit rate limits, where requests are
+This document is also the "teach megacode your knowledge" artifact: it records
+how megacode talks to providers, why it can hit rate limits, where requests are
 wasted, and how to keep it fast — so future changes don't reintroduce waste.
 
 ---
@@ -96,13 +96,13 @@ It does not prove that every listed path fires a request or should be removed. M
 (read in code) / INFERRED. **Retry-related multipliers are listed in §5 but are
 out of scope to change.**
 
-A. **Auto session title.** `alphacode_app_core/server/auto_title.rs:345`
+A. **Auto session title.** `megacode_app_core/server/auto_title.rs:345`
    `provider.complete_simple(&prompt, TITLE_SYSTEM_PROMPT)`, gated by
    `should_auto_generate_title`. **Extra provider request per session.**
-   *Fix:* derive title locally (`alphacode_base::todo::derive_session_title`, or
+   *Fix:* derive title locally (`megacode_base::todo::derive_session_title`, or
    first user message); make the model call opt-in / cheaper-model / once.
    VERIFIED. *(not changed — behavioral product call.)*
-B. **Compaction summarization.** `alphacode_base/compaction.rs:1407`
+B. **Compaction summarization.** `megacode_base/compaction.rs:1407`
    `complete_simple(SUMMARY_PROMPT…)`; `generate_compaction_artifact` →
    `native_compact` first; proactive + context-limit compaction. **Extra request**,
    but it pays back by shrinking all later requests. *Fix:* prefer provider-native
@@ -131,22 +131,22 @@ H. **Auth refresh.** OAuth forced-refresh + retry; OpenAI proactive refresh;
    inference, but are extra requests. **Retry-class — left untouched.** VERIFIED.
 I. **Usage / credit / billing.** `request_audit` classifies `usage`/`credits`/
    `billing`; provider usage queries. Extra requests, not inference. VERIFIED.
-J. **Sidecar.** `alphacode_base/sidecar.rs:270` `complete_simple`. Separate
+J. **Sidecar.** `megacode_base/sidecar.rs:270` `complete_simple`. Separate
    helper inference; check it isn't called per token. VERIFIED (call site);
    INFERRED (frequency).
-K. **Goal evaluator / interrupts.** `alphacode_app_core` goal/evaluator +
+K. **Goal evaluator / interrupts.** `megacode_app_core` goal/evaluator +
    interrupt paths that call provider. Extra inference. INFERRED.
 L. **Memory.** memory prompt built non-blocking, injected as ephemeral reminder
    (`persist_memory_injections` default false); memory extraction/embeddings
-   (`alphacode_embedding`, `alphacode_memory_types`) may make provider/embedding
+   (`megacode_embedding`, `megacode_memory_types`) may make provider/embedding
    calls. INFERRED + VERIFIED (injection). *Fix:* keep memory out of cached
    prefix; don't re-inject unchanged memory; don't embed per turn if unchanged.
-M. **Embeddings.** `alphacode_embedding` calls embedding endpoint for memory/
+M. **Embeddings.** `megacode_embedding` calls embedding endpoint for memory/
    semantic features. Separate from chat; can be a hidden request storm. INFERRED.
 N. **Title/label/intent helpers.** local `derive_session_title`; not provider. 
 O. **Health checks.** `health_checks.rs`, `provider_doctor` — provider health
    probes. Extra requests. VERIFIED.
-P. **`provider_manages_tools` providers** (claude-cli, muse, alphacode): app
+P. **`provider_manages_tools` providers** (claude-cli, muse, megacode): app
    avoids re-issuing tool results; fewer app requests but provider does its own
    internal calls. VERIFIED.
 Q. **Failover fan-out.** `complete_with_failover`, `try_same_provider_account_failover`,
@@ -215,8 +215,8 @@ over-limit relies on provider error → compaction/413 recovery.**
 
 ### Applied in this commit (retry-untouched)
 
-`src/alphacode_provider_anthropic/mod.rs` — `format_tools` now applies
-`alphacode_provider_core::tool_description::sanitize_tool_description` to
+`src/megacode_provider_anthropic/mod.rs` — `format_tools` now applies
+`megacode_provider_core::tool_description::sanitize_tool_description` to
 `tool.description` in **both** the OAuth-forwarded and standard paths
 (same 1024-char cap + truncation marker + UTF-8-safe + trim + empty-collapse as
 OpenAI). Strings already short are **unchanged**. Reduces per-request tokens for
@@ -235,12 +235,12 @@ content last.
 ## 7. Speed / performance + parallelism
 
 VERIFIED. **Parallel read-only tools already implemented:**
-`alphacode_app_core::agent::parallel_tools::ExecutionPlan`, cap
+`megacode_app_core::agent::parallel_tools::ExecutionPlan`, cap
 `PARALLEL_READ_ONLY_CAP=10`, `ToolExecutionClass::ReadOnly`, order-preserving,
 mutating/exclusive serialized; used by `turn_loops.rs` + `turn_streaming_mpsc/tool_batch.rs`.
 `batch` tool `MAX_PARALLEL=20`, `MAX_CONCURRENT_READ_ONLY=10`, progress events.
-`alphacode_agent_runtime::run_parallel` bounded `Semaphore`, panic-isolated,
-cancel-aware, order-stable. `alphacode_base` async tool registry.
+`megacode_agent_runtime::run_parallel` bounded `Semaphore`, panic-isolated,
+cancel-aware, order-stable. `megacode_base` async tool registry.
 **Parallel file reads already work** (multiple `read` in one message run
 concurrently; `batch`). **Command execution:** shell/mutating tools are
 **serialized** (safe); parallel *read-only* shell not offered.
@@ -276,7 +276,7 @@ provider retry.
 
 ## 8. Output: more informative + user-friendly (recommendations; not applied)
 
-VERIFIED alphacode already emits rich events (`ConnectionPhase`, `Retrying`,
+VERIFIED megacode already emits rich events (`ConnectionPhase`, `Retrying`,
 `StatusDetail`, `ServerEvent`, `BatchProgress`, `RetryRollback`, `TokenUsage`,
 `Compaction`, `ModelChanged`, `ProviderFailoverPrompt`, `offer_fallback`,
 `offer_guardrail_reroute`, `network_retry`, `PROVIDER_GUARDRAIL` vs
@@ -301,7 +301,7 @@ These don't change provider request volume; they improve trust.
 
 ---
 
-## 9. "Teach alphacode your knowledge"
+## 9. "Teach megacode your knowledge"
 
 This file is the durable knowledge artifact. Key invariants for future work:
 

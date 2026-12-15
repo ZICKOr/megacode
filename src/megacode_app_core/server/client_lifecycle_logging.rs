@@ -1,4 +1,4 @@
-use crate::alphacode_app_core::protocol::Request;
+use crate::megacode_app_core::protocol::Request;
 
 pub(super) fn interrupt_request_log_fields(
     request: &Request,

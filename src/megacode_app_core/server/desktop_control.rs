@@ -2,7 +2,7 @@
 //! second terminal client or alter the terminal composer's unsent draft.
 
 use super::{ClientConnectionInfo, SessionAgents, SessionInterruptQueues, SwarmEvent, SwarmMember};
-use crate::alphacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
+use crate::megacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -12,7 +12,7 @@ use tokio::sync::{RwLock, broadcast};
 /// Desktop pickers offer only routes that can be used with configured auth.
 /// Route-less single-provider runtimes already own their authenticated catalog.
 fn desktop_model_options(
-    catalog: crate::alphacode_provider_core::ModelCatalogSnapshot,
+    catalog: crate::megacode_provider_core::ModelCatalogSnapshot,
 ) -> Vec<String> {
     let allowed: HashSet<&str> = catalog
         .model_routes
@@ -33,7 +33,7 @@ fn desktop_model_options(
 }
 
 fn desktop_model_choices(
-    catalog: &crate::alphacode_provider_core::ModelCatalogSnapshot,
+    catalog: &crate::megacode_provider_core::ModelCatalogSnapshot,
 ) -> Vec<Value> {
     desktop_model_options(catalog.clone())
         .into_iter()
@@ -70,7 +70,7 @@ fn desktop_model_choices(
         .collect()
 }
 
-fn desktop_state_payload(agent: &crate::alphacode_app_core::agent::Agent) -> Value {
+fn desktop_state_payload(agent: &crate::megacode_app_core::agent::Agent) -> Value {
     let (saved, label) = agent.session_bookmark();
     let catalog = agent.model_catalog_snapshot();
     let choices = desktop_model_choices(&catalog);
@@ -357,7 +357,7 @@ pub(super) async fn execute(
                         })
                         .context("This model route is no longer available")?;
                     agent.set_route_selection(
-                        &crate::alphacode_provider_core::RouteSelection::from_model_route(route),
+                        &crate::megacode_provider_core::RouteSelection::from_model_route(route),
                     )?;
                     Ok(json!({"model": agent.provider_model(), "provider": agent.provider_name()}))
                 }
@@ -434,7 +434,7 @@ pub(super) async fn execute(
 #[cfg(test)]
 mod tests {
     use super::{desktop_model_choices, desktop_model_options};
-    use crate::alphacode_provider_core::{ModelCatalogSnapshot, ModelRoute};
+    use crate::megacode_provider_core::{ModelCatalogSnapshot, ModelRoute};
 
     #[test]
     fn desktop_models_require_an_available_route_without_hiding_shared_models() {

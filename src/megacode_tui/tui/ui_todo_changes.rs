@@ -15,8 +15,8 @@
 //!   per changed item.
 
 use super::*;
-use crate::alphacode_tui::message::ToolCall;
-use crate::alphacode_tui::todo::TodoItem;
+use crate::megacode_tui::message::ToolCall;
+use crate::megacode_tui::todo::TodoItem;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 

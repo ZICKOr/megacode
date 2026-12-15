@@ -1,6 +1,6 @@
 //! Stable, width-aware composer guidance. All chrome occupies existing borders.
 use super::{ComposerMode, TuiState};
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
 use ratatui::{prelude::*, widgets::Paragraph};
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;

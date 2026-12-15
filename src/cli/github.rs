@@ -1,4 +1,4 @@
-use crate::alphacode_base::auth::github::{
+use crate::megacode_base::auth::github::{
     GithubAccount, apply_git_auth_to_std_command, clear_github_credentials, create_pull_request,
     create_repo, fetch_authenticated_user, fetch_default_branch, initiate_device_flow, list_repos,
     load_github_token, load_saved_account, parse_github_owner_repo, poll_for_access_token,

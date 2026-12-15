@@ -222,24 +222,24 @@ impl Bridge {
                 ) {
                     "recon"
                 } else {
-                    match crate::alphacode_usage_types::classify_telemetry_tool_category(name) {
-                        crate::alphacode_usage_types::TelemetryToolCategory::ReadSearch => {
+                    match crate::megacode_usage_types::classify_telemetry_tool_category(name) {
+                        crate::megacode_usage_types::TelemetryToolCategory::ReadSearch => {
                             "read_search"
                         }
-                        crate::alphacode_usage_types::TelemetryToolCategory::Write => "write",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Shell => "shell",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Web => "web",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Memory => "memory",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Subagent => "subagent",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Swarm => "swarm",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Email => "email",
-                        crate::alphacode_usage_types::TelemetryToolCategory::SidePanel => {
+                        crate::megacode_usage_types::TelemetryToolCategory::Write => "write",
+                        crate::megacode_usage_types::TelemetryToolCategory::Shell => "shell",
+                        crate::megacode_usage_types::TelemetryToolCategory::Web => "web",
+                        crate::megacode_usage_types::TelemetryToolCategory::Memory => "memory",
+                        crate::megacode_usage_types::TelemetryToolCategory::Subagent => "subagent",
+                        crate::megacode_usage_types::TelemetryToolCategory::Swarm => "swarm",
+                        crate::megacode_usage_types::TelemetryToolCategory::Email => "email",
+                        crate::megacode_usage_types::TelemetryToolCategory::SidePanel => {
                             "side_panel"
                         }
-                        crate::alphacode_usage_types::TelemetryToolCategory::Goal => "goal",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Todo => "todo",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Mcp => "mcp",
-                        crate::alphacode_usage_types::TelemetryToolCategory::Other => "core",
+                        crate::megacode_usage_types::TelemetryToolCategory::Goal => "goal",
+                        crate::megacode_usage_types::TelemetryToolCategory::Todo => "todo",
+                        crate::megacode_usage_types::TelemetryToolCategory::Mcp => "mcp",
+                        crate::megacode_usage_types::TelemetryToolCategory::Other => "core",
                     }
                 };
                 if let Some(def) = def_map.get(name) {
@@ -305,7 +305,7 @@ impl Bridge {
         let dir_for_mcp = directory;
         let mcp_info = tokio::task::spawn_blocking(move || {
             let config = crate::mcp::McpConfig::load_for_dir(Some(dir_for_mcp.as_path()));
-            let config_path = crate::storage::alphacode_dir()
+            let config_path = crate::storage::megacode_dir()
                 .ok()
                 .map(|dir| dir.join("mcp.json"))
                 .filter(|path| path.exists())
@@ -356,7 +356,7 @@ impl Bridge {
     pub(super) async fn doctor(&self) -> Value {
         tokio::task::spawn_blocking(|| {
             let cfg = crate::config::Config::load();
-            let auth = crate::alphacode_base::auth::AuthStatus::check();
+            let auth = crate::megacode_base::auth::AuthStatus::check();
             let configured_providers = crate::provider_catalog::cli_login_providers()
                 .into_iter()
                 .filter(|p| {
@@ -380,7 +380,7 @@ impl Bridge {
                 json!({
                     "label": "version",
                     "status": "ok",
-                    "detail": format!("alphacode {}", crate::alphacode_build_meta::version()),
+                    "detail": format!("megacode {}", crate::megacode_build_meta::version()),
                 }),
                 json!({
                     "label": "binary",
@@ -429,15 +429,15 @@ impl Bridge {
                 }),
             ];
 
-            let recon_reports = crate::alphacode_app_core::bugbounty_doctor::probe();
+            let recon_reports = crate::megacode_app_core::bugbounty_doctor::probe();
             let recon_tools: Vec<Value> = recon_reports
                 .into_iter()
                 .map(|t| {
                     let (present, path) = match t.status {
-                        crate::alphacode_app_core::bugbounty_doctor::ToolStatus::Present {
+                        crate::megacode_app_core::bugbounty_doctor::ToolStatus::Present {
                             path,
                         } => (true, Some(path)),
-                        crate::alphacode_app_core::bugbounty_doctor::ToolStatus::Missing => {
+                        crate::megacode_app_core::bugbounty_doctor::ToolStatus::Missing => {
                             (false, None)
                         }
                     };
@@ -454,7 +454,7 @@ impl Bridge {
             json!({
                 "ok": true,
                 "action": "doctor",
-                "version": crate::alphacode_build_meta::version(),
+                "version": crate::megacode_build_meta::version(),
                 "checks": checks,
                 "recon_tools": recon_tools,
             })
@@ -505,8 +505,8 @@ impl Bridge {
                 .into_iter()
                 .map(|(provider, model, usage)| {
                     let cost = crate::usage_ledger::estimate_cost_usd(&model, &usage);
-                    let display_name = crate::alphacode_provider_metadata::internal_model_display_name(&model)
-                        .or_else(|| crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model))
+                    let display_name = crate::megacode_provider_metadata::internal_model_display_name(&model)
+                        .or_else(|| crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model))
                         .map(str::to_string)
                         .unwrap_or(model);
                     json!({

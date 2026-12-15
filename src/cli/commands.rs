@@ -147,13 +147,13 @@ struct CloudSessionsConfigStatus {
 /// Note this is `async`: `run_main` is itself `async`, so it runs on a tokio
 /// worker with the runtime already entered. A `tokio::runtime::Runtime::new()
 /// .block_on(..)` here would panic with "Cannot start a runtime from within a
-/// runtime" — the nested-runtime panic — the moment `alphacode plugin install
+/// runtime" — the nested-runtime panic — the moment `megacode plugin install
 /// --git` was invoked. Awaiting the future directly is the fix.
 pub(crate) async fn run_plugin_command(cmd: super::args::PluginCommand) -> Result<()> {
     use super::args::PluginCommand;
     match cmd {
         PluginCommand::List { json } => {
-            let plugins = crate::alphacode_app_core::plugin::list_plugins()?;
+            let plugins = crate::megacode_app_core::plugin::list_plugins()?;
             if json {
                 let data: Vec<_> = plugins
                     .iter()
@@ -171,13 +171,13 @@ pub(crate) async fn run_plugin_command(cmd: super::args::PluginCommand) -> Resul
             } else {
                 print!(
                     "{}",
-                    crate::alphacode_app_core::plugin::format_plugin_list(&plugins)
+                    crate::megacode_app_core::plugin::format_plugin_list(&plugins)
                 );
             }
         }
         PluginCommand::Install { path, git, rev } => {
             let result = if git {
-                crate::alphacode_app_core::plugin::install_plugin_from_git_revision(
+                crate::megacode_app_core::plugin::install_plugin_from_git_revision(
                     &path,
                     rev.as_deref(),
                 )
@@ -187,7 +187,7 @@ pub(crate) async fn run_plugin_command(cmd: super::args::PluginCommand) -> Resul
                 if !source.exists() {
                     anyhow::bail!("Path does not exist: {}", path);
                 }
-                crate::alphacode_app_core::plugin::install_plugin(source)?
+                crate::megacode_app_core::plugin::install_plugin(source)?
             };
             println!(
                 "Installed plugin '{}' v{}",
@@ -202,17 +202,17 @@ pub(crate) async fn run_plugin_command(cmd: super::args::PluginCommand) -> Resul
             }
         }
         PluginCommand::Remove { name } => {
-            let info = crate::alphacode_app_core::plugin::remove_plugin(&name)?;
+            let info = crate::megacode_app_core::plugin::remove_plugin(&name)?;
             println!(
                 "Removed plugin '{}' v{}",
                 info.manifest.name, info.manifest.version
             );
         }
         PluginCommand::Info { name } => {
-            let plugin = crate::alphacode_app_core::plugin::get_plugin(&name)?;
+            let plugin = crate::megacode_app_core::plugin::get_plugin(&name)?;
             print!(
                 "{}",
-                crate::alphacode_app_core::plugin::format_plugin_info(&plugin)
+                crate::megacode_app_core::plugin::format_plugin_info(&plugin)
             );
         }
     }
@@ -450,7 +450,7 @@ pub async fn run_transcript_command(
         trimmed.to_string()
     };
 
-    let mut client = crate::alphacode_app_core::server::Client::connect_debug().await?;
+    let mut client = crate::megacode_app_core::server::Client::connect_debug().await?;
     let request_id = client.send_transcript(&text, mode, session).await?;
 
     loop {
@@ -502,7 +502,7 @@ pub fn run_session_rename_command(
     }
 
     session.save()?;
-    crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+    crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
 
     let output = SessionRenameOutput {
         session_id: session.id.clone(),
@@ -529,7 +529,7 @@ pub fn run_session_rename_command(
 }
 
 async fn run_ambient_visible() -> Result<()> {
-    use crate::alphacode_app_core::ambient::VisibleCycleContext;
+    use crate::megacode_app_core::ambient::VisibleCycleContext;
 
     let context = VisibleCycleContext::load().map_err(|e| {
         anyhow::anyhow!(
@@ -810,7 +810,7 @@ pub fn run_memory_command(cmd: MemorySubcommand) -> Result<()> {
         }
 
         MemorySubcommand::ClearTest => {
-            let test_dir = storage::alphacode_dir()?.join("memory").join("test");
+            let test_dir = storage::megacode_dir()?.join("memory").join("test");
             if test_dir.exists() {
                 let count = std::fs::read_dir(&test_dir)?.count();
                 std::fs::remove_dir_all(&test_dir)?;
@@ -876,7 +876,7 @@ pub fn run_pair_command(list: bool, revoke: Option<String>) -> Result<()> {
 
     if !gw_config.enabled {
         eprintln!(
-            "{}⚠{}  Gateway is disabled. Enable it in ~/.alphacode/config.toml:\n",
+            "{}⚠{}  Gateway is disabled. Enable it in ~/.megacode/config.toml:\n",
             super::output::style("\x1b[33m"),
             super::output::style("\x1b[0m"),
         );
@@ -885,19 +885,19 @@ pub fn run_pair_command(list: bool, revoke: Option<String>) -> Result<()> {
         eprintln!("    {dim}[gateway]{reset}");
         eprintln!("    {dim}enabled = true{reset}");
         eprintln!("    {dim}port = {}{reset}\n", gw_config.port);
-        eprintln!("  Then restart the alphacode server.\n");
+        eprintln!("  Then restart the megacode server.\n");
     }
 
     let code = registry.generate_pairing_code();
     let connect_host = resolve_connect_host(&gw_config.bind_addr);
     let pair_uri = format!(
-        "alphacode://pair?host={}&port={}&code={}",
+        "megacode://pair?host={}&port={}&code={}",
         connect_host, gw_config.port, code
     );
 
     eprintln!();
     eprintln!(
-        "  {}Scan with the alphacode iOS app:{}\n",
+        "  {}Scan with the megacode iOS app:{}\n",
         super::output::style("\x1b[1m"),
         super::output::style("\x1b[0m")
     );
@@ -942,7 +942,7 @@ pub fn run_pair_command(list: bool, revoke: Option<String>) -> Result<()> {
 
     if connect_host == gateway::UNKNOWN_CONNECT_HOST {
         eprintln!(
-            "\n  {}Tip:{} set ALPHACODE_GATEWAY_HOST to your reachable Tailscale hostname.",
+            "\n  {}Tip:{} set MEGACODE_GATEWAY_HOST to your reachable Tailscale hostname.",
             super::output::style("\x1b[33m"),
             super::output::style("\x1b[0m")
         );
@@ -1016,10 +1016,10 @@ pub async fn run_browser(action: &str) -> Result<()> {
                 println!("\nBuilt-in browser tool is ready.");
             } else if status.responding && !status.compatible {
                 println!(
-                    "\nThe browser bridge is connected, but the installed Firefox extension is out of date for this alphacode build. Run `alphacode browser setup` to repair or update it."
+                    "\nThe browser bridge is connected, but the installed Firefox extension is out of date for this megacode build. Run `megacode browser setup` to repair or update it."
                 );
             } else {
-                println!("\nRun `alphacode browser setup` to install or repair it.");
+                println!("\nRun `megacode browser setup` to install or repair it.");
             }
         }
         other => {
@@ -1100,7 +1100,7 @@ pub async fn run_usage_command(emit_json: bool) -> Result<()> {
 }
 
 /// Default cap on total turns (the initial turn plus auto-poke follow-ups)
-/// for a headless `alphacode run` when `ALPHACODE_RUN_AUTO_POKE_MAX_TURNS`
+/// for a headless `megacode run` when `MEGACODE_RUN_AUTO_POKE_MAX_TURNS`
 /// is unset. Previously the run loops had no default cap at all and poked
 /// indefinitely while any todo stayed incomplete; the TUI bounds
 /// self-continuation with a no-progress budget, and the run loops now carry
@@ -1243,7 +1243,7 @@ pub(crate) async fn run_skill_command(cmd: super::args::SkillCommand) -> Result<
 
 pub(crate) fn run_mcp_command(cmd: super::args::McpCommand) -> Result<()> {
     use super::args::McpCommand;
-    let mcp_path = crate::storage::alphacode_dir()?.join("mcp.json");
+    let mcp_path = crate::storage::megacode_dir()?.join("mcp.json");
     let mut cfg = if mcp_path.is_file() {
         crate::mcp::McpConfig::load_from_file(&mcp_path)?
     } else {

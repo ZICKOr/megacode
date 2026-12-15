@@ -1,7 +1,7 @@
 use super::SwarmMember;
 use super::client_lifecycle::TurnEventRelay;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_provider_core::Provider;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_provider_core::Provider;
 use crate::protocol::ServerEvent;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
@@ -171,7 +171,7 @@ pub(crate) fn clean_ai_chat_title(raw: &str) -> Option<String> {
     let lower = cleaned.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
-        "new chat" | "new conversation" | "alphacode" | "alphacode chat" | "untitled" | "title"
+        "new chat" | "new conversation" | "megacode" | "megacode chat" | "untitled" | "title"
     ) {
         return None;
     }

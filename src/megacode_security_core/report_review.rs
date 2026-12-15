@@ -595,8 +595,8 @@ fn speculative_marker_in(text: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::VulnerabilityClass;
-    use crate::alphacode_security_core::severity::{EvidenceTier, SeverityAssessmentInput};
+    use crate::megacode_security_core::finding::VulnerabilityClass;
+    use crate::megacode_security_core::severity::{EvidenceTier, SeverityAssessmentInput};
 
     fn assessment(impact: &str) -> SeverityAssessment {
         SeverityAssessment::assess(&SeverityAssessmentInput {

@@ -102,17 +102,17 @@ pub fn auth_failure_recovery_hint(provider_id: &str, reason: AuthFailureReason) 
         | AuthFailureReason::CallbackTimeout
         | AuthFailureReason::CallbackPortUnavailable
         | AuthFailureReason::NonInteractiveTerminal => format!(
-            "Try a manual-safe fallback: `alphacode login --provider {} --print-auth-url`, then complete with `--callback-url` or `--auth-code`.",
+            "Try a manual-safe fallback: `megacode login --provider {} --print-auth-url`, then complete with `--callback-url` or `--auth-code`.",
             provider
         ),
         AuthFailureReason::ManualInputMissing => {
             "Retry the same flow and paste the full callback URL, authorization code, or required API key when prompted.".to_string()
         }
         AuthFailureReason::SaveFailed => {
-            "Check whether alphacode can write its config directory, or retry inside an isolated sandbox with `bash scripts/onboarding_sandbox.sh fresh`.".to_string()
+            "Check whether megacode can write its config directory, or retry inside an isolated sandbox with `bash scripts/onboarding_sandbox.sh fresh`.".to_string()
         }
         AuthFailureReason::PostLoginValidationFailed => format!(
-            "Credentials were saved, but runtime verification failed. Run `alphacode auth-test --provider {}` and `alphacode auth doctor {}` for guided diagnosis.",
+            "Credentials were saved, but runtime verification failed. Run `megacode auth-test --provider {}` and `megacode auth doctor {}` for guided diagnosis.",
             provider, provider
         ),
         AuthFailureReason::ImportUnavailable => {
@@ -125,15 +125,15 @@ pub fn auth_failure_recovery_hint(provider_id: &str, reason: AuthFailureReason) 
             "Retry the device-code flow, or switch to another supported auth method if available.".to_string()
         }
         AuthFailureReason::RateLimited => format!(
-            "The provider accepted the browser callback but rate-limited the token exchange. Wait before retrying, avoid repeated immediate attempts, and keep using existing credentials if they still validate with `alphacode auth doctor {} --validate`.",
+            "The provider accepted the browser callback but rate-limited the token exchange. Wait before retrying, avoid repeated immediate attempts, and keep using existing credentials if they still validate with `megacode auth doctor {} --validate`.",
             provider
         ),
         AuthFailureReason::OAuthExchangeFailed => format!(
-            "Retry the OAuth flow, and if it keeps failing use `alphacode login --provider {} --print-auth-url` so the callback can be completed manually.",
+            "Retry the OAuth flow, and if it keeps failing use `megacode login --provider {} --print-auth-url` so the callback can be completed manually.",
             provider
         ),
         AuthFailureReason::Unknown => {
-            "Run `alphacode auth status`, then `alphacode auth doctor` for a structured diagnosis.".to_string()
+            "Run `megacode auth status`, then `megacode auth doctor` for a structured diagnosis.".to_string()
         }
     };
 

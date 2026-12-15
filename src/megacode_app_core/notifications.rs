@@ -7,16 +7,16 @@
 //!
 //! All sends are fire-and-forget: errors are logged, never block.
 
-use crate::alphacode_app_core::config::{SafetyConfig, config};
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::safety::AmbientTranscript;
+use crate::megacode_app_core::config::{SafetyConfig, config};
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::safety::AmbientTranscript;
 
-// Email transport/reply parsing lives in the neutral `alphacode-notify-email`
+// Email transport/reply parsing lives in the neutral `megacode-notify-email`
 // module. Re-exported here because `channel.rs` reaches the permission-reply
 // helpers through `crate::notifications::` (the historical path).
 #[cfg(feature = "email")]
-use crate::alphacode_notify_email::{ReplyAction, SendEmailRequest, poll_imap_once, send_email};
-pub use crate::alphacode_notify_email::{extract_permission_id, parse_permission_reply};
+use crate::megacode_notify_email::{ReplyAction, SendEmailRequest, poll_imap_once, send_email};
+pub use crate::megacode_notify_email::{extract_permission_id, parse_permission_reply};
 
 /// Notification priority levels (maps to ntfy priority header).
 #[derive(Debug, Clone, Copy)]
@@ -106,11 +106,11 @@ impl NotificationDispatcher {
 
     /// Send a permission request notification (high priority).
     pub fn dispatch_permission_request(&self, action: &str, description: &str, request_id: &str) {
-        let title = format!("alphacode: permission needed ({})", action);
+        let title = format!("megacode: permission needed ({})", action);
         let safe_body =
-            "An ambient action needs your approval. Open alphacode to review.".to_string();
+            "An ambient action needs your approval. Open megacode to review.".to_string();
         let detailed_body = format!(
-            "Action: {}\n{}\n\nRequest ID: {}\nReview in alphacode to approve or deny.",
+            "Action: {}\n{}\n\nRequest ID: {}\nReview in megacode to approve or deny.",
             action, description, request_id
         );
 
@@ -328,7 +328,7 @@ pub fn send_desktop_notification_rich(
     {
         let _ = (subtitle, sound);
         let _ = std::process::Command::new("notify-send")
-            .arg("--app-name=alphacode")
+            .arg("--app-name=megacode")
             .arg(title)
             .arg(body)
             .stdin(std::process::Stdio::null())
@@ -356,7 +356,7 @@ fn send_desktop(title: &str, body: &str, urgency: &str) {
     #[cfg(not(target_os = "macos"))]
     {
         let result = std::process::Command::new("notify-send")
-            .arg("--app-name=alphacode")
+            .arg("--app-name=megacode")
             .arg(format!("--urgency={}", urgency))
             .arg("--icon=dialog-information")
             .arg(title)
@@ -501,7 +501,7 @@ fn format_cycle_body_safe(transcript: &AmbientTranscript) -> String {
         ));
     }
 
-    lines.push("Check alphacode for full details.".to_string());
+    lines.push("Check megacode for full details.".to_string());
     lines.join("\n")
 }
 
@@ -532,7 +532,7 @@ fn format_cycle_body_detailed(transcript: &AmbientTranscript) -> String {
     if transcript.pending_permissions > 0 {
         lines.push(String::new());
         lines.push(format!(
-            "**⚠ {} permission request(s) pending** — review in alphacode",
+            "**⚠ {} permission request(s) pending** — review in megacode",
             transcript.pending_permissions
         ));
     }
@@ -574,7 +574,7 @@ mod tests {
         let body = format_cycle_body_safe(&transcript);
         assert!(body.contains("Memories modified: 3"));
         assert!(body.contains("Compactions: 1"));
-        assert!(body.contains("Check alphacode for full details"));
+        assert!(body.contains("Check megacode for full details"));
         // Safe body must NOT include model-generated summary
         assert!(!body.contains("Cleaned up"));
         assert!(!body.contains("permission"));
@@ -627,7 +627,7 @@ mod tests {
 
         let safe = format_cycle_body_safe(&transcript);
         assert!(safe.contains("2 permission request(s) pending"));
-        assert!(safe.contains("Check alphacode for full details"));
+        assert!(safe.contains("Check megacode for full details"));
 
         let detailed = format_cycle_body_detailed(&transcript);
         assert!(detailed.contains("2 permission request(s) pending"));

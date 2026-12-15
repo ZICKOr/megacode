@@ -6,7 +6,7 @@ fn test_handle_server_event_transcript_send_prefixes_user_message() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Transcript {
@@ -38,7 +38,7 @@ fn test_handle_server_event_token_usage_uses_per_call_deltas() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.streaming.streaming_tps_collect_output = true;
 
@@ -81,7 +81,7 @@ fn test_handle_server_event_tool_exec_pauses_tps_but_collects_final_tool_usage()
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.streaming.streaming_tps_elapsed = Duration::from_secs(2);
 
@@ -139,7 +139,7 @@ fn test_handle_server_event_kv_cache_request_resets_tps_output_watermark_for_nex
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.streaming.streaming_tps_collect_output = true;
 
@@ -201,7 +201,7 @@ fn test_handle_server_event_message_end_marks_stream_as_finalizing_without_stall
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
@@ -221,7 +221,7 @@ fn test_handle_server_event_tps_message_end_counts_late_usage_without_timer_runn
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::ConnectionPhase {
@@ -258,7 +258,7 @@ fn test_handle_server_event_tps_redundant_late_usage_after_message_end_does_not_
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::ConnectionPhase {
@@ -307,7 +307,7 @@ fn test_handle_server_event_interrupted_clears_stream_state_and_sets_idle() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
@@ -358,7 +358,7 @@ fn test_handle_server_event_side_pane_images_populates_pane_live() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.side_panel = crate::side_panel::SidePanelSnapshot::default();
@@ -386,7 +386,7 @@ fn test_handle_server_event_side_pane_images_populates_pane_live() {
     // Images render inline in the transcript now, so a live image must not flip
     // the side panel or arm the old auto-hide timer.
     assert!(!app.side_panel_user_hidden);
-    assert!(<App as crate::alphacode_tui::tui::TuiState>::pin_images(&app));
+    assert!(<App as crate::megacode_tui::tui::TuiState>::pin_images(&app));
     assert!(app.pinned_images_auto_hide_deadline.is_none());
 }
 
@@ -395,7 +395,7 @@ fn test_handle_server_event_mcp_status_updates_tools_without_status_notice() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::McpStatus {
@@ -413,7 +413,7 @@ fn test_handle_server_event_reasoning_delta_shows_thinking_status() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     // Server emits ConnectionPhase::Streaming when reasoning starts (to kick the
@@ -445,7 +445,7 @@ fn test_handle_server_event_reasoning_delta_keeps_tool_status() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.status = ProcessingStatus::RunningTool("bash".to_string());

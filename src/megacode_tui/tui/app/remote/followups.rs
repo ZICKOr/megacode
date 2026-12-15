@@ -607,7 +607,7 @@ pub(super) fn detect_starved_queued_followup(app: &mut App) -> bool {
 /// event) always fires first. Never below 2 minutes.
 pub(crate) fn stall_timeout() -> Duration {
     const MIN_STALL_TIMEOUT: Duration = Duration::from_secs(2 * 60);
-    crate::alphacode_provider_core::transport::stream_event_watchdog_timeout()
+    crate::megacode_provider_core::transport::stream_event_watchdog_timeout()
         .saturating_add(Duration::from_secs(30))
         .max(MIN_STALL_TIMEOUT)
 }

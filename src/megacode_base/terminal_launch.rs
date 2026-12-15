@@ -1,4 +1,4 @@
-pub use crate::alphacode_terminal_launch::{
+pub use crate::megacode_terminal_launch::{
     CLIENT_TERMINAL_ENV_VARS, SpawnAttempt, TerminalCommand, build_hook_spawn_command,
     detected_resume_terminal, expand_home, parse_hook_command, resume_terminal_candidates,
     sanitize_client_terminal_env, sh_escape, shell_command, snapshot_client_terminal_env,
@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// The configured external spawn hook, if any.
 ///
-/// Resolution order: `ALPHACODE_SPAWN_HOOK` env (handled by config env overrides;
+/// Resolution order: `MEGACODE_SPAWN_HOOK` env (handled by config env overrides;
 /// empty value disables) then `[terminal] spawn_hook` in config.toml.
 pub fn configured_spawn_hook() -> Option<String> {
     crate::config::config()
@@ -22,16 +22,16 @@ pub fn configured_spawn_hook() -> Option<String> {
 
 /// Spawn `command` in a new terminal window/pane.
 ///
-/// When a spawn hook is configured (`[terminal] spawn_hook` / `ALPHACODE_SPAWN_HOOK`),
-/// the hook takes over the spawn: alphacode runs `<hook> <program> <args...>` with
-/// `ALPHACODE_SPAWN_*` metadata env vars so external programs (tmux, kitty remote,
+/// When a spawn hook is configured (`[terminal] spawn_hook` / `MEGACODE_SPAWN_HOOK`),
+/// the hook takes over the spawn: megacode runs `<hook> <program> <args...>` with
+/// `MEGACODE_SPAWN_*` metadata env vars so external programs (tmux, kitty remote,
 /// herd, window managers) control where and how the session appears. If the
-/// hook cannot be started, alphacode falls back to its built-in terminal detection.
+/// hook cannot be started, megacode falls back to its built-in terminal detection.
 pub fn spawn_command_in_new_terminal(command: &TerminalCommand, cwd: &Path) -> Result<bool> {
     if try_spawn_via_configured_hook(command, cwd) {
         return Ok(true);
     }
-    crate::alphacode_terminal_launch::spawn_command_in_new_terminal_with(command, cwd, |cmd| {
+    crate::megacode_terminal_launch::spawn_command_in_new_terminal_with(command, cwd, |cmd| {
         crate::platform::spawn_detached(cmd).map(|_| ())
     })
 }
@@ -81,7 +81,7 @@ mod tests {
         std::fs::write(
             &hook_path,
             format!(
-                "#!/bin/sh\nprintf '%s|%s|%s|%s' \"$ALPHACODE_SPAWN_KIND\" \"$ALPHACODE_SPAWN_SESSION_ID\" \"$ALPHACODE_SPAWN_SWARM_ID\" \"$*\" > {}\n",
+                "#!/bin/sh\nprintf '%s|%s|%s|%s' \"$MEGACODE_SPAWN_KIND\" \"$MEGACODE_SPAWN_SESSION_ID\" \"$MEGACODE_SPAWN_SWARM_ID\" \"$*\" > {}\n",
                 sh_escape(&record.to_string_lossy())
             ),
         )
@@ -90,12 +90,12 @@ mod tests {
             .expect("chmod hook");
 
         let command = TerminalCommand::new(
-            "/usr/local/bin/alphacode",
+            "/usr/local/bin/megacode",
             vec!["--resume".to_string(), "ses_hooked".to_string()],
         )
         .kind("swarm-agent")
         .session_id("ses_hooked")
-        .spawn_env("ALPHACODE_SPAWN_SWARM_ID", "swarm-7");
+        .spawn_env("MEGACODE_SPAWN_SWARM_ID", "swarm-7");
 
         spawn_via_hook(&hook_path.to_string_lossy(), &command, temp.path())
             .expect("hook should spawn");
@@ -112,8 +112,8 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         assert_eq!(
-            recorded, "swarm-agent|ses_hooked|swarm-7|/usr/local/bin/alphacode --resume ses_hooked",
-            "hook should receive metadata env and the alphacode command as argv"
+            recorded, "swarm-agent|ses_hooked|swarm-7|/usr/local/bin/megacode --resume ses_hooked",
+            "hook should receive metadata env and the megacode command as argv"
         );
     }
 }

@@ -1,8 +1,8 @@
 #![cfg_attr(test, allow(clippy::items_after_test_module))]
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
-use crate::alphacode_terminal_image::{ImageDisplayParams, ImageProtocol, display_image};
+use crate::megacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
+use crate::megacode_terminal_image::{ImageDisplayParams, ImageProtocol, display_image};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -266,7 +266,7 @@ impl Tool for ReadTool {
             "Cannot read special file {}",
             path.display()
         );
-        crate::alphacode_token_saver::read_cache::record_file_read(
+        crate::megacode_token_saver::read_cache::record_file_read(
             &ctx.session_id,
             &path,
             &metadata,
@@ -299,12 +299,12 @@ impl Tool for ReadTool {
                 )));
             }
             let content = String::from_utf8_lossy(&bytes);
-            let outline = crate::alphacode_token_saver::outline::extract_outline(
+            let outline = crate::megacode_token_saver::outline::extract_outline(
                 &path,
                 &params.file_path,
                 &content,
             );
-            crate::alphacode_token_saver::telemetry::record_outline_savings(
+            crate::megacode_token_saver::telemetry::record_outline_savings(
                 content.len(),
                 outline.len(),
             );
@@ -366,7 +366,7 @@ impl Tool for ReadTool {
             } else {
                 matched.join("\n")
             };
-            crate::alphacode_token_saver::telemetry::record_outline_savings(
+            crate::megacode_token_saver::telemetry::record_outline_savings(
                 content.len(),
                 body.len(),
             );
@@ -379,7 +379,7 @@ impl Tool for ReadTool {
                 })));
         }
 
-        let dedup_enabled = crate::alphacode_token_saver::is_enabled()
+        let dedup_enabled = crate::megacode_token_saver::is_enabled()
             && crate::config::config().token_saver.read_dedup
             && !params.force;
         let range_key = format!(
@@ -388,7 +388,7 @@ impl Tool for ReadTool {
             range.next_offset()
         );
         if dedup_enabled
-            && let Some(stub) = crate::alphacode_token_saver::read_cache::check_unchanged_or_record(
+            && let Some(stub) = crate::megacode_token_saver::read_cache::check_unchanged_or_record(
                 &ctx.session_id,
                 &path,
                 &params.file_path,
@@ -495,7 +495,7 @@ impl Tool for ReadTool {
             })))
         } else {
             if dedup_enabled {
-                crate::alphacode_token_saver::read_cache::check_unchanged_or_record(
+                crate::megacode_token_saver::read_cache::check_unchanged_or_record(
                     &ctx.session_id,
                     &path,
                     &params.file_path,
@@ -924,7 +924,7 @@ fn file_name_similarity_score(name: &str, target: &str) -> usize {
 }
 
 fn levenshtein_distance(a: &str, b: &str) -> usize {
-    crate::alphacode_core::util::levenshtein(a, b)
+    crate::megacode_core::util::levenshtein(a, b)
 }
 
 /// Check if a file is an image based on extension
@@ -1115,7 +1115,7 @@ fn handle_pdf_file(path: &Path, file_path: &str) -> Result<ToolOutput> {
     };
 
     // Extract text from PDF
-    match crate::alphacode_pdf::extract_text(path) {
+    match crate::megacode_pdf::extract_text(path) {
         Ok(text) => {
             let mut output = String::new();
             output.push_str(&format!("PDF: {} ({})\n", file_path, size_str));

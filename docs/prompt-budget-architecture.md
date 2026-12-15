@@ -35,7 +35,7 @@ model promote tools on demand.
 
 | Tier | Contents | Always sent |
 |---|---|---|
-| `core` | read, write, edit, apply_patch, bash, alphagrep, ls, todo, webfetch, websearch, batch, apply_patch | yes |
+| `core` | read, write, edit, apply_patch, bash, megagrep, ls, todo, webfetch, websearch, batch, apply_patch | yes |
 | `standard` | core + httpflow, scrapling, browser, httpfetch, memory, skill_manage, discover_tools, side_panel, … | yes (default) |
 | `extended` | recon, CTF, media, cloud, swarm, ambient tools | on promotion |
 | `always` | tools the session explicitly allow-listed | yes |

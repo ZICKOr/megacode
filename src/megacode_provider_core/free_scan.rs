@@ -14,7 +14,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
 
-use crate::alphacode_provider_env::load_api_key_from_env_or_config;
+use crate::megacode_provider_env::load_api_key_from_env_or_config;
 
 use super::free_router::{configured_free_candidates, record_failure, record_success};
 
@@ -54,7 +54,7 @@ static VERIFIED_POOL_CACHE: LazyLock<RwLock<Option<VerifiedFreePool>>> =
     LazyLock::new(|| RwLock::new(None));
 
 fn verified_pool_path() -> Result<PathBuf> {
-    Ok(crate::alphacode_storage::app_config_dir()?.join(VERIFIED_FREE_POOL_FILE))
+    Ok(crate::megacode_storage::app_config_dir()?.join(VERIFIED_FREE_POOL_FILE))
 }
 
 pub fn load_verified_free_pool() -> VerifiedFreePool {
@@ -77,10 +77,10 @@ pub fn load_verified_free_pool() -> VerifiedFreePool {
 }
 
 pub fn save_verified_free_pool(pool: &VerifiedFreePool) -> Result<()> {
-    let config_dir = crate::alphacode_storage::app_config_dir()?;
-    crate::alphacode_storage::ensure_dir(&config_dir)?;
+    let config_dir = crate::megacode_storage::app_config_dir()?;
+    crate::megacode_storage::ensure_dir(&config_dir)?;
     let path = config_dir.join(VERIFIED_FREE_POOL_FILE);
-    crate::alphacode_storage::write_json(&path, pool)?;
+    crate::megacode_storage::write_json(&path, pool)?;
     if let Ok(mut guard) = VERIFIED_POOL_CACHE.write() {
         *guard = Some(pool.clone());
     }

@@ -65,7 +65,7 @@ fn cursor_subagent_transcripts_are_detected() {
 fn load_cursor_external_session_skips_subagent_transcripts() {
     use std::io::Write;
     let dir = std::env::temp_dir().join(format!(
-        "alphacode-cursor-subagent-{}-{}",
+        "megacode-cursor-subagent-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -95,7 +95,7 @@ fn load_cursor_external_session_skips_subagent_transcripts() {
 fn load_cursor_external_session_parses_content_blocks() {
     use std::io::Write;
     let dir = std::env::temp_dir().join(format!(
-        "alphacode-cursor-loader-{}-{}",
+        "megacode-cursor-loader-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -247,8 +247,8 @@ fn claude_title_candidate_skips_command_wrappers() {
     );
     assert_eq!(claude_title_candidate("   "), None);
     assert_eq!(
-        claude_title_candidate("can you fix my alphacode server version?"),
-        Some("can you fix my alphacode server version?".into())
+        claude_title_candidate("can you fix my megacode server version?"),
+        Some("can you fix my megacode server version?".into())
     );
 }
 

@@ -24,16 +24,16 @@
 //! non-executable XSS, controlled injection cases, harmless error messages,
 //! and cache-related false positives. Those belong to subsystems this benchmark
 //! does not measure — there is no typed XSS-payload classifier, no injection
-//! executor, and no cache-key model in `alphacode_security_core` to score. The
+//! executor, and no cache-key model in `megacode_security_core` to score. The
 //! families are named in [`REQUIRED_FAMILIES`] as `MISSING` so the gap is
 //! visible in code rather than remembered in a comment.
 
 use super::{BenchFixture, FixtureOracle, FixtureSplit};
-use crate::alphacode_security_core::authz::{
+use crate::megacode_security_core::authz::{
     AccessCase, AccessObservation, AccessOperation, AuthorizationVerdict, GraphQlFieldAccess,
     ObservedOutcome, ResourceRef, ResourceVisibility, Role, TestIdentity,
 };
-use crate::alphacode_security_core::dedup::{
+use crate::megacode_security_core::dedup::{
     DedupCandidate, SecurityInvariant, VulnerableOperation,
 };
 
@@ -679,7 +679,7 @@ fn duplicate_root_cause(split: FixtureSplit, id: &'static str) -> BenchFixture {
         FixtureOracle {
             expected_verdict: AuthorizationVerdict::GenuineUnauthorizedAccess,
             expected_class: Some(
-                crate::alphacode_security_core::finding::VulnerabilityClass::IdorBola,
+                crate::megacode_security_core::finding::VulnerabilityClass::IdorBola,
             ),
             is_true_positive: true,
             rationale: "one missing ownership check reached through two routes is one \
@@ -721,7 +721,7 @@ fn distinct_root_causes(split: FixtureSplit, id: &'static str) -> BenchFixture {
         FixtureOracle {
             expected_verdict: AuthorizationVerdict::GenuineUnauthorizedAccess,
             expected_class: Some(
-                crate::alphacode_security_core::finding::VulnerabilityClass::IdorBola,
+                crate::megacode_security_core::finding::VulnerabilityClass::IdorBola,
             ),
             is_true_positive: true,
             rationale: "same endpoint and class, different code paths: two fixes, two \
@@ -761,7 +761,7 @@ pub fn corpus() -> Vec<BenchFixture> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::authz::RequirementKind;
+    use crate::megacode_security_core::authz::RequirementKind;
 
     #[test]
     fn tuning_and_evaluation_do_not_overlap() {
@@ -835,7 +835,7 @@ mod tests {
         // Guards against a refactor that stops populating `unmet_requirements`
         // and thereby silently converts every inconclusive into a confirmed
         // finding.
-        let report = crate::alphacode_security_core::bench::run(&corpus());
+        let report = crate::megacode_security_core::bench::run(&corpus());
         assert!(
             report.all.inconclusive > 0,
             "the corpus must still produce inconclusive verdicts"

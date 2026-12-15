@@ -421,9 +421,9 @@ impl Bridge {
                     })
                     .unwrap_or_else(|| OWN_CHAT.to_string());
                 let raw_mode = request.mode.as_deref().unwrap_or("build");
-                match crate::alphacode_app_core::tool::permissions::parse_agent_mode(raw_mode) {
+                match crate::megacode_app_core::tool::permissions::parse_agent_mode(raw_mode) {
                     Some(parsed) => {
-                        crate::alphacode_app_core::tool::permissions::set_session_agent_mode(
+                        crate::megacode_app_core::tool::permissions::set_session_agent_mode(
                             &target_sid,
                             parsed,
                         );
@@ -449,7 +449,7 @@ impl Bridge {
                             .clone()
                     })
                     .unwrap_or_else(|| OWN_CHAT.to_string());
-                match crate::alphacode_app_core::tool::snapshots::undo_last_edit(&target_sid) {
+                match crate::megacode_app_core::tool::snapshots::undo_last_edit(&target_sid) {
                     Ok(message) => json!({"ok": true, "action": "undo_edit", "message": message}),
                     Err(error) => {
                         json!({"ok": false, "action": "undo_edit", "error": format!("{error:#}")})
@@ -471,7 +471,7 @@ impl Bridge {
                             .clone()
                     })
                     .unwrap_or_else(|| OWN_CHAT.to_string());
-                match crate::alphacode_app_core::tool::snapshots::redo_last_edit(&target_sid) {
+                match crate::megacode_app_core::tool::snapshots::redo_last_edit(&target_sid) {
                     Ok(message) => json!({"ok": true, "action": "redo_edit", "message": message}),
                     Err(error) => {
                         json!({"ok": false, "action": "redo_edit", "error": format!("{error:#}")})

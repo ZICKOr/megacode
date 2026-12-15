@@ -14,7 +14,7 @@ fn bash_notify_null_uses_the_same_default_as_omission() {
 
 #[test]
 fn shell_descriptions_carry_the_standalone_commit_hint() {
-    // `git_attribution::with_alphacode_co_author` only rewrites a lone
+    // `git_attribution::with_megacode_co_author` only rewrites a lone
     // `git commit` line; compound commands are deliberately left alone so
     // the rewrite can never corrupt a quoted message. The tool
     // descriptions must steer the model to the form the rewrite covers.
@@ -36,9 +36,9 @@ fn shell_descriptions_carry_the_standalone_commit_hint() {
     }
     // The hint and the rewrite stay in agreement: the hinted form is
     // attributed, the discouraged compound form is not.
-    assert!(super::super::git_attribution::with_alphacode_co_author("git commit -m x").is_some());
+    assert!(super::super::git_attribution::with_megacode_co_author("git commit -m x").is_some());
     assert!(
-        super::super::git_attribution::with_alphacode_co_author("git commit -m x && git push")
+        super::super::git_attribution::with_megacode_co_author("git commit -m x && git push")
             .is_none()
     );
 }

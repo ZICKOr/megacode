@@ -35,7 +35,7 @@ pub(super) struct ReadStreamOutput {
 impl Agent {
     pub(super) async fn read_event_stream(
         &mut self,
-        mut stream: crate::alphacode_provider_core::EventStream,
+        mut stream: crate::megacode_provider_core::EventStream,
         context: ReadStreamContext<'_>,
     ) -> Result<ReadStreamOutput> {
         let ReadStreamContext {
@@ -95,7 +95,7 @@ impl Agent {
         let mut retry_after_provider_error = false;
         let mut keepalive = stream_keepalive_ticker();
         let dead_stream_timeout =
-            crate::alphacode_provider_core::transport::stream_event_watchdog_timeout();
+            crate::megacode_provider_core::transport::stream_event_watchdog_timeout();
         let mut last_stream_event = Instant::now();
         loop {
             let next_event = std::pin::pin!(stream.next());
@@ -140,7 +140,7 @@ impl Agent {
                 // Refresh the health monitor's "agent_loop" timestamp at
                 // the same cadence as the existing activity marker so a
                 // hung stream is visible in the next health snapshot.
-                crate::alphacode_app_core::health::heartbeat("agent_loop");
+                crate::megacode_app_core::health::heartbeat("agent_loop");
             }
             let Some(event) = event else {
                 log_agent_provider_stream_lifecycle(

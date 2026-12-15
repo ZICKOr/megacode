@@ -2,7 +2,7 @@
 //! "may I emit ANSI?", "how wide is the terminal?", and "can it render
 //! box-drawing characters?".
 //!
-//! Every terminal-facing renderer in alphacode (CLI banners, status lines,
+//! Every terminal-facing renderer in megacode (CLI banners, status lines,
 //! tables, spinners, slash-command output) must consult this module before
 //! producing escape sequences. Rendering ANSI into a pipe, a log file, a CI
 //! job's captured stdout, or a `--json` consumer produces literal
@@ -14,7 +14,7 @@
 //! 1. **Capability** — is stderr even a terminal, and can it accept escapes?
 //!    On legacy Windows consoles the answer is no (issue #498).
 //! 2. **Environment** — `NO_COLOR` (the cross-tool convention),
-//!    `ALPHACODE_NO_COLOR`, `TERM=dumb`, and `CLICOLOR=0`.
+//!    `MEGACODE_NO_COLOR`, `TERM=dumb`, and `CLICOLOR=0`.
 //! 3. **Process state** — quiet mode suppresses incidental output.
 //!
 //! `CLICOLOR_FORCE` / `FORCE_COLOR` override all three, so users who pipe
@@ -25,8 +25,8 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Environment variable that suppresses styling, mirroring `NO_COLOR`.
 pub const NO_COLOR_ENV: &str = "NO_COLOR";
-/// Alphacode-specific styling opt-out.
-pub const NO_COLOR_ENV_ALPHACODE: &str = "ALPHACODE_NO_COLOR";
+/// Megacode-specific styling opt-out.
+pub const NO_COLOR_ENV_MEGACODE: &str = "MEGACODE_NO_COLOR";
 /// Forces styling even when stdout/stderr is not a terminal.
 pub const FORCE_COLOR_ENV: &str = "CLICOLOR_FORCE";
 /// Secondary force-color variable, honored by many modern CLIs.
@@ -34,10 +34,10 @@ pub const FORCE_COLOR_ENV_ALT: &str = "FORCE_COLOR";
 /// Classic opt-out honored by BSD `ls` and friends.
 pub const CLICOLOR_ENV: &str = "CLICOLOR";
 /// Explicit ASCII-only rendering opt-in.
-pub const ASCII_ONLY_ENV: &str = "ALPHACODE_ASCII";
+pub const ASCII_ONLY_ENV: &str = "MEGACODE_ASCII";
 /// Overrides the detected terminal width (used by tests and by callers that
 /// already know the real width, e.g. a renderer inside the TUI).
-pub const WIDTH_ENV: &str = "ALPHACODE_WIDTH";
+pub const WIDTH_ENV: &str = "MEGACODE_WIDTH";
 
 /// Fallback width when nothing can be detected (pipes, CI, dumb terminals).
 pub const FALLBACK_WIDTH: usize = 80;
@@ -106,7 +106,7 @@ pub fn set_width_override(width: Option<usize>) {
 /// Hold the guard for the whole scope that mutates an override:
 ///
 /// ```ignore
-/// let _guard = crate::alphacode_core::console::test_override_lock();
+/// let _guard = crate::megacode_core::console::test_override_lock();
 /// console::set_ansi_enabled_override(Some(false));
 /// // ... assertions ...
 /// console::set_ansi_enabled_override(None);
@@ -189,13 +189,13 @@ pub fn color_forced() -> bool {
 
 /// Whether styling has been explicitly disabled by the environment.
 ///
-/// Honors `NO_COLOR` (any non-empty value), `ALPHACODE_NO_COLOR`, `TERM=dumb`,
+/// Honors `NO_COLOR` (any non-empty value), `MEGACODE_NO_COLOR`, `TERM=dumb`,
 /// and `CLICOLOR=0`.
 pub fn color_disabled_by_env() -> bool {
     if std::env::var_os(NO_COLOR_ENV).is_some_and(|v| !v.is_empty()) {
         return true;
     }
-    if std::env::var(NO_COLOR_ENV_ALPHACODE).is_ok_and(|v| {
+    if std::env::var(NO_COLOR_ENV_MEGACODE).is_ok_and(|v| {
         matches!(
             v.trim().to_ascii_lowercase().as_str(),
             "1" | "true" | "yes" | "on"
@@ -246,7 +246,7 @@ pub fn ansi_enabled() -> bool {
 
 /// Whether the process is in quiet mode (suppresses incidental output).
 fn quiet_requested() -> bool {
-    std::env::var("ALPHACODE_QUIET")
+    std::env::var("MEGACODE_QUIET")
         .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -266,7 +266,7 @@ pub fn styled_line(line: &str) -> String {
     if ansi_enabled() {
         line.to_string()
     } else {
-        crate::alphacode_base::message::strip_ansi_escape_sequences(line)
+        crate::megacode_base::message::strip_ansi_escape_sequences(line)
     }
 }
 
@@ -277,7 +277,7 @@ pub fn styled_line(line: &str) -> String {
 /// was wrong in both directions: Windows *conhost* with a legacy code page
 /// renders `─` as mojibake, while a Windows user running under Cygwin/MSYS in
 /// a UTF-8 shell got ASCII because `LANG` was unset. Detection now also
-/// accepts an explicit `ALPHACODE_ASCII` opt-out and the same
+/// accepts an explicit `MEGACODE_ASCII` opt-out and the same
 /// `CLICOLOR_FORCE`-style overrides the color path uses.
 pub fn unicode_supported() -> bool {
     match UNICODE_OVERRIDE.load(Ordering::Relaxed) {
@@ -322,7 +322,7 @@ fn detect_unicode_support() -> bool {
     {
         // Modern Windows consoles (Windows Terminal, conhost with a UTF-8
         // code page) handle box drawing natively. A user who explicitly
-        // asked for ASCII still gets ASCII via `ALPHACODE_ASCII` above.
+        // asked for ASCII still gets ASCII via `MEGACODE_ASCII` above.
         windows_console_is_utf8()
     }
     #[cfg(not(windows))]
@@ -353,7 +353,7 @@ static UNICODE_CACHE: OnceLock<bool> = OnceLock::new();
 
 /// Usable width of the terminal in columns, clamped to a sane range.
 ///
-/// Resolution order: an explicit override (test seam), `ALPHACODE_WIDTH`,
+/// Resolution order: an explicit override (test seam), `MEGACODE_WIDTH`,
 /// `COLUMNS`, then a real ioctl. Falls back to [`FALLBACK_WIDTH`] so callers
 /// never have to handle `None`.
 ///
@@ -438,7 +438,7 @@ mod tests {
         // settings cannot change the assertion.
         const CAPABILITY_VARS: &[&str] = &[
             NO_COLOR_ENV,
-            NO_COLOR_ENV_ALPHACODE,
+            NO_COLOR_ENV_MEGACODE,
             FORCE_COLOR_ENV,
             FORCE_COLOR_ENV_ALT,
             CLICOLOR_ENV,
@@ -474,7 +474,7 @@ mod tests {
             // An empty NO_COLOR is explicitly *not* a request (per no-color.org).
             assert!(!color_disabled_by_env());
         });
-        env_scope(&[(NO_COLOR_ENV_ALPHACODE, Some("on"))], || {
+        env_scope(&[(NO_COLOR_ENV_MEGACODE, Some("on"))], || {
             assert!(color_disabled_by_env());
         });
     }

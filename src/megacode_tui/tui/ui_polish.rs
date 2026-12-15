@@ -4,13 +4,13 @@
 //! border style. Both were never wired into the live draw path, so only the
 //! helper that is actually used — `gradient_separator_line` for the
 //! transcript-to-composer separator — remains. Build new primitives on the
-//! design tokens in `crate::alphacode_tui_style` and `brand_ux::BrandTheme`
+//! design tokens in `crate::megacode_tui_style` and `brand_ux::BrandTheme`
 //! where background/theme adaptation already happens frame-wide.
 
 use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
 
 // ---------------------------------------------------------------------------
 // Gradient separators

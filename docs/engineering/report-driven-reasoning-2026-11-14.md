@@ -2,7 +2,7 @@
 
 ## Intended behavior
 
-Alphacode should transfer a researcher's causal investigation logic to unfamiliar
+Megacode should transfer a researcher's causal investigation logic to unfamiliar
 products: challenge an assumption, name the invariant and prerequisites, choose
 a discriminating experiment, assess counterexamples and verify actual effects.
 Remembering old targets, payloads or severity labels does not accomplish this.
@@ -18,7 +18,7 @@ not train model weights. No competitive ranking or universal 10/10 claim follows
   `fc32c25136f84875e63d85942e2d5f59332057498243d6906d501631d8557ac8`.
   It contains titles, categories and links, not full report narratives. No repository
   license was declared at review time. The snapshot and full reports are kept in
-  local study storage; they are not redistributed in Alphacode.
+  local study storage; they are not redistributed in Megacode.
 - Public HackerOne JSON responses for 23 reports: **14 narratives and nine
   summaries**. The initial curriculum distills **16 rules from 17 of those reports**.
   Sources, accessible-text hashes, basis and short grounding anchors accompany
@@ -54,7 +54,7 @@ Rules propose experiments; they cannot create proof, confidence, severity or sco
 They supplement first-principles analysis rather than limit coverage to known rules.
 
 External reviewed lessons can be loaded from
-`ALPHACODE_HOME/research/reasoning_lessons.json` (default `~/.alphacode/research/`).
+`MEGACODE_HOME/research/reasoning_lessons.json` (default `~/.megacode/research/`).
 Malformed imports and duplicate rule IDs fail visibly. External lesson text stays
 tool-result data; it is never injected into the system prompt as instructions.
 
@@ -110,8 +110,8 @@ python scripts/report_study.py collect --limit 25 --interval 1
 python scripts/report_study.py status
 ```
 
-The default root is `ALPHACODE_HOME/research/report-study`, otherwise
-`~/.alphacode/research/report-study`. `--root PATH` before the action selects an
+The default root is `MEGACODE_HOME/research/report-study`, otherwise
+`~/.megacode/research/report-study`. `--root PATH` before the action selects an
 isolated study. `prepare --catalog PATH` accepts a previously downloaded exact
 snapshot and validates its hash. The complete 10,000-ID inventory retains every
 pending and unavailable record. Null titles do not discard reports.
@@ -138,7 +138,7 @@ python scripts/report_study.py draft --teacher-command-json $teacher --limit 10 
 
 The chosen teacher can incur its own model costs; the runner records outcomes,
 not API billing. Review and combine candidates into a complete curriculum using
-`src/alphacode_security_core/reasoning_lessons.json` as the schema example. Review
+`src/megacode_security_core/reasoning_lessons.json` as the schema example. Review
 whether the observation, mechanism, prerequisites and proposed controls are
 actually justified; matching quotations are necessary but not semantic review.
 

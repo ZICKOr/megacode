@@ -1,19 +1,19 @@
 use super::*;
-use crate::alphacode_app_core::transport::WriteHalf;
+use crate::megacode_app_core::transport::WriteHalf;
 use anyhow::{Result, anyhow};
 
 fn setup_runtime_dir() -> Result<(tempfile::TempDir, Option<std::ffi::OsString>)> {
     let runtime = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
     Ok((runtime, prev_runtime))
 }
 
 fn restore_runtime_dir(prev_runtime: Option<std::ffi::OsString>) {
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }
 

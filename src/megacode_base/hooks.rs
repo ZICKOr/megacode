@@ -1,11 +1,11 @@
 //! User-configurable lifecycle hooks.
 //!
-//! Hooks are external commands that alphacode runs at well-defined lifecycle
+//! Hooks are external commands that megacode runs at well-defined lifecycle
 //! points so other programs can observe or gate agent behavior without
-//! forking alphacode. They are configured in `[hooks]` in config.toml (or
-//! `ALPHACODE_HOOK_*` env vars) and follow the same command-line conventions as
+//! forking megacode. They are configured in `[hooks]` in config.toml (or
+//! `MEGACODE_HOOK_*` env vars) and follow the same command-line conventions as
 //! `[terminal] spawn_hook`: the command is parsed shell-style but executed
-//! directly (no shell), with `ALPHACODE_HOOK_*` metadata env vars describing the
+//! directly (no shell), with `MEGACODE_HOOK_*` metadata env vars describing the
 //! event.
 //!
 //! Two dispatch styles:
@@ -13,13 +13,13 @@
 //! - **Observers** (`turn_start`, `turn_end`, `session_start`, `session_end`,
 //!   `post_tool`): spawned detached, fire-and-forget. Failures are logged and
 //!   never affect the agent.
-//! - **Gate** (`pre_tool`): alphacode waits (with a timeout) for the hook to
+//! - **Gate** (`pre_tool`): megacode waits (with a timeout) for the hook to
 //!   exit. Exit 0 allows the tool call, exit 2 blocks it and the hook's
 //!   stderr is fed back to the model as the tool error. Any other outcome
 //!   (other exit codes, timeout, spawn failure) fails open with a warning.
 //!
-//! Hook processes get `ALPHACODE_HOOKS_DISABLED=1` in their environment so a
-//! hook that itself invokes alphacode does not recursively trigger hooks.
+//! Hook processes get `MEGACODE_HOOKS_DISABLED=1` in their environment so a
+//! hook that itself invokes megacode does not recursively trigger hooks.
 //!
 //! Hooks run inside the long-lived shared server, so its startup env names
 //! whichever terminal happened to spawn it. When a client is attached to the
@@ -31,7 +31,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{LazyLock, RwLock};
 
-/// Maximum bytes of JSON payload exported via `ALPHACODE_HOOK_PAYLOAD`.
+/// Maximum bytes of JSON payload exported via `MEGACODE_HOOK_PAYLOAD`.
 const PAYLOAD_ENV_LIMIT: usize = 16 * 1024;
 /// Maximum bytes of tool input JSON exported to the pre_tool gate.
 const TOOL_INPUT_ENV_LIMIT: usize = 16 * 1024;
@@ -99,7 +99,7 @@ pub struct HookEvent {
     pub session_id: Option<String>,
     pub cwd: Option<String>,
     /// Extra env fields. Keys are suffixes: ("STATUS", "ok") becomes
-    /// `ALPHACODE_HOOK_STATUS=ok` and `"status": "ok"` in the JSON payload.
+    /// `MEGACODE_HOOK_STATUS=ok` and `"status": "ok"` in the JSON payload.
     pub fields: Vec<(&'static str, String)>,
 }
 
@@ -166,7 +166,7 @@ pub fn hook_configured(event: &str) -> bool {
 /// True when running inside a hook process (recursion guard).
 fn hooks_suppressed() -> bool {
     std::env::var_os("MEGACODE_HOOKS_DISABLED").is_some()
-        || std::env::var_os("ALPHACODE_HOOKS_DISABLED").is_some()
+        || std::env::var_os("MEGACODE_HOOKS_DISABLED").is_some()
 }
 
 fn expand_home(program: &str) -> PathBuf {
@@ -189,7 +189,7 @@ fn truncate_bytes(value: &str, limit: usize) -> &str {
     &value[..end]
 }
 
-/// JSON payload mirroring the env fields, exported as `ALPHACODE_HOOK_PAYLOAD`.
+/// JSON payload mirroring the env fields, exported as `MEGACODE_HOOK_PAYLOAD`.
 fn payload_json(event: &HookEvent) -> String {
     let mut map = serde_json::Map::new();
     map.insert(
@@ -218,7 +218,7 @@ fn payload_json(event: &HookEvent) -> String {
 /// Swap the server's terminal-identifying env for the attached client's. The
 /// server's own values are dropped first so a hook never mixes two terminals,
 /// e.g. the server's `HERDR_PANE_ID` with a client running outside Herdr.
-/// Each var is also exported as `ALPHACODE_CLIENT_<NAME>`, matching focus hooks.
+/// Each var is also exported as `MEGACODE_CLIENT_<NAME>`, matching focus hooks.
 fn apply_client_terminal_env(cmd: &mut std::process::Command, event: &HookEvent) {
     let Some(client_env) = event.session_id.as_deref().and_then(session_client_env) else {
         return;
@@ -227,7 +227,7 @@ fn apply_client_terminal_env(cmd: &mut std::process::Command, event: &HookEvent)
         cmd.env_remove(key);
     }
     for (key, value) in client_env {
-        cmd.env(format!("ALPHACODE_CLIENT_{key}"), &value);
+        cmd.env(format!("MEGACODE_CLIENT_{key}"), &value);
         cmd.env(key, value);
     }
 }
@@ -236,23 +236,23 @@ fn apply_event_env(cmd: &mut std::process::Command, event: &HookEvent) {
     apply_client_terminal_env(cmd, event);
     let payload = payload_json(event);
     cmd.env("MEGACODE_HOOKS_DISABLED", "1");
-    cmd.env("ALPHACODE_HOOKS_DISABLED", "1");
+    cmd.env("MEGACODE_HOOKS_DISABLED", "1");
     cmd.env("MEGACODE_HOOK_EVENT", event.event);
-    cmd.env("ALPHACODE_HOOK_EVENT", event.event);
+    cmd.env("MEGACODE_HOOK_EVENT", event.event);
     if let Some(session_id) = &event.session_id {
         cmd.env("MEGACODE_HOOK_SESSION_ID", session_id);
-        cmd.env("ALPHACODE_HOOK_SESSION_ID", session_id);
+        cmd.env("MEGACODE_HOOK_SESSION_ID", session_id);
     }
     if let Some(cwd) = &event.cwd {
         cmd.env("MEGACODE_HOOK_CWD", cwd);
-        cmd.env("ALPHACODE_HOOK_CWD", cwd);
+        cmd.env("MEGACODE_HOOK_CWD", cwd);
     }
     for (key, value) in &event.fields {
         cmd.env(format!("MEGACODE_HOOK_{key}"), value);
-        cmd.env(format!("ALPHACODE_HOOK_{key}"), value);
+        cmd.env(format!("MEGACODE_HOOK_{key}"), value);
     }
     cmd.env("MEGACODE_HOOK_PAYLOAD", &payload);
-    cmd.env("ALPHACODE_HOOK_PAYLOAD", payload);
+    cmd.env("MEGACODE_HOOK_PAYLOAD", payload);
 }
 
 fn build_hook_process(
@@ -263,7 +263,7 @@ fn build_hook_process(
     let (program, args) = parts
         .split_first()
         .ok_or_else(|| anyhow::anyhow!("Hook command must name an executable"))?;
-    let mut cmd = crate::alphacode_base::platform::helper_command(expand_home(program));
+    let mut cmd = crate::megacode_base::platform::helper_command(expand_home(program));
     cmd.args(args);
     if let Some(cwd) = event.cwd.as_deref().filter(|cwd| !cwd.is_empty())
         && std::path::Path::new(cwd).is_dir()
@@ -306,8 +306,8 @@ pub fn dispatch_observer(event: HookEvent) {
 
 /// Run the `pre_tool` gate hook for a tool call, if configured.
 ///
-/// The hook receives `ALPHACODE_HOOK_TOOL_NAME` plus the full tool input JSON on
-/// stdin (and truncated in `ALPHACODE_HOOK_TOOL_INPUT`). Contract:
+/// The hook receives `MEGACODE_HOOK_TOOL_NAME` plus the full tool input JSON on
+/// stdin (and truncated in `MEGACODE_HOOK_TOOL_INPUT`). Contract:
 ///
 /// - exit 0: allow the tool call
 /// - exit 2: block it; stderr becomes the error shown to the model
@@ -560,25 +560,25 @@ mod tests {
             fn drop(&mut self) {
                 for (key, previous) in self.0.drain(..) {
                     match previous {
-                        Some(value) => crate::alphacode_core::env::set_var(key, value),
-                        None => crate::alphacode_core::env::remove_var(key),
+                        Some(value) => crate::megacode_core::env::set_var(key, value),
+                        None => crate::megacode_core::env::remove_var(key),
                     }
                 }
             }
         }
         let reset = EnvReset(vec![
             (
-                "ALPHACODE_HOOK_PRE_TOOL",
-                std::env::var_os("ALPHACODE_HOOK_PRE_TOOL"),
+                "MEGACODE_HOOK_PRE_TOOL",
+                std::env::var_os("MEGACODE_HOOK_PRE_TOOL"),
             ),
             (
-                "ALPHACODE_HOOK_PRE_TOOL_TIMEOUT_MS",
-                std::env::var_os("ALPHACODE_HOOK_PRE_TOOL_TIMEOUT_MS"),
+                "MEGACODE_HOOK_PRE_TOOL_TIMEOUT_MS",
+                std::env::var_os("MEGACODE_HOOK_PRE_TOOL_TIMEOUT_MS"),
             ),
         ]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOOK_PRE_TOOL", hook);
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_HOOK_PRE_TOOL_TIMEOUT_MS",
+        crate::megacode_core::env::set_var("MEGACODE_HOOK_PRE_TOOL", hook);
+        crate::megacode_core::env::set_var(
+            "MEGACODE_HOOK_PRE_TOOL_TIMEOUT_MS",
             timeout_ms.to_string(),
         );
         reset
@@ -594,7 +594,7 @@ mod tests {
         let block = write_executable_script(
             temp.path(),
             "block.sh",
-            "#!/bin/sh\ncat > /dev/null\necho \"dangerous tool: $ALPHACODE_HOOK_TOOL_NAME\" >&2\nexit 2\n",
+            "#!/bin/sh\ncat > /dev/null\necho \"dangerous tool: $MEGACODE_HOOK_TOOL_NAME\" >&2\nexit 2\n",
         );
         {
             let _env = gate_test_config(&block.to_string_lossy(), 5000);
@@ -679,14 +679,14 @@ mod tests {
             temp.path(),
             "observe.sh",
             &format!(
-                "#!/bin/sh\nprintf '%s|%s|%s|%s' \"$ALPHACODE_HOOK_EVENT\" \"$ALPHACODE_HOOK_SESSION_ID\" \"$ALPHACODE_HOOK_STATUS\" \"$ALPHACODE_HOOKS_DISABLED\" > {}\n",
+                "#!/bin/sh\nprintf '%s|%s|%s|%s' \"$MEGACODE_HOOK_EVENT\" \"$MEGACODE_HOOK_SESSION_ID\" \"$MEGACODE_HOOK_STATUS\" \"$MEGACODE_HOOKS_DISABLED\" > {}\n",
                 crate::terminal_launch::sh_escape(&record.to_string_lossy())
             ),
         );
 
-        let prev = std::env::var_os("ALPHACODE_HOOK_TURN_END");
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_HOOK_TURN_END",
+        let prev = std::env::var_os("MEGACODE_HOOK_TURN_END");
+        crate::megacode_core::env::set_var(
+            "MEGACODE_HOOK_TURN_END",
             script.to_string_lossy().to_string(),
         );
 
@@ -707,8 +707,8 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         match prev {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOOK_TURN_END", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOOK_TURN_END"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOOK_TURN_END", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOOK_TURN_END"),
         }
         assert_eq!(recorded, "turn_end|ses_obs|ok|1");
     }
@@ -740,7 +740,7 @@ mod tests {
             Some(Some("w1:p2".into()))
         );
         assert_eq!(
-            hook_env(&attached, "ALPHACODE_CLIENT_HERDR_PANE_ID"),
+            hook_env(&attached, "MEGACODE_CLIENT_HERDR_PANE_ID"),
             Some(Some("w1:p2".into()))
         );
         // Server terminal vars the client did not report are dropped, not mixed in.
@@ -779,7 +779,7 @@ mod tests {
         assert_eq!(hook_env(&cmd, "HERDR_PANE_ID"), Some(Some("w1:p2".into())));
         assert_eq!(hook_env(&cmd, "PATH"), None);
         assert_eq!(hook_env(&cmd, "LD_PRELOAD"), None);
-        assert_eq!(hook_env(&cmd, "ALPHACODE_CLIENT_PATH"), None);
+        assert_eq!(hook_env(&cmd, "MEGACODE_CLIENT_PATH"), None);
     }
 
     #[test]
@@ -805,19 +805,19 @@ mod tests {
             temp.path(),
             "pane.sh",
             &format!(
-                "#!/bin/sh\nprintf '%s|%s' \"$HERDR_PANE_ID\" \"$ALPHACODE_CLIENT_HERDR_PANE_ID\" > {}\n",
+                "#!/bin/sh\nprintf '%s|%s' \"$HERDR_PANE_ID\" \"$MEGACODE_CLIENT_HERDR_PANE_ID\" > {}\n",
                 crate::terminal_launch::sh_escape(&record.to_string_lossy())
             ),
         );
 
-        let prev_hook = std::env::var_os("ALPHACODE_HOOK_TURN_START");
+        let prev_hook = std::env::var_os("MEGACODE_HOOK_TURN_START");
         let prev_pane = std::env::var_os("HERDR_PANE_ID");
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_HOOK_TURN_START",
+        crate::megacode_core::env::set_var(
+            "MEGACODE_HOOK_TURN_START",
             script.to_string_lossy().to_string(),
         );
         // The pane that happened to start the shared server.
-        crate::alphacode_core::env::set_var("HERDR_PANE_ID", "w1:server");
+        crate::megacode_core::env::set_var("HERDR_PANE_ID", "w1:server");
         set_session_client_env(
             "ses_pane",
             vec![("HERDR_PANE_ID".to_string(), "w1:client".to_string())],
@@ -837,12 +837,12 @@ mod tests {
         }
         clear_session_client_env("ses_pane");
         match prev_hook {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOOK_TURN_START", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOOK_TURN_START"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOOK_TURN_START", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOOK_TURN_START"),
         }
         match prev_pane {
-            Some(value) => crate::alphacode_core::env::set_var("HERDR_PANE_ID", value),
-            None => crate::alphacode_core::env::remove_var("HERDR_PANE_ID"),
+            Some(value) => crate::megacode_core::env::set_var("HERDR_PANE_ID", value),
+            None => crate::megacode_core::env::remove_var("HERDR_PANE_ID"),
         }
         assert_eq!(recorded, "w1:client|w1:client");
     }

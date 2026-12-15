@@ -7,11 +7,11 @@ use super::{
     queue_soft_interrupt_for_session, remove_session_channel_subscriptions,
     remove_session_from_swarm, swarm_id_for_dir, truncate_detail, update_member_status,
 };
-use crate::alphacode_agent_runtime::{SoftInterruptSource, StreamError};
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::protocol::{FeatureToggle, NotificationType, ServerEvent};
-use crate::alphacode_app_core::session::Session;
-use crate::alphacode_app_core::util::truncate_str;
+use crate::megacode_agent_runtime::{SoftInterruptSource, StreamError};
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::protocol::{FeatureToggle, NotificationType, ServerEvent};
+use crate::megacode_app_core::session::Session;
+use crate::megacode_app_core::util::truncate_str;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::process::Stdio;
@@ -57,7 +57,7 @@ fn build_input_shell_command(command: &str) -> Command {
     #[cfg(windows)]
     {
         let mut cmd = Command::new("cmd.exe");
-        crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+        crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
         cmd.arg("/C").arg(command);
         cmd
     }
@@ -355,7 +355,7 @@ pub(super) fn handle_run_subagent(
         let task_type = subagent_type.clone();
         let task_prompt = prompt.clone();
         let worker_agent = agent.clone();
-        let result: Result<crate::alphacode_tool_types::ToolOutput> =
+        let result: Result<crate::megacode_tool_types::ToolOutput> =
             match tokio::spawn(async move {
                 super::swarm::run_swarm_task(
                     worker_agent,
@@ -367,7 +367,7 @@ pub(super) fn handle_run_subagent(
             })
             .await
             {
-                Ok(Ok(output)) => Ok(crate::alphacode_tool_types::ToolOutput::new(&output)),
+                Ok(Ok(output)) => Ok(crate::megacode_tool_types::ToolOutput::new(&output)),
                 Ok(Err(error)) => Err(error),
                 Err(join_error) => Err(anyhow::anyhow!("Subagent task panicked: {}", join_error)),
             };
@@ -1015,7 +1015,7 @@ pub(super) async fn handle_resume_all_sessions(
             .session_short_name()
             .map(str::to_string)
             .unwrap_or_else(|| {
-                crate::alphacode_swarm_core::short_session_id(&session_id).to_string()
+                crate::megacode_swarm_core::short_session_id(&session_id).to_string()
             });
         drop(agent_guard);
 

@@ -106,7 +106,7 @@ fn test_input_shell_request_roundtrip() -> Result<()> {
 #[test]
 fn test_input_shell_result_event_roundtrip() -> Result<()> {
     let event = ServerEvent::InputShellResult {
-        result: crate::alphacode_message_types::InputShellResult {
+        result: crate::megacode_message_types::InputShellResult {
             command: "pwd".to_string(),
             cwd: Some("/tmp/project".to_string()),
             output: "/tmp/project\n".to_string(),
@@ -218,9 +218,9 @@ fn test_structured_set_route_decodes_as_set_route_not_set_model() -> Result<()> 
     // not be shadowed by the legacy `set_model` compatibility path.
     let request = Request::SetRoute {
         id: 7,
-        selection: crate::alphacode_provider_core::RouteSelection {
+        selection: crate::megacode_provider_core::RouteSelection {
             model: "gpt-5.5".to_string(),
-            runtime_key: crate::alphacode_provider_core::RuntimeKey::OpenAIApiKey,
+            runtime_key: crate::megacode_provider_core::RuntimeKey::OpenAIApiKey,
             api_method: "openai-api".to_string(),
             provider_label: "OpenAI".to_string(),
             detail: String::new(),
@@ -241,31 +241,31 @@ fn test_structured_set_route_decodes_as_set_route_not_set_model() -> Result<()> 
 }
 
 #[test]
-fn test_alphacode_subscription_set_route_is_wire_safe() -> Result<()> {
+fn test_megacode_subscription_set_route_is_wire_safe() -> Result<()> {
     let request = Request::SetRoute {
         id: 8,
-        selection: crate::alphacode_provider_core::RouteSelection {
+        selection: crate::megacode_provider_core::RouteSelection {
             model: "gpt-5.5".to_string(),
-            runtime_key: crate::alphacode_provider_core::RuntimeKey::AlphacodeSubscription,
-            api_method: "alphacode-subscription".to_string(),
-            provider_label: "AlphaCode Subscription".to_string(),
-            detail: "alphacode subscription routing · managed server-side".to_string(),
+            runtime_key: crate::megacode_provider_core::RuntimeKey::MegacodeSubscription,
+            api_method: "megacode-subscription".to_string(),
+            provider_label: "MegaCode Subscription".to_string(),
+            detail: "megacode subscription routing · managed server-side".to_string(),
         },
     };
 
     let line = serde_json::to_string(&request)?;
     assert!(line.contains("\"type\":\"set_route\""));
-    assert!(line.contains("\"kind\":\"alphacode-subscription\""));
+    assert!(line.contains("\"kind\":\"megacode-subscription\""));
 
     let decoded = decode_request(&line)?;
     let Request::SetRoute { id, selection } = decoded else {
-        return Err(anyhow!("expected Alphacode SetRoute, got {decoded:?}"));
+        return Err(anyhow!("expected Megacode SetRoute, got {decoded:?}"));
     };
     assert_eq!(id, 8);
     assert_eq!(selection.model, "gpt-5.5");
     assert_eq!(
         selection.runtime_key,
-        crate::alphacode_provider_core::RuntimeKey::AlphacodeSubscription
+        crate::megacode_provider_core::RuntimeKey::MegacodeSubscription
     );
     assert_eq!(selection.routed_model_spec(), "gpt-5.5");
     Ok(())

@@ -166,10 +166,10 @@ impl Tool for SqlmapTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("sqlmap exited with error: {detail}"));
         }
@@ -342,7 +342,7 @@ fn build_args(params: &SqlmapInput) -> Result<Vec<String>> {
         params
             .user_agent
             .as_deref()
-            .unwrap_or(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .unwrap_or(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .to_string(),
     );
     if let Some(ref referer) = params.referer {

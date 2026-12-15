@@ -8,15 +8,15 @@ use super::{
     border_color, dim_color, error_color, info_color, muted_text_color, queued_color,
     rainbow_prompt_color, success_color, user_color, warning_color,
 };
-use crate::alphacode_tui::message::ConnectionPhase;
-use crate::alphacode_tui::tui::app;
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
-use crate::alphacode_tui::tui::color_support::rgb;
-use crate::alphacode_tui::tui::composer_token;
-use crate::alphacode_tui::tui::detect_kv_cache_problem;
-use crate::alphacode_tui::tui::info_widget::occasional_status_tip;
-use crate::alphacode_tui::tui::layout_utils;
-use crate::alphacode_tui::tui::session_facts;
+use crate::megacode_tui::message::ConnectionPhase;
+use crate::megacode_tui::tui::app;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::tui::composer_token;
+use crate::megacode_tui::tui::detect_kv_cache_problem;
+use crate::megacode_tui::tui::info_widget::occasional_status_tip;
+use crate::megacode_tui::tui::layout_utils;
+use crate::megacode_tui::tui::session_facts;
 use ratatui::{prelude::*, style::Modifier, widgets::Paragraph};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -103,7 +103,7 @@ fn composer_frame_block(busy: bool, focused: bool) -> ratatui::widgets::Block<'s
     };
     Block::default()
         .borders(ratatui::widgets::Borders::ALL)
-        .border_type(crate::alphacode_tui_style::Radius::Card.to_border_type())
+        .border_type(crate::megacode_tui_style::Radius::Card.to_border_type())
         .border_style(Style::default().fg(border))
 }
 
@@ -126,7 +126,7 @@ fn composer_frame_block(busy: bool, focused: bool) -> ratatui::widgets::Block<'s
 /// The result also has newlines folded to spaces: notices live on a single
 /// status row, and an embedded `\n` would silently clip the rest of the text.
 fn normalize_repaint_sensitive_notice_text(text: &str) -> String {
-    crate::alphacode_tui_render::single_line_text(text).replace("⚠️", "⚠")
+    crate::megacode_tui_render::single_line_text(text).replace("⚠️", "⚠")
 }
 
 pub(super) fn input_hint_line_height(app: &dyn TuiState) -> u16 {
@@ -532,7 +532,7 @@ fn fit_status_segments(segments: &[StatusSegment], max_width: usize) -> Line<'st
 /// Compact `ctx=` fragment shared by the idle stats line and the tip line.
 /// `42%` when the context window is known, the raw token count otherwise.
 fn idle_context_fragment(app: &dyn TuiState, input_tokens: u64) -> String {
-    match crate::alphacode_tui::tui::known_context_limit(app.context_limit()) {
+    match crate::megacode_tui::tui::known_context_limit(app.context_limit()) {
         Some(limit) => {
             let pct = ((input_tokens as f64 / limit as f64) * 100.0).round() as u64;
             format!("{}%", pct.min(999))
@@ -727,7 +727,7 @@ fn idle_session_stats_line(app: &dyn TuiState, max_width: usize) -> Option<Line<
         ));
     }
 
-    let recovered = crate::alphacode_app_core::agent::provider_errors_auto_recovered();
+    let recovered = crate::megacode_app_core::agent::provider_errors_auto_recovered();
     if recovered > 0 {
         segments.push(StatusSegment::new(
             5,
@@ -1068,8 +1068,7 @@ pub(super) fn draw_status(frame: &mut Frame, app: &dyn TuiState, area: Rect, pen
                 let bar_speed = if decorative {
                     1.6
                 } else {
-                    crate::alphacode_tui_style::theme::LIVENESS_INDICATOR_FPS
-                        / trailing_width as f32
+                    crate::megacode_tui_style::theme::LIVENESS_INDICATOR_FPS / trailing_width as f32
                 };
                 let progress = elapsed * bar_speed % 1.0;
                 let head_pos = ((progress * trailing_width as f32) as usize) % trailing_width;
@@ -1204,7 +1203,7 @@ pub(super) fn draw_status(frame: &mut Frame, app: &dyn TuiState, area: Rect, pen
                 }
                 segments.push(StatusSegment::new(
                     8,
-                    format!("{} bg", crate::alphacode_tui_core::keybind::alt_chord("B")),
+                    format!("{} bg", crate::megacode_tui_core::keybind::alt_chord("B")),
                     dim_color(),
                 ));
 

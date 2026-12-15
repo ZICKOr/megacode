@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) use crate::alphacode_tui_messages::{
+pub(super) use crate::megacode_tui_messages::{
     centered_wrap_width, left_pad_lines_for_centered_mode,
 };
 
@@ -13,17 +13,17 @@ pub(crate) fn get_cached_message_lines<F>(
 where
     F: FnOnce(&DisplayMessage, u16, crate::config::DiffDisplayMode) -> Vec<Line<'static>>,
 {
-    crate::alphacode_tui_messages::get_cached_message_lines(
+    crate::megacode_tui_messages::get_cached_message_lines(
         msg,
         width,
         diff_mode,
-        crate::alphacode_tui_messages::MessageCacheContext {
+        crate::megacode_tui_messages::MessageCacheContext {
             diagram_mode: crate::config::config().display.diagram_mode,
             centered: markdown::center_code_blocks(),
-            mermaid_epoch: crate::alphacode_tui::tui::mermaid::deferred_render_epoch(),
+            mermaid_epoch: crate::megacode_tui::tui::mermaid::deferred_render_epoch(),
             mermaid_aspect_bucket:
-                crate::alphacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
-            show_alphagrep_output: crate::config::config().display.show_alphagrep_output,
+                crate::megacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
+            show_megagrep_output: crate::config::config().display.show_megagrep_output,
             tool_call_details: crate::config::config().display.tool_call_details,
         },
         render,
@@ -49,17 +49,17 @@ pub(crate) fn get_cached_message_lines_shared<F>(
 where
     F: FnOnce(&DisplayMessage, u16, crate::config::DiffDisplayMode) -> Vec<Line<'static>>,
 {
-    crate::alphacode_tui_messages::get_cached_message_lines_shared(
+    crate::megacode_tui_messages::get_cached_message_lines_shared(
         msg,
         width,
         diff_mode,
-        crate::alphacode_tui_messages::MessageCacheContext {
+        crate::megacode_tui_messages::MessageCacheContext {
             diagram_mode: crate::config::config().display.diagram_mode,
             centered: markdown::center_code_blocks(),
-            mermaid_epoch: crate::alphacode_tui::tui::mermaid::deferred_render_epoch(),
+            mermaid_epoch: crate::megacode_tui::tui::mermaid::deferred_render_epoch(),
             mermaid_aspect_bucket:
-                crate::alphacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
-            show_alphagrep_output: crate::config::config().display.show_alphagrep_output,
+                crate::megacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
+            show_megagrep_output: crate::config::config().display.show_megagrep_output,
             tool_call_details: crate::config::config().display.tool_call_details,
         },
         render,

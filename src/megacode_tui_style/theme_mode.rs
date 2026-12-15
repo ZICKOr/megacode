@@ -1,6 +1,6 @@
 //! Light/dark terminal theme support.
 //!
-//! alphacode's palette (`theme.rs` and the many ad hoc `rgb(...)` call sites) is
+//! megacode's palette (`theme.rs` and the many ad hoc `rgb(...)` call sites) is
 //! designed for dark terminal backgrounds. Rather than maintaining a second
 //! hand-tuned palette for light terminals, we adapt colors at the single choke
 //! point every style ultimately flows through: the rendered frame buffer.
@@ -13,7 +13,7 @@
 //! it does on dark themes today.
 //!
 //! The mode itself is set once at startup by the TUI's terminal-background
-//! detection (OSC 11 query / `ALPHACODE_THEME` / `display.theme` config) and
+//! detection (OSC 11 query / `MEGACODE_THEME` / `display.theme` config) and
 //! defaults to dark, which keeps every existing code path byte-identical.
 
 use ratatui::buffer::Buffer;
@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 /// Whether the terminal background is dark or light.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeMode {
-    /// Dark background, light text (alphacode's native palette).
+    /// Dark background, light text (megacode's native palette).
     #[default]
     Dark,
     /// Light background, dark text. Colors are adapted at render time.

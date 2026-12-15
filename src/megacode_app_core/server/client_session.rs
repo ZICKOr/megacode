@@ -11,13 +11,13 @@ use super::{
     rename_session_interrupt_queue, send_swarm_plan_to_session, swarm_id_for_dir,
     unregister_session_event_sender, update_member_status,
 };
-use crate::alphacode_agent_runtime::InterruptSignal;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::message::ContentBlock;
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::tool::Registry;
-use crate::alphacode_app_core::transport::WriteHalf;
+use crate::megacode_agent_runtime::InterruptSignal;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::message::ContentBlock;
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::tool::Registry;
+use crate::megacode_app_core::transport::WriteHalf;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -65,7 +65,7 @@ pub(super) fn restored_session_was_interrupted(
     let closed_pending_user_during_reload =
         matches!(previous_status, crate::session::SessionStatus::Closed)
             && last_is_user
-            && crate::alphacode_app_core::server::reload_marker_active(
+            && crate::megacode_app_core::server::reload_marker_active(
                 RELOAD_RESTORE_MARKER_MAX_AGE,
             );
 
@@ -99,10 +99,10 @@ pub(super) fn restored_session_was_interrupted(
 }
 
 fn mark_remote_reload_started(request_id: &str) {
-    crate::alphacode_app_core::server::write_reload_state(
+    crate::megacode_app_core::server::write_reload_state(
         request_id,
-        crate::alphacode_build_meta::version(),
-        crate::alphacode_app_core::server::ReloadPhase::Starting,
+        crate::megacode_build_meta::version(),
+        crate::megacode_app_core::server::ReloadPhase::Starting,
         None,
     );
 }
@@ -420,7 +420,7 @@ async fn ensure_client_swarm_member(
             client_session_id.to_string(),
             member_name,
             Some(swarm_id_ref.to_string()),
-            crate::alphacode_app_core::server::SwarmEventType::MemberChange {
+            crate::megacode_app_core::server::SwarmEventType::MemberChange {
                 action: "joined".to_string(),
             },
         )
@@ -942,7 +942,7 @@ pub(super) async fn handle_reload(
     swarm_members: &Arc<RwLock<HashMap<String, SwarmMember>>>,
     client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
 ) {
-    // A non-forced reload (e.g. `alphacode server reload`) is a graceful upgrade
+    // A non-forced reload (e.g. `megacode server reload`) is a graceful upgrade
     // request: only reload when this server is provably running older code than
     // an available reload candidate. This keeps us from downgrading a newer
     // server (such as a self-dev daemon next to an older release client) and
@@ -954,7 +954,7 @@ pub(super) async fn handle_reload(
             client_session_id
         ));
         // Tell the requester this was a deliberate no-op (not a silent success)
-        // so callers like `alphacode server reload` can report "already up to date"
+        // so callers like `megacode server reload` can report "already up to date"
         // distinctly from an actual reload.
         let _ = client_event_tx.send(ServerEvent::ReloadProgress {
             step: "skip".to_string(),
@@ -1010,8 +1010,8 @@ pub(super) async fn handle_reload(
         let _ = client_event_tx.send(ServerEvent::Reloading { new_socket: None });
     }
 
-    let hash = crate::alphacode_build_meta::git_hash().to_string();
-    let signal_request_id = crate::alphacode_app_core::server::send_reload_signal(
+    let hash = crate::megacode_build_meta::git_hash().to_string();
+    let signal_request_id = crate::megacode_app_core::server::send_reload_signal(
         hash,
         triggering_session.clone(),
         prefer_selfdev_binary,

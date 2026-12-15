@@ -126,7 +126,7 @@ pub(crate) fn build_notification_spans(app: &dyn TuiState) -> Vec<Span<'static>>
     if !app.is_processing() {
         let info = app.info_widget_data();
         if let Some(schedule_notice) =
-            crate::alphacode_tui::tui::scheduled_notification_text(info.ambient_info.as_ref())
+            crate::megacode_tui::tui::scheduled_notification_text(info.ambient_info.as_ref())
         {
             push_sep(&mut spans);
             spans.push(Span::styled(
@@ -158,7 +158,7 @@ pub(crate) fn build_notification_spans(app: &dyn TuiState) -> Vec<Span<'static>>
                 spans.push(Span::styled(
                     format!(
                         " {}",
-                        crate::alphacode_tui::tui::format_compact_age(cache_info.cold_for_secs)
+                        crate::megacode_tui::tui::format_compact_age(cache_info.cold_for_secs)
                     ),
                     Style::default().fg(dim_color()),
                 ));

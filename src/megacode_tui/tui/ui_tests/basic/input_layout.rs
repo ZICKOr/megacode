@@ -267,7 +267,7 @@ fn test_copy_badge_reserves_right_margin_for_info_widgets() {
         left_reliable: Vec::new(),
         ..Default::default()
     };
-    let copy_badge_ui = crate::alphacode_tui::tui::app::CopyBadgeUiState::default();
+    let copy_badge_ui = crate::megacode_tui::tui::app::CopyBadgeUiState::default();
     let now = Instant::now();
     // The badge carries the platform Alt label ("[Alt]" elsewhere, the shorter
     // Option keycap on macOS), so the reserved width differs per platform.
@@ -307,7 +307,7 @@ fn test_expand_badge_reserves_right_margin_for_info_widgets() {
 
 #[test]
 fn test_copy_badge_truncates_full_width_line_before_appending_shortcut() {
-    let copy_badge_ui = crate::alphacode_tui::tui::app::CopyBadgeUiState::default();
+    let copy_badge_ui = crate::megacode_tui::tui::app::CopyBadgeUiState::default();
     let reserved = copy_badge_reserved_width('a', &copy_badge_ui, Instant::now());
     let viewport_width = 20usize;
     let mut line = Line::from("x".repeat(viewport_width));

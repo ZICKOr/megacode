@@ -47,7 +47,7 @@ pub const MAX_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
 /// of this, but allowing some headroom avoids rejecting ordinary large scans.
 const MAX_CAPTURE_BYTES: usize = 64 * 1024 * 1024;
 
-/// Add Alphacode identification to scanners that accept repeated `-H` request
+/// Add Megacode identification to scanners that accept repeated `-H` request
 /// headers. Preserve an explicitly supplied User-Agent.
 pub fn append_default_user_agent_header(args: &mut Vec<String>, headers: &[String]) {
     let has_user_agent = headers.iter().any(|header| {
@@ -59,7 +59,7 @@ pub fn append_default_user_agent_header(args: &mut Vec<String>, headers: &[Strin
         args.push("-H".to_string());
         args.push(format!(
             "User-Agent: {}",
-            crate::alphacode_provider_core::ALPHACODE_USER_AGENT
+            crate::megacode_provider_core::MEGACODE_USER_AGENT
         ));
     }
 }
@@ -104,24 +104,24 @@ async fn spawn_recon_tool(
                 return Err(format!("failed to run {program}: {error}"));
             };
 
-            let outcome = crate::alphacode_app_core::bugbounty_install::install_one(&step).await;
+            let outcome = crate::megacode_app_core::bugbounty_install::install_one(&step).await;
             match outcome {
-                crate::alphacode_app_core::bugbounty_install::InstallOutcome::Installed {
+                crate::megacode_app_core::bugbounty_install::InstallOutcome::Installed {
                     ..
                 }
-                | crate::alphacode_app_core::bugbounty_install::InstallOutcome::AlreadyPresent {
+                | crate::megacode_app_core::bugbounty_install::InstallOutcome::AlreadyPresent {
                     ..
                 } => {
                     let mut retry = recon_command(program, args, working_dir);
                     retry.spawn().map_err(|retry_error| {
                         format!(
-                            "Could not launch {program} after successful setup: {retry_error}. Check `alphacode bugbounty doctor {program}`."
+                            "Could not launch {program} after successful setup: {retry_error}. Check `megacode bugbounty doctor {program}`."
                         )
                     })
                 }
                 outcome => Err(format!(
-                    "Automatic setup for `{program}` did not complete: {}. Retry with `alphacode bugbounty install {program}`.",
-                    crate::alphacode_app_core::bugbounty_install::install_failure_description(
+                    "Automatic setup for `{program}` did not complete: {}. Retry with `megacode bugbounty install {program}`.",
+                    crate::megacode_app_core::bugbounty_install::install_failure_description(
                         &outcome
                     )
                 )),
@@ -133,9 +133,9 @@ async fn spawn_recon_tool(
 
 fn automatic_go_install_plan(
     program: &str,
-) -> Option<crate::alphacode_app_core::bugbounty_install::InstallStep> {
-    crate::alphacode_app_core::bugbounty_install::plan_for(program).filter(|step| {
-        step.family == crate::alphacode_app_core::bugbounty_install::InstallFamily::Go
+) -> Option<crate::megacode_app_core::bugbounty_install::InstallStep> {
+    crate::megacode_app_core::bugbounty_install::plan_for(program).filter(|step| {
+        step.family == crate::megacode_app_core::bugbounty_install::InstallFamily::Go
     })
 }
 
@@ -147,7 +147,7 @@ fn recon_command(
     // Prefer the Go build over a same-named executable on PATH (notably the
     // Python `httpx` CLI), and find Go tools in the default Go bin directory.
     let mut cmd = tokio::process::Command::new(resolve_program(program));
-    crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
     cmd.args(args)
         // Without this, dropping the `Child` on timeout detaches the process
         // instead of killing it and it keeps running in the background.
@@ -157,7 +157,7 @@ fn recon_command(
         .stderr(std::process::Stdio::piped());
     // Recon tools run agent-directed work; keep them on the standard tool
     // environment rather than inheriting alpha's routing configuration.
-    crate::alphacode_core::env::strip_internal_env(&mut cmd);
+    crate::megacode_core::env::strip_internal_env(&mut cmd);
     if let Some(working_dir) = working_dir {
         cmd.current_dir(working_dir);
     }
@@ -172,7 +172,7 @@ pub async fn run_command_bounded(
     program: &str,
     timeout: Duration,
 ) -> Result<std::process::Output, String> {
-    crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
     cmd.kill_on_drop(true)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
@@ -283,9 +283,9 @@ pub fn describe_failure(tool: &str, output: &std::process::Output) -> String {
     let detail = if !stderr.is_empty() {
         // Flag errors are short; prefer stderr but drop a duplicated stdout
         // banner rather than repeating the whole usage block twice.
-        crate::alphacode_core::util::truncate_str(stderr, 800).to_string()
+        crate::megacode_core::util::truncate_str(stderr, 800).to_string()
     } else if !stdout.is_empty() {
-        crate::alphacode_core::util::truncate_str(stdout, 800).to_string()
+        crate::megacode_core::util::truncate_str(stdout, 800).to_string()
     } else {
         "no diagnostic output".to_string()
     };
@@ -433,7 +433,7 @@ pub fn truncation_notice(shown: usize, total: usize) -> String {
 /// Delegated to the installer module so there is one source of truth for how
 /// each tool is obtained. This hint is used if automatic setup does not work.
 pub fn install_hint(binary: &str) -> String {
-    crate::alphacode_app_core::bugbounty_install::install_hint_for(binary)
+    crate::megacode_app_core::bugbounty_install::install_hint_for(binary)
 }
 
 /// Resolve the program to run for a recon binary, preferring a Go-installed
@@ -457,7 +457,7 @@ pub fn resolve_program(binary: &str) -> String {
     } else {
         binary.to_string()
     };
-    if let Some(dir) = crate::alphacode_app_core::bugbounty_install::go_bin_dir() {
+    if let Some(dir) = crate::megacode_app_core::bugbounty_install::go_bin_dir() {
         let candidate = dir.join(&exe);
         if candidate.is_file() {
             return candidate.to_string_lossy().to_string();
@@ -498,7 +498,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{binary} should have a Go install plan"));
             assert_eq!(
                 step.family,
-                crate::alphacode_app_core::bugbounty_install::InstallFamily::Go
+                crate::megacode_app_core::bugbounty_install::InstallFamily::Go
             );
             assert_eq!(step.args.first().map(String::as_str), Some("install"));
         }
@@ -511,7 +511,7 @@ mod tests {
         // `go_bin_dir` honours GOBIN, so this pins the lookup deterministically
         // without depending on what the developer happens to have installed.
         let dir = tempfile::Builder::new()
-            .prefix("alphacode-gobin-")
+            .prefix("megacode-gobin-")
             .tempdir()
             .expect("tempdir");
         let exe = if cfg!(windows) { "httpx.exe" } else { "httpx" };

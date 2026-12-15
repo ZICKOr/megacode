@@ -6,7 +6,7 @@
 //! verify (gate nodes) those tasks.
 //!
 //! The model here is deliberately decoupled from the server/runtime wiring so it
-//! can be exercised end-to-end by the deterministic simulator in [`crate::alphacode_plan::dag::sim`]
+//! can be exercised end-to-end by the deterministic simulator in [`crate::megacode_plan::dag::sim`]
 //! before being attached to live swarm sessions.
 
 use serde::{Deserialize, Serialize};

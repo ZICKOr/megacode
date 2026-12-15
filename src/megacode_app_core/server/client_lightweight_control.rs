@@ -23,9 +23,9 @@ use super::{
     SwarmMutationRuntime, VersionedPlan, format_structured_completion_report, truncate_detail,
     update_member_status_with_report_tldr,
 };
-use crate::alphacode_app_core::config::SwarmSpawnMode;
-use crate::alphacode_app_core::protocol::{Request, ServerEvent};
-use crate::alphacode_app_core::provider::Provider;
+use crate::megacode_app_core::config::SwarmSpawnMode;
+use crate::megacode_app_core::protocol::{Request, ServerEvent};
+use crate::megacode_app_core::provider::Provider;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -73,7 +73,7 @@ pub(super) struct LightweightControlContext<'a> {
     pub(super) mcp_pool: &'a Arc<crate::mcp::SharedMcpPool>,
     pub(super) soft_interrupt_queues: &'a SessionInterruptQueues,
     pub(super) shutdown_signals:
-        &'a Arc<RwLock<HashMap<String, crate::alphacode_agent_runtime::InterruptSignal>>>,
+        &'a Arc<RwLock<HashMap<String, crate::megacode_agent_runtime::InterruptSignal>>>,
     pub(super) await_members_runtime: &'a AwaitMembersRuntime,
     pub(super) swarm_mutation_runtime: &'a SwarmMutationRuntime,
 }

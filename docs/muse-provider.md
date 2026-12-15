@@ -1,31 +1,31 @@
 # Muse.ai provider
 
 Muse.ai is a **stateful personal agent**, not a model inference endpoint. It keeps
-its own conversation, memory and tooling on the user's VM, and Alphacode reaches
+its own conversation, memory and tooling on the user's VM, and Megacode reaches
 it over an encrypted gateway instead of a `/v1/chat/completions` API.
 
-Alphacode implements the Muse transport **natively in Rust** — no `muse-cli`, no
+Megacode implements the Muse transport **natively in Rust** — no `muse-cli`, no
 Python, no Node, and no browser automation at run time.
 
 ## Authentication
 
 Muse has **no OAuth**. The web app authenticates with a cookie (`hatch_sess`) and
-the API mints short-lived tokens from it. Alphacode therefore imports the
+the API mints short-lived tokens from it. Megacode therefore imports the
 *account session* the user already has:
 
 1. Sign in once at <https://muse.ai/> in Firefox.
-2. `alphacode login --provider muse`
-3. Alphacode reads the `muse.ai` cookies through its browser bridge (HttpOnly
+2. `megacode login --provider muse`
+3. Megacode reads the `muse.ai` cookies through its browser bridge (HttpOnly
    cookies included — `hatch_sess` is invisible to `document.cookie`), then
    validates them against the live API before storing anything:
    `POST /api/auth/check` (access token), `GET /api/session` (VM id) and
    `POST /api/hatch/token` (gateway token).
-4. On success the cookie is saved to Alphacode's protected config directory
+4. On success the cookie is saved to Megacode's protected config directory
    (`muse_session.json`, owner-only permissions).
 
 If no signed-in session is visible, the command says so and offers a session
 export import instead. Accepted export forms, all parsed by
-`alphacode_muse::auth::normalize_cookie_header`:
+`megacode_muse::auth::normalize_cookie_header`:
 
 - a raw cookie header line (`hatch_sess=...; other=...`),
 - a JSON object (`{"hatch_sess": "..."}` or `{"cookies": {...}}`),
@@ -35,7 +35,7 @@ A session without a Muse session cookie is rejected, and a failed validation
 never replaces a working stored session.
 
 Muse's API rejects requests that omit the `Sec-Fetch-*` browser headers with
-`403 Forbidden`; Alphacode sends them on every auth call.
+`403 Forbidden`; Megacode sends them on every auth call.
 
 No Muse secret is ever logged, placed in model context, or sent anywhere except
 `muse.ai`.
@@ -51,7 +51,7 @@ WSS    wss://hatch.metaaivm.com/v1/noise?vm_id=..&auth_token=..
        protobuf NoiseTransportFrame -> Noise transport -> ServiceRequest
 ```
 
-Implementation: `src/alphacode_muse/`
+Implementation: `src/megacode_muse/`
 - `auth.rs` — cookie parsing, validation, protected storage
 - `gateway.rs` — Noise-XX WebSocket client, protobuf framing, outbound chunking
   and chunk reassembly, live `chat/stream` response parsing (a string-aware
@@ -63,10 +63,10 @@ Implementation: `src/alphacode_muse/`
   Curve25519 implementation for X25519) so the handshake does not depend on
   `protoc`, a Python runtime, or a native CLI
 - `proto.rs` — hand-written `prost` messages, so no `prost-build`/`protoc` step
-  is required to build Alphacode
+  is required to build Megacode
 - `login.rs` — browser session capture, export import, validation
 
-The provider adapter is `src/alphacode_provider_muse/mod.rs`.
+The provider adapter is `src/megacode_provider_muse/mod.rs`.
 
 ## Supported capabilities
 
@@ -75,7 +75,7 @@ The provider adapter is `src/alphacode_provider_muse/mod.rs`.
 | Send a message, receive the reply | Yes |
 | Dedicated remote side chat per conversation | Yes |
 | Resume a remote session id | Yes |
-| Alphacode's local tools (read/edit/bash/...) | Yes, via the marked-JSON bridge below |
+| Megacode's local tools (read/edit/bash/...) | Yes, via the marked-JSON bridge below |
 | Reply delivery | Live deltas when available, with a completed reply from history as fallback |
 | Muse connector and tool approvals | Review in Muse |
 | Native function calling | **No** - Muse has no tool-call wire format |
@@ -84,24 +84,24 @@ The provider adapter is `src/alphacode_provider_muse/mod.rs`.
 
 ### Turn delivery
 
-Alphacode submits the prompt to `POST /chat/stream` with the remote session ID.
+Megacode submits the prompt to `POST /chat/stream` with the remote session ID.
 Live text and tool activity appear as the gateway emits them. If the live
-stream closes early or goes idle, Alphacode checks `GET /chat/history` for
+stream closes early or goes idle, Megacode checks `GET /chat/history` for
 the completed reply in that session using the original pre-send baseline.
 If a connector or remote tool needs approval, review the request in Muse.
 
 ### How local tools work
 
-Muse cannot emit native tool calls, so Alphacode asks for one explicitly marked
+Muse cannot emit native tool calls, so Megacode asks for one explicitly marked
 block:
 
 ```text
-ALPHACODE_TOOL
+MEGACODE_TOOL
 {"name": "bash", "input": {"command": "ls"}}
-END_ALPHACODE_TOOL
+END_MEGACODE_TOOL
 ```
 
-Alphacode then:
+Megacode then:
 
 1. accepts the request **only** from that marked block - a JSON object appearing
    in ordinary prose is never executed;
@@ -114,7 +114,7 @@ Muse never executes anything on the local machine itself.
 ## Selection
 
 ```text
-alphacode login --provider muse     # capture the signed-in browser session
+megacode login --provider muse     # capture the signed-in browser session
 /provider muse                      # or: --provider muse
 ```
 
@@ -125,11 +125,11 @@ at the top of `/model`.
 
 - The history wait is bounded to 300 seconds. If it expires, check the Muse chat
   for a turn that may still be processing before retrying.
-- Alphacode accepts completed assistant replies newer than the pre-send
+- Megacode accepts completed assistant replies newer than the pre-send
   baseline. The gateway's reply discriminator filters proactive pushes.
 - If the personal VM is restarting, `/api/session` reports it as unavailable —
   this is surfaced as a retryable error, not an auth failure.
-- Cross-process session sharing is not implemented: each Alphacode process opens
+- Cross-process session sharing is not implemented: each Megacode process opens
   its own gateway connection.
-- Browser capture requires the Alphacode browser bridge and a running Firefox;
+- Browser capture requires the Megacode browser bridge and a running Firefox;
   the session export path is the fallback.

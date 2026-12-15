@@ -36,7 +36,7 @@ fn sanitize_component(raw: &str) -> String {
 }
 
 pub fn session_spills_dir(session_id: &str) -> PathBuf {
-    crate::alphacode_storage::durable_state_dir()
+    crate::megacode_storage::durable_state_dir()
         .join("spills")
         .join(sanitize_component(session_id))
 }
@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn spill_and_recall_roundtrip() {
-        let _lock = crate::alphacode_base::storage::lock_test_env();
+        let _lock = crate::megacode_base::storage::lock_test_env();
         let session = format!("test_spill_{}", std::process::id());
         let mut raw = String::new();
         for i in 1..=600 {

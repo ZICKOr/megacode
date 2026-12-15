@@ -1,6 +1,6 @@
 use super::{App, DisplayMessage, begin_remote_split_launch};
-use crate::alphacode_tui::tui::backend::RemoteConnection;
-use crate::alphacode_tui::tui::keybind::WorkspaceNavigationDirection;
+use crate::megacode_tui::tui::backend::RemoteConnection;
+use crate::megacode_tui::tui::keybind::WorkspaceNavigationDirection;
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyModifiers};
 
@@ -84,13 +84,13 @@ pub(super) async fn handle_workspace_command(
 
     let target = match trimmed {
         "/workspace add" | "/workspace add right" => {
-            Some(crate::alphacode_tui::tui::workspace_client::WorkspaceSplitTarget::Right)
+            Some(crate::megacode_tui::tui::workspace_client::WorkspaceSplitTarget::Right)
         }
         "/workspace add up" => {
-            Some(crate::alphacode_tui::tui::workspace_client::WorkspaceSplitTarget::Up)
+            Some(crate::megacode_tui::tui::workspace_client::WorkspaceSplitTarget::Up)
         }
         "/workspace add down" => {
-            Some(crate::alphacode_tui::tui::workspace_client::WorkspaceSplitTarget::Down)
+            Some(crate::megacode_tui::tui::workspace_client::WorkspaceSplitTarget::Down)
         }
         _ => None,
     };

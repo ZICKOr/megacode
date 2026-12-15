@@ -6,9 +6,7 @@
 //! [`BusEvent::ProductivityReportReady`].
 
 use super::*;
-use crate::alphacode_tui::bus::{
-    Bus, BusEvent, ProductivityReportPayload, ProductivityReportReady,
-};
+use crate::megacode_tui::bus::{Bus, BusEvent, ProductivityReportPayload, ProductivityReportReady};
 use std::io::Write;
 use std::path::Path;
 
@@ -35,7 +33,7 @@ pub(super) fn handle_productivity_command(app: &mut App, trimmed: &str) -> bool 
 
     let session_id = app.session.id.clone();
     std::thread::spawn(move || {
-        let result = crate::alphacode_productivity_core::generate()
+        let result = crate::megacode_productivity_core::generate()
             .map(|out| ProductivityReportPayload {
                 markdown: out.markdown,
                 png: out.png,

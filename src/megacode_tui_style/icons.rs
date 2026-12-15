@@ -41,8 +41,8 @@ pub enum TerminalClass {
 impl TerminalClass {
     /// Detect the terminal class from the process environment.
     pub fn detect() -> TerminalClass {
-        let icons = std::env::var("ALPHACODE_ICONS").ok();
-        let glyph_safe_mode = std::env::var("ALPHACODE_GLYPH_SAFE_MODE").ok();
+        let icons = std::env::var("MEGACODE_ICONS").ok();
+        let glyph_safe_mode = std::env::var("MEGACODE_GLYPH_SAFE_MODE").ok();
         let term_program = std::env::var("TERM_PROGRAM").ok();
         let has_modern_terminal_marker = std::env::var("GHOSTTY_RESOURCES_DIR").is_ok()
             || std::env::var("GHOSTTY_BIN_DIR").is_ok()
@@ -125,7 +125,7 @@ pub fn terminal_class() -> TerminalClass {
     *TERMINAL_CLASS.get_or_init(TerminalClass::detect)
 }
 
-/// Test-only override: set `ALPHACODE_ICONS` to the desired class and call
+/// Test-only override: set `MEGACODE_ICONS` to the desired class and call
 /// this from a test before any other call to [`terminal_class`]. There is
 /// no public API to clear a `OnceLock`, so the override must precede the
 /// first call. Production code never calls this.
@@ -136,7 +136,7 @@ pub fn force_terminal_class(class: TerminalClass) {
         TerminalClass::Minimal => "minimal",
     };
     unsafe {
-        std::env::set_var("ALPHACODE_ICONS", val);
+        std::env::set_var("MEGACODE_ICONS", val);
     }
 }
 

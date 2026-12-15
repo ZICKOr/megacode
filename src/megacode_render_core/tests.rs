@@ -1,9 +1,9 @@
-use crate::alphacode_render_core::{
+use crate::megacode_render_core::{
     Alignment, BlockKind, ColumnWidth, FillRole, StyleRole, StyledLine, StyledSpan, WidthMeasure,
     parse_markdown, wrap_line,
 };
 
-fn block_kinds(doc: &crate::alphacode_render_core::Document) -> Vec<&BlockKind> {
+fn block_kinds(doc: &crate::megacode_render_core::Document) -> Vec<&BlockKind> {
     doc.blocks.iter().map(|b| &b.kind).collect()
 }
 

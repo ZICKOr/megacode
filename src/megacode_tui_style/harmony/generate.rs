@@ -6,7 +6,7 @@
 //! constraints the scorer measures), never the reverse.
 
 use super::{CONTRAST_TARGET, DISTINCT_TARGET, MUST_DISTINGUISH, Oklab, hue_delta, simulate_cvd};
-use crate::alphacode_tui_style::palette::{Palette, Role};
+use crate::megacode_tui_style::palette::{Palette, Role};
 
 /// Lightness range in which an sRGB color reads as a color rather than a smudge.
 ///
@@ -38,7 +38,7 @@ pub fn generate_from_seed(seed: (u8, u8, u8), background: (u8, u8, u8)) -> Palet
     let chroma = seed_lab.chroma().clamp(0.06, 0.14);
     // A near-neutral seed (black, white, gray) carries no meaningful hue: its
     // `a`/`b` are numerical noise, and using it would place every role at an
-    // arbitrary angle. Fall back to alphacode's own blue so a gray seed yields a
+    // arbitrary angle. Fall back to megacode's own blue so a gray seed yields a
     // deliberate palette rather than a random one.
     const NEUTRAL_SEED_CHROMA: f32 = 0.02;
     let hue = if seed_lab.chroma() < NEUTRAL_SEED_CHROMA {
@@ -639,8 +639,8 @@ fn at_hue(hue: f32, lightness: f32, chroma: f32) -> (u8, u8, u8) {
 #[cfg(test)]
 mod generation {
     use super::*;
-    use crate::alphacode_tui_style::harmony::{analyze, calibration};
-    use crate::alphacode_tui_style::palette::ALL_ROLES;
+    use crate::megacode_tui_style::harmony::{analyze, calibration};
+    use crate::megacode_tui_style::palette::ALL_ROLES;
 
     const DARK_BG: (u8, u8, u8) = (18, 18, 18);
     const LIGHT_BG: (u8, u8, u8) = (250, 250, 250);
@@ -651,7 +651,7 @@ mod generation {
     #[test]
     fn generated_palettes_score_well_from_any_seed() {
         let seeds = [
-            (138, 180, 248), // alphacode blue
+            (138, 180, 248), // megacode blue
             (255, 0, 0),     // pure red
             (0, 255, 0),     // pure green
             (10, 10, 10),    // near black

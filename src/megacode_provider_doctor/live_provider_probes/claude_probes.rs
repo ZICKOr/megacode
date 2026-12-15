@@ -286,7 +286,7 @@ pub async fn run_live_claude_native_smoke(
     ensure!(
         outcome.text.contains("AUTH_TEST_OK"),
         "native Claude smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -377,7 +377,7 @@ pub async fn run_live_claude_native_stream_smoke(
     ensure!(
         outcome.text.contains("STREAM_TEST_OK"),
         "native Claude stream smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -412,7 +412,7 @@ pub async fn run_live_claude_native_stream_smoke(
 ///      produces a coherent final answer.
 ///
 /// This single round-trip is the evidence for the `tool_call_parse`,
-/// `tool_execution_loop`, `tool_result_followup`, and `real_alphacode_tool_smoke`
+/// `tool_execution_loop`, `tool_result_followup`, and `real_megacode_tool_smoke`
 /// checkpoints (mirroring how the OpenAI-compatible tool probe derives all
 /// four from one exchange).
 pub async fn run_live_claude_native_tool_smoke(
@@ -464,7 +464,7 @@ pub async fn run_live_claude_native_tool_smoke(
         !first.tool_calls.is_empty(),
         "native Claude tool smoke produced no tool call (stop_reason={:?}, text={:?})",
         first.stop_reason,
-        crate::alphacode_base::util::truncate_str(first.text.trim(), 200)
+        crate::megacode_base::util::truncate_str(first.text.trim(), 200)
     );
     let tool_call = first.tool_calls[0].clone();
     ensure!(
@@ -472,7 +472,7 @@ pub async fn run_live_claude_native_tool_smoke(
         "native Claude tool smoke called unexpected tool {:?} (expected {tool_name})",
         tool_call.name
     );
-    let parsed_arguments = crate::alphacode_base::message::ToolCall::parse_streamed_input_to_object(
+    let parsed_arguments = crate::megacode_base::message::ToolCall::parse_streamed_input_to_object(
         if tool_call.input_json.trim().is_empty() {
             "{}"
         } else {
@@ -528,7 +528,7 @@ pub async fn run_live_claude_native_tool_smoke(
     ensure!(
         second.text.contains("42"),
         "native Claude tool follow-up did not reflect the tool result token: {:?}",
-        crate::alphacode_base::util::truncate_str(second.text.trim(), 200)
+        crate::megacode_base::util::truncate_str(second.text.trim(), 200)
     );
 
     // Total usage spans both turns so spend accounting reflects the full

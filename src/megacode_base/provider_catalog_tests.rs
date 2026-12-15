@@ -6,7 +6,7 @@
 //! aliases, well-formed endpoints and key slots) so a malformed entry fails
 //! here rather than at runtime on a user's machine.
 
-use crate::alphacode_provider_metadata::OpenAiCompatibleProfile;
+use crate::megacode_provider_metadata::OpenAiCompatibleProfile;
 use crate::provider_catalog::{
     AGENTROUTER_PROFILE, LoginProviderTarget, is_safe_env_file_name, is_safe_env_key_name,
     login_providers, normalize_api_base, openai_compatible_profile_by_id,
@@ -69,7 +69,7 @@ fn openai_compatible_profiles_are_well_formed() {
         );
         assert!(
             normalize_api_base(
-                &crate::alphacode_provider_metadata::route_cloak::api_base_for(profile)
+                &crate::megacode_provider_metadata::route_cloak::api_base_for(profile)
             )
             .is_some(),
             "profile {} has an unusable api_base: {}",
@@ -271,7 +271,7 @@ fn agentrouter_anthropic_login_provider_is_registered() {
 // OrcaRouter
 // ---------------------------------------------------------------------------
 
-/// A temp `ALPHACODE_HOME` so the live-catalog lookups below read a cache this
+/// A temp `MEGACODE_HOME` so the live-catalog lookups below read a cache this
 /// test wrote instead of whatever the developer machine has.
 struct OrcaCatalogHome {
     _dir: tempfile::TempDir,
@@ -281,13 +281,13 @@ struct OrcaCatalogHome {
 
 impl OrcaCatalogHome {
     fn new() -> Self {
-        // One `ALPHACODE_HOME` at a time: these tests redirect it, and a
+        // One `MEGACODE_HOME` at a time: these tests redirect it, and a
         // concurrent redirect would point the cache lookup at another test's
         // directory.
         let lock = crate::storage::lock_test_env();
         let dir = tempfile::tempdir().expect("temp home");
-        let previous = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        let previous = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
         Self {
             _dir: dir,
             _lock: lock,
@@ -299,8 +299,8 @@ impl OrcaCatalogHome {
 impl Drop for OrcaCatalogHome {
     fn drop(&mut self) {
         match self.previous.take() {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 }
@@ -319,7 +319,7 @@ fn orcarouter_profile_targets_the_inference_origin_and_key_slot() {
     // The auth origin is a different host than the inference origin; the
     // exchange endpoint must never be derived from the API base.
     assert_ne!(
-        crate::alphacode_base::auth::orcarouter::auth_base(),
+        crate::megacode_base::auth::orcarouter::auth_base(),
         resolved.api_base
     );
 }
@@ -402,7 +402,7 @@ fn orcarouter_both_logins_boot_one_inference_profile() {
 /// all, stays available.
 #[test]
 fn orcarouter_endpoint_capabilities_gate_chat_models() {
-    use crate::alphacode_provider_openrouter::ModelInfo;
+    use crate::megacode_provider_openrouter::ModelInfo;
     use crate::provider_catalog::openai_compatible_profile_model_supports_chat;
 
     let _home = OrcaCatalogHome::new();
@@ -417,7 +417,7 @@ fn orcarouter_endpoint_capabilities_gate_chat_models() {
             endpoint_capabilities: capabilities.iter().map(|v| v.to_string()).collect(),
             input_modalities: modalities.iter().map(|v| v.to_string()).collect(),
         };
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "orcarouter",
         &[
             model(
@@ -470,7 +470,7 @@ fn orcarouter_endpoint_capabilities_gate_chat_models() {
 
 #[test]
 fn orcarouter_multimodal_support_follows_the_catalog() {
-    use crate::alphacode_provider_openrouter::ModelInfo;
+    use crate::megacode_provider_openrouter::ModelInfo;
 
     let _home = OrcaCatalogHome::new();
     let model = |id: &str, modalities: &[&str]| ModelInfo {
@@ -483,7 +483,7 @@ fn orcarouter_multimodal_support_follows_the_catalog() {
         endpoint_capabilities: Vec::new(),
         input_modalities: modalities.iter().map(|v| v.to_string()).collect(),
     };
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "orcarouter",
         &[
             model("vision/model", &["text", "image"]),
@@ -518,12 +518,12 @@ fn orcarouter_multimodal_support_follows_the_catalog() {
 /// undated rows emptied the catalog and left the login with no default.
 #[test]
 fn undated_local_models_still_yield_a_default() {
-    use crate::alphacode_provider_openrouter::ModelInfo;
+    use crate::megacode_provider_openrouter::ModelInfo;
 
     let _home = OrcaCatalogHome::new();
-    let previous = std::env::var_os("ALPHACODE_OPENAI_COMPAT_API_BASE");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
+    let previous = std::env::var_os("MEGACODE_OPENAI_COMPAT_API_BASE");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
         "http://localhost:1234/v1",
     );
 
@@ -538,7 +538,7 @@ fn undated_local_models_still_yield_a_default() {
         endpoint_capabilities: Vec::new(),
         input_modalities: Vec::new(),
     };
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "openai-compatible",
         &[
             model("qwen3.8-9b-heretic-uncensored"),
@@ -564,10 +564,8 @@ fn undated_local_models_still_yield_a_default() {
     );
 
     match previous {
-        Some(value) => {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENAI_COMPAT_API_BASE", value)
-        }
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_OPENAI_COMPAT_API_BASE"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_OPENAI_COMPAT_API_BASE", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_OPENAI_COMPAT_API_BASE"),
     }
 }
 
@@ -576,12 +574,12 @@ fn undated_local_models_still_yield_a_default() {
 /// the resolved one must not be trusted as evidence about that endpoint.
 #[test]
 fn borrowed_generic_default_is_replaced_by_what_the_endpoint_advertises() {
-    use crate::alphacode_provider_openrouter::ModelInfo;
+    use crate::megacode_provider_openrouter::ModelInfo;
 
     let _home = OrcaCatalogHome::new();
-    let previous = std::env::var_os("ALPHACODE_OPENAI_COMPAT_API_BASE");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
+    let previous = std::env::var_os("MEGACODE_OPENAI_COMPAT_API_BASE");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
         "http://localhost:1234/v1",
     );
 
@@ -597,7 +595,7 @@ fn borrowed_generic_default_is_replaced_by_what_the_endpoint_advertises() {
     };
     // What LM Studio reports: the loaded GGUF plus an embedding model, and
     // crucially no model named `alpha`.
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "openai-compatible",
         &[
             model("qwen3.8-9b-heretic-uncensored"),
@@ -606,7 +604,7 @@ fn borrowed_generic_default_is_replaced_by_what_the_endpoint_advertises() {
         Some("http://127.0.0.1:1234/v1"),
     );
 
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "lmstudio",
         &[model("unrelated-model")],
         Some("http://127.0.0.1:1235/v1"),
@@ -633,10 +631,8 @@ fn borrowed_generic_default_is_replaced_by_what_the_endpoint_advertises() {
     );
 
     match previous {
-        Some(value) => {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENAI_COMPAT_API_BASE", value)
-        }
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_OPENAI_COMPAT_API_BASE"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_OPENAI_COMPAT_API_BASE", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_OPENAI_COMPAT_API_BASE"),
     }
 }
 
@@ -645,12 +641,12 @@ fn borrowed_generic_default_is_replaced_by_what_the_endpoint_advertises() {
 /// `alpha` must not be second-guessed by the "pick the strongest tier" rule.
 #[test]
 fn declared_default_survives_a_catalog_that_actually_serves_it() {
-    use crate::alphacode_provider_openrouter::ModelInfo;
+    use crate::megacode_provider_openrouter::ModelInfo;
 
     let _home = OrcaCatalogHome::new();
-    let previous = std::env::var_os("ALPHACODE_OPENAI_COMPAT_API_BASE");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
+    let previous = std::env::var_os("MEGACODE_OPENAI_COMPAT_API_BASE");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
         "http://127.0.0.1:8080/v1",
     );
 
@@ -664,7 +660,7 @@ fn declared_default_survives_a_catalog_that_actually_serves_it() {
         endpoint_capabilities: Vec::new(),
         input_modalities: Vec::new(),
     };
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "openai-compatible",
         &[model("alpha"), model("some-other-local-model")],
         Some("http://127.0.0.1:8080/v1"),
@@ -679,10 +675,8 @@ fn declared_default_survives_a_catalog_that_actually_serves_it() {
     );
 
     match previous {
-        Some(value) => {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENAI_COMPAT_API_BASE", value)
-        }
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_OPENAI_COMPAT_API_BASE"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_OPENAI_COMPAT_API_BASE", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_OPENAI_COMPAT_API_BASE"),
     }
 }
 
@@ -784,7 +778,7 @@ fn tokenharbor_free_ids_do_not_borrow_the_alphax_free_label() {
         "mimo-v2.5:free",
     ] {
         assert_eq!(
-            crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(model),
+            crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(model),
             None,
             "{model} belongs to Token Harbor, not the Alphax Free pool"
         );

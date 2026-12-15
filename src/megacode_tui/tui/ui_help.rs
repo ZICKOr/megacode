@@ -1,4 +1,4 @@
-//! Professional help system for alphacode.
+//! Professional help system for megacode.
 //!
 //! Provides organized, searchable command reference with:
 //! - Categorized commands with color-coded sections
@@ -6,8 +6,8 @@
 //! - Context-aware suggestions
 //! - Professional visual hierarchy
 
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
-use crate::alphacode_tui_style::theme::muted_text_color;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui_style::theme::muted_text_color;
 use ratatui::layout::Alignment;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};

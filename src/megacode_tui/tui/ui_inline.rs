@@ -8,15 +8,15 @@ fn inline_view_display_width(text: &str) -> usize {
 
 pub(super) fn inline_ui_height(app: &dyn TuiState) -> u16 {
     match app.inline_ui_state() {
-        Some(crate::alphacode_tui::tui::InlineUiStateRef::Interactive(picker)) => {
+        Some(crate::megacode_tui::tui::InlineUiStateRef::Interactive(picker)) => {
             let visible_rows = picker.filtered.len().min(20) as u16;
             let rows_needed = visible_rows.saturating_add(3); // header + rounded border
             // Reserve one extra row for the model-picker hotkey hint that is
             // rendered ABOVE the box (outside its border). Shown for runtime model
             // pickers in both focused and preview modes.
-            let hint_rows: u16 = if picker.kind == crate::alphacode_tui::tui::PickerKind::Model
+            let hint_rows: u16 = if picker.kind == crate::megacode_tui::tui::PickerKind::Model
                 && picker.entries.iter().any(|entry| {
-                    matches!(entry.action, crate::alphacode_tui::tui::PickerAction::Model)
+                    matches!(entry.action, crate::megacode_tui::tui::PickerAction::Model)
                 }) {
                 1
             } else {
@@ -24,7 +24,7 @@ pub(super) fn inline_ui_height(app: &dyn TuiState) -> u16 {
             };
             rows_needed.min(20) + hint_rows
         }
-        Some(crate::alphacode_tui::tui::InlineUiStateRef::View(view)) => {
+        Some(crate::megacode_tui::tui::InlineUiStateRef::View(view)) => {
             let visible_rows = view.lines.len().clamp(1, 10) as u16;
             let rows_needed = visible_rows.saturating_add(3); // header + rounded border
             rows_needed.min(10)
@@ -35,10 +35,10 @@ pub(super) fn inline_ui_height(app: &dyn TuiState) -> u16 {
 
 pub(super) fn draw_inline_ui(frame: &mut Frame, app: &dyn TuiState, area: Rect) {
     match app.inline_ui_state() {
-        Some(crate::alphacode_tui::tui::InlineUiStateRef::Interactive(_)) => {
+        Some(crate::megacode_tui::tui::InlineUiStateRef::Interactive(_)) => {
             super::inline_interactive_ui::draw_inline_interactive(frame, app, area)
         }
-        Some(crate::alphacode_tui::tui::InlineUiStateRef::View(view)) => {
+        Some(crate::megacode_tui::tui::InlineUiStateRef::View(view)) => {
             draw_inline_view(frame, app, view, area)
         }
         None => {}
@@ -48,7 +48,7 @@ pub(super) fn draw_inline_ui(frame: &mut Frame, app: &dyn TuiState, area: Rect) 
 fn draw_inline_view(
     frame: &mut Frame,
     app: &dyn TuiState,
-    view: &crate::alphacode_tui::tui::InlineViewState,
+    view: &crate::megacode_tui::tui::InlineViewState,
     area: Rect,
 ) {
     let height = area.height as usize;
@@ -82,11 +82,11 @@ fn draw_inline_view(
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(
-            Style::default().fg(crate::alphacode_tui_style::palette::role_color(
-                crate::alphacode_tui_style::palette::Role::PanelBorder,
+            Style::default().fg(crate::megacode_tui_style::palette::role_color(
+                crate::megacode_tui_style::palette::Role::PanelBorder,
             )),
         )
-        .style(Style::default().bg(crate::alphacode_tui_style::theme::code_bg_color()));
+        .style(Style::default().bg(crate::megacode_tui_style::theme::code_bg_color()));
     frame.render_widget(block.clone(), render_area);
 
     let inner = block.inner(render_area);
@@ -98,7 +98,7 @@ fn draw_inline_view(
     let mut header_spans = vec![Span::styled(
         view.title.clone(),
         Style::default()
-            .fg(crate::alphacode_tui_style::theme::ai_text())
+            .fg(crate::megacode_tui_style::theme::ai_text())
             .bold(),
     )];
     if let Some(status) = view.status.as_ref() {
@@ -112,7 +112,7 @@ fn draw_inline_view(
     for line in &view.lines {
         lines.push(Line::from(Span::styled(
             line.clone(),
-            Style::default().fg(crate::alphacode_tui_style::theme::muted_text_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::muted_text_color()),
         )));
     }
 

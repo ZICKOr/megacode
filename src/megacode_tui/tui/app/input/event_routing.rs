@@ -7,7 +7,7 @@ impl App {
         event: crossterm::event::KeyEvent,
     ) {
         // Record the event if recording is active
-        use crate::alphacode_tui::tui::test_harness::{TestEvent, record_event};
+        use crate::megacode_tui::tui::test_harness::{TestEvent, record_event};
         let modifiers: Vec<String> = {
             let mut mods = vec![];
             if event.modifiers.contains(KeyModifiers::CONTROL) {
@@ -147,7 +147,7 @@ impl App {
             return Ok(());
         }
 
-        // Accept an armed "merge the diverged update" offer: spawn a alphacode agent
+        // Accept an armed "merge the diverged update" offer: spawn a megacode agent
         // to reconcile the branches. Shares the fallback-switch accept key.
         if self.merge_offer_key_matches(code, modifiers) {
             self.accept_update_merge_offer();
@@ -231,10 +231,10 @@ impl App {
             && modifiers.is_empty()
             && !self.is_processing
             && self.input.is_empty()
-            && let Some(index) = crate::alphacode_tui::tui::ui_error_toast::count().checked_sub(1)
+            && let Some(index) = crate::megacode_tui::tui::ui_error_toast::count().checked_sub(1)
         {
             // Index 0 is oldest; toggle the newest visible toast.
-            crate::alphacode_tui::tui::ui_error_toast::toggle_expand(index);
+            crate::megacode_tui::tui::ui_error_toast::toggle_expand(index);
             return Ok(());
         }
 
@@ -296,7 +296,7 @@ impl App {
             if self.input.trim().is_empty()
                 && matches!(
                     self.onboarding_phase(),
-                    Some(crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase::ModelSelect)
+                    Some(crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase::ModelSelect)
                 )
             {
                 self.open_model_picker();
@@ -448,7 +448,7 @@ impl App {
         success: bool,
     ) {
         self.copy_badge_ui.copied_feedback =
-            Some(crate::alphacode_tui::tui::app::CopyBadgeFeedback {
+            Some(crate::megacode_tui::tui::app::CopyBadgeFeedback {
                 key,
                 success,
                 expires_at: std::time::Instant::now() + std::time::Duration::from_millis(1100),

@@ -17,7 +17,7 @@ pub(super) fn provider_label_for_api_key_env(env_key: &str) -> String {
 
 pub(super) fn provider_login_hint_for_api_key_env(env_key: &str) -> String {
     if env_key == "OPENROUTER_API_KEY" {
-        return "alphacode login --provider openrouter".to_string();
+        return "megacode login --provider openrouter".to_string();
     }
 
     crate::provider_catalog::openai_compatible_profiles()
@@ -25,9 +25,9 @@ pub(super) fn provider_login_hint_for_api_key_env(env_key: &str) -> String {
         .find_map(|profile| {
             let resolved = resolve_openai_compatible_profile(*profile);
             (resolved.api_key_env == env_key)
-                .then(|| format!("alphacode login --provider {}", resolved.id))
+                .then(|| format!("megacode login --provider {}", resolved.id))
         })
-        .unwrap_or_else(|| "alphacode login".to_string())
+        .unwrap_or_else(|| "megacode login".to_string())
 }
 
 pub(super) fn ensure_external_api_key_auth_allowed_for_explicit_choice(
@@ -64,7 +64,7 @@ pub(super) fn ensure_external_api_key_auth_allowed_for_explicit_choice(
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external {} credentials. Run `{}` to authenticate alphacode directly.",
+        "Skipped trusting external {} credentials. Run `{}` to authenticate megacode directly.",
         provider_name,
         login_hint
     )
@@ -191,7 +191,7 @@ pub(super) fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "OpenAI/Codex",
         auth::external::preferred_unconsented_openai_oauth_source(),
-        "alphacode login --provider openai",
+        "megacode login --provider openai",
         false,
         || auth::codex::load_credentials().is_ok(),
     )? {
@@ -209,7 +209,7 @@ pub(super) fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
             "OpenAI/Codex",
             "Codex",
             &path,
-            "alphacode login --provider openai"
+            "megacode login --provider openai"
         ));
     }
 
@@ -219,7 +219,7 @@ pub(super) fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
     }
 
     anyhow::bail!(
-        "Skipped trusting existing ~/.codex/auth.json credentials. Run `alphacode login --provider openai` to authenticate alphacode directly."
+        "Skipped trusting existing ~/.codex/auth.json credentials. Run `megacode login --provider openai` to authenticate megacode directly."
     )
 }
 
@@ -235,7 +235,7 @@ pub(super) fn maybe_enable_legacy_codex_auth_for_auto(has_other_provider: bool) 
         return maybe_prompt_for_generic_oauth_source(
             "OpenAI/Codex",
             Some(source),
-            "alphacode login --provider openai",
+            "megacode login --provider openai",
             true,
             || auth::codex::load_credentials().is_ok(),
         );
@@ -256,7 +256,7 @@ pub(super) fn maybe_enable_legacy_codex_auth_for_auto(has_other_provider: bool) 
             "OpenAI/Codex",
             "Codex",
             &path,
-            "alphacode login --provider openai",
+            "megacode login --provider openai",
         ));
         return Ok(false);
     }
@@ -277,7 +277,7 @@ pub(super) fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "Claude",
         auth::external::preferred_unconsented_anthropic_oauth_source(),
-        "alphacode login --provider claude",
+        "megacode login --provider claude",
         false,
         || auth::claude::load_credentials().is_ok(),
     )? {
@@ -293,7 +293,7 @@ pub(super) fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
             "Claude",
             source.display_name(),
             &path,
-            "alphacode login --provider claude"
+            "megacode login --provider claude"
         ));
     }
     if prompt_to_trust_external_auth("Claude", source.display_name(), &path)? {
@@ -301,7 +301,7 @@ pub(super) fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Claude credentials. Run `alphacode login --provider claude` to authenticate alphacode directly."
+        "Skipped trusting external Claude credentials. Run `megacode login --provider claude` to authenticate megacode directly."
     )
 }
 
@@ -317,7 +317,7 @@ pub(super) fn maybe_enable_claude_auth_for_auto(has_other_provider: bool) -> Res
         return maybe_prompt_for_generic_oauth_source(
             "Claude",
             Some(source),
-            "alphacode login --provider claude",
+            "megacode login --provider claude",
             true,
             || auth::claude::load_credentials().is_ok(),
         );
@@ -335,7 +335,7 @@ pub(super) fn maybe_enable_claude_auth_for_auto(has_other_provider: bool) -> Res
             "Claude",
             source.display_name(),
             &path,
-            "alphacode login --provider claude",
+            "megacode login --provider claude",
         ));
         return Ok(false);
     }
@@ -360,7 +360,7 @@ pub(super) fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "Gemini",
         auth::external::preferred_unconsented_gemini_oauth_source(),
-        "alphacode login --provider gemini",
+        "megacode login --provider gemini",
         false,
         || auth::gemini::load_tokens().is_ok(),
     )? {
@@ -376,7 +376,7 @@ pub(super) fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
             "Gemini",
             "Gemini CLI",
             &path,
-            "alphacode login --provider gemini"
+            "megacode login --provider gemini"
         ));
     }
     if prompt_to_trust_external_auth("Gemini", "Gemini CLI", &path)? {
@@ -384,7 +384,7 @@ pub(super) fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting Gemini CLI credentials. Run `alphacode login --provider gemini` to authenticate alphacode directly."
+        "Skipped trusting Gemini CLI credentials. Run `megacode login --provider gemini` to authenticate megacode directly."
     )
 }
 
@@ -404,7 +404,7 @@ pub(super) fn maybe_enable_gemini_auth_for_auto(has_other_provider: bool) -> Res
         return maybe_prompt_for_generic_oauth_source(
             "Gemini",
             Some(source),
-            "alphacode login --provider gemini",
+            "megacode login --provider gemini",
             true,
             || auth::gemini::load_tokens().is_ok(),
         );
@@ -422,7 +422,7 @@ pub(super) fn maybe_enable_gemini_auth_for_auto(has_other_provider: bool) -> Res
             "Gemini",
             "Gemini CLI",
             &path,
-            "alphacode login --provider gemini",
+            "megacode login --provider gemini",
         ));
         return Ok(false);
     }
@@ -441,7 +441,7 @@ pub(super) fn ensure_antigravity_auth_allowed_for_explicit_choice() -> Result<()
     if maybe_prompt_for_generic_oauth_source(
         "Antigravity",
         auth::external::preferred_unconsented_antigravity_oauth_source(),
-        "alphacode login --provider antigravity",
+        "megacode login --provider antigravity",
         false,
         || auth::antigravity::load_tokens().is_ok(),
     )? {
@@ -464,7 +464,7 @@ pub(super) fn ensure_copilot_auth_allowed_for_explicit_choice() -> Result<()> {
             "GitHub Copilot",
             source.display_name(),
             &path,
-            "alphacode login --provider copilot"
+            "megacode login --provider copilot"
         ));
     }
     if prompt_to_trust_external_auth("GitHub Copilot", source.display_name(), &path)? {
@@ -472,7 +472,7 @@ pub(super) fn ensure_copilot_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Copilot credentials. Run `alphacode login --provider copilot` to authenticate alphacode directly."
+        "Skipped trusting external Copilot credentials. Run `megacode login --provider copilot` to authenticate megacode directly."
     )
 }
 
@@ -492,7 +492,7 @@ pub(super) fn maybe_enable_copilot_auth_for_auto(has_other_provider: bool) -> Re
             "GitHub Copilot",
             source.display_name(),
             &path,
-            "alphacode login --provider copilot",
+            "megacode login --provider copilot",
         ));
         return Ok(false);
     }
@@ -516,7 +516,7 @@ pub(super) fn ensure_cursor_auth_allowed_for_explicit_choice() -> Result<()> {
             "Cursor",
             source.display_name(),
             &path,
-            "alphacode login --provider cursor"
+            "megacode login --provider cursor"
         ));
     }
     if prompt_to_trust_external_auth("Cursor", source.display_name(), &path)? {
@@ -524,7 +524,7 @@ pub(super) fn ensure_cursor_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Cursor credentials. Run `alphacode login --provider cursor` to authenticate alphacode directly."
+        "Skipped trusting external Cursor credentials. Run `megacode login --provider cursor` to authenticate megacode directly."
     )
 }
 
@@ -544,7 +544,7 @@ pub(super) fn maybe_enable_cursor_auth_for_auto(has_other_provider: bool) -> Res
             "Cursor",
             source.display_name(),
             &path,
-            "alphacode login --provider cursor",
+            "megacode login --provider cursor",
         ));
         return Ok(false);
     }

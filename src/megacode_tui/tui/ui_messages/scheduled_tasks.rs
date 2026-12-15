@@ -21,7 +21,7 @@ pub(crate) fn render_overnight_message(
         ),
         "failed" => (
             "✗",
-            crate::alphacode_tui_style::theme::error_color(),
+            crate::megacode_tui_style::theme::error_color(),
             rgb(255, 150, 150),
             rgb(255, 225, 225),
         ),

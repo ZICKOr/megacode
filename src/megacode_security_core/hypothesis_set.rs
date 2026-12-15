@@ -187,7 +187,7 @@ fn urgency_score(h: &Hypothesis) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::VulnerabilityClass;
+    use crate::megacode_security_core::finding::VulnerabilityClass;
 
     fn hypo(id: &str, target: &str) -> Hypothesis {
         Hypothesis::new(
@@ -233,7 +233,7 @@ mod tests {
 
     #[test]
     fn rival_contradiction_propagates() {
-        use crate::alphacode_security_core::hypothesis::{EvidenceType, HypothesisEvidence};
+        use crate::megacode_security_core::hypothesis::{EvidenceType, HypothesisEvidence};
         let mut set = HypothesisSet::new();
         set.insert(hypo("h1", "/t"));
         set.insert(hypo("h2", "/t"));

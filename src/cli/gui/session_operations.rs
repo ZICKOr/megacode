@@ -399,14 +399,14 @@ impl Bridge {
                 .map(|d| d.as_millis())
                 .unwrap_or(0)
         );
-        let ctx = crate::alphacode_tool_core::ToolContext {
+        let ctx = crate::megacode_tool_core::ToolContext {
             session_id,
             message_id: call_id.clone(),
             tool_call_id: call_id,
             working_dir: Some(workspace.clone()),
             stdin_request_tx: None,
             graceful_shutdown_signal: None,
-            execution_mode: crate::alphacode_tool_core::ToolExecutionMode::Direct,
+            execution_mode: crate::megacode_tool_core::ToolExecutionMode::Direct,
         };
 
         let started = Instant::now();
@@ -442,7 +442,7 @@ impl Bridge {
             .to_ascii_lowercase();
         let target_id = request.id.clone();
         tokio::task::spawn_blocking(move || {
-            let mut manager = match crate::alphacode_app_core::ambient::AmbientManager::new() {
+            let mut manager = match crate::megacode_app_core::ambient::AmbientManager::new() {
                 Ok(m) => m,
                 Err(err) => {
                     return json!({
@@ -507,7 +507,7 @@ impl Bridge {
                         "ok": true,
                         "action": "schedule",
                         "op": "list",
-                        "enabled": crate::alphacode_app_core::ambient::AmbientManager::is_enabled(),
+                        "enabled": crate::megacode_app_core::ambient::AmbientManager::is_enabled(),
                         "state": manager.state(),
                         "items": items,
                     })
@@ -523,7 +523,7 @@ impl Bridge {
     pub(super) fn slash_commands_list(&self) -> Value {
         let mut seen = HashSet::new();
         let mut commands: Vec<Value> = Vec::new();
-        for (name, help) in crate::alphacode_tui::tui::app::registered_command_entries() {
+        for (name, help) in crate::megacode_tui::tui::app::registered_command_entries() {
             if seen.insert(name.to_string()) {
                 commands.push(json!({
                     "name": name,

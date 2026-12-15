@@ -65,7 +65,7 @@ jobs:
       # Resolve the version BEFORE building and expose it as a step output.
       #
       # The version is baked into the binary at compile time (build.rs reads
-      # ALPHACODE_BUILD_SEMVER), so resolving it after the build only relabels
+      # MEGACODE_BUILD_SEMVER), so resolving it after the build only relabels
       # the archive while `--version` keeps reporting whatever Cargo.toml said.
       # release.yml does the same thing and asserts the binary matches the tag
       # in its verify step; the assert is mirrored below so the musl artifact
@@ -123,9 +123,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.alpine-cargo"
           docker run --rm \
             -e CARGO_HOME=/src/.alpine-cargo \
-            -e ALPHACODE_BUILD_SEMVER="$ALPHACODE_BUILD_SEMVER" \
-            -e ALPHACODE_RELEASE_BUILD=1 \
-            -e ALPHACODE_BUILD_GIT_DIRTY=0 \
+            -e MEGACODE_BUILD_SEMVER="$MEGACODE_BUILD_SEMVER" \
+            -e MEGACODE_RELEASE_BUILD=1 \
+            -e MEGACODE_BUILD_GIT_DIRTY=0 \
             -v "$GITHUB_WORKSPACE":/src \
             -w /src \
             alpine:3.22 \
@@ -135,7 +135,7 @@ jobs:
           # process: workflow-level env does NOT cross the `docker run`
           # boundary, so each variable the build script needs must be passed
           # explicitly with -e above.
-          ALPHACODE_BUILD_SEMVER: ${{ steps.version.outputs.version }}
+          MEGACODE_BUILD_SEMVER: ${{ steps.version.outputs.version }}
 
       # Hard gate: the packaged binary must actually start on the musl host whose
       # libc it was linked against, and must report the version this run

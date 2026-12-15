@@ -30,7 +30,7 @@ pub(crate) enum PendingLogin {
     /// The PKCE attempt is carried whole so the verifier is exchanged only after
     /// the callback is validated against the same attempt's `state`.
     OrcaRouterOAuth {
-        attempt: crate::alphacode_base::auth::orcarouter::PkceAttempt,
+        attempt: crate::megacode_base::auth::orcarouter::PkceAttempt,
         redirect_uri: String,
     },
     /// Waiting for user to paste an API key for an OpenAI-compatible provider.
@@ -77,7 +77,7 @@ impl PendingLogin {
             Self::Gemini { .. } => Some(("gemini".to_string(), "oauth".to_string())),
             Self::Antigravity { .. } => Some(("antigravity".to_string(), "oauth".to_string())),
             Self::OrcaRouterOAuth { .. } => Some((
-                crate::alphacode_base::auth::orcarouter::PROFILE_ID.to_string(),
+                crate::megacode_base::auth::orcarouter::PROFILE_ID.to_string(),
                 "oauth".to_string(),
             )),
             Self::ApiKeyProfile {
@@ -135,9 +135,9 @@ pub(crate) enum AccountCommand {
     Login {
         provider_id: String,
     },
-    AlphacodeStatus,
-    AlphacodeManage,
-    AlphacodeLogout,
+    MegacodeStatus,
+    MegacodeManage,
+    MegacodeLogout,
     Add {
         provider_id: String,
         label: Option<String>,

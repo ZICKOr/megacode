@@ -6,7 +6,7 @@
 //! they cause failures.
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::system_diagnostics;
+use crate::megacode_app_core::system_diagnostics;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -216,12 +216,12 @@ async fn attempt_fix(check_name: &str, work_dir: Option<&Path>) -> Result<String
             }
         }
         "Disk write access" => {
-            // Try to create .alphacode directory
+            // Try to create .megacode directory
             let dir = work_dir.unwrap_or_else(|| Path::new("."));
-            let alpha_dir = dir.join(".alphacode");
+            let alpha_dir = dir.join(".megacode");
             match std::fs::create_dir_all(&alpha_dir) {
-                Ok(_) => Ok("Created .alphacode directory".to_string()),
-                Err(e) => Err(format!("Failed to create .alphacode: {}", e)),
+                Ok(_) => Ok("Created .megacode directory".to_string()),
+                Err(e) => Err(format!("Failed to create .megacode: {}", e)),
             }
         }
         "rustc version" | "cargo version" => {
@@ -235,7 +235,7 @@ async fn attempt_fix(check_name: &str, work_dir: Option<&Path>) -> Result<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tool_core::{ToolContext, ToolExecutionMode};
+    use crate::megacode_tool_core::{ToolContext, ToolExecutionMode};
 
     fn test_ctx() -> ToolContext {
         ToolContext {

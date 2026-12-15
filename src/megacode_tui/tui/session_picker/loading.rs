@@ -1,10 +1,10 @@
-use crate::alphacode_tui::id::{extract_session_name, session_icon};
-use crate::alphacode_tui::message::Role;
-use crate::alphacode_tui::registry::{self, ServerInfo};
-use crate::alphacode_tui::session::{
+use crate::megacode_tui::id::{extract_session_name, session_icon};
+use crate::megacode_tui::message::Role;
+use crate::megacode_tui::registry::{self, ServerInfo};
+use crate::megacode_tui::session::{
     self, CrashedSessionsInfo, Session, SessionStatus, StoredDisplayRole,
 };
-use crate::alphacode_tui::storage;
+use crate::megacode_tui::storage;
 use anyhow::Result;
 use serde::de::{DeserializeSeed, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,7 @@ use super::{
 use super::{ResumeTarget, SessionSource};
 
 fn session_scan_limit() -> usize {
-    std::env::var("ALPHACODE_SESSION_PICKER_MAX_SESSIONS")
+    std::env::var("MEGACODE_SESSION_PICKER_MAX_SESSIONS")
         .ok()
         .and_then(|raw| raw.trim().parse::<usize>().ok())
         .map(|n| n.clamp(MIN_SESSION_SCAN_LIMIT, MAX_SESSION_SCAN_LIMIT))
@@ -42,8 +42,8 @@ fn session_candidate_window(scan_limit: usize) -> usize {
 /// Whether the picker lists transcripts discovered from other agent CLIs.
 ///
 /// On by default (they can be resumed or imported), but it clutters the picker
-/// for users who only ever want alphacode's own sessions, so `[display]
-/// external_sessions = false` (or `ALPHACODE_EXTERNAL_SESSIONS=0`) opts out
+/// for users who only ever want megacode's own sessions, so `[display]
+/// external_sessions = false` (or `MEGACODE_EXTERNAL_SESSIONS=0`) opts out
 /// (issue #674). Checked before spawning the scan threads so opting out also
 /// skips the filesystem work.
 fn include_external_sessions() -> bool {
@@ -51,7 +51,7 @@ fn include_external_sessions() -> bool {
 }
 
 fn include_old_saved_sessions_on_initial_load() -> bool {
-    std::env::var("ALPHACODE_SESSION_PICKER_INCLUDE_OLD_SAVED")
+    std::env::var("MEGACODE_SESSION_PICKER_INCLUDE_OLD_SAVED")
         .ok()
         .is_some_and(|raw| matches!(raw.trim(), "1" | "true" | "TRUE" | "yes" | "YES"))
 }
@@ -155,7 +155,7 @@ struct GroupedSessionListDiskCache {
     /// Part of the cache key for the same reason as
     /// `SessionListCacheEntry::external_sessions`. Defaulted so an older cache
     /// file stays readable (it was written with externals on).
-    #[serde(default = "crate::alphacode_tui::tui::session_picker::loading::default_true")]
+    #[serde(default = "crate::megacode_tui::tui::session_picker::loading::default_true")]
     external_sessions: bool,
     server_groups: Vec<ServerGroup>,
     orphan_sessions: Vec<SessionInfo>,
@@ -177,7 +177,7 @@ pub fn invalidate_session_list_cache() {
 }
 
 fn session_list_disk_cache_path() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("cache/session-picker-list-v1.json"))
+    Ok(storage::megacode_dir()?.join("cache/session-picker-list-v1.json"))
 }
 
 fn session_list_disk_cache_is_usable(
@@ -226,7 +226,7 @@ fn write_grouped_session_list_disk_cache(
 }
 
 pub fn load_cached_sessions_grouped() -> Option<(Vec<ServerGroup>, Vec<SessionInfo>)> {
-    let sessions_dir = storage::alphacode_dir().ok()?.join("sessions");
+    let sessions_dir = storage::megacode_dir().ok()?.join("sessions");
     let scan_limit = session_scan_limit();
     let path = session_list_disk_cache_path().ok()?;
     let cache: GroupedSessionListDiskCache = storage::read_json(&path).ok()?;
@@ -500,7 +500,7 @@ fn classify_session_source(
         return SessionSource::Cursor;
     }
 
-    SessionSource::Alphacode
+    SessionSource::Megacode
 }
 
 fn collect_files_recursive(root: &Path, extension: &str) -> Vec<PathBuf> {
@@ -1365,10 +1365,10 @@ pub(super) fn crashed_sessions_from_all_sessions(
     })
 }
 
-/// Parse a single alphacode session snapshot (+ journal) into a [`SessionInfo`],
+/// Parse a single megacode session snapshot (+ journal) into a [`SessionInfo`],
 /// returning `None` for empty/imported sessions or read/parse errors. Pulled out
 /// of `load_sessions` so the summary pass can run across a scoped thread pool.
-fn parse_alphacode_session_info(
+fn parse_megacode_session_info(
     sessions_dir: &Path,
     stem: &str,
     catchup_seen: &crate::catchup::CatchupSeenSnapshot,
@@ -1455,7 +1455,7 @@ fn parse_alphacode_session_info(
         server_name: None,
         server_icon: None,
         source,
-        resume_target: ResumeTarget::AlphacodeSession {
+        resume_target: ResumeTarget::MegacodeSession {
             session_id: stem.to_string(),
         },
         external_path: None,
@@ -1463,7 +1463,7 @@ fn parse_alphacode_session_info(
 }
 
 pub fn load_sessions() -> Result<Vec<SessionInfo>> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     let scan_limit = session_scan_limit();
     let want_external = include_external_sessions();
 
@@ -1506,7 +1506,7 @@ pub fn load_sessions() -> Result<Vec<SessionInfo>> {
     let (mut sessions, external_sessions) = std::thread::scope(|scope| {
         // One handle for all five external scans (they fan out internally), so
         // the opt-out is a single branch and external work still overlaps the
-        // alphacode session parsing below.
+        // megacode session parsing below.
         let external_handle =
             scope.spawn(move || load_external_sessions(want_external, scan_limit));
 
@@ -1524,7 +1524,7 @@ pub fn load_sessions() -> Result<Vec<SessionInfo>> {
         // burst of self-dev or swarm workers consume the entire recency budget and
         // crowd out ordinary sessions. Keep a separate bounded debug budget so the
         // test-session toggle still has useful recent entries without making the
-        // default list appear to jump from a handful of Alphacode rows straight to old
+        // default list appear to jump from a handful of Megacode rows straight to old
         // external transcripts.
         let mut visible_session_count = 0usize;
         let mut debug_session_count = 0usize;
@@ -1535,7 +1535,7 @@ pub fn load_sessions() -> Result<Vec<SessionInfo>> {
             let end = (start + window).min(candidates.len());
             let batch = candidates[start..end].to_vec();
             let parsed = parallel_map(batch, move |stem| {
-                parse_alphacode_session_info(sessions_dir_ref, &stem, catchup_ref)
+                parse_megacode_session_info(sessions_dir_ref, &stem, catchup_ref)
             });
             for (offset, parsed_session) in parsed.into_iter().enumerate() {
                 if let Some(info) = parsed_session {
@@ -1570,7 +1570,7 @@ pub fn load_sessions() -> Result<Vec<SessionInfo>> {
             .flatten()
             .collect();
             let saved_sessions = parallel_map(gate_passers, move |stem| {
-                parse_alphacode_session_info(sessions_dir_ref, &stem, catchup_ref)
+                parse_megacode_session_info(sessions_dir_ref, &stem, catchup_ref)
             });
             sessions.extend(saved_sessions.into_iter().flatten());
         }
@@ -1641,7 +1641,7 @@ fn load_external_claude_code_sessions(scan_limit: usize) -> Vec<SessionInfo> {
                 .unwrap_or_else(|| {
                     format!(
                         "claude {}",
-                        crate::alphacode_core::util::truncate_str(&session_id, 8)
+                        crate::megacode_core::util::truncate_str(&session_id, 8)
                     )
                 });
             // Keep /resume startup focused on cheap metadata. Transcript-backed
@@ -1799,11 +1799,11 @@ fn load_codex_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .map(|s| s.to_string());
     let short_name = format!(
         "codex {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let title = format!(
         "Codex session {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let search_index = build_search_index(
         &format!("codex:{session_id}"),
@@ -1999,11 +1999,11 @@ fn load_pi_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .map(|s| s.to_string());
     let short_name = format!(
         "pi {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let title = format!(
         "Pi session {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let search_index = build_search_index(
         &format!("pi:{session_id}"),
@@ -2160,12 +2160,12 @@ fn load_pi_session_info(path: &Path) -> Result<Option<SessionInfo>> {
 
     let short_name = format!(
         "pi {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let title = title.unwrap_or_else(|| {
         format!(
             "Pi session {}",
-            crate::alphacode_core::util::truncate_str(&session_id, 8)
+            crate::megacode_core::util::truncate_str(&session_id, 8)
         )
     });
     let search_index = build_search_index(
@@ -2269,7 +2269,7 @@ fn load_opencode_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .map(|s| s.to_string());
     let short_name = format!(
         "opencode {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let title = value
         .get("title")
@@ -2278,7 +2278,7 @@ fn load_opencode_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .unwrap_or_else(|| {
             format!(
                 "OpenCode session {}",
-                crate::alphacode_core::util::truncate_str(&session_id, 8)
+                crate::megacode_core::util::truncate_str(&session_id, 8)
             )
         });
     let search_index = build_search_index(
@@ -2360,7 +2360,7 @@ fn load_opencode_session_info(path: &Path) -> Result<Option<SessionInfo>> {
         .unwrap_or_else(|| {
             format!(
                 "OpenCode session {}",
-                crate::alphacode_core::util::truncate_str(&session_id, 8)
+                crate::megacode_core::util::truncate_str(&session_id, 8)
             )
         });
 
@@ -2425,7 +2425,7 @@ fn load_opencode_session_info(path: &Path) -> Result<Option<SessionInfo>> {
 
     let short_name = format!(
         "opencode {}",
-        crate::alphacode_core::util::truncate_str(&session_id, 8)
+        crate::megacode_core::util::truncate_str(&session_id, 8)
     );
     let search_index = build_search_index(
         &format!("opencode:{session_id}"),
@@ -2599,7 +2599,7 @@ fn load_cursor_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .unwrap_or_else(|| {
             format!(
                 "cursor {}",
-                crate::alphacode_core::util::truncate_str(&session_id, 8)
+                crate::megacode_core::util::truncate_str(&session_id, 8)
             )
         });
     let title = first_user_text
@@ -2608,7 +2608,7 @@ fn load_cursor_session_stub(path: &Path) -> Result<Option<SessionInfo>> {
         .unwrap_or_else(|| {
             format!(
                 "Cursor session {}",
-                crate::alphacode_core::util::truncate_str(&session_id, 8)
+                crate::megacode_core::util::truncate_str(&session_id, 8)
             )
         });
     let search_index = build_search_index(
@@ -2669,7 +2669,7 @@ pub fn load_servers() -> Vec<ServerInfo> {
 }
 
 pub fn load_sessions_grouped() -> Result<(Vec<ServerGroup>, Vec<SessionInfo>)> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     let scan_limit = session_scan_limit();
     let all_sessions = load_sessions()?;
     let servers = load_servers();

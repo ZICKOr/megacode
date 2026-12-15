@@ -1,4 +1,4 @@
-//! Shared control logic behind the `/remote` command and `alphacode pair`.
+//! Shared control logic behind the `/remote` command and `megacode pair`.
 //!
 //! The WebSocket gateway already speaks the full session protocol, so making a
 //! session reachable from another machine is only ever three questions: is the
@@ -184,7 +184,7 @@ impl RemoteStatus {
         if self.enabled && self.host_unknown {
             out.push_str(
                 "\nCould not determine a reachable address for this machine. \
-                 Set `ALPHACODE_GATEWAY_HOST` to a hostname or IP the other machine can reach.\n",
+                 Set `MEGACODE_GATEWAY_HOST` to a hostname or IP the other machine can reach.\n",
             );
         }
 
@@ -284,7 +284,7 @@ pub fn create_pairing_invite() -> Result<PairingInvite> {
 
     Ok(PairingInvite {
         uri: format!(
-            "alphacode://pair?host={}&port={}&code={}",
+            "megacode://pair?host={}&port={}&code={}",
             status.connect_host, status.port, code
         ),
         dial_address: status.dial_address(),
@@ -296,7 +296,7 @@ pub fn create_pairing_invite() -> Result<PairingInvite> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_gateway_types::PairedDevice;
+    use crate::megacode_gateway_types::PairedDevice;
 
     fn device(id: &str, name: &str) -> PairedDevice {
         PairedDevice {
@@ -443,11 +443,11 @@ mod tests {
     }
 
     /// Environment-mutating tests must not run concurrently with each other.
-    /// These tests mutate the process-global `ALPHACODE_HOME`, so they must
+    /// These tests mutate the process-global `MEGACODE_HOME`, so they must
     /// serialize against *every* other test that does, not just against each
     /// other. A module-private lock only excluded the three tests below, which
     /// left them racing the config and provider suites: a test here would swap
-    /// `ALPHACODE_HOME` out from under a provider test mid-assertion, failing it
+    /// `MEGACODE_HOME` out from under a provider test mid-assertion, failing it
     /// intermittently whenever the two modules happened to interleave.
     fn lock_env() -> crate::storage::TestEnvGuard {
         crate::storage::lock_test_env()
@@ -462,8 +462,8 @@ mod tests {
         fn new(config_body: &str) -> Self {
             let temp = tempfile::tempdir().expect("temp dir");
             std::fs::write(temp.path().join("config.toml"), config_body).expect("write config");
-            let previous = std::env::var_os("ALPHACODE_HOME");
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+            let previous = std::env::var_os("MEGACODE_HOME");
+            crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
             crate::config::Config::invalidate_cache();
             Self {
                 previous,
@@ -479,8 +479,8 @@ mod tests {
     impl Drop for HomeGuard {
         fn drop(&mut self) {
             match &self.previous {
-                Some(prev) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev),
-                None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+                Some(prev) => crate::megacode_core::env::set_var("MEGACODE_HOME", prev),
+                None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
             }
             crate::config::Config::invalidate_cache();
         }

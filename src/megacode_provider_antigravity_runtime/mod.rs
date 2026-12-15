@@ -1,25 +1,25 @@
 //! Antigravity provider runtime (Google Cloud Code backend multiplexing
-//! Gemini/Claude/gpt-oss upstreams), moved out of `alphacode-base` so provider
+//! Gemini/Claude/gpt-oss upstreams), moved out of `megacode-base` so provider
 //! edits compile only this crate plus a binary relink instead of rebuilding
 //! the base -> app-core -> tui spine. The binary's composition root registers
-//! [`AntigravityProvider`] with `crate::alphacode_base::provider::external` at startup.
+//! [`AntigravityProvider`] with `crate::megacode_base::provider::external` at startup.
 
 /// Maximum number of retry attempts for a single Antigravity generateContent
 /// call when the upstream returns 429 / RESOURCE_EXHAUSTED. Matches the
 /// budget used by the Anthropic provider runtime.
-const MAX_RETRIES: u32 = crate::alphacode_provider_core::retry::MAX_ATTEMPTS;
+const MAX_RETRIES: u32 = crate::megacode_provider_core::retry::MAX_ATTEMPTS;
 
-use crate::alphacode_base::auth::antigravity as antigravity_auth;
-use crate::alphacode_message_types::{ConnectionPhase, Message, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_antigravity::{
+use crate::megacode_base::auth::antigravity as antigravity_auth;
+use crate::megacode_message_types::{ConnectionPhase, Message, StreamEvent, ToolDefinition};
+use crate::megacode_provider_antigravity::{
     ANTIGRAVITY_API_BASES, AVAILABLE_MODELS, CatalogModel, CatalogSnapshot, DEFAULT_FALLBACK_MODEL,
     PersistedCatalog, X_GOOG_API_CLIENT, antigravity_compatible_schema, antigravity_user_agent,
     catalog_is_stale, catalog_model_detail, client_metadata_header, is_retryable_empty_turn,
     merge_antigravity_model_ids, remap_unsupported_model,
 };
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
-use crate::alphacode_provider_core::{EventStream, Provider};
-use crate::alphacode_provider_gemini::{
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::{EventStream, Provider};
+use crate::megacode_provider_gemini::{
     CodeAssistGenerateRequest, CodeAssistGenerateResponse, GeminiFunctionCallingConfig,
     GeminiToolConfig, VertexGenerateContentRequest,
 };
@@ -58,11 +58,11 @@ static STARTUP_CATALOG_REFRESH_ACTIVE: std::sync::atomic::AtomicBool =
 
 impl AntigravityProvider {
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
-        crate::alphacode_base::provider::antigravity::load_persisted_catalog()
+        crate::megacode_base::provider::antigravity::load_persisted_catalog()
     }
 
     fn persist_catalog(snapshot: &CatalogSnapshot) {
-        crate::alphacode_base::provider::antigravity::persist_catalog(snapshot);
+        crate::megacode_base::provider::antigravity::persist_catalog(snapshot);
     }
 
     /// Seed the in-memory catalog from disk and return whether a background
@@ -73,7 +73,7 @@ impl AntigravityProvider {
         };
         let is_stale = catalog_is_stale(&catalog.fetched_at_rfc3339);
         if is_stale {
-            crate::alphacode_base::logging::info(
+            crate::megacode_base::logging::info(
                 "Loaded stale persisted Antigravity model catalog; a refresh will update it on next prefetch",
             );
         }
@@ -123,17 +123,17 @@ impl AntigravityProvider {
             let _guard = Guard;
 
             if provider.prefetch_models().await.is_ok() && !provider.fetched_catalog().is_empty() {
-                crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                crate::megacode_base::bus::Bus::global().publish_models_updated();
             }
         });
     }
 
     pub fn new() -> Self {
         let model =
-            std::env::var("ALPHACODE_ANTIGRAVITY_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
+            std::env::var("MEGACODE_ANTIGRAVITY_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
 
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             fetched_catalog: Arc::new(RwLock::new(Vec::new())),
             backend_default_model: Arc::new(RwLock::new(None)),
@@ -162,7 +162,7 @@ impl AntigravityProvider {
     /// provider-doctor's native Antigravity driver.
     ///
     /// Antigravity authenticates exclusively via the Google OAuth tokens minted
-    /// by `alphacode login --provider antigravity`; there is no API-key path. This
+    /// by `megacode login --provider antigravity`; there is no API-key path. This
     /// loads (and refreshes if needed) those tokens through the exact same code
     /// path inference uses, returning only the resolved Google account email so
     /// the doctor can confirm the credential without ever surfacing the token
@@ -251,7 +251,7 @@ impl AntigravityProvider {
 
         // No backend-advertised default: pick a usable catalog model. Prefer a
         // Gemini model, which works reliably with tool use on this backend.
-        // Claude models on the Cloud Code backend currently reject alphacode's tool
+        // Claude models on the Cloud Code backend currently reject megacode's tool
         // schemas (they require JSON Schema draft 2020-12), so they are a poor
         // automatic default even when listed first in the catalog.
         let catalog = self.fetched_catalog();
@@ -278,7 +278,7 @@ impl AntigravityProvider {
     }
 
     async fn fetch_available_models(&self) -> Result<CatalogSnapshot> {
-        crate::alphacode_base::provider::antigravity::fetch_catalog_snapshot(&self.client).await
+        crate::megacode_base::provider::antigravity::fetch_catalog_snapshot(&self.client).await
     }
 
     #[expect(
@@ -294,11 +294,11 @@ impl AntigravityProvider {
         system: &str,
         resume_session_id: Option<&str>,
         force_function_call: bool,
-        signature_policy: crate::alphacode_provider_gemini::SignaturePolicy,
+        signature_policy: crate::megacode_provider_gemini::SignaturePolicy,
     ) -> CodeAssistGenerateRequest {
         let resolved_model = self.resolve_model_for_request(model);
         let tools_is_empty = tools.is_empty();
-        let mut built_tools = crate::alphacode_provider_gemini::build_tools(tools);
+        let mut built_tools = crate::megacode_provider_gemini::build_tools(tools);
         // Normalize each tool's JSON schema for the specific Antigravity backend
         // path the resolved model uses. The Cloud Code backend forwards each
         // model family to a different upstream (Gemini-native, Gemini->Anthropic,
@@ -317,12 +317,12 @@ impl AntigravityProvider {
             project,
             user_prompt_id: Uuid::new_v4().to_string(),
             request: VertexGenerateContentRequest {
-                contents: crate::alphacode_provider_gemini::build_contents_with_signature_policy(
+                contents: crate::megacode_provider_gemini::build_contents_with_signature_policy(
                     messages,
                     signature_policy,
                 ),
                 system_instruction:
-                    crate::alphacode_provider_gemini::build_system_instruction_with_tool_guard(
+                    crate::megacode_provider_gemini::build_system_instruction_with_tool_guard(
                         system,
                         !tools_is_empty,
                     ),
@@ -360,7 +360,7 @@ impl AntigravityProvider {
         system: &str,
         resume_session_id: Option<&str>,
         force_function_call: bool,
-        signature_policy: crate::alphacode_provider_gemini::SignaturePolicy,
+        signature_policy: crate::megacode_provider_gemini::SignaturePolicy,
     ) -> Result<CodeAssistGenerateResponse> {
         let mut tokens = antigravity_auth::load_or_refresh_tokens().await?;
         let project = match tokens
@@ -387,7 +387,7 @@ impl AntigravityProvider {
             signature_policy,
         );
 
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let contents_value =
                 serde_json::to_value(&request.request.contents).unwrap_or(Value::Null);
             let content_items = contents_value.as_array().cloned().unwrap_or_default();
@@ -408,7 +408,7 @@ impl AntigravityProvider {
                 "tools": tools_value.as_ref(),
                 "tool_config": &request.request.tool_config,
             });
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 "antigravity",
                 model,
                 "gemini_generate_content",
@@ -456,7 +456,7 @@ impl AntigravityProvider {
         loop {
             let mut last_quota_error: Option<(
                 String,
-                Option<crate::alphacode_provider_core::retry_after::RetryAfter>,
+                Option<crate::megacode_provider_core::retry_after::RetryAfter>,
             )> = None;
             let mut last_network_error: Option<anyhow::Error> = None;
 
@@ -480,15 +480,15 @@ impl AntigravityProvider {
                 let status = response.status();
                 let headers = response.headers().clone();
                 let body =
-                    crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+                    crate::megacode_base::util::http_error_body(response, "HTTP error").await;
                 let body_trimmed = body.trim().to_string();
                 let is_quota =
                     status.as_u16() == 429 || body_trimmed.contains("RESOURCE_EXHAUSTED");
-                let hint = crate::alphacode_provider_core::retry_after::retry_after(&headers);
+                let hint = crate::megacode_provider_core::retry_after::retry_after(&headers);
 
                 if !is_quota {
                     return Err(
-                        crate::alphacode_provider_core::retry_after::error_with_retry_after(
+                        crate::megacode_provider_core::retry_after::error_with_retry_after(
                             format!(
                                 "Antigravity generateContent failed (HTTP {}): {}",
                                 status, body_trimmed
@@ -509,22 +509,22 @@ impl AntigravityProvider {
 
             if let Some((err_msg, hint)) = last_quota_error {
                 let long_cooldown = hint.as_ref().is_some_and(|h| {
-                    h.remaining() > crate::alphacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT
+                    h.remaining() > crate::megacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT
                 });
                 if attempt + 1 >= MAX_RETRIES || long_cooldown {
                     return Err(
-                        crate::alphacode_provider_core::retry_after::error_with_retry_after(
+                        crate::megacode_provider_core::retry_after::error_with_retry_after(
                             err_msg, hint,
                         ),
                     );
                 }
                 let server_hint = hint.as_ref().map(|h| h.remaining());
-                let delay = crate::alphacode_provider_core::retry::backoff_for(
-                    crate::alphacode_provider_core::retry::RetryReason::RateLimited,
+                let delay = crate::megacode_provider_core::retry::backoff_for(
+                    crate::megacode_provider_core::retry::RetryReason::RateLimited,
                     attempt,
                     server_hint,
                 );
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Antigravity quota exhausted across endpoints; retrying in {:?} (attempt {}/{})",
                     delay,
                     attempt + 2,
@@ -567,9 +567,9 @@ impl Provider for AntigravityProvider {
         let system = system.to_string();
         let resume_session_id = _resume_session_id.map(str::to_string);
         let provider = self.clone();
-        let (tx, rx) = mpsc::channel::<Result<crate::alphacode_message_types::StreamEvent>>(100);
+        let (tx, rx) = mpsc::channel::<Result<crate::megacode_message_types::StreamEvent>>(100);
 
-        crate::alphacode_provider_core::request_audit::spawn(async move {
+        crate::megacode_provider_core::request_audit::spawn(async move {
             let _ = tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "https".to_string(),
@@ -596,7 +596,7 @@ impl Provider for AntigravityProvider {
             // downgraded to plain text. Content is preserved, the turn completes,
             // and the model re-signs its new calls.
             let mut signature_policy =
-                crate::alphacode_provider_gemini::SignaturePolicy::ReplayCarriedForward;
+                crate::megacode_provider_gemini::SignaturePolicy::ReplayCarriedForward;
             let response = match provider
                 .generate_content(
                     &model,
@@ -611,17 +611,17 @@ impl Provider for AntigravityProvider {
             {
                 Ok(response) => response,
                 Err(err) => {
-                    if !crate::alphacode_provider_gemini::is_missing_thought_signature_error(
+                    if !crate::megacode_provider_gemini::is_missing_thought_signature_error(
                         &err.to_string(),
                     ) {
                         let _ = tx.send(Err(err)).await;
                         return;
                     }
-                    crate::alphacode_base::logging::warn(
+                    crate::megacode_base::logging::warn(
                         "Antigravity rejected unsigned function calls; retrying with tool calls downgraded to text",
                     );
                     signature_policy =
-                        crate::alphacode_provider_gemini::SignaturePolicy::DowngradeToolCallsToText;
+                        crate::megacode_provider_gemini::SignaturePolicy::DowngradeToolCallsToText;
                     match provider
                         .generate_content(
                             &model,
@@ -714,7 +714,7 @@ impl Provider for AntigravityProvider {
             if let Some(content) = candidate.content {
                 // Gemini 3 attaches a `thoughtSignature` to function-call parts
                 // (and occasionally to a standalone preceding part). Emit tool
-                // calls through the standard ToolUseStart/End path so alphacode
+                // calls through the standard ToolUseStart/End path so megacode
                 // drives the multi-turn loop, and replay the signature via a
                 // dedicated ToolUseSignature event so it can be persisted on the
                 // ToolUse block and resent on later turns (required by the
@@ -737,8 +737,7 @@ impl Provider for AntigravityProvider {
                             .id
                             .clone()
                             .unwrap_or_else(|| Uuid::new_v4().to_string());
-                        let call_id =
-                            crate::alphacode_message_types::sanitize_tool_id(&raw_call_id);
+                        let call_id = crate::megacode_message_types::sanitize_tool_id(&raw_call_id);
                         let _ = tx
                             .send(Ok(StreamEvent::ToolUseStart {
                                 id: call_id,
@@ -798,7 +797,7 @@ impl Provider for AntigravityProvider {
                         .map(|msg| {
                             format!(
                                 ": {}",
-                                crate::alphacode_base::util::truncate_str(msg.trim(), 300)
+                                crate::megacode_base::util::truncate_str(msg.trim(), 300)
                             )
                         })
                         .unwrap_or_default();
@@ -887,16 +886,16 @@ impl Provider for AntigravityProvider {
         self.available_models_display()
     }
 
-    fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+    fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
         let catalog = self.fetched_catalog();
         if !catalog.is_empty() {
-            let routes: Vec<crate::alphacode_provider_core::ModelRoute> = catalog
+            let routes: Vec<crate::megacode_provider_core::ModelRoute> = catalog
                 .into_iter()
                 .filter(|model| {
                     let trimmed = model.id.trim();
                     !trimmed.is_empty() && trimmed != DEFAULT_MODEL
                 })
-                .map(|model| crate::alphacode_provider_core::ModelRoute {
+                .map(|model| crate::megacode_provider_core::ModelRoute {
                     model: model.id.clone(),
                     provider: "Antigravity".to_string(),
                     api_method: "https".to_string(),
@@ -912,7 +911,7 @@ impl Provider for AntigravityProvider {
 
         self.available_models_display()
             .into_iter()
-            .map(|model| crate::alphacode_provider_core::ModelRoute {
+            .map(|model| crate::megacode_provider_core::ModelRoute {
                 model,
                 provider: "Antigravity".to_string(),
                 api_method: "https".to_string(),
@@ -928,7 +927,7 @@ impl Provider for AntigravityProvider {
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
                 if provider.prefetch_models().await.is_ok() {
-                    crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                    crate::megacode_base::bus::Bus::global().publish_models_updated();
                 }
             });
         }
@@ -938,7 +937,7 @@ impl Provider for AntigravityProvider {
         match self.fetch_available_models().await {
             Ok(snapshot) => {
                 if !snapshot.models.is_empty() {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Discovered Antigravity models: {}{}",
                         snapshot
                             .models
@@ -967,7 +966,7 @@ impl Provider for AntigravityProvider {
                 }
             }
             Err(err) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Antigravity model catalog refresh failed; keeping fallback list: {}",
                     err
                 ));
@@ -994,12 +993,12 @@ impl Provider for AntigravityProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_message_types::{ContentBlock, Role};
+    use crate::megacode_message_types::{ContentBlock, Role};
     use std::collections::HashSet;
 
     fn empty_antigravity_provider() -> AntigravityProvider {
         AntigravityProvider {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(DEFAULT_MODEL.to_string())),
             fetched_catalog: Arc::new(RwLock::new(Vec::new())),
             backend_default_model: Arc::new(RwLock::new(None)),
@@ -1156,28 +1155,28 @@ mod tests {
     async fn serialized_generate_content_with_actual_advertised_tools_is_proto_safe() {
         let provider = empty_antigravity_provider();
         let registry =
-            crate::alphacode_app_core::tool::Registry::new(Arc::new(provider.clone())).await;
+            crate::megacode_app_core::tool::Registry::new(Arc::new(provider.clone())).await;
         let mut tools = registry
             .definitions_filtered(None, |name| {
-                crate::alphacode_app_core::tool::disclosure::tier_for(name)
-                    == crate::alphacode_app_core::tool::disclosure::ToolTier::Core
+                crate::megacode_app_core::tool::disclosure::tier_for(name)
+                    == crate::megacode_app_core::tool::disclosure::ToolTier::Core
             })
             .await;
-        // Include the `mcp` management tool so the full 14-tool GUI payload is exercised.
-        let mcp_tool = crate::alphacode_app_core::tool::mcp::McpManagementTool::new(Arc::new(
-            tokio::sync::RwLock::new(crate::alphacode_app_core::mcp::McpManager::new()),
+        // Include the `mcp` management tool so the full 16-tool GUI payload is exercised.
+        let mcp_tool = crate::megacode_app_core::tool::mcp::McpManagementTool::new(Arc::new(
+            tokio::sync::RwLock::new(crate::megacode_app_core::mcp::McpManager::new()),
         ));
-        tools.push(crate::alphacode_tool_core::Tool::to_definition(&mcp_tool));
+        tools.push(crate::megacode_tool_core::Tool::to_definition(&mcp_tool));
         assert_eq!(
             tools.len(),
-            14,
-            "expected the 14 default advertised tools (13 core + mcp)"
+            16,
+            "expected the 16 default advertised tools (15 core + mcp)"
         );
 
         let tool_names: HashSet<&str> = tools.iter().map(|t| t.name.as_str()).collect();
         assert!(tool_names.contains("bash"));
         assert!(tool_names.contains("todo"));
-        assert!(tool_names.contains("alphagrep"));
+        assert!(tool_names.contains("megagrep"));
         assert!(tool_names.contains("mcp"));
 
         let messages = vec![Message {
@@ -1204,7 +1203,7 @@ mod tests {
                 "You are helpful.",
                 None,
                 false,
-                crate::alphacode_provider_gemini::SignaturePolicy::ReplayCarriedForward,
+                crate::megacode_provider_gemini::SignaturePolicy::ReplayCarriedForward,
             );
             let serialized = serde_json::to_value(&req).expect("serialize generateContent");
             let decls = serialized["request"]["tools"][0]["functionDeclarations"]
@@ -1247,13 +1246,13 @@ mod tests {
                 true
             );
 
-            // Spot-check `alphagrep` keeps its property named `type`.
-            let alphagrep_decl = decls
+            // Spot-check `megagrep` keeps its property named `type`.
+            let megagrep_decl = decls
                 .iter()
-                .find(|d| d["name"] == "alphagrep")
-                .expect("alphagrep decl");
+                .find(|d| d["name"] == "megagrep")
+                .expect("megagrep decl");
             assert_eq!(
-                alphagrep_decl["parameters"]["properties"]["type"]["type"],
+                megagrep_decl["parameters"]["properties"]["type"]["type"],
                 "string"
             );
         }

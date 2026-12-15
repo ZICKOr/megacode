@@ -221,7 +221,7 @@ pub(in crate::megacode_app_core::server) fn turn_terminal_event(
                     .downcast_ref::<StreamError>()
                     .and_then(|stream_error| stream_error.retry_after_secs)
                     .or_else(|| {
-                        crate::alphacode_provider_core::retry_after::retry_after_from_error(error)
+                        crate::megacode_provider_core::retry_after::retry_after_from_error(error)
                             .map(|delay| {
                                 delay
                                     .as_secs()

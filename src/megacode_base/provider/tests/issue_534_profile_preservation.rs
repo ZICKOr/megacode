@@ -1,9 +1,9 @@
 #[test]
 fn test_named_profile_survives_failed_openrouter_switch_then_transitions_on_success() {
     with_clean_provider_test_env(|| {
-        let alphacode_home = std::env::var_os("ALPHACODE_HOME").expect("test ALPHACODE_HOME should be set");
+        let megacode_home = std::env::var_os("MEGACODE_HOME").expect("test MEGACODE_HOME should be set");
         std::fs::write(
-            std::path::PathBuf::from(alphacode_home).join("config.toml"),
+            std::path::PathBuf::from(megacode_home).join("config.toml"),
             r#"
 [providers.my-gateway]
 type = "openai-compatible"
@@ -20,7 +20,7 @@ input = ["text"]
         crate::config::invalidate_config_cache();
         external::register_openrouter_factory(|spec| {
             use external::OpenRouterRuntimeSpec;
-            use crate::alphacode_provider_openrouter_runtime::OpenRouterProvider;
+            use crate::megacode_provider_openrouter_runtime::OpenRouterProvider;
             let provider: Arc<dyn Provider> = match spec {
                 OpenRouterRuntimeSpec::OpenRouterApiKey => {
                     if std::env::var_os("OPENROUTER_API_KEY").is_none() {
@@ -88,7 +88,7 @@ input = ["text"]
             "failed switch must preserve the active named profile"
         );
 
-        crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
+        crate::megacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
         let err = provider
             .set_model("openrouter:not-in-openrouter-catalog")
             .expect_err("OpenRouter switch with an invalid model should fail");

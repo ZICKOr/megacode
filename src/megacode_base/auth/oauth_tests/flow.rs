@@ -636,7 +636,7 @@ async fn claude_exchange_rejects_state_mismatch() -> Result<()> {
 
 #[test]
 fn openai_docs_reference_current_callback_uri() -> Result<()> {
-    // `CARGO_MANIFEST_DIR` is the crate directory (`crates/alphacode-base`), but
+    // `CARGO_MANIFEST_DIR` is the crate directory (`crates/megacode-base`), but
     // OAUTH.md / README.md live at the workspace root. Walk up to the workspace
     // root so this test keeps working after the crate split.
     let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));

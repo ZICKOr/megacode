@@ -1,6 +1,6 @@
 //! Schema snapshot tests: fail if the wire shape changes accidentally.
 
-use crate::alphacode_harness_api::{HarnessClient, PermissionDecision};
+use crate::megacode_harness_api::{HarnessClient, PermissionDecision};
 use crate::*;
 
 #[test]
@@ -26,14 +26,14 @@ fn server_frame_wire_shape() {
         3,
         ApiEvent::HelloOk {
             version: 1,
-            server: "alphacode/0.55.1".into(),
+            server: "megacode/0.55.1".into(),
             capabilities: vec![],
         },
     );
     let json = serde_json::to_string(&frame).unwrap();
     assert_eq!(
         json,
-        r#"{"v":1,"reply_to":3,"ev":"hello_ok","version":1,"server":"alphacode/0.55.1"}"#
+        r#"{"v":1,"reply_to":3,"ev":"hello_ok","version":1,"server":"megacode/0.55.1"}"#
     );
 }
 
@@ -94,7 +94,7 @@ fn client_handshake_over_in_memory_pipe() {
         1,
         ApiEvent::HelloOk {
             version: 1,
-            server: "alphacode/test".into(),
+            server: "megacode/test".into(),
             capabilities: vec!["sessions".into()],
         },
     ))

@@ -93,7 +93,7 @@ pub fn get_shaping_mode() -> ArabicShapingMode {
 /// without mutating process-global environment variables.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct TerminalShapingEnv<'a> {
-    pub alphacode_arabic_shaping: Option<&'a str>,
+    pub megacode_arabic_shaping: Option<&'a str>,
     pub wt_session: Option<&'a str>,
     pub conemu_pid: Option<&'a str>,
     pub term_program: Option<&'a str>,
@@ -139,7 +139,7 @@ fn is_dumb_legacy_term(term: &str) -> bool {
 /// Presentation Forms-B + BiDi visual reordering.
 pub fn detect_native_shaping_from(env: &TerminalShapingEnv<'_>) -> bool {
     // 1. Explicit override has highest priority
-    if let Some(val) = env.alphacode_arabic_shaping {
+    if let Some(val) = env.megacode_arabic_shaping {
         let v = val.trim().to_ascii_lowercase();
         if matches!(
             v.as_str(),
@@ -242,7 +242,7 @@ fn non_empty_env(name: &str) -> Option<String> {
 
 /// Check if the current terminal supports native OpenType / DirectWrite Arabic shaping.
 pub fn terminal_supports_native_shaping() -> bool {
-    let alphacode_arabic_shaping = non_empty_env("ALPHACODE_ARABIC_SHAPING");
+    let megacode_arabic_shaping = non_empty_env("MEGACODE_ARABIC_SHAPING");
     let wt_session = non_empty_env("WT_SESSION");
     let conemu_pid = non_empty_env("ConEmuPID");
     let term_program = non_empty_env("TERM_PROGRAM");
@@ -269,7 +269,7 @@ pub fn terminal_supports_native_shaping() -> bool {
     let terminator_uuid = non_empty_env("TERMINATOR_UUID");
 
     detect_native_shaping_from(&TerminalShapingEnv {
-        alphacode_arabic_shaping: alphacode_arabic_shaping.as_deref(),
+        megacode_arabic_shaping: megacode_arabic_shaping.as_deref(),
         wt_session: wt_session.as_deref(),
         conemu_pid: conemu_pid.as_deref(),
         term_program: term_program.as_deref(),

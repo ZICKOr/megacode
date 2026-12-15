@@ -1,5 +1,5 @@
 use super::ACTIVE_DIAGRAMS_MAX;
-use crate::alphacode_tui_mermaid::DiagramInfo;
+use crate::megacode_tui_mermaid::DiagramInfo;
 use std::sync::{LazyLock, Mutex};
 
 /// Active diagrams for info widget display

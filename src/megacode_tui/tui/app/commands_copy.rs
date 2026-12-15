@@ -2,7 +2,7 @@
 //! state never determine which retained messages are exported.
 use super::App;
 use super::helpers::ClipboardWriteResult;
-use crate::alphacode_tui::tui::backend::RemoteConnection;
+use crate::megacode_tui::tui::backend::RemoteConnection;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 

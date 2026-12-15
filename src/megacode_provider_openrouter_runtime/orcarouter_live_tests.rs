@@ -8,27 +8,27 @@
 //! ```
 //!
 //! The key is only ever held in memory: it is written to a sandboxed
-//! `ALPHACODE_HOME` env file so the production credential loader and the
+//! `MEGACODE_HOME` env file so the production credential loader and the
 //! production provider constructor are the ones under test, and it is never
 //! printed or asserted against.
 
 use super::*;
-use crate::alphacode_base::auth::test_sandbox::AuthTestSandbox;
-use crate::alphacode_provider_core::Provider;
+use crate::megacode_base::auth::test_sandbox::AuthTestSandbox;
+use crate::megacode_provider_core::Provider;
 
 /// Build a provider the way the CLI does, against a sandboxed home that holds
 /// the real key. The sandbox is returned alongside the provider because it owns
-/// the test-env lock and `ALPHACODE_HOME`; dropping it early would let another
+/// the test-env lock and `MEGACODE_HOME`; dropping it early would let another
 /// test redirect the credential store.
 fn live_provider() -> Option<(AuthTestSandbox, OpenRouterProvider)> {
-    let key = std::env::var(crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.api_key_env)
+    let key = std::env::var(crate::megacode_provider_metadata::ORCAROUTER_PROFILE.api_key_env)
         .ok()
         .filter(|key| !key.trim().is_empty())?;
 
     let sandbox = AuthTestSandbox::new().expect("live test sandbox");
     sandbox
         .write_openai_compatible_api_key(
-            crate::alphacode_provider_metadata::ORCAROUTER_PROFILE,
+            crate::megacode_provider_metadata::ORCAROUTER_PROFILE,
             &key,
         )
         .expect("store the live key in the sandboxed credential file");
@@ -37,7 +37,7 @@ fn live_provider() -> Option<(AuthTestSandbox, OpenRouterProvider)> {
     // The provider is constructed exactly as the CLI constructs it, so a key
     // that cannot be loaded here would fail for real users too.
     let provider = OpenRouterProvider::new_openai_compatible_profile_runtime(
-        crate::alphacode_provider_metadata::ORCAROUTER_PROFILE,
+        crate::megacode_provider_metadata::ORCAROUTER_PROFILE,
     )
     .expect("build the OrcaRouter provider from the sandboxed key");
     Some((sandbox, provider))
@@ -73,8 +73,8 @@ async fn orcarouter_live_catalog_through_the_provider() {
     let chat_rows = models
         .iter()
         .filter(|m| {
-            crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
-                crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id,
+            crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
+                crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id,
                 &m.id,
             )
         })
@@ -102,8 +102,8 @@ async fn orcarouter_live_catalog_through_the_provider() {
     });
     if let Some(model) = advertised_non_chat {
         assert!(
-            !crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
-                crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id,
+            !crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
+                crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id,
                 &model.id,
             ),
             "a model advertised only as a non-chat endpoint must not pass the chat gate: {}",
@@ -118,8 +118,8 @@ async fn orcarouter_live_catalog_through_the_provider() {
             .iter()
             .any(|modality| modality.eq_ignore_ascii_case("image"));
         assert_eq!(
-            crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_image_input(
-                crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id,
+            crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_image_input(
+                crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id,
                 &model.id,
             ),
             Some(expected),
@@ -156,7 +156,7 @@ async fn orcarouter_live_inference_through_the_provider() {
         "live completion did not echo the expected marker: {reply:?}"
     );
     assert!(
-        crate::alphacode_base::auth::orcarouter::reauth_notice().is_none(),
+        crate::megacode_base::auth::orcarouter::reauth_notice().is_none(),
         "a successful request must not leave OrcaRouter marked as needing reauth"
     );
 }

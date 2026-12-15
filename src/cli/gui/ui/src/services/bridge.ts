@@ -1,5 +1,5 @@
-// AlphaCode Desktop Bridge Service
-// Connects directly to the real AlphaCode backend engine via WebSocket JSON-line protocol.
+// MegaCode Desktop Bridge Service
+// Connects directly to the real MegaCode backend engine via WebSocket JSON-line protocol.
 // Zero mock data: live streaming responses, live tools execution, live sessions, live models.
 
 export type PromptImage = [mime: string, data: string];
@@ -292,7 +292,7 @@ export interface ConfigPayload {
     tool_call_details?: boolean;
     pin_todos?: boolean;
     pin_images?: boolean;
-    show_alphagrep_output?: boolean;
+    show_megagrep_output?: boolean;
     theme?: string;
     preset?: string;
     arabic_shaping_mode?: string;
@@ -347,7 +347,7 @@ export interface AccountListResult {
   ok: boolean;
   accounts: AccountDescriptor[];
   active: Record<string, string | undefined>;
-  alphacode_configured: boolean;
+  megacode_configured: boolean;
 }
 
 export interface ScheduleResult {
@@ -676,7 +676,7 @@ class BridgeService {
       try {
         deliver(handler);
       } catch (error) {
-        console.error('AlphaCode update subscriber failed:', error);
+        console.error('MegaCode update subscriber failed:', error);
       }
     }
   }
@@ -1314,15 +1314,15 @@ class BridgeService {
       assistantText = data.live_reply;
     } else if (reply.trim()) {
       const lastMegaIdx = reply.lastIndexOf('\nMegaCode\n');
-      const lastAlphaIdx = reply.lastIndexOf('\nAlphaCode\n');
+      const lastAlphaIdx = reply.lastIndexOf('\nMegaCode\n');
       if (lastMegaIdx !== -1) {
         assistantText = reply.substring(lastMegaIdx + '\nMegaCode\n'.length);
       } else if (lastAlphaIdx !== -1) {
-        assistantText = reply.substring(lastAlphaIdx + '\nAlphaCode\n'.length);
+        assistantText = reply.substring(lastAlphaIdx + '\nMegaCode\n'.length);
       } else if (reply.startsWith('MegaCode\n')) {
         assistantText = reply.substring('MegaCode\n'.length);
-      } else if (reply.startsWith('AlphaCode\n')) {
-        assistantText = reply.substring('AlphaCode\n'.length);
+      } else if (reply.startsWith('MegaCode\n')) {
+        assistantText = reply.substring('MegaCode\n'.length);
       } else {
         assistantText = reply;
       }

@@ -1,4 +1,4 @@
-pub use crate::alphacode_tui_account_picker::{
+pub use crate::megacode_tui_account_picker::{
     AccountPicker, AccountPickerCommand, AccountPickerItem, AccountPickerSummary,
     AccountProviderKind, OverlayAction,
 };

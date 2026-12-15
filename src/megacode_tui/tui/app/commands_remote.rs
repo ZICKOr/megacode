@@ -1,5 +1,5 @@
 use super::{App, DisplayMessage};
-use crate::alphacode_tui::gateway::control::{
+use crate::megacode_tui::gateway::control::{
     RemoteCommand, RemoteStatus, ToggleOutcome, create_pairing_invite, parse_remote_command,
     revoke_device, set_gateway_enabled,
 };
@@ -7,7 +7,7 @@ use crate::alphacode_tui::gateway::control::{
 const REMOTE_HELP: &str = "\
 **`/remote`** - reach this session from another machine
 
-The gateway lets another computer or phone drive this alphacode server over the
+The gateway lets another computer or phone drive this megacode server over the
 network, using the same protocol the local UI speaks.
 
 - `/remote` or `/remote status` - gateway state, dial address, paired devices
@@ -65,7 +65,7 @@ fn toggle(app: &mut App, enabled: bool) {
                 format!(
                     "Remote access **enabled** on port `{}`.\n\n\
                      Restart the server to open the port:\n\n\
-                     ```\nalphacode server reload\n```\n\n\
+                     ```\nmegacode server reload\n```\n\n\
                      Then run `/remote pair` to authorize a device.\n\n\
                      Other machines will dial `{}`.\n",
                     status.port,
@@ -74,7 +74,7 @@ fn toggle(app: &mut App, enabled: bool) {
             } else {
                 "Remote access **disabled**.\n\n\
                  Restart the server to close the port:\n\n\
-                 ```\nalphacode server reload\n```\n\n\
+                 ```\nmegacode server reload\n```\n\n\
                  Paired devices are kept; use `/remote revoke <device>` to remove them.\n"
                     .to_string()
             };

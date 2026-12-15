@@ -81,7 +81,7 @@ impl Agent {
         &mut self,
         event_tx: mpsc::UnboundedSender<ServerEvent>,
     ) -> Result<()> {
-        let result = crate::alphacode_provider_core::request_audit::scope(
+        let result = crate::megacode_provider_core::request_audit::scope(
             self.session.id.clone(),
             self.run_turn_streaming_mpsc_audited(event_tx),
         )
@@ -108,7 +108,7 @@ impl Agent {
         // must refresh the subsystem timestamp whenever a turn starts. This
         // is one atomic store per turn (the streaming loop also touches
         // it on every event via `health::heartbeat("agent_loop")`).
-        crate::alphacode_app_core::health::heartbeat("agent_loop");
+        crate::megacode_app_core::health::heartbeat("agent_loop");
         // Register this turn's cancel signal in the process-global registry so
         // a cancel routed through *any* control handle for this session (even a
         // stale one built for a different agent object, e.g. after a
@@ -164,7 +164,7 @@ impl Agent {
             // call. Above the threshold, compact early so the turn cannot
             // hit the hard context limit mid-work (long autonomous sessions
             // run entirely through this streaming path).
-            if self.provider.uses_alphacode_compaction() && iteration_count > 1 {
+            if self.provider.uses_megacode_compaction() && iteration_count > 1 {
                 self.maybe_proactive_compact();
             }
             let repaired = self.repair_missing_tool_outputs();
@@ -468,7 +468,7 @@ impl Agent {
             };
 
             let provider_manages_tools = self.provider.handles_tools_internally();
-            let stream = crate::alphacode_provider_core::turn_stream::guard_stream(
+            let stream = crate::megacode_provider_core::turn_stream::guard_stream(
                 stream,
                 provider_manages_tools,
             );
@@ -585,7 +585,7 @@ impl Agent {
                 );
                 self.persist_session_best_effort("interrupted provider stream");
                 return Err(anyhow::anyhow!(
-                    crate::alphacode_provider_core::turn_stream::INCOMPLETE_STREAM
+                    crate::megacode_provider_core::turn_stream::INCOMPLETE_STREAM
                 ));
             }
 
@@ -990,7 +990,7 @@ impl Agent {
             });
 
             if self.provider.handles_tools_internally() {
-                tool_calls.retain(|tc| ALPHACODE_NATIVE_TOOLS.contains(&tc.name.as_str()));
+                tool_calls.retain(|tc| MEGACODE_NATIVE_TOOLS.contains(&tc.name.as_str()));
                 if tool_calls.is_empty() {
                     // === INJECTION POINT D: After provider-handled tools, before next API call ===
                     let injected = self.inject_soft_interrupts();

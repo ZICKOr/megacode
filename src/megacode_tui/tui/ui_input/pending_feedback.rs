@@ -40,7 +40,7 @@ pub(in crate::megacode_tui::tui::ui) fn pending_queue_preview(app: &dyn TuiState
 /// collapsing internal newlines to spaces for a single-line preview.
 /// When truncated, appends an ellipsis.
 pub(super) fn truncate_preview(text: &str, max_width: usize) -> String {
-    let safe_text = crate::alphacode_tui_render::single_line_text(text);
+    let safe_text = crate::megacode_tui_render::single_line_text(text);
     let single_line = safe_text.split_whitespace().collect::<Vec<_>>().join(" ");
     let trimmed = single_line.trim();
     if unicode_width::UnicodeWidthStr::width(trimmed) <= max_width {

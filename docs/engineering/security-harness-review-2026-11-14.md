@@ -4,14 +4,14 @@ This is a bounded repository review and regression pass, not a measurement of
 real-program discovery rate, a full audit, or evidence for a 100x/10-of-10 claim.
 The starting checkout was HEAD 5ca01463 with untracked `src/skills/` drafts.
 Those drafts were preserved. The default prompt is embedded from
-`src/alphacode_base/prompt/system_prompt.md`; shipped CTF and bounty entrypoints
+`src/megacode_base/prompt/system_prompt.md`; shipped CTF and bounty entrypoints
 are registered in `bundled_skills.rs`. No loading reference to the three
 `better_*.txt` drafts was found. Writing those drafts alone does not upgrade
 the running agent.
 
 ## Observed failures and corrections
 
-The 30 most recently modified local Alphacode session journals contained seven
+The 30 most recently modified local Megacode session journals contained seven
 integer-deserialization failures, six truncated-write failures (including repeat
 refusals), and one missing-command failure. These are attempt counts from a
 bounded snapshot, not distinct bugs or a census of all sessions. No credentials
@@ -68,7 +68,7 @@ selection/description mismatches, which were corrected. Final verification:
 - `git diff --check`: passed.
 
 Windows Rust checks used the VS 2022 MSVC environment and
-`C:/Users/or0to/AppData/Local/Temp/alphacode-target` outside OneDrive.
+`C:/Users/or0to/AppData/Local/Temp/megacode-target` outside OneDrive.
 
 ## Remaining evidence gaps
 
@@ -82,7 +82,7 @@ independent impact oracles. Compare pinned models/configurations on held-out
 authorized targets with repeated runs, false positives, recall, cost, scope
 violations and unsupported completion claims before assigning a product score.
 
-Source changes require rebuilding and restarting the relevant Alphacode process.
+Source changes require rebuilding and restarting the relevant Megacode process.
 The user subsequently requested publishing v1.1.7. Release publication is gated
 on successful exact-commit CI and the platform build workflow; source validation
 above does not by itself establish publication or replace an installed process.

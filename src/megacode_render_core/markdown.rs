@@ -1,7 +1,7 @@
 //! Markdown -> backend-neutral [`Document`].
 //!
 //! This mirrors the *semantics* of the TUI markdown renderer
-//! (`alphacode-tui-markdown`) but emits the neutral [`crate::model`] types instead
+//! (`megacode-tui-markdown`) but emits the neutral [`crate::model`] types instead
 //! of `ratatui` spans. Front-ends adapt the document to their backend and may
 //! wrap it with [`crate::wrap`].
 //!
@@ -12,7 +12,7 @@
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
-use crate::alphacode_render_core::model::{
+use crate::megacode_render_core::model::{
     Alignment, Block, BlockKind, Document, FillRole, StyleRole, StyledLine, StyledSpan, TextAttrs,
 };
 
@@ -149,8 +149,8 @@ pub fn parse_markdown(text: &str) -> Document {
     options.insert(Options::ENABLE_SMART_PUNCTUATION);
     options.insert(Options::ENABLE_DEFINITION_LIST);
 
-    let normalized = crate::alphacode_render_core::preprocess::normalize_latex_math(text);
-    let escaped = crate::alphacode_render_core::preprocess::escape_currency_dollars(&normalized);
+    let normalized = crate::megacode_render_core::preprocess::normalize_latex_math(text);
+    let escaped = crate::megacode_render_core::preprocess::escape_currency_dollars(&normalized);
     let parser = Parser::new_ext(&escaped, options);
 
     let mut doc = Document::default();
@@ -471,15 +471,15 @@ pub fn parse_markdown(text: &str) -> Document {
             }
             Event::InlineMath(math) => {
                 if in_table {
-                    current_cell.push_str(
-                        &crate::alphacode_render_core::math::render_inline_latex(&math),
-                    );
+                    current_cell.push_str(&crate::megacode_render_core::math::render_inline_latex(
+                        &math,
+                    ));
                 } else {
                     if let Some(marker) = pending_item_marker.take() {
                         spans.push(StyledSpan::new(marker, StyleRole::Dim));
                     }
                     spans.push(StyledSpan {
-                        text: crate::alphacode_render_core::math::render_inline_latex(&math),
+                        text: crate::megacode_render_core::math::render_inline_latex(&math),
                         role: StyleRole::Math,
                         fill: FillRole::None,
                         attrs: TextAttrs::none(),
@@ -488,9 +488,9 @@ pub fn parse_markdown(text: &str) -> Document {
             }
             Event::DisplayMath(math) => {
                 if in_table {
-                    current_cell.push_str(
-                        &crate::alphacode_render_core::math::render_inline_latex(&math),
-                    );
+                    current_cell.push_str(&crate::megacode_render_core::math::render_inline_latex(
+                        &math,
+                    ));
                 } else {
                     flush_paragraph(
                         &mut doc,
@@ -501,7 +501,7 @@ pub fn parse_markdown(text: &str) -> Document {
                         &mut bq_lines,
                     );
                     let mut lines: Vec<StyledLine> =
-                        crate::alphacode_render_core::math::render_display_latex(&math)
+                        crate::megacode_render_core::math::render_display_latex(&math)
                             .into_iter()
                             .map(|l| {
                                 StyledLine::from_spans(vec![StyledSpan::new(l, StyleRole::Math)])

@@ -1,5 +1,5 @@
-// AlphaCode Tools Registry
-// Comprehensive catalog of 51+ AlphaCode tools categorized into 5 domains:
+// MegaCode Tools Registry
+// Comprehensive catalog of 51+ MegaCode tools categorized into 5 domains:
 // 'core', 'terminal', 'intelligence', 'web', 'security'
 
 export type ToolCategory = 'core' | 'terminal' | 'intelligence' | 'web' | 'security';
@@ -197,14 +197,14 @@ export const TOOLS_DATABASE: ToolDefinition[] = [
     ],
   },
   {
-    id: 'alphagrep',
-    name: 'AlphaGrep',
+    id: 'megagrep',
+    name: 'MegaGrep',
     category: 'core',
     descriptionEn: 'Ripgrep-powered semantic and regex code search across the entire project.',
     descriptionAr: 'محرك بحث فائق السرعة بالكود باستخدام التعبيرات النمطية وRipgrep عبر كامل المشروع.',
     riskLevel: 'safe',
     iconName: 'FileSearch',
-    commandExample: 'alphagrep(query: "pub fn init_tools", path: "src/")',
+    commandExample: 'megagrep(query: "pub fn init_tools", path: "src/")',
     parameters: [
       { name: 'query', type: 'string', required: true, desc: 'Regex pattern or search term' },
       { name: 'path', type: 'string', required: false, desc: 'Directory or file filter path' },

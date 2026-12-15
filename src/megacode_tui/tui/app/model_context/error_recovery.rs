@@ -317,7 +317,7 @@ impl App {
             }
 
             // Redraw UI while we wait
-            let _ = terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, self));
+            let _ = terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, self));
 
             let compaction = self.registry.compaction();
             let done = if let Ok(mut manager) = compaction.try_write() {

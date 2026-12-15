@@ -6,24 +6,24 @@
 //! ambient cycles: scheduling, spawning agent sessions, handling results, and
 //! providing status for the TUI widget and debug socket.
 
-use crate::alphacode_agent_runtime::{
+use crate::megacode_agent_runtime::{
     SoftInterruptMessage, SoftInterruptQueue, SoftInterruptSource,
 };
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::ambient::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::ambient::{
     self, AmbientCycleResult, AmbientLock, AmbientManager, AmbientState, AmbientStatus,
     CycleStatus, ScheduleTarget, ScheduledItem,
 };
-use crate::alphacode_app_core::ambient_scheduler::{AdaptiveScheduler, AmbientSchedulerConfig};
-use crate::alphacode_app_core::config::config;
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::memory::MemoryManager;
-use crate::alphacode_app_core::notifications::NotificationDispatcher;
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::safety::SafetySystem;
-use crate::alphacode_app_core::session::Session;
-use crate::alphacode_app_core::tool;
-use crate::alphacode_app_core::tool::ambient as ambient_tools;
+use crate::megacode_app_core::ambient_scheduler::{AdaptiveScheduler, AmbientSchedulerConfig};
+use crate::megacode_app_core::config::config;
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::memory::MemoryManager;
+use crate::megacode_app_core::notifications::NotificationDispatcher;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::safety::SafetySystem;
+use crate::megacode_app_core::session::Session;
+use crate::megacode_app_core::tool;
+use crate::megacode_app_core::tool::ambient as ambient_tools;
 use chrono::Utc;
 use std::path::Path;
 use std::sync::Arc;
@@ -340,7 +340,7 @@ impl AmbientRunnerHandle {
 
     /// Get recent transcript log summaries.
     pub async fn log_json(&self) -> String {
-        let transcripts_dir = match crate::storage::alphacode_dir() {
+        let transcripts_dir = match crate::storage::megacode_dir() {
             Ok(d) => d.join("ambient").join("transcripts"),
             Err(e) => return format!("{{\"error\": \"{}\"}}", e),
         };
@@ -377,7 +377,7 @@ impl AmbientRunnerHandle {
     }
 
     async fn wait_for_request_done(
-        client: &mut crate::alphacode_app_core::server::Client,
+        client: &mut crate::megacode_app_core::server::Client,
         request_id: u64,
     ) -> anyhow::Result<()> {
         loop {
@@ -392,7 +392,7 @@ impl AmbientRunnerHandle {
     }
 
     async fn notify_live_session(&self, session_id: &str, message: &str) -> anyhow::Result<()> {
-        let mut client = crate::alphacode_app_core::server::Client::connect().await?;
+        let mut client = crate::megacode_app_core::server::Client::connect().await?;
         let request_id = client.notify_session(session_id, message).await?;
         Self::wait_for_request_done(&mut client, request_id).await
     }
@@ -1046,7 +1046,7 @@ impl AmbientRunnerHandle {
         system_prompt: String,
         initial_message: String,
     ) -> anyhow::Result<AmbientCycleResult> {
-        use crate::alphacode_app_core::ambient::VisibleCycleContext;
+        use crate::megacode_app_core::ambient::VisibleCycleContext;
 
         self.set_running_detail("launching visible TUI").await;
 
@@ -1062,18 +1062,18 @@ impl AmbientRunnerHandle {
             let _ = std::fs::remove_file(&result_path);
         }
 
-        // Find the alphacode binary
-        let alphacode_bin =
-            std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("alphacode"));
+        // Find the megacode binary
+        let megacode_bin =
+            std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("megacode"));
 
-        // Spawn kitty with `alphacode ambient run-visible`
-        logging::info("Ambient visible: spawning kitty with alphacode TUI");
+        // Spawn kitty with `megacode ambient run-visible`
+        logging::info("Ambient visible: spawning kitty with megacode TUI");
         let child = std::process::Command::new("kitty")
             .args([
                 "--title",
-                "🤖 alphacode ambient cycle",
+                "🤖 megacode ambient cycle",
                 "-e",
-                &alphacode_bin.to_string_lossy(),
+                &megacode_bin.to_string_lossy(),
                 "ambient",
                 "run-visible",
             ])

@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn test_session_exists_roundtrip() -> Result<()> {
     let tmp_dir = std::env::temp_dir().join(format!(
-        "alphacode-session-test-{}",
+        "megacode-session-test-{}",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|e| anyhow!(e))?
@@ -67,11 +67,11 @@ fn initial_session_context_preserves_explicitly_bound_cwd_when_inserted() -> Res
     let _env_lock = lock_env();
     let _cwd_guard = CwdGuard::enter();
     let first_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-first-")
+        .prefix("megacode-session-context-first-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     let second_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-second-")
+        .prefix("megacode-session-context-second-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     std::env::set_current_dir(first_dir.path()).map_err(|e| anyhow!(e))?;
@@ -101,11 +101,11 @@ fn initial_session_context_can_refresh_before_real_conversation() -> Result<()> 
     let _env_lock = lock_env();
     let _cwd_guard = CwdGuard::enter();
     let first_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-stale-")
+        .prefix("megacode-session-context-stale-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     let second_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-real-")
+        .prefix("megacode-session-context-real-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     std::env::set_current_dir(first_dir.path()).map_err(|e| anyhow!(e))?;
@@ -143,11 +143,11 @@ fn initial_session_context_does_not_refresh_after_real_conversation() -> Result<
     let _env_lock = lock_env();
     let _cwd_guard = CwdGuard::enter();
     let first_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-original-")
+        .prefix("megacode-session-context-original-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     let second_dir = tempfile::Builder::new()
-        .prefix("alphacode-session-context-late-")
+        .prefix("megacode-session-context-late-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
     std::env::set_current_dir(first_dir.path()).map_err(|e| anyhow!(e))?;
@@ -205,10 +205,10 @@ fn existing_non_empty_session_does_not_get_retroactive_session_context() {
 fn load_startup_stub_preserves_metadata_but_skips_heavy_vectors() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-startup-stub-test-")
+        .prefix("megacode-startup-stub-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_startup_stub_roundtrip";
     let mut session = Session::create_with_id(
@@ -240,9 +240,9 @@ fn load_startup_stub_preserves_metadata_but_skips_heavy_vectors() -> Result<()> 
         working_dir: Some(temp_home.path().to_string_lossy().to_string()),
         provider: "openai".to_string(),
         model: "gpt-5.4".to_string(),
-        alphacode_version: "test".to_string(),
-        alphacode_git_hash: Some("abc123".to_string()),
-        alphacode_git_dirty: Some(false),
+        megacode_version: "test".to_string(),
+        megacode_git_hash: Some("abc123".to_string()),
+        megacode_git_dirty: Some(false),
         os: "linux".to_string(),
         arch: "x86_64".to_string(),
         pid: 123,
@@ -282,10 +282,10 @@ fn load_startup_stub_preserves_metadata_but_skips_heavy_vectors() -> Result<()> 
 fn load_for_remote_startup_preserves_messages_and_replay_but_skips_heavy_vectors() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-remote-startup-test-")
+        .prefix("megacode-remote-startup-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_remote_startup_roundtrip";
     let mut session = Session::create_with_id(
@@ -314,9 +314,9 @@ fn load_for_remote_startup_preserves_messages_and_replay_but_skips_heavy_vectors
         working_dir: Some(temp_home.path().to_string_lossy().to_string()),
         provider: "openai".to_string(),
         model: "gpt-5.4".to_string(),
-        alphacode_version: "test".to_string(),
-        alphacode_git_hash: Some("abc123".to_string()),
-        alphacode_git_dirty: Some(false),
+        megacode_version: "test".to_string(),
+        megacode_git_hash: Some("abc123".to_string()),
+        megacode_git_dirty: Some(false),
         os: "linux".to_string(),
         arch: "x86_64".to_string(),
         pid: 123,
@@ -351,7 +351,7 @@ fn load_for_remote_startup_preserves_messages_and_replay_but_skips_heavy_vectors
 #[test]
 fn test_create_marks_debug_when_test_session_env_enabled() {
     let _env_lock = lock_env();
-    let _test_flag = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _test_flag = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
 
     let s1 = Session::create(None, None);
     assert!(s1.is_debug);
@@ -363,7 +363,7 @@ fn test_create_marks_debug_when_test_session_env_enabled() {
 #[test]
 fn test_create_not_debug_when_test_session_env_disabled() {
     let _env_lock = lock_env();
-    let _test_flag = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "0");
+    let _test_flag = EnvVarGuard::set("MEGACODE_TEST_SESSION", "0");
 
     let s = Session::create(None, None);
     assert!(!s.is_debug);
@@ -373,11 +373,11 @@ fn test_create_not_debug_when_test_session_env_disabled() {
 fn test_recover_crashed_sessions_preserves_debug_flag() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-recover-debug-test-")
+        .prefix("megacode-recover-debug-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
-    let _test_flag = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "0");
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
+    let _test_flag = EnvVarGuard::set("MEGACODE_TEST_SESSION", "0");
 
     let mut crashed = Session::create_with_id(
         "session_recover_debug_source".to_string(),
@@ -407,11 +407,11 @@ fn test_recover_crashed_sessions_preserves_debug_flag() -> Result<()> {
 fn test_recover_crashed_sessions_by_ids_restores_only_selected_group() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-recover-selected-crash-test-")
+        .prefix("megacode-recover-selected-crash-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
-    let _test_flag = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "0");
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
+    let _test_flag = EnvVarGuard::set("MEGACODE_TEST_SESSION", "0");
 
     let now = Utc::now();
     for (id, active_at) in [
@@ -451,10 +451,10 @@ fn test_recover_crashed_sessions_by_ids_restores_only_selected_group() -> Result
 fn test_save_persists_full_session_content() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-save-test-")
+        .prefix("megacode-session-save-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_save_persist_test".to_string(),
@@ -820,10 +820,10 @@ fn test_compacted_history_window_counts_renderable_messages_not_hidden_reminders
 fn reasoning_trace_survives_session_save_and_load() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-reasoning-persist-test-")
+        .prefix("megacode-reasoning-persist-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let session_id = "session_reasoning_trace_roundtrip";
     let mut session = Session::create_with_id(session_id.to_string(), None, None);

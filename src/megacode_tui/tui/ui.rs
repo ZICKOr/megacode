@@ -21,8 +21,8 @@ use super::visual_debug::{
     MessageCapture, RenderTimingCapture,
 };
 use super::{DisplayMessage, DisplayMessageRoleExt, ProcessingStatus, TuiState};
-use crate::alphacode_tui::message::ToolCall;
-use crate::alphacode_tui_render::chrome::fill_background;
+use crate::megacode_tui::message::ToolCall;
+use crate::megacode_tui_render::chrome::fill_background;
 use ratatui::{prelude::*, widgets::Paragraph};
 use serde::Serialize;
 #[cfg(test)]
@@ -96,11 +96,11 @@ mod transcript_search_ui;
 // toast layer can reuse its easing helpers too.
 #[path = "ui_viewport.rs"]
 mod viewport;
-use crate::alphacode_tui::tui::mermaid;
+use crate::megacode_tui::tui::mermaid;
 #[cfg(test)]
-use crate::alphacode_tui::tui::ui_transitions::extract_line_text;
+use crate::megacode_tui::tui::ui_transitions::extract_line_text;
 #[cfg(test)]
-use crate::alphacode_tui::tui::ui_transitions::inline_ui_gap_height;
+use crate::megacode_tui::tui::ui_transitions::inline_ui_gap_height;
 #[cfg(test)]
 pub(crate) use box_utils::truncate_line_to_width;
 use box_utils::{
@@ -748,7 +748,7 @@ pub(crate) fn take_tail_follow_snap_request() -> bool {
 /// in-process replacement case precisely, and this fingerprint covers
 /// mutations that bypass it.
 pub(super) fn hash_text_for_cache(text: &str) -> u64 {
-    crate::alphacode_tui_messages::content_fingerprint(text.as_bytes())
+    crate::megacode_tui_messages::content_fingerprint(text.as_bytes())
 }
 
 #[path = "ui_layout.rs"]
@@ -777,8 +777,8 @@ use theme_support::{
     system_message_color, tool_color, user_bg, user_color, user_text, warning_color,
 };
 
-pub(crate) use crate::alphacode_tui_markdown::{CopyTargetKind, RawCopyTarget};
-pub(crate) use crate::alphacode_tui_messages::{
+pub(crate) use crate::megacode_tui_markdown::{CopyTargetKind, RawCopyTarget};
+pub(crate) use crate::megacode_tui_messages::{
     CopyTarget, EditToolRange, ImageRegion, MessageBoundary, PreparedChatFrame, PreparedMessages,
     PreparedSection, PreparedSectionKind, WrappedLineMap,
 };
@@ -1715,7 +1715,7 @@ impl Drop for RenderStateTestGuard {
 /// unlocked ones (`create_test_app`, used by ~570 tests). Acquiring
 /// unconditionally would deadlock the former; not acquiring at all lets the
 /// latter wipe state from under the former, which is the race behind
-/// alphacode-tui's intermittent layout failures.
+/// megacode-tui's intermittent layout failures.
 ///
 /// Tracking ownership per thread lets one function serve both: the outermost
 /// holder owns the guard, and nested calls become no-ops.
@@ -1784,7 +1784,7 @@ fn clear_test_render_state_locked() {
 #[cfg(test)]
 pub(crate) fn draw_onboarding_welcome_for_tests(
     frame: &mut ratatui::Frame,
-    app: &dyn crate::alphacode_tui::tui::TuiState,
+    app: &dyn crate::megacode_tui::tui::TuiState,
     area: ratatui::layout::Rect,
 ) {
     onboarding::draw_onboarding_welcome(frame, app, area);
@@ -1805,7 +1805,7 @@ enum CopyViewportData {
 
 #[derive(Clone)]
 struct CopyViewportSnapshot {
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     data: CopyViewportData,
     scroll: usize,
     visible_end: usize,
@@ -1884,7 +1884,7 @@ impl CopyViewportSnapshot {
             .image_regions
             .iter()
             .find(|region| {
-                region.render == crate::alphacode_tui_messages::ImageRegionRender::Fit
+                region.render == crate::megacode_tui_messages::ImageRegionRender::Fit
                     && region.abs_line_idx == abs_line + 1
             })
             .map(|region| region.hash)
@@ -1926,26 +1926,26 @@ fn copy_viewport_state() -> &'static Mutex<CopyViewportSnapshots> {
 
 fn copy_snapshot_slot_mut(
     snapshots: &mut CopyViewportSnapshots,
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
 ) -> &mut Option<CopyViewportSnapshot> {
     match pane {
-        crate::alphacode_tui::tui::CopySelectionPane::Chat => &mut snapshots.chat,
-        crate::alphacode_tui::tui::CopySelectionPane::SidePane => &mut snapshots.side,
-        crate::alphacode_tui::tui::CopySelectionPane::Input => &mut snapshots.input,
+        crate::megacode_tui::tui::CopySelectionPane::Chat => &mut snapshots.chat,
+        crate::megacode_tui::tui::CopySelectionPane::SidePane => &mut snapshots.side,
+        crate::megacode_tui::tui::CopySelectionPane::Input => &mut snapshots.input,
     }
 }
 
 fn copy_snapshot_for_pane(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
 ) -> Option<CopyViewportSnapshot> {
     #[cfg(test)]
     {
         TEST_COPY_VIEWPORT.with(|snapshots| {
             let snapshots = snapshots.borrow().clone();
             match pane {
-                crate::alphacode_tui::tui::CopySelectionPane::Chat => snapshots.chat,
-                crate::alphacode_tui::tui::CopySelectionPane::SidePane => snapshots.side,
-                crate::alphacode_tui::tui::CopySelectionPane::Input => snapshots.input,
+                crate::megacode_tui::tui::CopySelectionPane::Chat => snapshots.chat,
+                crate::megacode_tui::tui::CopySelectionPane::SidePane => snapshots.side,
+                crate::megacode_tui::tui::CopySelectionPane::Input => snapshots.input,
             }
         })
     }
@@ -1953,9 +1953,9 @@ fn copy_snapshot_for_pane(
     {
         let snapshots = copy_viewport_state().lock().ok()?.clone();
         match pane {
-            crate::alphacode_tui::tui::CopySelectionPane::Chat => snapshots.chat,
-            crate::alphacode_tui::tui::CopySelectionPane::SidePane => snapshots.side,
-            crate::alphacode_tui::tui::CopySelectionPane::Input => snapshots.input,
+            crate::megacode_tui::tui::CopySelectionPane::Chat => snapshots.chat,
+            crate::megacode_tui::tui::CopySelectionPane::SidePane => snapshots.side,
+            crate::megacode_tui::tui::CopySelectionPane::Input => snapshots.input,
         }
     }
 }
@@ -1979,7 +1979,7 @@ pub(crate) fn clear_copy_viewport_snapshot() {
     reason = "Viewport snapshot helpers carry explicit render state to avoid hidden globals in call sites"
 )]
 fn record_copy_pane_snapshot(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     wrapped_plain_lines: Arc<Vec<String>>,
     wrapped_copy_offsets: Arc<Vec<usize>>,
     raw_plain_lines: Arc<Vec<String>>,
@@ -2038,9 +2038,9 @@ fn record_copy_viewport_frame_snapshot(
         TEST_COPY_VIEWPORT.with(|state| {
             *copy_snapshot_slot_mut(
                 &mut state.borrow_mut(),
-                crate::alphacode_tui::tui::CopySelectionPane::Chat,
+                crate::megacode_tui::tui::CopySelectionPane::Chat,
             ) = Some(CopyViewportSnapshot {
-                pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+                pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
                 data: CopyViewportData::ChatFrame { prepared },
                 scroll,
                 visible_end,
@@ -2054,9 +2054,9 @@ fn record_copy_viewport_frame_snapshot(
     if let Ok(mut state) = copy_viewport_state().lock() {
         *copy_snapshot_slot_mut(
             &mut state,
-            crate::alphacode_tui::tui::CopySelectionPane::Chat,
+            crate::megacode_tui::tui::CopySelectionPane::Chat,
         ) = Some(CopyViewportSnapshot {
-            pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+            pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
             data: CopyViewportData::ChatFrame { prepared },
             scroll,
             visible_end,
@@ -2081,7 +2081,7 @@ pub(crate) fn record_side_pane_snapshot_precomputed(
     left_margins: &[u16],
 ) {
     record_copy_pane_snapshot(
-        crate::alphacode_tui::tui::CopySelectionPane::SidePane,
+        crate::megacode_tui::tui::CopySelectionPane::SidePane,
         wrapped_plain_lines,
         wrapped_copy_offsets,
         raw_plain_lines,
@@ -2109,7 +2109,7 @@ pub(crate) fn record_copy_viewport_snapshot(
     left_margins: &[u16],
 ) {
     record_copy_pane_snapshot(
-        crate::alphacode_tui::tui::CopySelectionPane::Chat,
+        crate::megacode_tui::tui::CopySelectionPane::Chat,
         wrapped_plain_lines,
         wrapped_copy_offsets,
         raw_plain_lines,
@@ -2158,7 +2158,7 @@ pub(crate) fn record_side_pane_snapshot(
     content_area: Rect,
 ) {
     record_pane_snapshot_from_lines(
-        crate::alphacode_tui::tui::CopySelectionPane::SidePane,
+        crate::megacode_tui::tui::CopySelectionPane::SidePane,
         wrapped_lines,
         scroll,
         visible_end,
@@ -2178,7 +2178,7 @@ pub(crate) fn record_chat_overlay_copy_snapshot(
     content_area: Rect,
 ) {
     record_pane_snapshot_from_lines(
-        crate::alphacode_tui::tui::CopySelectionPane::Chat,
+        crate::megacode_tui::tui::CopySelectionPane::Chat,
         wrapped_lines,
         scroll,
         visible_end,
@@ -2209,7 +2209,7 @@ pub(crate) fn record_input_copy_snapshot(
     left_margins: &[u16],
 ) {
     record_copy_pane_snapshot(
-        crate::alphacode_tui::tui::CopySelectionPane::Input,
+        crate::megacode_tui::tui::CopySelectionPane::Input,
         data.wrapped_plain_lines,
         data.wrapped_copy_offsets,
         data.raw_plain_lines,
@@ -2222,7 +2222,7 @@ pub(crate) fn record_input_copy_snapshot(
 }
 
 fn record_pane_snapshot_from_lines(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     wrapped_lines: &[Line<'static>],
     scroll: usize,
     visible_end: usize,
@@ -2258,7 +2258,7 @@ fn record_pane_snapshot_from_lines(
 pub(crate) fn copy_point_from_screen(
     column: u16,
     row: u16,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     #[cfg(test)]
     {
         TEST_COPY_VIEWPORT.with(|snapshots| {
@@ -2317,13 +2317,13 @@ fn edge_autoscroll_zone_rows(height: u16) -> u16 {
 mod edge_autoscroll_zone_tests;
 
 pub(crate) fn copy_pane_vertical_edge_point(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     column: u16,
     row: u16,
-) -> Option<(crate::alphacode_tui::tui::CopySelectionPoint, bool)> {
+) -> Option<(crate::megacode_tui::tui::CopySelectionPoint, bool)> {
     // The prompt composer cannot be wheel-scrolled, so it has no browser-style
     // edge auto-scroll. Drags past its edge clamp via `copy_pane_drag_point`.
-    if pane == crate::alphacode_tui::tui::CopySelectionPane::Input {
+    if pane == crate::megacode_tui::tui::CopySelectionPane::Input {
         return None;
     }
     let snapshot = copy_snapshot_for_pane(pane)?;
@@ -2376,10 +2376,10 @@ pub(crate) fn copy_pane_vertical_edge_point(
 /// that line, and dragging above the first visible line snaps to its start, so
 /// the boundary line is fully covered even when there is nothing more to scroll.
 pub(crate) fn copy_pane_drag_point(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     column: u16,
     row: u16,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let snapshot = copy_snapshot_for_pane(pane)?;
     let area = snapshot.content_area;
     if area.width == 0 || area.height == 0 {
@@ -2405,7 +2405,7 @@ pub(crate) fn copy_pane_drag_point(
     // Below the visible content: snap to the end of the last visible line.
     if row >= last_row {
         let text = snapshot.wrapped_plain_line(last_visible_line).unwrap_or("");
-        return Some(crate::alphacode_tui::tui::CopySelectionPoint {
+        return Some(crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line: last_visible_line,
             column: line_display_width(text),
@@ -2414,7 +2414,7 @@ pub(crate) fn copy_pane_drag_point(
 
     // Above the visible content: snap to the start of the first visible line.
     if row <= area.y {
-        return Some(crate::alphacode_tui::tui::CopySelectionPoint {
+        return Some(crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line: first_visible_line,
             column: snapshot
@@ -2426,7 +2426,7 @@ pub(crate) fn copy_pane_drag_point(
     // Interior row that maps to no line (e.g. a blank gap row between/after
     // content within the visible band): fall back to the boundary-clamped point.
     copy_point_from_snapshot(&snapshot, clamped_col, row.clamp(area.y, last_row)).or(Some(
-        crate::alphacode_tui::tui::CopySelectionPoint {
+        crate::megacode_tui::tui::CopySelectionPoint {
             pane,
             abs_line: last_visible_line,
             column: line_display_width(
@@ -2440,9 +2440,9 @@ pub(crate) fn copy_pane_drag_point(
 /// mouse position. Uses the top/bottom boundary row of the pane and its left
 /// content column so the selection keeps extending to the freshly revealed line.
 pub(crate) fn copy_pane_autoscroll_edge_point(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     upward: bool,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let snapshot = copy_snapshot_for_pane(pane)?;
     let area = snapshot.content_area;
     if area.width == 0 || area.height == 0 {
@@ -2460,22 +2460,22 @@ pub(crate) fn copy_pane_autoscroll_edge_point(
 pub(crate) fn copy_viewport_point_from_screen(
     column: u16,
     row: u16,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let point = copy_point_from_screen(column, row)?;
-    (point.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat).then_some(point)
+    (point.pane == crate::megacode_tui::tui::CopySelectionPane::Chat).then_some(point)
 }
 
 #[cfg(test)]
 pub(crate) fn side_pane_point_from_screen(
     column: u16,
     row: u16,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let point = copy_point_from_screen(column, row)?;
-    (point.pane == crate::alphacode_tui::tui::CopySelectionPane::SidePane).then_some(point)
+    (point.pane == crate::megacode_tui::tui::CopySelectionPane::SidePane).then_some(point)
 }
 
 fn copy_pane_line_text(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
+    pane: crate::megacode_tui::tui::CopySelectionPane,
     abs_line: usize,
 ) -> Option<String> {
     copy_snapshot_for_pane(pane)?
@@ -2484,60 +2484,57 @@ fn copy_pane_line_text(
 }
 
 pub(crate) fn copy_viewport_line_text(abs_line: usize) -> Option<String> {
-    copy_pane_line_text(crate::alphacode_tui::tui::CopySelectionPane::Chat, abs_line)
+    copy_pane_line_text(crate::megacode_tui::tui::CopySelectionPane::Chat, abs_line)
 }
 
 pub(crate) fn side_pane_line_text(abs_line: usize) -> Option<String> {
     copy_pane_line_text(
-        crate::alphacode_tui::tui::CopySelectionPane::SidePane,
+        crate::megacode_tui::tui::CopySelectionPane::SidePane,
         abs_line,
     )
 }
 
 pub(crate) fn input_pane_line_text(abs_line: usize) -> Option<String> {
-    copy_pane_line_text(
-        crate::alphacode_tui::tui::CopySelectionPane::Input,
-        abs_line,
-    )
+    copy_pane_line_text(crate::megacode_tui::tui::CopySelectionPane::Input, abs_line)
 }
 
-fn copy_pane_line_count(pane: crate::alphacode_tui::tui::CopySelectionPane) -> Option<usize> {
+fn copy_pane_line_count(pane: crate::megacode_tui::tui::CopySelectionPane) -> Option<usize> {
     Some(copy_snapshot_for_pane(pane)?.wrapped_plain_line_count())
 }
 
 pub(crate) fn copy_viewport_line_count() -> Option<usize> {
-    copy_pane_line_count(crate::alphacode_tui::tui::CopySelectionPane::Chat)
+    copy_pane_line_count(crate::megacode_tui::tui::CopySelectionPane::Chat)
 }
 
 pub(crate) fn side_pane_line_count() -> Option<usize> {
-    copy_pane_line_count(crate::alphacode_tui::tui::CopySelectionPane::SidePane)
+    copy_pane_line_count(crate::megacode_tui::tui::CopySelectionPane::SidePane)
 }
 
 pub(crate) fn input_pane_line_count() -> Option<usize> {
-    copy_pane_line_count(crate::alphacode_tui::tui::CopySelectionPane::Input)
+    copy_pane_line_count(crate::megacode_tui::tui::CopySelectionPane::Input)
 }
 
 pub(crate) fn copy_viewport_visible_range() -> Option<(usize, usize)> {
-    let snapshot = copy_snapshot_for_pane(crate::alphacode_tui::tui::CopySelectionPane::Chat)?;
+    let snapshot = copy_snapshot_for_pane(crate::megacode_tui::tui::CopySelectionPane::Chat)?;
     Some((snapshot.scroll, snapshot.visible_end))
 }
 
 #[cfg(test)]
 pub(crate) fn side_pane_visible_range() -> Option<(usize, usize)> {
-    let snapshot = copy_snapshot_for_pane(crate::alphacode_tui::tui::CopySelectionPane::SidePane)?;
+    let snapshot = copy_snapshot_for_pane(crate::megacode_tui::tui::CopySelectionPane::SidePane)?;
     Some((snapshot.scroll, snapshot.visible_end))
 }
 
 pub(crate) fn copy_pane_first_visible_point(
-    pane: crate::alphacode_tui::tui::CopySelectionPane,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+    pane: crate::megacode_tui::tui::CopySelectionPane,
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let snapshot = copy_snapshot_for_pane(pane)?;
     if snapshot.scroll >= snapshot.visible_end
         || snapshot.scroll >= snapshot.wrapped_plain_line_count()
     {
         return None;
     }
-    Some(crate::alphacode_tui::tui::CopySelectionPoint {
+    Some(crate::megacode_tui::tui::CopySelectionPoint {
         pane,
         abs_line: snapshot.scroll,
         column: 0,
@@ -2545,7 +2542,7 @@ pub(crate) fn copy_pane_first_visible_point(
 }
 
 pub(crate) fn copy_selection_text(
-    range: crate::alphacode_tui::tui::CopySelectionRange,
+    range: crate::megacode_tui::tui::CopySelectionRange,
 ) -> Option<String> {
     if range.start.pane != range.end.pane {
         return None;
@@ -2620,7 +2617,7 @@ pub(crate) fn copy_selection_text(
 /// so the status line "N chars · M lines" matches what would be copied, but is
 /// allocation-free so it can run cheaply on every render frame / drag move.
 pub(crate) fn copy_selection_metrics(
-    range: crate::alphacode_tui::tui::CopySelectionRange,
+    range: crate::megacode_tui::tui::CopySelectionRange,
 ) -> Option<(usize, usize)> {
     if range.start.pane != range.end.pane {
         return None;
@@ -2685,7 +2682,7 @@ pub(crate) fn link_target_from_screen(column: u16, row: u16) -> Option<String> {
     let point = copy_point_from_screen(column, row)?;
     // Clicking a URL you are still composing should reposition the caret, not
     // open the link; only transcript/side-pane links are click-to-open.
-    if point.pane == crate::alphacode_tui::tui::CopySelectionPane::Input {
+    if point.pane == crate::megacode_tui::tui::CopySelectionPane::Input {
         return None;
     }
     let snapshot = copy_snapshot_for_pane(point.pane)?;
@@ -2708,7 +2705,7 @@ pub(crate) fn inline_image_expand_target_from_screen(column: u16, row: u16) -> O
 /// token count, so the tldr text itself stays selectable.
 pub(crate) fn swarm_expand_target_from_screen(column: u16, row: u16) -> Option<usize> {
     let point = copy_point_from_screen(column, row)?;
-    if point.pane != crate::alphacode_tui::tui::CopySelectionPane::Chat {
+    if point.pane != crate::megacode_tui::tui::CopySelectionPane::Chat {
         return None;
     }
     let snapshot = copy_snapshot_for_pane(point.pane)?;
@@ -2755,7 +2752,7 @@ pub(crate) fn inline_image_body_target_from_screen(
         CopyViewportData::Dense { .. } => return None,
     };
     let region = prepared.image_regions.iter().find(|region| {
-        region.render == crate::alphacode_tui_messages::ImageRegionRender::Fit
+        region.render == crate::megacode_tui_messages::ImageRegionRender::Fit
             && point.abs_line >= region.abs_line_idx
             && point.abs_line < region.end_line
     })?;
@@ -2784,7 +2781,7 @@ pub(crate) fn inline_image_body_target_from_screen(
 /// image size), so external drivers (debug socket) can compute real click
 /// targets against the running TUI.
 pub(crate) fn debug_chat_image_regions_json() -> String {
-    let Some(snapshot) = copy_snapshot_for_pane(crate::alphacode_tui::tui::CopySelectionPane::Chat)
+    let Some(snapshot) = copy_snapshot_for_pane(crate::megacode_tui::tui::CopySelectionPane::Chat)
     else {
         return "{\"error\":\"no chat snapshot\"}".to_string();
     };
@@ -2869,7 +2866,7 @@ pub fn draw(frame: &mut Frame, app: &dyn TuiState) {
     // epoch here so the memo is scoped to exactly this frame.
     app.advance_command_suggestions_epoch();
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        crate::alphacode_tui::tui::markdown::with_deferred_mermaid_render_context(|| {
+        crate::megacode_tui::tui::markdown::with_deferred_mermaid_render_context(|| {
             draw_inner(frame, app)
         })
     })) {
@@ -2880,13 +2877,13 @@ pub fn draw(frame: &mut Frame, app: &dyn TuiState) {
     // configured colors, which must not be luminance-flipped. Working at the
     // buffer level covers every widget and overlay without touching individual
     // color call sites. See `palette::adapt_buffer_for_palette` for the ordering.
-    crate::alphacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
-    crate::alphacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
+    crate::megacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
+    crate::megacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
     adapt_buffer_for_emoji_preference(frame.buffer_mut());
     // Cache eviction/clearing can outlive the last visible image. Carry Kitty
     // deletion commands on any completed frame so terminal-side pixel storage
     // is reclaimed even when no image widget renders again.
-    crate::alphacode_tui::tui::mermaid::render_pending_terminal_image_cleanup(frame.buffer_mut());
+    crate::megacode_tui::tui::mermaid::render_pending_terminal_image_cleanup(frame.buffer_mut());
 }
 /// Transcript line counts can exceed terminal coordinate limits. Decide
 /// scrolling before converting any dimensions to Ratatui's u16 coordinates.
@@ -3050,7 +3047,7 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
     // Check diagram display mode and get active diagrams early so we can
     // determine the horizontal split before computing input width etc.
     let diagram_mode = app.diagram_mode();
-    let diagram_count = crate::alphacode_tui_mermaid::visible_diagram_count();
+    let diagram_count = crate::megacode_tui_mermaid::visible_diagram_count();
     let selected_index = if diagram_count > 0 {
         app.diagram_index().min(diagram_count - 1)
     } else {
@@ -3261,10 +3258,10 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
     {
         let members = app.inline_swarm_members();
         if chat_area.width >= 24 {
-            let focus_key = crate::alphacode_tui::tui::keybind::swarm_panel_focus_key_label();
+            let focus_key = crate::megacode_tui::tui::keybind::swarm_panel_focus_key_label();
             // Use the same smooth cadence as the primary status spinner.
             let spinner_frame = (app.animation_elapsed()
-                * crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
+                * crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
                 as usize;
             // Focused budget: chips + hints + a ~14-line detail viewport, but
             // never more than a third of the chat column so the transcript
@@ -3404,7 +3401,7 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
     let onboarding_takes_over = onboarding_welcome
         && !matches!(
             app.onboarding_welcome_kind(),
-            crate::alphacode_tui::tui::OnboardingWelcomeKind::Suggestions
+            crate::megacode_tui::tui::OnboardingWelcomeKind::Suggestions
         );
     if onboarding_takes_over {
         onboarding::draw_onboarding_welcome(frame, app, chat_area);
@@ -3694,7 +3691,7 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
     } else if swarm_page_active {
         let members = app.inline_swarm_members();
         let spinner_frame = (app.animation_elapsed()
-            * crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
+            * crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
             as usize;
         let lines = super::info_widget::swarm_gallery::render_swarm_page_lines(
             &members,
@@ -3721,7 +3718,7 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
         )
     };
 
-    crate::alphacode_tui::tui::reset_pinned_diagram_debug_snapshot();
+    crate::megacode_tui::tui::reset_pinned_diagram_debug_snapshot();
     // Render pinned diagram if we have one
     if let (Some(diagram_info), Some(area)) = (&pinned_diagram, diagram_area) {
         if let Some(ref mut capture) = debug_capture {
@@ -3742,7 +3739,7 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
         );
     }
 
-    crate::alphacode_tui::tui::clear_side_panel_debug_snapshot();
+    crate::megacode_tui::tui::clear_side_panel_debug_snapshot();
     if let Some(diff_area) = diff_pane_area {
         if has_side_panel_content {
             if let Some(ref mut capture) = debug_capture {
@@ -4011,9 +4008,9 @@ fn draw_inner(frame: &mut Frame, app: &dyn TuiState) {
 
         let mut capture = capture;
         capture.render_timing = Some(render_timing);
-        capture.mermaid = crate::alphacode_tui::tui::mermaid::debug_stats_json();
-        capture.side_panel = crate::alphacode_tui::tui::side_panel_debug_json();
-        capture.markdown = crate::alphacode_tui::tui::markdown::debug_stats_json();
+        capture.mermaid = crate::megacode_tui::tui::mermaid::debug_stats_json();
+        capture.side_panel = crate::megacode_tui::tui::side_panel_debug_json();
+        capture.markdown = crate::megacode_tui::tui::markdown::debug_stats_json();
         capture.theme = overlays::debug_palette_json();
         visual_debug::record_frame(capture.build());
     }

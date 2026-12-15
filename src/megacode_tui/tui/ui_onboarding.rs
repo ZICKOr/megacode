@@ -7,7 +7,7 @@
 //! Layout, top to bottom, vertically centered in the chat area:
 //!   1. Grayed telemetry notice header.
 //!   2. The animated donut (attention grab).
-//!   3. "Welcome to alphacode" title.
+//!   3. "Welcome to megacode" title.
 //!   4. The login / getting-started prompt with suggestions.
 //!
 //! The donut is drawn as a live widget (not part of the cached transcript) so
@@ -15,9 +15,9 @@
 
 use super::animations;
 use super::dim_color;
-use crate::alphacode_tui::tui::TuiState;
-use crate::alphacode_tui::tui::color_support::rgb;
-use crate::alphacode_tui::tui::ui_professional::section_banner;
+use crate::megacode_tui::tui::TuiState;
+use crate::megacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::tui::ui_professional::section_banner;
 use ratatui::prelude::*;
 use ratatui::widgets::Paragraph;
 use unicode_width::UnicodeWidthStr;
@@ -27,7 +27,7 @@ const GAP: u16 = 1;
 
 /// Accent color for the welcome title.
 fn welcome_accent() -> Color {
-    crate::alphacode_tui::tui::brand_ux::BrandTheme::accent()
+    crate::megacode_tui::tui::brand_ux::BrandTheme::accent()
 }
 
 /// Append the universal "Esc to skip" hint shown on every guided onboarding
@@ -50,7 +50,7 @@ fn push_esc_skip_hint(lines: &mut Vec<Line<'static>>, align: Alignment) {
 /// clean full-cell semicircles. Kitty does; ghostty, Apple Terminal, and the
 /// VS Code terminal draw them as small floating glyphs that break the capsule
 /// illusion, so those fall back to half-block caps that render solidly
-/// everywhere. Override with `ALPHACODE_ROUNDED_PILLS=on|off`.
+/// everywhere. Override with `MEGACODE_ROUNDED_PILLS=on|off`.
 fn rounded_pill_caps_supported() -> bool {
     static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *SUPPORTED.get_or_init(|| {
@@ -59,7 +59,7 @@ fn rounded_pill_caps_supported() -> bool {
         if cfg!(test) {
             return true;
         }
-        if let Ok(raw) = std::env::var("ALPHACODE_ROUNDED_PILLS") {
+        if let Ok(raw) = std::env::var("MEGACODE_ROUNDED_PILLS") {
             match raw.trim().to_ascii_lowercase().as_str() {
                 "1" | "true" | "yes" | "on" => return true,
                 "0" | "false" | "no" | "off" => return false,
@@ -147,10 +147,10 @@ fn continue_pill_line(focused: bool, align: Alignment) -> Line<'static> {
 /// next to "Import less" (opens the per-login checkbox list) and "Telemetry
 /// settings" (opens the telemetry sub-page).
 fn import_summary_pills_line(
-    focused: crate::alphacode_tui::tui::ImportSummaryPill,
+    focused: crate::megacode_tui::tui::ImportSummaryPill,
     align: Alignment,
 ) -> Line<'static> {
-    use crate::alphacode_tui::tui::ImportSummaryPill as Pill;
+    use crate::megacode_tui::tui::ImportSummaryPill as Pill;
     let mut spans = Vec::new();
     spans.extend(lozenge_pill_spans("Continue", focused == Pill::Continue));
     spans.push(Span::raw("   "));
@@ -171,11 +171,11 @@ fn import_summary_pills_line(
 /// settings" pill on the import summary; Esc turns telemetry OFF (review-28:
 /// escaping a consent prompt is never consent).
 fn telemetry_settings_lines(
-    highlighted: crate::alphacode_tui::tui::TelemetryChoice,
+    highlighted: crate::megacode_tui::tui::TelemetryChoice,
     env_forced_off: bool,
     align: Alignment,
 ) -> Vec<Line<'static>> {
-    use crate::alphacode_tui::tui::TelemetryChoice as Choice;
+    use crate::megacode_tui::tui::TelemetryChoice as Choice;
     let dim = Style::default().fg(dim_color());
     let mut lines: Vec<Line<'static>> = Vec::new();
     lines.push(
@@ -193,7 +193,7 @@ fn telemetry_settings_lines(
         (
             Choice::Everything,
             "Send everything, including prompts",
-            "Helps alphacode the most",
+            "Helps megacode the most",
         ),
         (
             Choice::NoContent,
@@ -215,7 +215,7 @@ fn telemetry_settings_lines(
     if env_forced_off {
         lines.push(
             Line::from(Span::styled(
-                "Your environment already disables telemetry (ALPHACODE_NO_TELEMETRY).",
+                "Your environment already disables telemetry (MEGACODE_NO_TELEMETRY).",
                 dim,
             ))
             .alignment(align),
@@ -235,7 +235,7 @@ fn telemetry_settings_lines(
 /// dim checkmarked row per detected login. No cursor, no columns - the user is
 /// just being shown what we found before they hit Continue.
 fn import_summary_lines(
-    prompt: &crate::alphacode_tui::tui::LoginImportPrompt,
+    prompt: &crate::megacode_tui::tui::LoginImportPrompt,
 ) -> Vec<Line<'static>> {
     let check_style = Style::default()
         .fg(rgb(126, 211, 159))
@@ -271,7 +271,7 @@ fn import_summary_lines(
 /// load-bearing prose: the surrounding ASCII copy ("We found N existing
 /// logins", "Imports all checked in Ns") already conveys state in plain text.
 fn import_two_column_lines(
-    prompt: &crate::alphacode_tui::tui::LoginImportPrompt,
+    prompt: &crate::megacode_tui::tui::LoginImportPrompt,
 ) -> Vec<Line<'static>> {
     let mut out: Vec<Line<'static>> = Vec::new();
 
@@ -386,7 +386,7 @@ fn welcome_title_line() -> Line<'static> {
         ),
         Span::styled("Welcome to ", Style::default().fg(rgb(180, 200, 220))),
         Span::styled(
-            "alphacode",
+            "megacode",
             Style::default()
                 .fg(welcome_accent())
                 .add_modifier(Modifier::BOLD),
@@ -427,7 +427,7 @@ fn keyboard_hint_line(suggestions: bool) -> Line<'static> {
 }
 
 /// Trust line shown on the Suggestions phase (after login). Telegraphs the
-/// guarantees a user can hold Alphacode to: smallest possible change, every
+/// guarantees a user can hold Megacode to: smallest possible change, every
 /// claim backed by evidence, and regressions surfaced immediately. Reinforces
 /// the rules in `system_prompt.md` (Smallest Change / Anti-Regression /
 /// Self-Critique) so the UI and the prompt tell the same story.
@@ -457,7 +457,7 @@ fn welcome_body_lines(app: &dyn TuiState) -> Vec<Line<'static>> {
     let align = Alignment::Center;
     let mut lines: Vec<Line<'static>> = Vec::new();
 
-    use crate::alphacode_tui::tui::OnboardingWelcomeKind;
+    use crate::megacode_tui::tui::OnboardingWelcomeKind;
     match app.onboarding_welcome_kind() {
         OnboardingWelcomeKind::Login {
             import,
@@ -524,7 +524,7 @@ fn welcome_body_lines(app: &dyn TuiState) -> Vec<Line<'static>> {
                         .alignment(align),
                     );
                     // If we detected a coding agent the user recently used, offer
-                    // to hand the fix to it (it can run alphacode's auth-test and add
+                    // to hand the fix to it (it can run megacode's auth-test and add
                     // the key non-interactively).
                     if let Some(agent) = repair_agent_label {
                         lines.push(
@@ -743,7 +743,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
     let version_str = if cfg!(test) {
         "1.0.52-test"
     } else {
-        crate::alphacode_build_meta::version()
+        crate::megacode_build_meta::version()
     };
 
     let body = super::markdown::wrap_lines(welcome_body_lines(app), usize::from(area.width.max(1)));
@@ -769,7 +769,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
                 Paragraph::new(
                     if matches!(
                         app.onboarding_welcome_kind(),
-                        crate::alphacode_tui::tui::OnboardingWelcomeKind::Suggestions
+                        crate::megacode_tui::tui::OnboardingWelcomeKind::Suggestions
                     ) {
                         "F1: help | / commands"
                     } else {
@@ -788,7 +788,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
     // is only used when there is vertical room to spare — a short terminal
     // keeps the transcript-visible compact banner rather than clipping the
     // logo or pushing the body off-screen.
-    let art = crate::alphacode_tui::tui::brand_ux::SplashScreen::wordmark_art(area.width as usize);
+    let art = crate::megacode_tui::tui::brand_ux::SplashScreen::wordmark_art(area.width as usize);
     let (banner_lines, banner_h) = if art.len() >= 2 && area.height >= body_h.saturating_add(20) {
         let height = art.len() as u16;
         (art, height)
@@ -796,7 +796,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
         (
             section_banner(&format!(
                 "{} v{}",
-                crate::alphacode_brand::DISPLAY_NAME,
+                crate::megacode_brand::DISPLAY_NAME,
                 version_str
             )),
             2,
@@ -864,7 +864,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
         frame.render_widget(
             Paragraph::new(keyboard_hint_line(matches!(
                 app.onboarding_welcome_kind(),
-                crate::alphacode_tui::tui::OnboardingWelcomeKind::Suggestions
+                crate::megacode_tui::tui::OnboardingWelcomeKind::Suggestions
             )))
             .alignment(Alignment::Center),
             chunks[idx],
@@ -884,7 +884,7 @@ pub(super) fn draw_onboarding_welcome(frame: &mut Frame, app: &dyn TuiState, are
 
     // Subtle bottom border for visual closure
     if area.height > 0 && area.width > 2 {
-        let border_line = crate::alphacode_tui::tui::brand_ux::BrandTheme::breathing_separator(
+        let border_line = crate::megacode_tui::tui::brand_ux::BrandTheme::breathing_separator(
             area.width as usize,
             app.animation_elapsed(),
         );

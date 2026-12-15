@@ -1,1 +1,1 @@
-pub use crate::alphacode_core::id::*;
+pub use crate::megacode_core::id::*;

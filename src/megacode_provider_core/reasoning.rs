@@ -1,10 +1,10 @@
 //! Shared reasoning-effort ladders.
 //!
 //! Keep these in provider-core so provider runtimes and UI clients expose the
-//! same ordered values. `swarm` and `swarm-deep` are Alphacode UI sentinels rather
+//! same ordered values. `swarm` and `swarm-deep` are Megacode UI sentinels rather
 //! than wire-level provider values, but they belong in the selectable ladder.
 
-/// OpenAI Responses API effort levels, followed by Alphacode's swarm modes.
+/// OpenAI Responses API effort levels, followed by Megacode's swarm modes.
 pub const OPENAI_SELECTABLE_EFFORTS: &[&str] = &[
     "none",
     "minimal",
@@ -32,7 +32,7 @@ pub const OPENROUTER_SELECTABLE_EFFORTS: &[&str] = &[
     "swarm-deep",
 ];
 
-/// Direct DeepSeek effort levels, followed by Alphacode's swarm modes.
+/// Direct DeepSeek effort levels, followed by Megacode's swarm modes.
 pub const DEEPSEEK_SELECTABLE_EFFORTS: &[&str] = &[
     "none",
     "low",
@@ -145,7 +145,7 @@ pub fn inferred_reasoning_efforts(
         || provider.contains("claude")
         || model.starts_with("claude-");
     if is_anthropic {
-        let caps = crate::alphacode_provider_core::anthropic_reasoning_caps(&model);
+        let caps = crate::megacode_provider_core::anthropic_reasoning_caps(&model);
         if !caps.supports_reasoning_effort() {
             return Vec::new();
         }
@@ -165,8 +165,8 @@ pub fn inferred_reasoning_efforts(
         // Match the direct runtime: API-only Pro models do not accept every
         // effort in the generic ladder. Remote cycling must not offer rungs
         // that the server immediately rejects.
-        let canonical = crate::alphacode_provider_core::model_id::canonical(&model);
-        if crate::alphacode_provider_core::is_openai_api_only_pro_model(&canonical) {
+        let canonical = crate::megacode_provider_core::model_id::canonical(&model);
+        if crate::megacode_provider_core::is_openai_api_only_pro_model(&canonical) {
             return if canonical.starts_with("gpt-5-pro") {
                 vec!["high", "swarm", "swarm-deep"]
             } else {

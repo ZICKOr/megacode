@@ -51,12 +51,12 @@ fn recoverable_image_panic_does_not_prevent_the_next_preparation() {
     };
     assert_eq!(
         guarded_prewarm_request(request, || {
-            assert!(crate::alphacode_core::panic_util::panic_output_suppressed());
+            assert!(crate::megacode_core::panic_util::panic_output_suppressed());
             panic!("image decoder failed")
         }),
         PrewarmOutcome::MaterializeFailed
     );
-    assert!(!crate::alphacode_core::panic_util::panic_output_suppressed());
+    assert!(!crate::megacode_core::panic_util::panic_output_suppressed());
     assert_eq!(
         guarded_prewarm_request(request, || PrewarmOutcome::Prepared),
         PrewarmOutcome::Prepared
@@ -204,7 +204,7 @@ fn build_section_emits_one_fit_region_per_image_with_label() {
         // The region must point at blank placeholder lines, never the label.
         let first = &section.wrapped_lines[region.abs_line_idx];
         assert!(
-            crate::alphacode_tui_render::line_plain_text(first)
+            crate::megacode_tui_render::line_plain_text(first)
                 .trim()
                 .is_empty(),
             "region should start on a blank placeholder line"
@@ -216,7 +216,7 @@ fn build_section_emits_one_fit_region_per_image_with_label() {
         );
     }
     // A dim label line precedes the first region.
-    let label_line = crate::alphacode_tui_render::line_plain_text(&section.wrapped_lines[1]);
+    let label_line = crate::megacode_tui_render::line_plain_text(&section.wrapped_lines[1]);
     assert!(
         label_line.contains("test.png"),
         "label missing: {label_line:?}"
@@ -241,7 +241,7 @@ fn build_section_hidden_collapses_to_label_stub_with_show_badge() {
     let text: String = section
         .wrapped_lines
         .iter()
-        .map(crate::alphacode_tui_render::line_plain_text)
+        .map(crate::megacode_tui_render::line_plain_text)
         .collect::<Vec<_>>()
         .join("\n");
     assert!(text.contains("test.png"), "label should remain: {text:?}");
@@ -254,7 +254,7 @@ fn build_section_hidden_collapses_to_label_stub_with_show_badge() {
 #[test]
 fn visible_label_line_advertises_hide_badge() {
     let line = image_label_line(&item(600, 400), 80, true, ImageExpandLevel::Fit);
-    let text = crate::alphacode_tui_render::line_plain_text(&line);
+    let text = crate::megacode_tui_render::line_plain_text(&line);
     assert!(text.contains("[⇧] [I]"), "badge keys missing: {text:?}");
     assert!(text.contains("hide"), "hide hint missing: {text:?}");
 }
@@ -267,7 +267,7 @@ fn fallback_image_has_an_attached_terminal_capability_note() {
     let text = section
         .wrapped_lines
         .iter()
-        .map(crate::alphacode_tui_render::line_plain_text)
+        .map(crate::megacode_tui_render::line_plain_text)
         .collect::<Vec<_>>()
         .join("\n");
     assert!(text.contains(mermaid::TERMINAL_IMAGE_FALLBACK_NOTE));
@@ -276,7 +276,7 @@ fn fallback_image_has_an_attached_terminal_capability_note() {
     assert!(
         section.wrapped_lines[region.end_line..]
             .iter()
-            .map(crate::alphacode_tui_render::line_plain_text)
+            .map(crate::megacode_tui_render::line_plain_text)
             .any(|line| line.contains(mermaid::TERMINAL_IMAGE_FALLBACK_NOTE)),
         "fallback note should be attached immediately after the image body"
     );
@@ -288,7 +288,7 @@ fn native_image_render_does_not_show_the_fallback_note() {
     let text = section
         .wrapped_lines
         .iter()
-        .map(crate::alphacode_tui_render::line_plain_text)
+        .map(crate::megacode_tui_render::line_plain_text)
         .collect::<Vec<_>>()
         .join("\n");
     assert!(!text.contains(mermaid::TERMINAL_IMAGE_FALLBACK_NOTE));
@@ -298,10 +298,10 @@ fn native_image_render_does_not_show_the_fallback_note() {
 #[test]
 fn generated_image_label_is_truncated_to_one_terminal_row() {
     let mut generated = item(1536, 864);
-    generated.label = "/home/jeremy/alphacode/.alphacode/generated-images/1783707839145-ig_0c5e377de871aba5016a51388779588196944d98eff2c7aa30.png".to_string();
+    generated.label = "/home/jeremy/megacode/.megacode/generated-images/1783707839145-ig_0c5e377de871aba5016a51388779588196944d98eff2c7aa30.png".to_string();
 
     let line = image_label_line(&generated, 52, true, ImageExpandLevel::Fit);
-    let text = crate::alphacode_tui_render::line_plain_text(&line);
+    let text = crate::megacode_tui_render::line_plain_text(&line);
 
     assert!(line.width() <= 52, "label exceeded chat width: {text:?}");
     assert!(
@@ -342,7 +342,7 @@ fn expand_level_caps_grow_monotonically() {
 fn visible_label_line_stays_single_purpose_without_expand_badge() {
     // The label must stay a short single line: no expand badge, no dots.
     let line = image_label_line(&item(600, 400), 80, true, ImageExpandLevel::Fit);
-    let text = crate::alphacode_tui_render::line_plain_text(&line);
+    let text = crate::megacode_tui_render::line_plain_text(&line);
     assert!(
         !text.contains("expand") && !text.contains('○') && !text.contains('●'),
         "label line must not carry an expand badge: {text:?}"
@@ -352,7 +352,7 @@ fn visible_label_line_stays_single_purpose_without_expand_badge() {
 #[test]
 fn hidden_label_line_omits_expand_badge() {
     let line = image_label_line(&item(600, 400), 80, false, ImageExpandLevel::Fit);
-    let text = crate::alphacode_tui_render::line_plain_text(&line);
+    let text = crate::megacode_tui_render::line_plain_text(&line);
     assert!(text.contains("show image"), "show badge missing: {text:?}");
     assert!(
         !text.contains("expand"),
@@ -383,7 +383,7 @@ fn anchored_image_lines_hidden_emit_no_placeholder_markers() {
     );
     let text: String = lines
         .iter()
-        .map(crate::alphacode_tui_render::line_plain_text)
+        .map(crate::megacode_tui_render::line_plain_text)
         .collect::<Vec<_>>()
         .join("\n");
     assert!(text.contains("show image"), "show badge missing: {text:?}");
@@ -677,7 +677,7 @@ fn clearing_staged_payloads_invalidates_resolved_image_cache() {
 
 #[test]
 fn unplaced_items_falls_back_for_missing_anchor_targets() {
-    use crate::alphacode_tui_messages::DisplayMessage;
+    use crate::megacode_tui_messages::DisplayMessage;
 
     let images = vec![
         rendered_image(Some(crate::session::RenderedImageAnchor::ToolCall {
@@ -737,7 +737,7 @@ fn anchored_image_lines_round_trip_through_region_scan() {
     for offset in 1..rows as usize {
         let line = &lines[marker_idx + offset];
         assert!(
-            crate::alphacode_tui_render::line_plain_text(line)
+            crate::megacode_tui_render::line_plain_text(line)
                 .trim()
                 .is_empty(),
             "placeholder row {offset} should be blank"

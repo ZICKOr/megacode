@@ -6,8 +6,8 @@ impl App {
         attempt: u32,
         retry_after_secs: Option<u64>,
     ) -> Option<Duration> {
-        use crate::alphacode_provider_core::retry::{RetryReason, backoff_for};
-        use crate::alphacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT;
+        use crate::megacode_provider_core::retry::{RetryReason, backoff_for};
+        use crate::megacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT;
 
         let hint = retry_after_secs
             .filter(|secs| *secs > 0)
@@ -197,7 +197,7 @@ impl App {
             {
                 return false;
             }
-            let Some(ttl_secs) = crate::alphacode_tui::tui::cache_ttl_for_provider_model(
+            let Some(ttl_secs) = crate::megacode_tui::tui::cache_ttl_for_provider_model(
                 &baseline.provider,
                 Some(&baseline.model),
             ) else {
@@ -233,7 +233,7 @@ impl App {
         baseline: &KvCacheBaseline,
         trigger: ColdCacheWarningTrigger,
     ) -> bool {
-        let Some(ttl_secs) = crate::alphacode_tui::tui::cache_ttl_for_provider_model(
+        let Some(ttl_secs) = crate::megacode_tui::tui::cache_ttl_for_provider_model(
             &baseline.provider,
             Some(&baseline.model),
         ) else {
@@ -270,7 +270,7 @@ impl App {
             ),
             ColdCacheWarningTrigger::RequestStart => format!(
                 "🧊 Prompt cache went cold {} ago · this request may resend ~{} tok",
-                crate::alphacode_tui::tui::format_compact_age(expired_ago_secs),
+                crate::megacode_tui::tui::format_compact_age(expired_ago_secs),
                 token_label
             ),
         };
@@ -296,7 +296,7 @@ impl App {
         // For split-accounting providers (Anthropic) bare `input` is only the
         // uncached remainder, so the reusable prefix is input + read + creation.
         let effective_prompt_tokens =
-            crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+            crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
                 self.streaming.streaming_input_tokens,
                 self.streaming.streaming_cache_read_tokens.unwrap_or(0),
                 self.streaming.streaming_cache_creation_tokens.unwrap_or(0),
@@ -427,7 +427,7 @@ impl App {
         let missed_tokens =
             baseline_input_tokens.map(|baseline| baseline.saturating_sub(read_tokens));
         let ttl_secs = request.baseline.as_ref().and_then(|baseline| {
-            crate::alphacode_tui::tui::cache_ttl_for_provider_model(
+            crate::megacode_tui::tui::cache_ttl_for_provider_model(
                 &baseline.provider,
                 Some(&baseline.model),
             )
@@ -715,7 +715,7 @@ impl App {
             return KvCacheMissReason::UpstreamSwitch;
         }
 
-        if let Some(ttl_secs) = crate::alphacode_tui::tui::cache_ttl_for_provider_model(
+        if let Some(ttl_secs) = crate::megacode_tui::tui::cache_ttl_for_provider_model(
             &baseline.provider,
             Some(&baseline.model),
         ) && baseline.completed_at.elapsed() >= Duration::from_secs(ttl_secs)

@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::process::Command as ProcessCommand;
 
-pub use crate::alphacode_app_core::session_rebuild::{
+pub use crate::megacode_app_core::session_rebuild::{
     hot_rebuild, spawn_background_session_rebuild,
 };
 
@@ -14,7 +14,7 @@ pub fn has_requested_action(run_result: &RunResult) -> bool {
         || run_result.restart_session.is_some()
 }
 
-/// Restore terminal modes if an older Alphacode process left them active.
+/// Restore terminal modes if an older Megacode process left them active.
 fn restore_terminal_after_cli_update() {
     use std::io::IsTerminal;
 
@@ -33,28 +33,28 @@ fn restore_terminal_after_cli_update() {
     );
 }
 
-/// Terminate every other live alphacode session process before handing the
+/// Terminate every other live megacode session process before handing the
 /// console to a replacement instance.
 ///
 /// Why this is needed: `/update`, `/reload`, and `/restart` replace the current
-/// process with a fresh one. If any *other* alphacode instance is still alive —
+/// process with a fresh one. If any *other* megacode instance is still alive —
 /// a previous handoff helper that outlived its parent, a server that grabbed a
 /// console, a swarm worker — it keeps its raw-mode and alternate-screen state.
 /// Two TUIs then share one console: the survivor consumes the keystrokes, the
 /// newcomer renders but looks frozen, and quitting either one leaves the
 /// terminal unusable. This is exactly the "update finished, now I cannot type"
-/// report, and it persists after AlphaCode appears to have exited.
+/// report, and it persists after MegaCode appears to have exited.
 ///
 /// Every process in the session registry except this one is a legitimate
 /// target. The kill is a tree kill, so descendants (helpers, loaders) go too.
 ///
 /// Returns how many processes were terminated.
-fn terminate_other_alphacode_sessions() -> usize {
+fn terminate_other_megacode_sessions() -> usize {
     let self_pid = std::process::id();
     // Never signal a registered server. In the shared-server architecture
     // sessions are registered against the *server's* pid, so a plain
     // registry sweep kills the daemon hosting the live session and every
-    // other attached session with it — the "while alphacode was working it
+    // other attached session with it — the "while megacode was working it
     // suddenly stopped" report. Servers exit on their own idle timer.
     let server_pids = crate::registry::registered_server_pids_sync();
     let mut targets: Vec<u32> = crate::storage::session_presence()
@@ -77,16 +77,16 @@ fn terminate_other_alphacode_sessions() -> usize {
     for pid in targets {
         if server_pids.contains(&pid) {
             crate::logging::info(&format!(
-                "update: leaving pid {pid} alone; it is a registered alphacode server"
+                "update: leaving pid {pid} alone; it is a registered megacode server"
             ));
             continue;
         }
         // The registry only proves the pid was alive. Ids are recycled, and
         // killing whatever inherited one is how this turned into an
         // "Access is denied" error against an unrelated process.
-        if !crate::platform::process_looks_like_alphacode(pid) {
+        if !crate::platform::process_looks_like_megacode(pid) {
             crate::logging::warn(&format!(
-                "update: not terminating pid {pid}; it is not an alphacode process"
+                "update: not terminating pid {pid}; it is not an megacode process"
             ));
             continue;
         }
@@ -95,11 +95,11 @@ fn terminate_other_alphacode_sessions() -> usize {
         match crate::platform::signal_detached_process_group(pid, 15) {
             Ok(()) => {
                 terminated += 1;
-                crate::logging::info(&format!("update: terminated stale alphacode pid {pid}"));
+                crate::logging::info(&format!("update: terminated stale megacode pid {pid}"));
             }
             Err(error) => {
                 crate::logging::warn(&format!(
-                    "update: failed to terminate stale alphacode pid {pid}: {error}"
+                    "update: failed to terminate stale megacode pid {pid}: {error}"
                 ));
             }
         }
@@ -141,14 +141,14 @@ pub fn hot_restart(session_id: &str) -> Result<()> {
 
     crate::logging::info(&format!("Restarting with current binary: {:?}", exe));
 
-    crate::alphacode_core::env::set_var("ALPHACODE_RESUMING", "1");
+    crate::megacode_core::env::set_var("MEGACODE_RESUMING", "1");
 
     let mut cmd = ProcessCommand::new(&exe);
     if is_selfdev {
         cmd.arg("self-dev");
     }
     cmd.arg("--resume").arg(session_id).current_dir(&cwd);
-    terminate_other_alphacode_sessions();
+    terminate_other_megacode_sessions();
     let err = crate::platform::replace_process_wait(&mut cmd);
 
     Err(anyhow::anyhow!("Failed to exec {:?}: {}", exe, err))
@@ -157,9 +157,9 @@ pub fn hot_restart(session_id: &str) -> Result<()> {
 pub fn hot_reload(session_id: &str) -> Result<()> {
     let cwd = std::env::current_dir()?;
 
-    crate::alphacode_core::env::set_var("ALPHACODE_RESUMING", "1");
+    crate::megacode_core::env::set_var("MEGACODE_RESUMING", "1");
 
-    if let Ok(migrate_binary) = std::env::var("ALPHACODE_MIGRATE_BINARY") {
+    if let Ok(migrate_binary) = std::env::var("MEGACODE_MIGRATE_BINARY") {
         let binary_path = std::path::PathBuf::from(&migrate_binary);
         if binary_path.exists() {
             crate::logging::info("Migrating to stable binary...");
@@ -167,7 +167,7 @@ pub fn hot_reload(session_id: &str) -> Result<()> {
             cmd.arg("--resume")
                 .arg(session_id)
                 .arg("--no-update")
-                .env_remove("ALPHACODE_MIGRATE_BINARY")
+                .env_remove("MEGACODE_MIGRATE_BINARY")
                 .current_dir(cwd);
             let err = crate::platform::replace_process_wait(&mut cmd);
             return Err(anyhow::anyhow!("Failed to exec {:?}: {}", binary_path, err));
@@ -219,7 +219,7 @@ pub fn hot_reload(session_id: &str) -> Result<()> {
 
     // Transfer the console to the replacement while keeping the shell blocked
     // on the original launcher. The installer publishes whole binaries by rename.
-    terminate_other_alphacode_sessions();
+    terminate_other_megacode_sessions();
     for attempt in 0..3 {
         if attempt > 0 {
             std::thread::sleep(std::time::Duration::from_millis(200));
@@ -260,22 +260,29 @@ pub fn hot_update(session_id: &str) -> Result<()> {
 
     match update::check_for_update_blocking() {
         Ok(Some(release)) => {
-            let current = crate::alphacode_build_meta::version();
+            let current = crate::megacode_build_meta::version();
             update::print_centered(&format!(
-                "Update available: {} -> {}",
+                "Update available: {} → {}",
                 current, release.tag_name
             ));
-            update::print_centered(&format!("Downloading {}...", release.tag_name));
+            update::print_centered(&format!(
+                "Downloading {} → {}...",
+                current, release.tag_name
+            ));
 
             match update::download_and_install_blocking_with_progress(&release, |progress| {
                 update::print_centered(&format!(
-                    "{} {}",
+                    "{} → {} {}",
+                    current,
                     release.tag_name,
                     update::format_download_progress_bar(progress)
                 ));
             }) {
                 Ok(path) => {
-                    update::print_centered(&format!("✓ Installed {}", release.tag_name));
+                    update::print_centered(&format!(
+                        "✓ Installed {} → {}",
+                        current, release.tag_name
+                    ));
                     reload_server_after_update("installed update");
 
                     let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
@@ -285,7 +292,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
 
                     update::print_centered(&format!("Restarting with session {}...", session_id));
 
-                    crate::alphacode_core::env::set_var("ALPHACODE_RESUMING", "1");
+                    crate::megacode_core::env::set_var("MEGACODE_RESUMING", "1");
 
                     let mut cmd = ProcessCommand::new(&exe);
                     if is_selfdev {
@@ -312,7 +319,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
             }
             update::print_centered(&format!(
                 "Already up to date ({})",
-                crate::alphacode_build_meta::version()
+                crate::megacode_build_meta::version()
             ));
         }
         Err(e) => {
@@ -323,7 +330,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
         }
     }
 
-    crate::alphacode_core::env::set_var("ALPHACODE_RESUMING", "1");
+    crate::megacode_core::env::set_var("MEGACODE_RESUMING", "1");
     let exe = std::env::current_exe()?;
     let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
     let mut cmd = ProcessCommand::new(&exe);
@@ -342,7 +349,7 @@ pub fn get_repo_dir() -> Option<std::path::PathBuf> {
     build::get_repo_dir()
 }
 
-/// Minimum interval between `git fetch` update probes across all alphacode
+/// Minimum interval between `git fetch` update probes across all megacode
 /// processes. Every source-build client spawn used to fetch unconditionally,
 /// so spawning N clients at once ran N concurrent `git fetch` + ssh sessions
 /// against the remote. One probe per interval per machine is plenty; a marker
@@ -350,7 +357,7 @@ pub fn get_repo_dir() -> Option<std::path::PathBuf> {
 const UPDATE_FETCH_INTERVAL_SECS: u64 = 15 * 60;
 
 fn claim_update_fetch_slot() -> bool {
-    let Ok(base) = crate::storage::alphacode_dir() else {
+    let Ok(base) = crate::storage::megacode_dir() else {
         // Cannot coordinate without a home dir; fall back to probing.
         return true;
     };
@@ -421,10 +428,11 @@ pub fn local_commits_ahead_of_upstream() -> Option<bool> {
 }
 
 pub fn run_auto_update() -> Result<()> {
-    use crate::alphacode_base::bus::{Bus, BusEvent, UpdateStatus};
+    use crate::megacode_base::bus::{Bus, BusEvent, UpdateStatus};
 
     let repo_dir =
-        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find alphacode repository"))?;
+        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find megacode repository"))?;
+    let current = crate::megacode_build_meta::version().to_string();
 
     update::run_git_pull_ff_only(&repo_dir, true)?;
 
@@ -464,10 +472,10 @@ pub fn run_auto_update() -> Result<()> {
     // saved, current turn finished, session resumed) instead of exec-ing over
     // the running interface, which visibly resets the screen.
     if let Some(session_id) = crate::get_current_session() {
-        use crate::alphacode_base::bus::{ClientMaintenanceAction, SessionUpdateStatus};
+        use crate::megacode_base::bus::{ClientMaintenanceAction, SessionUpdateStatus};
         crate::logging::info(&format!(
-            "Updated to {}. Requesting graceful session reload...",
-            version
+            "Updated {} → {}. Requesting graceful session reload...",
+            current, version
         ));
         Bus::global().publish(BusEvent::SessionUpdateStatus(
             SessionUpdateStatus::ReadyToReload {
@@ -486,8 +494,8 @@ pub fn run_auto_update() -> Result<()> {
     // binary-freshness check (maybe_reexec_to_fresher_binary) will re-exec
     // into the new binary.
     crate::logging::info(&format!(
-        "Updated to {}. Binary installed; will take effect on next startup.",
-        version
+        "Updated {} → {}. Binary installed; will take effect on next startup.",
+        current, version
     ));
     Ok(())
 }
@@ -497,32 +505,36 @@ pub fn run_update() -> Result<()> {
         update::print_centered("Checking GitHub for latest release...");
         match update::check_for_update_blocking() {
             Ok(Some(release)) => {
+                let current = crate::megacode_build_meta::version();
                 update::print_centered(&format!(
                     "Downloading {} \u{2192} {}...",
-                    crate::alphacode_build_meta::version(),
-                    release.tag_name
+                    current, release.tag_name
                 ));
                 let _path =
                     update::download_and_install_blocking_with_progress(&release, |progress| {
                         update::print_centered(&format!(
-                            "{} {}",
+                            "{} \u{2192} {} {}",
+                            current,
                             release.tag_name,
                             update::format_download_progress_bar(progress)
                         ));
                     })?;
-                update::print_centered(&format!("✅ Updated to {}", release.tag_name));
+                update::print_centered(&format!(
+                    "✅ Updated {} \u{2192} {}",
+                    current, release.tag_name
+                ));
                 reload_server_after_update("installed update");
-                update::print_centered("Restart alphacode to use the new version.");
-                // `alphacode update` is usually run from a second terminal while
+                update::print_centered("Restart megacode to use the new version.");
+                // `megacode update` is usually run from a second terminal while
                 // the TUI is still alive. That live instance keeps the console
                 // in raw mode on the *other* terminal, but it also holds a
                 // session PID and can leave a console-handoff helper behind.
                 // Clear both so the next launch starts against a clean console.
-                let cleared = terminate_other_alphacode_sessions();
+                let cleared = terminate_other_megacode_sessions();
                 restore_terminal_after_cli_update();
                 if cleared > 0 {
                     update::print_centered(&format!(
-                        "Closed {cleared} leftover alphacode process(es) and reset the terminal."
+                        "Closed {cleared} leftover megacode process(es) and reset the terminal."
                     ));
                 }
             }
@@ -532,7 +544,7 @@ pub fn run_update() -> Result<()> {
                 }
                 update::print_centered(&format!(
                     "Already up to date ({})",
-                    crate::alphacode_build_meta::version()
+                    crate::megacode_build_meta::version()
                 ));
             }
             Err(e) => {
@@ -546,12 +558,18 @@ pub fn run_update() -> Result<()> {
     }
 
     let repo_dir =
-        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find alphacode repository"))?;
+        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find megacode repository"))?;
 
-    update::print_centered(&format!(
-        "Updating alphacode from {}...",
-        repo_dir.display()
-    ));
+    update::print_centered(&format!("Updating megacode from {}...", repo_dir.display()));
+
+    let old_hash = ProcessCommand::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .current_dir(&repo_dir)
+        .output()
+        .ok()
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .filter(|hash| !hash.is_empty())
+        .unwrap_or_else(|| crate::megacode_build_meta::version().to_string());
 
     update::print_centered("Pulling latest changes (fast-forward only)...");
     update::run_git_pull_ff_only(&repo_dir, true)?;
@@ -576,7 +594,7 @@ pub fn run_update() -> Result<()> {
         .output()?;
 
     let hash = String::from_utf8_lossy(&hash.stdout);
-    update::print_centered(&format!("Successfully updated to {}", hash.trim()));
+    update::print_centered(&format!("✅ Updated {} \u{2192} {}", old_hash, hash.trim()));
 
     Ok(())
 }
@@ -613,7 +631,7 @@ fn reload_server_after_update(reason: &str) {
         .map(|(path, _)| path)
         .or_else(|| std::env::current_exe().ok());
     let Some(exe) = exe else {
-        crate::logging::warn("update: could not find alphacode binary to reload stale server");
+        crate::logging::warn("update: could not find megacode binary to reload stale server");
         return;
     };
 

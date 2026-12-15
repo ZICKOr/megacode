@@ -3,18 +3,18 @@ use super::{
     read_current_version, read_shared_server_version, read_stable_version,
     shared_server_binary_is_strictly_older_than, shared_server_binary_path, stable_binary_path,
 };
-use crate::alphacode_storage as storage;
+use crate::megacode_storage as storage;
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
 
-/// Get the alphacode repository directory
+/// Get the megacode repository directory
 pub fn get_repo_dir() -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("ALPHACODE_REPO_DIR") {
+    if let Ok(path) = std::env::var("MEGACODE_REPO_DIR") {
         let path = PathBuf::from(path);
-        if is_alphacode_repo(&path) {
+        if is_megacode_repo(&path) {
             return Some(path);
         }
     }
@@ -26,7 +26,7 @@ pub fn get_repo_dir() -> Option<PathBuf> {
     // rpath remapping), which is a privacy leak and an "unsigned PE full of one
     // account's paths" reputation signal. In a release the executable-relative
     // and working-directory fallbacks below cover the same case without it.
-    if !crate::alphacode_build_meta::is_release_build() {
+    if !crate::megacode_build_meta::is_release_build() {
         let manifest_dir = env!("CARGO_MANIFEST_DIR");
         let path = PathBuf::from(manifest_dir);
         if let Some(repo) = find_repo_in_ancestors(&path) {
@@ -41,7 +41,7 @@ pub fn get_repo_dir() -> Option<PathBuf> {
             .parent()
             .and_then(|p| p.parent())
             .and_then(|p| p.parent())
-            && is_alphacode_repo(repo)
+            && is_megacode_repo(repo)
         {
             return Some(repo.to_path_buf());
         }
@@ -62,7 +62,7 @@ pub fn get_repo_dir() -> Option<PathBuf> {
 
 pub fn find_repo_in_ancestors(start: &Path) -> Option<PathBuf> {
     for dir in start.ancestors() {
-        if is_alphacode_repo(dir) {
+        if is_megacode_repo(dir) {
             return Some(dir.to_path_buf());
         }
     }
@@ -70,12 +70,12 @@ pub fn find_repo_in_ancestors(start: &Path) -> Option<PathBuf> {
 }
 
 pub fn binary_stem() -> &'static str {
-    "alphacode"
+    "megacode"
 }
 
 pub fn binary_name() -> &'static str {
     if cfg!(windows) {
-        "alphacode.exe"
+        "megacode.exe"
     } else {
         binary_stem()
     }
@@ -85,8 +85,8 @@ pub const SELFDEV_CARGO_PROFILE: &str = "selfdev";
 
 /// Resolve a channel/launcher binary path to the file that actually runs.
 ///
-/// Release archives install a tiny `alphacode` wrapper script alongside the real
-/// `alphacode-<platform>.bin` payload (the wrapper sets `LD_LIBRARY_PATH` and execs
+/// Release archives install a tiny `megacode` wrapper script alongside the real
+/// `megacode-<platform>.bin` payload (the wrapper sets `LD_LIBRARY_PATH` and execs
 /// the payload). Channel symlinks point at the wrapper and reload/exec must
 /// keep using the wrapper, but the *running process* (`current_exe()`) is the
 /// payload. Any "is the candidate the same/newer binary than the running one?"
@@ -220,9 +220,9 @@ pub fn selfdev_build_command_for_target(
         explicit => explicit,
     };
     let specs = match target {
-        SelfDevBuildTarget::Tui => vec![("alphacode", "alphacode")],
+        SelfDevBuildTarget::Tui => vec![("megacode", "megacode")],
         SelfDevBuildTarget::All | SelfDevBuildTarget::Auto => {
-            vec![("alphacode", "alphacode")]
+            vec![("megacode", "megacode")]
         }
     };
     // On Windows, `bash` may resolve to the WSL compatibility shim even when
@@ -399,14 +399,14 @@ fn non_empty_env_path(name: &str) -> Option<PathBuf> {
 
 /// Directory for the single launcher path users execute from PATH.
 ///
-/// Defaults to `~/.local/bin` on Unix, `%LOCALAPPDATA%\alphacode\bin` on Windows.
-/// Overridable with `ALPHACODE_INSTALL_DIR`.
+/// Defaults to `~/.local/bin` on Unix, `%LOCALAPPDATA%\megacode\bin` on Windows.
+/// Overridable with `MEGACODE_INSTALL_DIR`.
 pub fn launcher_dir() -> Result<PathBuf> {
-    if let Some(custom) = non_empty_env_path("ALPHACODE_INSTALL_DIR") {
+    if let Some(custom) = non_empty_env_path("MEGACODE_INSTALL_DIR") {
         return Ok(custom);
     }
 
-    if let Some(sandbox_home) = non_empty_env_path("ALPHACODE_HOME") {
+    if let Some(sandbox_home) = non_empty_env_path("MEGACODE_HOME") {
         return Ok(sandbox_home.join("bin"));
     }
 
@@ -414,26 +414,26 @@ pub fn launcher_dir() -> Result<PathBuf> {
     {
         let local_bin = home_dir()?.join(".local").join("bin");
         let local_data_bin = if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            PathBuf::from(local).join("alphacode").join("bin")
+            PathBuf::from(local).join("megacode").join("bin")
         } else {
             home_dir()?
                 .join("AppData")
                 .join("Local")
-                .join("alphacode")
+                .join("megacode")
                 .join("bin")
         };
 
         let installed_bin = if let Ok(local) = std::env::var("LOCALAPPDATA") {
             PathBuf::from(local)
                 .join("Programs")
-                .join("alphacode")
+                .join("megacode")
                 .join("bin")
         } else {
             home_dir()?
                 .join("AppData")
                 .join("Local")
                 .join("Programs")
-                .join("alphacode")
+                .join("megacode")
                 .join("bin")
         };
         Ok(select_windows_launcher_dir(
@@ -458,14 +458,14 @@ fn select_windows_launcher_dir(
         local_bin
     } else if installed_bin.join(binary_name()).is_file() {
         // Match the Windows installer's default rather than updating a
-        // different, non-PATH copy under LocalAppData\alphacode\bin.
+        // different, non-PATH copy under LocalAppData\megacode\bin.
         installed_bin
     } else {
         fallback
     }
 }
 
-/// Path to the launcher binary (`~/.local/bin/alphacode` by default).
+/// Path to the launcher binary (`~/.local/bin/megacode` by default).
 pub fn launcher_binary_path() -> Result<PathBuf> {
     Ok(launcher_dir()?.join(binary_name()))
 }
@@ -494,9 +494,7 @@ fn update_launcher_symlink(target: &Path) -> Result<PathBuf> {
             std::process::id()
         ));
 
-    crate::alphacode_build_support::platform_support::atomic_symlink_swap(
-        target, &launcher, &temp,
-    )?;
+    crate::megacode_build_support::platform_support::atomic_symlink_swap(target, &launcher, &temp)?;
     Ok(launcher)
 }
 
@@ -784,9 +782,9 @@ pub fn preferred_reload_candidate(is_selfdev_session: bool) -> Option<(PathBuf, 
     }
 }
 
-/// Check if a directory is the alphacode repository
-pub fn is_alphacode_repo(dir: &Path) -> bool {
-    // Check for Cargo.toml with name = "alphacode"
+/// Check if a directory is the megacode repository
+pub fn is_megacode_repo(dir: &Path) -> bool {
+    // Check for Cargo.toml with name = "megacode"
     let cargo_toml = dir.join("Cargo.toml");
     if !cargo_toml.exists() {
         return false;
@@ -799,7 +797,7 @@ pub fn is_alphacode_repo(dir: &Path) -> bool {
 
     // Read Cargo.toml and check package name
     if let Ok(content) = std::fs::read_to_string(&cargo_toml)
-        && (content.contains("name = \"megacode\"") || content.contains("name = \"alphacode\""))
+        && content.contains("name = \"megacode\"")
     {
         return true;
     }
@@ -816,7 +814,7 @@ mod tests {
     fn windows_launcher_prefers_existing_installer_location() {
         let temp = tempfile::tempdir().unwrap();
         let local = temp.path().join("local-bin");
-        let installed = temp.path().join("Programs").join("alphacode").join("bin");
+        let installed = temp.path().join("Programs").join("megacode").join("bin");
         let fallback = temp.path().join("fallback");
         std::fs::create_dir_all(&installed).unwrap();
         std::fs::write(installed.join(binary_name()), b"fixture").unwrap();
@@ -829,17 +827,14 @@ mod tests {
     fn repo_fixture(git_file: bool) -> tempfile::TempDir {
         let temp = tempfile::TempDir::new().expect("temp repo");
         if git_file {
-            std::fs::write(
-                temp.path().join(".git"),
-                "gitdir: /tmp/alphacode-test-git\n",
-            )
-            .expect("git file");
+            std::fs::write(temp.path().join(".git"), "gitdir: /tmp/megacode-test-git\n")
+                .expect("git file");
         } else {
             std::fs::create_dir_all(temp.path().join(".git")).expect("git dir");
         }
         std::fs::write(
             temp.path().join("Cargo.toml"),
-            "[package]\nname = \"alphacode\"\nversion = \"0.1.0\"\n",
+            "[package]\nname = \"megacode\"\nversion = \"0.1.0\"\n",
         )
         .expect("Cargo.toml");
         temp
@@ -848,7 +843,7 @@ mod tests {
     #[test]
     fn find_repo_in_ancestors_finds_workspace_from_crate_dir() {
         let repo = repo_fixture(false);
-        let crate_dir = repo.path().join("crates").join("alphacode-build-support");
+        let crate_dir = repo.path().join("crates").join("megacode-build-support");
         std::fs::create_dir_all(&crate_dir).expect("crate dir");
 
         assert_eq!(
@@ -863,8 +858,8 @@ mod tests {
     fn every_build_target_builds_its_own_package() {
         let repo = repo_fixture(false);
         let cases = [
-            (SelfDevBuildTarget::Tui, vec!["-p alphacode "]),
-            (SelfDevBuildTarget::All, vec!["-p alphacode "]),
+            (SelfDevBuildTarget::Tui, vec!["-p megacode "]),
+            (SelfDevBuildTarget::All, vec!["-p megacode "]),
         ];
         for (target, expected) in cases {
             let command = selfdev_build_command_for_target(repo.path(), target);
@@ -892,15 +887,15 @@ mod tests {
                 "--profile",
                 SELFDEV_CARGO_PROFILE,
                 "-p",
-                "alphacode",
+                "megacode",
                 "--bin",
-                "alphacode"
+                "megacode"
             ]
         );
     }
 
     /// The desktop app was removed from this build: no target may resurrect a
-    /// `-p alphacode-desktop2` invocation, which would fail with no such package.
+    /// `-p megacode-desktop2` invocation, which would fail with no such package.
     #[test]
     fn no_target_builds_the_removed_desktop_binary() {
         let repo = repo_fixture(false);
@@ -911,7 +906,7 @@ mod tests {
         ] {
             let command = selfdev_build_command_for_target(repo.path(), target);
             assert!(
-                !command.display.contains("alphacode-desktop"),
+                !command.display.contains("megacode-desktop"),
                 "{target:?} still builds the removed desktop binary: {}",
                 command.display
             );
@@ -926,7 +921,7 @@ mod tests {
             (vec![], SelfDevBuildTarget::Tui),
             (vec!["src/main.rs"], SelfDevBuildTarget::Tui),
             (
-                vec!["crates/alphacode-tui/src/lib.rs"],
+                vec!["crates/megacode-tui/src/lib.rs"],
                 SelfDevBuildTarget::Tui,
             ),
             // Workspace manifests can affect everything.
@@ -947,12 +942,12 @@ mod tests {
     fn porcelain_lines_are_parsed_including_renames() {
         assert_eq!(porcelain_path(" M src/main.rs"), "src/main.rs");
         assert_eq!(
-            porcelain_path("?? src/alphacode_tui/new.rs"),
-            "src/alphacode_tui/new.rs"
+            porcelain_path("?? src/megacode_tui/new.rs"),
+            "src/megacode_tui/new.rs"
         );
         assert_eq!(
-            porcelain_path("R  old/path.rs -> src/alphacode_tui/moved.rs"),
-            "src/alphacode_tui/moved.rs"
+            porcelain_path("R  old/path.rs -> src/megacode_tui/moved.rs"),
+            "src/megacode_tui/moved.rs"
         );
     }
 
@@ -976,19 +971,19 @@ mod tests {
     }
 
     #[test]
-    fn is_alphacode_repo_accepts_git_file_for_worktree() {
+    fn is_megacode_repo_accepts_git_file_for_worktree() {
         let repo = repo_fixture(true);
-        assert!(is_alphacode_repo(repo.path()));
+        assert!(is_megacode_repo(repo.path()));
     }
 
-    /// Build a release-style install dir: `alphacode` wrapper script + payload.
+    /// Build a release-style install dir: `megacode` wrapper script + payload.
     fn release_install_fixture() -> (tempfile::TempDir, PathBuf, PathBuf) {
         let temp = tempfile::TempDir::new().expect("temp install");
-        let wrapper = temp.path().join("alphacode");
-        let payload = temp.path().join("alphacode-linux-x86_64.bin");
+        let wrapper = temp.path().join("megacode");
+        let payload = temp.path().join("megacode-linux-x86_64.bin");
         std::fs::write(
             &wrapper,
-            "#!/usr/bin/env sh\nexec ./alphacode-linux-x86_64.bin \"$@\"\n",
+            "#!/usr/bin/env sh\nexec ./megacode-linux-x86_64.bin \"$@\"\n",
         )
         .expect("wrapper");
         std::fs::write(&payload, vec![0x7fu8; 64]).expect("payload");
@@ -1006,11 +1001,11 @@ mod tests {
 
     #[test]
     fn resolve_binary_payload_follows_channel_symlink_to_wrapper() {
-        // The real layout: builds/<channel>/alphacode -> versions/<v>/alphacode (wrapper).
+        // The real layout: builds/<channel>/megacode -> versions/<v>/megacode (wrapper).
         let (temp, wrapper, payload) = release_install_fixture();
         let channel_dir = temp.path().join("channel");
         std::fs::create_dir_all(&channel_dir).expect("channel dir");
-        let link = channel_dir.join("alphacode");
+        let link = channel_dir.join("megacode");
         // The channel entry is a symlink to the wrapper on Unix, but a copy on
         // Windows (the channel update path cannot create symlinks over a running
         // executable). Either way, the payload sibling must be resolvable, so
@@ -1038,9 +1033,9 @@ mod tests {
         // A normal (non-wrapper) binary resolves to itself even with a sibling
         // `.bin` file present: it is too large / not a script.
         let temp = tempfile::TempDir::new().expect("temp install");
-        let binary = temp.path().join("alphacode");
+        let binary = temp.path().join("megacode");
         std::fs::write(&binary, vec![0x7fu8; 8192]).expect("binary");
-        std::fs::write(temp.path().join("alphacode-linux-x86_64.bin"), [0u8; 8]).expect("bin");
+        std::fs::write(temp.path().join("megacode-linux-x86_64.bin"), [0u8; 8]).expect("bin");
         assert_eq!(
             resolve_binary_payload(&binary),
             std::fs::canonicalize(&binary).expect("canonical binary")
@@ -1050,7 +1045,7 @@ mod tests {
     #[test]
     fn resolve_binary_payload_keeps_small_script_without_payload() {
         let temp = tempfile::TempDir::new().expect("temp install");
-        let script = temp.path().join("alphacode");
+        let script = temp.path().join("megacode");
         std::fs::write(&script, "#!/usr/bin/env sh\nexec true\n").expect("script");
         assert_eq!(
             resolve_binary_payload(&script),
@@ -1061,7 +1056,7 @@ mod tests {
     #[test]
     fn resolve_binary_payload_refuses_ambiguous_payloads() {
         let (temp, wrapper, _payload) = release_install_fixture();
-        std::fs::write(temp.path().join("alphacode-macos-aarch64.bin"), [0u8; 8])
+        std::fs::write(temp.path().join("megacode-macos-aarch64.bin"), [0u8; 8])
             .expect("second bin");
         assert_eq!(
             resolve_binary_payload(&wrapper),
@@ -1080,7 +1075,7 @@ mod tests {
     #[test]
     fn update_reload_candidate_prefers_freshly_installed_release_over_newer_repo_build() {
         use std::time::{Duration, SystemTime};
-        // `ALPHACODE_HOME` and `ALPHACODE_REPO_DIR` are process-wide.  Use the
+        // `MEGACODE_HOME` and `MEGACODE_REPO_DIR` are process-wide.  Use the
         // shared lock so parallel tests cannot observe this temporary layout.
         let _env_lock = crate::storage::lock_test_env();
         // Build a real ELF/PE-magic header so `is_valid_executable` lets the
@@ -1116,7 +1111,7 @@ mod tests {
         std::fs::create_dir_all(repo_dir.path().join(".git")).expect("git dir");
         std::fs::write(
             repo_dir.path().join("Cargo.toml"),
-            "[package]\nname = \"alphacode\"\nversion = \"0.1.0\"\n",
+            "[package]\nname = \"megacode\"\nversion = \"0.1.0\"\n",
         )
         .expect("Cargo.toml");
         let repo_release = release_binary_path(repo_dir.path());
@@ -1150,22 +1145,22 @@ mod tests {
             .set_modified(repo_mtime)
             .expect("repo mtime");
 
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-        let prev_repo = std::env::var_os("ALPHACODE_REPO_DIR");
-        crate::alphacode_core::env::set_var("ALPHACODE_REPO_DIR", repo_dir.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+        let prev_repo = std::env::var_os("MEGACODE_REPO_DIR");
+        crate::megacode_core::env::set_var("MEGACODE_REPO_DIR", repo_dir.path());
 
         // Self-dev is the path where a newer repo build used to override the
         // freshly installed channel binary during an update reload.
         let chosen = update_reload_candidate(true);
 
         match prev_home {
-            Some(v) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", v),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(v) => crate::megacode_core::env::set_var("MEGACODE_HOME", v),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
         match prev_repo {
-            Some(v) => crate::alphacode_core::env::set_var("ALPHACODE_REPO_DIR", v),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_REPO_DIR"),
+            Some(v) => crate::megacode_core::env::set_var("MEGACODE_REPO_DIR", v),
+            None => crate::megacode_core::env::remove_var("MEGACODE_REPO_DIR"),
         }
 
         let (path, label) = chosen.expect("update_reload_candidate should return a binary");

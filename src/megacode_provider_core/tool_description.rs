@@ -13,7 +13,7 @@
 //! This module provides the canonical [`sanitize_tool_description`] helper
 //! that every OpenAI-compatible provider path should call before putting a
 //! tool description on the wire. The cap is overridable via
-//! `ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS` (and, when added to the
+//! `MEGACODE_TOOL_DESCRIPTION_MAX_CHARS` (and, when added to the
 //! `ProviderConfig`, `[provider] tool_description_max_chars`); the override
 //! can only raise the cap above [`MIN_TOOL_DESCRIPTION_MAX_CHARS`] so a
 //! misconfigured env var cannot silently strip descriptions to a useless
@@ -41,7 +41,7 @@ const TOOL_DESCRIPTION_TRUNCATION_MARKER: &str =
 
 /// Resolve the active tool-description cap, honouring the env override.
 pub fn tool_description_max_chars() -> usize {
-    if let Ok(raw) = std::env::var("ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS")
+    if let Ok(raw) = std::env::var("MEGACODE_TOOL_DESCRIPTION_MAX_CHARS")
         && let Ok(parsed) = raw.trim().parse::<usize>()
         && parsed >= MIN_TOOL_DESCRIPTION_MAX_CHARS
     {
@@ -161,7 +161,7 @@ mod tests {
         // SAFETY: test-only env mutation, serialized by the lock above.
         unsafe {
             std::env::set_var(
-                "ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS",
+                "MEGACODE_TOOL_DESCRIPTION_MAX_CHARS",
                 "10", // below MIN, must be ignored
             );
         }
@@ -170,7 +170,7 @@ mod tests {
             DEFAULT_TOOL_DESCRIPTION_MAX_CHARS
         );
         unsafe {
-            std::env::remove_var("ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS");
+            std::env::remove_var("MEGACODE_TOOL_DESCRIPTION_MAX_CHARS");
         }
     }
 
@@ -179,14 +179,14 @@ mod tests {
         // Same process-global variable as the test above; same lock.
         let _env = crate::storage::lock_test_env();
         unsafe {
-            std::env::set_var("ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS", "4096");
+            std::env::set_var("MEGACODE_TOOL_DESCRIPTION_MAX_CHARS", "4096");
         }
         assert_eq!(tool_description_max_chars(), 4096);
         let s: String = "x".repeat(3000);
         let out = sanitize_tool_description(&s);
         assert_eq!(out.len(), 3000);
         unsafe {
-            std::env::remove_var("ALPHACODE_TOOL_DESCRIPTION_MAX_CHARS");
+            std::env::remove_var("MEGACODE_TOOL_DESCRIPTION_MAX_CHARS");
         }
     }
 }

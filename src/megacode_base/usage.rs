@@ -2,8 +2,8 @@
 //!
 //! Fetches usage information from Anthropic's OAuth usage endpoint and OpenAI's ChatGPT wham/usage endpoint.
 
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
 use crate::auth;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 mod accessors;
 mod api_keys;
 mod cache;
@@ -11,7 +11,7 @@ mod display;
 mod model;
 mod openai_helpers;
 mod provider_fetch;
-pub use crate::alphacode_usage_types::{ProviderUsage, ProviderUsageProgress, UsageLimit};
+pub use crate::megacode_usage_types::{ProviderUsage, ProviderUsageProgress, UsageLimit};
 pub use accessors::*;
 use api_keys::enqueue_api_key_usage_tasks;
 use cache::*;
@@ -57,7 +57,7 @@ async fn fetch_anthropic_usage_data(access_token: String, cache_key: String) -> 
     let client = crate::provider::shared_http_client();
     // The OAuth request builder contains sensitive attribution/auth headers;
     // only the fixed URL and method are passed to the audit logger.
-    crate::alphacode_provider_core::request_audit::record_operation(USAGE_URL, "GET", "usage");
+    crate::megacode_provider_core::request_audit::record_operation(USAGE_URL, "GET", "usage");
     let response = crate::provider::anthropic::apply_oauth_attribution_headers(
         client
             .get(USAGE_URL)
@@ -241,7 +241,7 @@ where
     });
 
     // The local lifetime ledger is the headline entry: it answers "what has
-    // alphacode cost me since I installed it", which provider limit reports
+    // megacode cost me since I installed it", which provider limit reports
     // cannot. Prepend it so the overlay opens on it.
     if let Some(local) = crate::usage_ledger::usage_report() {
         results.insert(0, local);
@@ -261,7 +261,7 @@ fn upsert_provider_usage(results: &mut Vec<ProviderUsage>, report: ProviderUsage
     sort_reports_most_recent_first(results);
 }
 
-/// Order reports so the most recently used login comes first. Sources alphacode
+/// Order reports so the most recently used login comes first. Sources megacode
 /// has never used sort last, alphabetically for stability.
 fn sort_reports_most_recent_first(results: &mut [ProviderUsage]) {
     results.sort_by(|a, b| {
@@ -347,7 +347,7 @@ fn enqueue_provider_usage_tasks(tasks: &mut tokio::task::JoinSet<Option<Provider
 
 /// Source-key prefixes that already get a dedicated `/usage` report; the
 /// sweeper skips these so used-but-unreported logins (Cursor, Bedrock,
-/// Azure, alphacode subscription, ...) still show recency + local spend without
+/// Azure, megacode subscription, ...) still show recency + local spend without
 /// double-listing covered providers.
 fn activity_source_has_dedicated_report(source_key: &str) -> bool {
     // Dual-auth and OAuth surfaces always reported above.

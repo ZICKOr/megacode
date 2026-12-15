@@ -19,11 +19,11 @@ fn test_session_change_history_leaks_previous_session_active_diagram() {
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 
     // Session A: a plan-graph message lands and renders, registering its
     // diagram in the global registry (same path as the transcript render).
@@ -40,13 +40,13 @@ fn test_session_change_history_leaks_previous_session_active_diagram() {
         .expect("plan graph message")
         .clone();
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&plan_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&plan_msg, 80, crate::config::DiffDisplayMode::Inline);
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::active_diagram_count(),
+        crate::megacode_tui::tui::mermaid::active_diagram_count(),
         1,
         "session A plan render registers one active diagram"
     );
-    let stale_hash = crate::alphacode_tui::tui::mermaid::get_active_diagrams()[0].hash;
+    let stale_hash = crate::megacode_tui::tui::mermaid::get_active_diagrams()[0].hash;
 
     // Switch to session B via a session-changing History event. The handler
     // clears the transcript and the swarm plan snapshot...
@@ -63,7 +63,7 @@ fn test_session_change_history_leaks_previous_session_active_diagram() {
 
     // ...but the diagram registry is NOT re-scoped: the previous session's
     // plan graph is still registered and returned to the info widget.
-    let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+    let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
     assert_eq!(
         diagrams.len(),
         1,
@@ -86,15 +86,15 @@ fn test_session_change_history_leaks_previous_session_active_diagram() {
         "pinned pane shows the previous session's diagram after the switch"
     );
     app.cycle_diagram(1);
-    let notice = crate::alphacode_tui::tui::TuiState::status_notice(&app);
+    let notice = crate::megacode_tui::tui::TuiState::status_notice(&app);
     assert_eq!(
         notice.as_deref(),
         Some("Diagram 1/1"),
         "Ctrl+arrow cycling counts the stale cross-session diagram"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn test_history_session_change_clears_swarm_plan_state_and_plan_graph_does_not_r
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.remote_session_id = Some("session_same".to_string());
@@ -159,7 +159,7 @@ fn test_recover_session_without_tools_leaves_stale_active_diagram_and_swarm_plan
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
@@ -172,8 +172,8 @@ fn test_recover_session_without_tools_leaves_stale_active_diagram_and_swarm_plan
         "local Ctrl+R recovery (recover_session_without_tools)",
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Path 4: remote `/clear` (remote/key_handling.rs). A full transcript
@@ -190,7 +190,7 @@ fn test_remote_clear_command_clears_active_diagrams_but_keeps_swarm_plan_state()
     app.is_remote = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let _stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
@@ -200,15 +200,15 @@ fn test_remote_clear_command_clears_active_diagrams_but_keeps_swarm_plan_state()
     rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
         .expect("remote /clear should succeed");
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::status_notice(&app).as_deref(),
+        crate::megacode_tui::tui::TuiState::status_notice(&app).as_deref(),
         Some("Session cleared"),
         "remote /clear path executed"
     );
 
     assert_full_discard_clears_diagrams_but_keeps_plan_state(&mut app, "remote /clear");
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Margin-mode counterpart of the transcript-clear leak: after a session
@@ -223,7 +223,7 @@ fn test_margin_mode_session_switch_keeps_orphaned_diagram_in_info_widget() {
     app.diagram_mode = crate::config::DiagramDisplayMode::Margin;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.remote_session_id = Some("session_old".to_string());
@@ -235,7 +235,7 @@ fn test_margin_mode_session_switch_keeps_orphaned_diagram_in_info_widget() {
         "session switch removes the plan-graph transcript message"
     );
 
-    let diagrams = crate::alphacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
+    let diagrams = crate::megacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
     assert_eq!(
         diagrams.len(),
         1,
@@ -247,8 +247,8 @@ fn test_margin_mode_session_switch_keeps_orphaned_diagram_in_info_widget() {
         "the margin widget would render exactly the orphaned session-A plan graph"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 // ---------------------------------------------------------------------------
@@ -292,7 +292,7 @@ fn test_compacted_history_window_drops_plan_graph_but_leaks_diagram_and_plan_sta
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     // CompactedHistory is dropped for inactive sessions, so the app must be
@@ -324,7 +324,7 @@ fn test_compacted_history_window_drops_plan_graph_but_leaks_diagram_and_plan_sta
         "compacted window replaces the transcript wholesale"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::status_notice(&app).as_deref(),
+        crate::megacode_tui::tui::TuiState::status_notice(&app).as_deref(),
         Some("Loaded all 2 compacted messages"),
         "apply_compacted_history_window ran"
     );
@@ -337,8 +337,8 @@ fn test_compacted_history_window_drops_plan_graph_but_leaks_diagram_and_plan_sta
         "CompactedHistory window (apply_compacted_history_window)",
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Path B: server-driven remote `/rewind N` and `/rewind undo`. Both flip
@@ -357,7 +357,7 @@ fn test_remote_rewind_history_response_is_not_session_changed_and_leaks_plan_sta
     app.is_remote = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
     remote.set_session_id("session_same".to_string());
     app.remote_session_id = Some("session_same".to_string());
@@ -431,8 +431,8 @@ fn test_remote_rewind_history_response_is_not_session_changed_and_leaks_plan_sta
         "remote /rewind undo (same-session History response)",
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Path C: local (non-remote) session picker current-terminal switch. Enter on
@@ -453,7 +453,7 @@ fn test_local_session_picker_switch_is_never_consumed_and_keeps_plan_graph_state
     assert!(!app.is_remote, "this pins the local (non-remote) mode path");
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
@@ -461,8 +461,8 @@ fn test_local_session_picker_switch_is_never_consumed_and_keeps_plan_graph_state
     // Open a picker with one target and select it in the current terminal.
     app.session_picker_mode = SessionPickerMode::Resume;
     app.session_picker_overlay = Some(RefCell::new(
-        crate::alphacode_tui::tui::session_picker::SessionPicker::new(vec![
-            crate::alphacode_tui::tui::session_picker::SessionInfo {
+        crate::megacode_tui::tui::session_picker::SessionPicker::new(vec![
+            crate::megacode_tui::tui::session_picker::SessionInfo {
                 id: "session_target_456".to_string(),
                 parent_id: None,
                 short_name: "target".to_string(),
@@ -489,8 +489,8 @@ fn test_local_session_picker_switch_is_never_consumed_and_keeps_plan_graph_state
                 search_index: "target".to_string(),
                 server_name: None,
                 server_icon: None,
-                source: crate::alphacode_tui::tui::session_picker::SessionSource::Alphacode,
-                resume_target: crate::alphacode_tui::tui::session_picker::ResumeTarget::AlphacodeSession {
+                source: crate::megacode_tui::tui::session_picker::SessionSource::Megacode,
+                resume_target: crate::megacode_tui::tui::session_picker::ResumeTarget::MegacodeSession {
                     session_id: "session_target_456".to_string(),
                 },
                 external_path: None,
@@ -509,8 +509,8 @@ fn test_local_session_picker_switch_is_never_consumed_and_keeps_plan_graph_state
 
     // The local tick loop never consumes the queued resume (only
     // remote::handle_tick at app/remote.rs:136 does), so nothing switches.
-    let _ = crate::alphacode_tui::tui::app::local::handle_tick(&mut app);
-    let _ = crate::alphacode_tui::tui::app::local::handle_tick(&mut app);
+    let _ = crate::megacode_tui::tui::app::local::handle_tick(&mut app);
+    let _ = crate::megacode_tui::tui::app::local::handle_tick(&mut app);
     assert_eq!(
         app.workspace_client
             .take_pending_resume_session()
@@ -530,12 +530,12 @@ fn test_local_session_picker_switch_is_never_consumed_and_keeps_plan_graph_state
     );
     assert!(!app.swarm_plan_items.is_empty());
     assert_eq!(app.swarm_plan_version, Some(1));
-    let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+    let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
     assert_eq!(diagrams.len(), 1);
     assert_eq!(diagrams[0].hash, stale_hash);
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Ctrl+R recovery (recover_session_without_tools, conversation_state.rs) is
@@ -555,8 +555,8 @@ fn test_recover_session_without_tools_clears_streaming_preview_diagram() {
         app.streaming.streaming_text.is_empty(),
         "recovery: in-flight streaming text is dropped with the transcript"
     );
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -566,7 +566,7 @@ fn fresh_remote_session_rejects_another_sessions_workspace_plan() {
     app.remote_session_id = Some("fresh-session".into());
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
     let event = |participant: &str| crate::protocol::ServerEvent::SwarmPlan {
         swarm_id: "shared-workspace".into(),

@@ -11,13 +11,13 @@ struct OrEnvVarGuard {
 impl OrEnvVarGuard {
     fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, previous }
     }
 
     fn remove(key: &'static str) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
         Self { key, previous }
     }
 }
@@ -25,39 +25,39 @@ impl OrEnvVarGuard {
 impl Drop for OrEnvVarGuard {
     fn drop(&mut self) {
         if let Some(previous) = &self.previous {
-            crate::alphacode_core::env::set_var(self.key, previous);
+            crate::megacode_core::env::set_var(self.key, previous);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }
 
 fn isolate_openrouter_autodetect_env_or() -> Vec<OrEnvVarGuard> {
     let mut guards = vec![
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_API_BASE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_API_KEY_NAME"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_ENV_FILE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_MODEL"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_CACHE_NAMESPACE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_TRANSPORT_STATE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_PROVIDER_FEATURES"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_MODEL_CATALOG"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_AUTH_HEADER"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_AUTH_HEADER_NAME"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENROUTER_STATIC_MODELS"),
-        OrEnvVarGuard::remove("ALPHACODE_ACTIVE_PROVIDER"),
-        OrEnvVarGuard::remove("ALPHACODE_RUNTIME_PROVIDER"),
-        OrEnvVarGuard::remove("ALPHACODE_NAMED_PROVIDER_PROFILE"),
-        OrEnvVarGuard::remove("ALPHACODE_PROVIDER_PROFILE_NAME"),
-        OrEnvVarGuard::remove("ALPHACODE_PROVIDER_PROFILE_ACTIVE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_API_BASE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_API_KEY_NAME"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_ENV_FILE"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_SETUP_URL"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL"),
-        OrEnvVarGuard::remove("ALPHACODE_OPENAI_COMPAT_LOCAL_ENABLED"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_API_BASE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_API_KEY_NAME"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_ENV_FILE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_MODEL"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_CACHE_NAMESPACE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_ALLOW_NO_AUTH"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_TRANSPORT_STATE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_PROVIDER_FEATURES"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_MODEL_CATALOG"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_AUTH_HEADER"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_AUTH_HEADER_NAME"),
+        OrEnvVarGuard::remove("MEGACODE_OPENROUTER_STATIC_MODELS"),
+        OrEnvVarGuard::remove("MEGACODE_ACTIVE_PROVIDER"),
+        OrEnvVarGuard::remove("MEGACODE_RUNTIME_PROVIDER"),
+        OrEnvVarGuard::remove("MEGACODE_NAMED_PROVIDER_PROFILE"),
+        OrEnvVarGuard::remove("MEGACODE_PROVIDER_PROFILE_NAME"),
+        OrEnvVarGuard::remove("MEGACODE_PROVIDER_PROFILE_ACTIVE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_API_BASE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_API_KEY_NAME"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_ENV_FILE"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_SETUP_URL"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL"),
+        OrEnvVarGuard::remove("MEGACODE_OPENAI_COMPAT_LOCAL_ENABLED"),
         OrEnvVarGuard::remove("OPENROUTER_API_KEY"),
     ];
     guards.extend(

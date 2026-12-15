@@ -69,32 +69,29 @@ pub fn method_detail() -> String {
 pub fn apply_runtime_env() -> Result<()> {
     let endpoint = load_endpoint().ok_or_else(|| {
         anyhow::anyhow!(
-            "{} not found in environment or ~/.config/alphacode/{}",
+            "{} not found in environment or ~/.config/megacode/{}",
             ENDPOINT_ENV,
             ENV_FILE
         )
     })?;
 
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_BASE", endpoint);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_KEY_NAME", API_KEY_ENV);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ENV_FILE", ENV_FILE);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", "azure-openai");
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0");
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_TRANSPORT_STATE", "direct-api-key");
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_MODEL_CATALOG", "0");
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_BASE", endpoint);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_KEY_NAME", API_KEY_ENV);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ENV_FILE", ENV_FILE);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", "azure-openai");
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0");
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_TRANSPORT_STATE", "direct-api-key");
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_MODEL_CATALOG", "0");
 
     if uses_entra_id() {
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_OPENROUTER_AUTH_HEADER",
+        crate::megacode_core::env::set_var(
+            "MEGACODE_OPENROUTER_AUTH_HEADER",
             "authorization-bearer",
         );
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-            "azure",
-        );
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER", "azure");
     } else {
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_AUTH_HEADER", "api-key");
-        crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER");
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_AUTH_HEADER", "api-key");
+        crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER");
     }
 
     Ok(())
@@ -103,7 +100,7 @@ pub fn apply_runtime_env() -> Result<()> {
 pub async fn get_bearer_token() -> Result<String> {
     #[cfg(feature = "azure-auth")]
     {
-        crate::alphacode_azure_auth::get_bearer_token(COGNITIVE_SCOPE).await
+        crate::megacode_azure_auth::get_bearer_token(COGNITIVE_SCOPE).await
     }
     #[cfg(not(feature = "azure-auth"))]
     {

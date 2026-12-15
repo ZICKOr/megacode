@@ -34,7 +34,7 @@ fn targets(input: &Input) -> Result<Vec<Url>> {
     }
     let mut urls = vec![
         base.clone(),
-        base.join(&format!("/__alphacode_missing_{}", uuid::Uuid::new_v4()))?,
+        base.join(&format!("/__megacode_missing_{}", uuid::Uuid::new_v4()))?,
     ];
     for path in ["/robots.txt", "/sitemap.xml", "/.well-known/security.txt"]
         .into_iter()
@@ -133,7 +133,7 @@ impl Tool for CtfWebReconTool {
             .default_headers(headers)
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(6))
-            .user_agent("AlphaCode-CTF-Recon/1.0")
+            .user_agent("MegaCode-CTF-Recon/1.0")
             .build()?;
         let total_requests = targets.len();
         let mut rows = Vec::new();

@@ -69,10 +69,10 @@ fn corpus() -> Vec<String> {
 /// Assert that every intermediate streaming frame of `text` equals the full
 /// render of the same prefix.
 fn assert_incremental_matches_full(text: &str, width: usize) {
-    let full = crate::alphacode_tui_markdown::render_markdown_with_width(text, Some(width));
+    let full = crate::megacode_tui_markdown::render_markdown_with_width(text, Some(width));
     let expected = lines_to_text(&full);
 
-    let mut renderer = crate::alphacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(width));
+    let mut renderer = crate::megacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(width));
     let mut offset = 0usize;
     // Stream in small chunks so the tail is usually incomplete.
     for chunk in text.chars().collect::<Vec<char>>().chunks(7) {
@@ -80,7 +80,7 @@ fn assert_incremental_matches_full(text: &str, width: usize) {
         let prefix: String = text.chars().take(offset).collect();
         let lines = renderer.update_shared(&prefix);
         let actual = lines_to_text(&lines);
-        let want = lines_to_text(&crate::alphacode_tui_markdown::render_markdown_with_width(
+        let want = lines_to_text(&crate::megacode_tui_markdown::render_markdown_with_width(
             &prefix, Some(width),
         ));
         assert_eq!(
@@ -110,12 +110,12 @@ fn incremental_streaming_matches_full_render_for_every_frame() {
 fn incremental_streaming_handles_rewritten_text() {
     // A response that is *rewritten* (not appended) must fall back to a full
     // render and still match it.
-    let mut renderer = crate::alphacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(80));
+    let mut renderer = crate::megacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(80));
     let first = "# One\n\nBody one.\n\n## Two\n\nBody two.\n";
     renderer.update_shared(first);
     let second = "# One\n\nBody one changed.\n\n## Two\n\nBody two.\n";
     let lines = renderer.update_shared(second);
-    let want = lines_to_text(&crate::alphacode_tui_markdown::render_markdown_with_width(
+    let want = lines_to_text(&crate::megacode_tui_markdown::render_markdown_with_width(
         second, Some(80),
     ));
     assert_eq!(lines_to_text(&lines), want, "rewritten text must match a full render");
@@ -123,12 +123,12 @@ fn incremental_streaming_handles_rewritten_text() {
 
 #[test]
 fn incremental_streaming_handles_width_change() {
-    let mut renderer = crate::alphacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(80));
+    let mut renderer = crate::megacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(80));
     let text = "# Title\n\nSome body text that will wrap differently at another width.\n";
     renderer.update_shared(text);
     renderer.set_width(Some(40));
     let lines = renderer.update_shared(text);
-    let want = lines_to_text(&crate::alphacode_tui_markdown::render_markdown_with_width(
+    let want = lines_to_text(&crate::megacode_tui_markdown::render_markdown_with_width(
         text, Some(40),
     ));
     assert_eq!(lines_to_text(&lines), want, "width change must match a full render");

@@ -51,7 +51,7 @@ impl Drop for InFlightRestore {
 }
 
 fn policy(in_scope: &[&str], out_of_scope: &[&str], enforce: bool) -> ScopePolicy {
-    crate::alphacode_security_core::scope_gate::ScopePolicy::from_lists(
+    crate::megacode_security_core::scope_gate::ScopePolicy::from_lists(
         &in_scope.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
         &out_of_scope
             .iter()
@@ -72,7 +72,7 @@ fn ctx_for(session_id: &str) -> ToolContext {
         working_dir: None,
         stdin_request_tx: None,
         graceful_shutdown_signal: None,
-        execution_mode: crate::alphacode_tool_core::ToolExecutionMode::Direct,
+        execution_mode: crate::megacode_tool_core::ToolExecutionMode::Direct,
     }
 }
 
@@ -153,7 +153,7 @@ fn out_of_scope_target_blocked_with_reason() {
 fn non_network_tool_not_blocked() {
     let id = "local-tool-test";
     set_session_scope(id, Some(policy(&["example.com"], &[], true)));
-    for tool in ["read", "write", "edit", "ls", "alphagrep", "todo"] {
+    for tool in ["read", "write", "edit", "ls", "megagrep", "todo"] {
         assert!(
             enforce_call(
                 &ctx_for(id),
@@ -543,7 +543,7 @@ fn network_permit_drop_releases_budget() {
 #[test]
 fn an_oversized_target_list_fails_closed_instead_of_being_partially_checked() {
     let dir = std::env::temp_dir().join(format!(
-        "alphacode-scope-test-{}-{}",
+        "megacode-scope-test-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -587,7 +587,7 @@ fn an_oversized_target_list_fails_closed_instead_of_being_partially_checked() {
 #[test]
 fn an_in_cap_target_list_is_checked_host_by_host() {
     let dir = std::env::temp_dir().join(format!(
-        "alphacode-scope-test-ok-{}-{}",
+        "megacode-scope-test-ok-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -829,7 +829,7 @@ fn shell_program_must_be_the_segment_program() {
 /// (`env`, `sudo`, `timeout`, `xargs`, `nohup`) or a shell (`sh`), none
 /// of which is in `SHELL_NETWORK_PROGRAMS`, so a gate that only reads
 /// the first word saw no network program at all and waved the segment
-/// through — the same unwrapping `alphacode_command_risk` already does
+/// through — the same unwrapping `megacode_command_risk` already does
 /// for destructive verbs, applied here to network programs.
 #[test]
 fn wrapped_shell_network_programs_are_unwrapped() {
@@ -868,7 +868,7 @@ fn wrapped_shell_network_programs_are_unwrapped() {
 }
 
 /// Drift guard for the merged scope/risk tables. The wrapper, flag and
-/// shell tables live in `alphacode_command_risk` and this gate reads
+/// shell tables live in `megacode_command_risk` and this gate reads
 /// them from there — there is no local copy. This test iterates the
 /// shared tables themselves, so it fails if an entry is added there
 /// without being honoured here, or if a local table ever reappears and

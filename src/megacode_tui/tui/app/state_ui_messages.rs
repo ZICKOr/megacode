@@ -2,7 +2,7 @@ use super::state_ui_storage::{
     compact_display_message_tool_data, compact_display_messages_for_storage,
 };
 use super::*;
-use crate::alphacode_tui::overnight::OvernightRunStatus;
+use crate::megacode_tui::overnight::OvernightRunStatus;
 use std::time::{Duration, Instant};
 
 const COMPACTED_HISTORY_CHUNK_MESSAGES: usize = 64;
@@ -384,7 +384,7 @@ impl App {
         // process-global ACTIVE_DIAGRAMS registry is orphaned (same rationale
         // as reset_current_session; partial-retention paths like /rewind must
         // NOT do this).
-        crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+        crate::megacode_tui::tui::mermaid::clear_active_diagrams();
         self.scroll_offset = 0;
         self.auto_scroll_paused = false;
         self.set_status_notice("View cleared (context kept)");
@@ -439,7 +439,7 @@ impl App {
     /// Prefetching roughly one viewport ahead means scrolling up keeps flowing
     /// instead of stalling at a hard wall and then jumping.
     fn compacted_history_prefetch_threshold(&self) -> usize {
-        let viewport = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+        let viewport = crate::megacode_tui::tui::ui::last_layout_snapshot()
             .map(|layout| layout.messages_area.height as usize)
             .unwrap_or(0);
         // Trigger when within ~one viewport of the top, with a small floor so the
@@ -459,7 +459,7 @@ impl App {
         if self.pending_history_anchor.is_some() {
             return;
         }
-        let total = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
+        let total = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
         if total == 0 {
             return;
         }
@@ -482,13 +482,13 @@ impl App {
         let Some(anchor) = self.pending_history_anchor else {
             return false;
         };
-        let total = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
+        let total = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
         // Wait until a frame with the prepended content has actually rendered
         // (its total wrapped-line count differs from the captured base).
         if total == 0 || total == anchor.base_total {
             return false;
         }
-        let resolved = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+        let resolved = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
         self.pending_history_anchor = None;
         let changed = self.scroll_offset != resolved || !self.auto_scroll_paused;
         self.scroll_offset = resolved;

@@ -11,7 +11,7 @@ fn compact_tool_input_for_display(name: &str, input: &serde_json::Value) -> serd
         serde_json::Value::Object(map)
     };
 
-    match crate::alphacode_tui::tui::ui::tools_ui::canonical_tool_name(name) {
+    match crate::megacode_tui::tui::ui::tools_ui::canonical_tool_name(name) {
         "bash" => obj(vec![(
             "command",
             input
@@ -70,14 +70,14 @@ fn compact_tool_input_for_display(name: &str, input: &serde_json::Value) -> serd
                     .get("patch_text")
                     .and_then(|v| v.as_str())
                     .and_then(|patch_text| {
-                        match crate::alphacode_tui::tui::ui::tools_ui::canonical_tool_name(name) {
+                        match crate::megacode_tui::tui::ui::tools_ui::canonical_tool_name(name) {
                             "apply_patch" => {
-                                crate::alphacode_tui::tui::ui::tools_ui::extract_apply_patch_primary_file(
+                                crate::megacode_tui::tui::ui::tools_ui::extract_apply_patch_primary_file(
                                     patch_text,
                                 )
                             }
                             "patch" => {
-                                crate::alphacode_tui::tui::ui::tools_ui::extract_unified_patch_primary_file(
+                                crate::megacode_tui::tui::ui::tools_ui::extract_unified_patch_primary_file(
                                     patch_text,
                                 )
                             }
@@ -151,7 +151,7 @@ fn compact_tool_input_for_display(name: &str, input: &serde_json::Value) -> serd
                     .unwrap_or(serde_json::Value::Null),
             ),
         ]),
-        "alphagrep" => obj(vec![
+        "megagrep" => obj(vec![
             (
                 "mode",
                 input
@@ -408,9 +408,9 @@ fn compact_tool_input_for_display(name: &str, input: &serde_json::Value) -> serd
                                 .and_then(|v| v.as_str())
                                 .unwrap_or("?");
                             let params =
-                                crate::alphacode_tui::tui::ui::tools_ui::batch_subcall_params(call);
+                                crate::megacode_tui::tui::ui::tools_ui::batch_subcall_params(call);
                             let intent =
-                                crate::alphacode_tui::tui::ui::tools_ui::batch_subcall_intent(
+                                crate::megacode_tui::tui::ui::tools_ui::batch_subcall_intent(
                                     call, &params,
                                 );
                             let compacted = compact_tool_input_for_display(raw_name, &params);
@@ -531,7 +531,7 @@ mod tests {
             tool.input.get("url").and_then(|v| v.as_str()),
             Some("https://example.com/docs/api")
         );
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("example.com"),
             "summary should surface the fetched URL: {summary:?}"
@@ -550,7 +550,7 @@ mod tests {
             tool.input.get("query").and_then(|v| v.as_str()),
             Some("rust async traits")
         );
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("rust async traits"),
             "summary should surface the search query: {summary:?}"
@@ -632,7 +632,7 @@ mod tests {
             tool.input.get("action").and_then(|v| v.as_str()),
             Some("spawn")
         );
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("spawn"),
             "summary should surface the swarm action: {summary:?}"
@@ -656,7 +656,7 @@ mod tests {
         );
         compact_display_message_tool_data(&mut message);
         let tool = message.tool_data.expect("tool data");
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("dm") && summary.contains("worker-1"),
             "summary should keep the dm target: {summary:?}"
@@ -677,7 +677,7 @@ mod tests {
         compact_display_message_tool_data(&mut message);
         let tool = message.tool_data.expect("tool data");
         assert_eq!(tool.intent.as_deref(), Some("Check unread mail"));
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("search") && summary.contains("is:unread"),
             "summary should keep the gmail action and query: {summary:?}"
@@ -727,7 +727,7 @@ mod tests {
         compact_display_message_tool_data(&mut message);
         let tool = message.tool_data.expect("tool data");
         assert_eq!(tool.intent.as_deref(), Some("Open docs page"));
-        let summary = crate::alphacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
+        let summary = crate::megacode_tui::tui::ui::tools_ui::get_tool_summary(&tool);
         assert!(
             summary.contains("open") && summary.contains("example.com"),
             "summary should keep the browser action and url: {summary:?}"

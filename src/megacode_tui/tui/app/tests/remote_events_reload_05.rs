@@ -11,7 +11,7 @@
 
 #[test]
 fn reload_maps_sanitized_cursor_to_a_grapheme_boundary() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         for (input, cursor, expected_input, expected_cursor) in [
             ("\x1b[31m中文x", 8, "中文x", 3),
             ("中文x", 1, "中文x", 0),
@@ -100,7 +100,7 @@ fn test_disconnect_still_clears_pending_for_non_queued_shapes() {
 
 #[test]
 fn test_save_input_for_reload_persists_inflight_queued_continuation() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-391-inflight-{}", std::process::id());
 
@@ -140,7 +140,7 @@ fn test_save_input_for_reload_persists_inflight_queued_continuation() {
 
 #[test]
 fn test_reload_preserves_completed_confidence_spike_challenge() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let reload_session_id = format!("test-confidence-spike-reload-{}", std::process::id());
         app.auto_poke_incomplete_todos = true;
@@ -178,7 +178,7 @@ fn test_reload_preserves_completed_confidence_spike_challenge() {
 
 #[test]
 fn test_completion_gate_nudges_stop_after_budget_exhausted() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.auto_poke_incomplete_todos = true;
 
@@ -227,13 +227,13 @@ fn test_completion_gate_nudges_stop_after_budget_exhausted() {
 
 #[test]
 fn test_save_input_for_reload_removes_stale_file_when_state_is_empty() {
-    // `ALPHACODE_HOME` is process-global and `save_input_for_reload` resolves it
+    // `MEGACODE_HOME` is process-global and `save_input_for_reload` resolves it
     // internally. Without the env lock a concurrent test that scopes its own
     // home can point this save at a directory it then deletes, so the write
     // fails silently (`save_input_for_reload` ignores the io::Error) and the
     // first assertion flakes in a full run while passing in isolation. Scope a
     // hermetic home for the whole body, like the other reload tests here.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-391-stale-{}", std::process::id());
 
@@ -241,8 +241,8 @@ fn test_save_input_for_reload_removes_stale_file_when_state_is_empty() {
         app.queued_messages.push("old queued".to_string());
         app.save_input_for_reload(&session_id);
 
-        let path = crate::storage::alphacode_dir()
-            .expect("alphacode dir")
+        let path = crate::storage::megacode_dir()
+            .expect("megacode dir")
             .join(format!("client-input-{}", session_id));
         assert!(path.exists(), "first save should write the reload file");
 
@@ -282,11 +282,11 @@ fn test_save_input_for_reload_removes_stale_file_when_state_is_empty() {
 /// `Auto-poking: N incomplete todos` every ~7s, one refused API call each).
 #[test]
 fn test_repeated_guardrail_refusals_stop_auto_poke_loop() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote.mark_history_loaded();
 
         app.is_remote = true;
@@ -368,7 +368,7 @@ fn test_repeated_guardrail_refusals_stop_auto_poke_loop() {
 /// deliver one digest, so later work would silently lose the review.
 #[test]
 fn test_gate_digest_is_delivered_at_turn_end_and_rearms_next_cycle() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.auto_poke_incomplete_todos = true;
 

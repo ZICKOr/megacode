@@ -1,4 +1,4 @@
-//! AlphaCode Desktop & Web GUI host — `alphacode --gui` / `alphacode gui [--web]`
+//! MegaCode Desktop & Web GUI host — `megacode --gui` / `megacode gui [--web]`
 //!
 //! Serves the React `ui/dist` assets (embedded at build time when present, with
 //! fallback to `ui/dist` on disk) on a random localhost port and launches the
@@ -9,7 +9,7 @@
 //! Architecture (zero new heavy deps — reuses tokio + tokio-tungstenite):
 //!
 //!   client   ←HTTP GET /→   static asset handler (embedded ui/dist or disk fallback)
-//!   client   ←WS /ws→       bridge relay ↔ `alphacode gui --bridge` JSON-line protocol
+//!   client   ←WS /ws→       bridge relay ↔ `megacode gui --bridge` JSON-line protocol
 
 use anyhow::{Context, Result, bail};
 use std::borrow::Cow;
@@ -142,7 +142,7 @@ fn http_response(
     let marker_header = if marker.is_empty() {
         String::new()
     } else {
-        format!("X-AlphaCode-UI: {marker}\r\n")
+        format!("X-MegaCode-UI: {marker}\r\n")
     };
     let header = format!(
         "HTTP/1.1 {status} {reason}\r\n\
@@ -185,17 +185,17 @@ async fn read_disk_asset(dist: &Path, rel: &str) -> Option<Vec<u8>> {
 // not enough: any local web page could otherwise open `ws://127.0.0.1:<port>/ws`
 // (CSWSH) and drive the agent. Every GUI launch therefore mints a random
 // per-launch token and `/ws` requires it — as the `token` query parameter, the
-// `x-alphacode-token` header, or the `alphacode_gui_token` cookie. The token
+// `x-megacode-token` header, or the `megacode_gui_token` cookie. The token
 // reaches the real frontend two ways, neither of which needs frontend support
 // for headers (the browser WebSocket API cannot set them):
 //   1. the app document sets it as an `HttpOnly` cookie, which the browser
 //      presents automatically on the WebSocket handshake, and
-//   2. a nonce'd inline script exposes it as `window.__ALPHACODE_WS_TOKEN__`
+//   2. a nonce'd inline script exposes it as `window.__MEGACODE_WS_TOKEN__`
 //      (also mirrored by the same-origin `GET /config` JSON endpoint) so the
 //      frontend can append `?token=…` explicitly.
 
 /// Cookie that carries the GUI bridge token from the app document to `/ws`.
-const GUI_TOKEN_COOKIE_NAME: &str = "alphacode_gui_token";
+const GUI_TOKEN_COOKIE_NAME: &str = "megacode_gui_token";
 
 /// Mint a fresh 256-bit per-launch GUI bridge token (hex encoded).
 fn generate_gui_token() -> String {
@@ -237,7 +237,7 @@ fn app_document_csp(nonce: &str) -> String {
 /// opening `<head>` tag (or prepended when the document has none).
 fn inject_gui_bootstrap(html: &[u8], token: &str, nonce: &str) -> Vec<u8> {
     let script =
-        format!("<script nonce=\"{nonce}\">window.__ALPHACODE_WS_TOKEN__=\"{token}\";</script>");
+        format!("<script nonce=\"{nonce}\">window.__MEGACODE_WS_TOKEN__=\"{token}\";</script>");
     let text = String::from_utf8_lossy(html);
     let lower = text.to_ascii_lowercase();
     if let Some(head_end) = lower
@@ -556,11 +556,11 @@ fn is_trusted_ws_origin(origin: &str, bound_port: u16) -> bool {
 
 // ── WebSocket bridge relay ────────────────────────────────────────────────────
 //
-// Each WS connection spawns a fresh `alphacode gui --bridge` child and
+// Each WS connection spawns a fresh `megacode gui --bridge` child and
 // relays its stdin/stdout through the socket.
 
 /// Extract the presented GUI bridge token from a `/ws` handshake request:
-/// the `token` query parameter, the `x-alphacode-token` header, or the
+/// the `token` query parameter, the `x-megacode-token` header, or the
 /// cookie the app document set — in that order.
 fn extract_ws_token(
     req: &tokio_tungstenite::tungstenite::handshake::server::Request,
@@ -577,7 +577,7 @@ fn extract_ws_token(
     }
     if let Some(header) = req
         .headers()
-        .get("x-alphacode-token")
+        .get("x-megacode-token")
         .and_then(|value| value.to_str().ok())
         && !header.trim().is_empty()
     {
@@ -715,9 +715,9 @@ async fn ws_bridge(
             parent.join("megacode.exe"),
             parent.join("MegaCode.exe"),
             parent.join("megacode"),
-            parent.join("alphacode.exe"),
-            parent.join("AlphaCode.exe"),
-            parent.join("alphacode"),
+            parent.join("megacode.exe"),
+            parent.join("MegaCode.exe"),
+            parent.join("megacode"),
         ];
         for candidate in candidates {
             if candidate.exists() {
@@ -1081,7 +1081,7 @@ mod tests {
         let out = inject_gui_bootstrap(html, &fake_token, &nonce);
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains(&format!(
-            "<script nonce=\"{nonce}\">window.__ALPHACODE_WS_TOKEN__=\"{fake_token}\";</script><title>"
+            "<script nonce=\"{nonce}\">window.__MEGACODE_WS_TOKEN__=\"{fake_token}\";</script><title>"
         )));
         // A document without a head gets the script prepended.
         let out = inject_gui_bootstrap(b"<p>hi</p>", &fake_token, &nonce);
@@ -1135,7 +1135,7 @@ mod tests {
         // Token via query, header, and cookie are all accepted for a
         // non-browser client (no Origin, no browser User-Agent).
         assert!(check(build(&format!("/ws?token={token}"), &[])).is_ok());
-        assert!(check(build("/ws", &[("x-alphacode-token", token.as_str())])).is_ok());
+        assert!(check(build("/ws", &[("x-megacode-token", token.as_str())])).is_ok());
         let cookie = format!("{GUI_TOKEN_COOKIE_NAME}={token}");
         assert!(check(build("/ws", &[("cookie", cookie.as_str())])).is_ok());
         // A browser profile must also present a trusted Origin.
@@ -1208,7 +1208,7 @@ mod tests {
 
     #[test]
     fn configure_bridge_command_wires_args_and_runs_cleanly() {
-        let exe = Path::new("alphacode.exe");
+        let exe = Path::new("megacode.exe");
         let cmd_web = configure_bridge_command(exe, true, true);
         let args_web: Vec<_> = cmd_web
             .as_std()
@@ -1243,14 +1243,14 @@ mod tests {
     #[test]
     fn decode_gzip_asset_round_trips_and_embedded_bundle_decodes() {
         use std::io::Write;
-        let sample = b"<!doctype html><html><body>AlphaCode</body></html>";
+        let sample = b"<!doctype html><html><body>MegaCode</body></html>";
         let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
         encoder.write_all(sample).unwrap();
         let gz = encoder.finish().unwrap();
         assert_eq!(decode_gzip_asset(&gz).as_deref(), Some(sample.as_slice()));
 
         if !EMBEDDED_UI_ASSETS_GZIP.is_empty() {
-            assert_eq!(embedded_ui_bundle_marker(), "ALPHACODE_EMBEDDED_GUI_UI_V1");
+            assert_eq!(embedded_ui_bundle_marker(), "MEGACODE_EMBEDDED_GUI_UI_V1");
             let index_gz = lookup_embedded_asset_gz("index.html").expect("embedded index.html");
             let index_raw = decode_gzip_asset(index_gz).expect("valid gzip index.html");
             let html = String::from_utf8(index_raw).expect("UTF-8 index.html");

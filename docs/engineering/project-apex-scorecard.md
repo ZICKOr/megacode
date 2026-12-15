@@ -31,7 +31,7 @@ corresponding build. Passing an earlier revision does not certify newer changes.
 
 | Area | Observed issue and improvement | Evidence and remaining gate |
 | --- | --- | --- |
-| Visual design and brand | Desktop dialogs and Git controls used fixed colors and could clip vertically. Updated controls use theme tokens and viewport limits. Alphacode identity remains visible across surfaces. | Frontend build and token test passed. Inspect both themes, short layouts and before/after captures. |
+| Visual design and brand | Desktop dialogs and Git controls used fixed colors and could clip vertically. Updated controls use theme tokens and viewport limits. Megacode identity remains visible across surfaces. | Frontend build and token test passed. Inspect both themes, short layouts and before/after captures. |
 | Navigation, discoverability and ease of use | Command and file search now announce active results and scroll them into view. Terminal help distinguishes view clearing from conversation reset. | Frontend accessibility tests passed. Keyboard walkthrough and terminal render review pending. |
 | TUI, responsiveness and input | Integrated the banner, composer and pinned pane changes. Permission lists render a bounded window. Diff preview reads have byte and line limits. | Buffer coverage restored. Input-to-flush latency and resize walkthrough pending. |
 | GUI and conversation | Export now distinguishes unavailable data, engine failure and clipboard failure. Reasoning is collapsed initially and line counts are labeled accurately. | Export tests passed. Streaming, history and clipboard walkthrough pending. |

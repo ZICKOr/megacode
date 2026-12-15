@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn missing_helper_binary_falls_through() {
         assert!(!copy_via_clipboard_helper(
-            "alphacode-nonexistent-clipboard-helper",
+            "megacode-nonexistent-clipboard-helper",
             &[],
             "hello"
         ));

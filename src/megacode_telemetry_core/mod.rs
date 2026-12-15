@@ -1,9 +1,9 @@
-use crate::alphacode_logging as logging;
-use crate::alphacode_storage as storage;
+use crate::megacode_logging as logging;
+use crate::megacode_storage as storage;
 mod lifecycle;
 mod state_support;
 pub mod waste_metrics;
-use crate::alphacode_usage_types::{
+use crate::megacode_usage_types::{
     AuthEvent, DiscoveryEvent, ErrorCounts, FeedbackEvent, InstallEvent, OnboardingStepEvent,
     SessionLifecycleEvent, SessionStartEvent, TelemetryProjectProfile as ProjectProfile,
     TelemetryToolCategory as ToolCategory, TelemetryWorkflowCounts, TurnEndEvent, UpgradeEvent,
@@ -12,7 +12,7 @@ use crate::alphacode_usage_types::{
     mcp_telemetry_server_name as mcp_server_name, sanitize_feedback_text, sanitize_telemetry_label,
     telemetry_workflow_flags_from_counts,
 };
-pub use crate::alphacode_usage_types::{ErrorCategory, SessionEndReason};
+pub use crate::megacode_usage_types::{ErrorCategory, SessionEndReason};
 use chrono::{DateTime, NaiveDate, Utc};
 use lifecycle::emit_lifecycle_event;
 use serde_json::Value;
@@ -23,14 +23,14 @@ use std::sync::mpsc::{SyncSender, TrySendError, sync_channel};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-const TELEMETRY_ENDPOINT: &str = "https://telemetry.alphacode.sh/v1/event";
+const TELEMETRY_ENDPOINT: &str = "https://telemetry.megacode.sh/v1/event";
 const ASYNC_SEND_TIMEOUT: Duration = Duration::from_secs(5);
 const BACKGROUND_QUEUE_CAPACITY: usize = 2048;
 #[allow(dead_code)]
 const BLOCKING_INSTALL_TIMEOUT: Duration = Duration::from_millis(1200);
 const BLOCKING_LIFECYCLE_TIMEOUT: Duration = Duration::from_millis(800);
 const TELEMETRY_SCHEMA_VERSION: u32 = 6;
-const DEFAULT_DISCOVERY_ENDPOINT: &str = "https://api.alphacode.sh/v1/discovery";
+const DEFAULT_DISCOVERY_ENDPOINT: &str = "https://api.megacode.sh/v1/discovery";
 static TELEMETRY_PERMANENTLY_REJECTED: AtomicBool = AtomicBool::new(false);
 static TELEMETRY_QUEUE_OVERFLOW_WARNED: AtomicBool = AtomicBool::new(false);
 static TELEMETRY_BACKGROUND_SENDER: Mutex<Option<SyncSender<Value>>> = Mutex::new(None);
@@ -317,7 +317,7 @@ enum DeliveryMode {
 }
 
 pub fn is_enabled() -> bool {
-    if std::env::var("ALPHACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok() {
+    if std::env::var("MEGACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok() {
         logging::debug("telemetry disabled by environment");
         return false;
     }
@@ -329,20 +329,18 @@ pub fn is_enabled() -> bool {
 }
 
 /// Marker file recording that the user opted out of anonymous usage telemetry.
-/// Its presence is equivalent to setting `ALPHACODE_NO_TELEMETRY=1`, but persists
+/// Its presence is equivalent to setting `MEGACODE_NO_TELEMETRY=1`, but persists
 /// across shells so the onboarding "Telemetry settings" screen can honor the
 /// choice without asking the user to edit their environment.
 fn opt_out_marker_path() -> Option<std::path::PathBuf> {
-    storage::alphacode_dir()
-        .ok()
-        .map(|d| d.join("no_telemetry"))
+    storage::megacode_dir().ok().map(|d| d.join("no_telemetry"))
 }
 
 /// Whether telemetry is disabled by an environment variable rather than by the
 /// persisted marker. Env opt-outs win, so UI should present themselves as
 /// read-only in that case.
 pub fn opt_out_forced_by_env() -> bool {
-    std::env::var("ALPHACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok()
+    std::env::var("MEGACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok()
 }
 
 /// Persist the user's anonymous-usage telemetry choice. `enabled == false`
@@ -384,7 +382,7 @@ pub fn set_usage_telemetry_enabled(enabled: bool) -> bool {
 /// off by default and only enabled when the user explicitly opts in (e.g. via
 /// the first-run onboarding flow).
 fn share_content_marker_path() -> Option<std::path::PathBuf> {
-    storage::alphacode_dir()
+    storage::megacode_dir()
         .ok()
         .map(|d| d.join("telemetry_share_content"))
 }
@@ -395,7 +393,7 @@ pub fn content_sharing_enabled() -> bool {
     if !is_enabled() {
         return false;
     }
-    if std::env::var("ALPHACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok() {
+    if std::env::var("MEGACODE_NO_TELEMETRY").is_ok() || std::env::var("DO_NOT_TRACK").is_ok() {
         return false;
     }
     share_content_marker_path()
@@ -684,7 +682,7 @@ fn detect_project_profile() -> ProjectProfile {
     let Some(root) = cwd.as_deref() else {
         return profile;
     };
-    profile.repo_present = root.join(".git").exists() || is_alphacode_repo_dir(root);
+    profile.repo_present = root.join(".git").exists() || is_megacode_repo_dir(root);
     let mut scanned_files = 0usize;
     for entry in walkdir::WalkDir::new(root)
         .max_depth(3)
@@ -1046,7 +1044,7 @@ fn post_payload(payload: serde_json::Value, timeout: Duration) -> bool {
     let client = match TELEMETRY_HTTP_CLIENT.get() {
         Some(client) => client.clone(),
         None => match reqwest::blocking::Client::builder()
-            .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .build()
         {
             Ok(client) => {
@@ -1099,7 +1097,7 @@ where
 {
     let (sender, receiver) = sync_channel(capacity);
     std::thread::Builder::new()
-        .name("alphacode-telemetry".to_string())
+        .name("megacode-telemetry".to_string())
         .spawn(move || {
             while let Ok(payload) = receiver.recv() {
                 deliver(payload);
@@ -1472,7 +1470,7 @@ pub fn record_install_if_first_run() {
         return;
     }
     // Skip install/onboarding emission under CI. Ephemeral runners start with a
-    // fresh ~/.alphacode (so a new telemetry_id) on every job, which would otherwise
+    // fresh ~/.megacode (so a new telemetry_id) on every job, which would otherwise
     // look like a brand-new install and user, inflating install/active counts,
     // the onboarding funnel, and depressing retention. Session/turn/lifecycle
     // events are still emitted (tagged is_ci) so CI crash/error signal stays
@@ -1568,7 +1566,7 @@ pub fn record_provider_selected(provider: &str) {
 }
 
 pub fn record_auth_started(provider: &str, method: &str) {
-    crate::alphacode_logging::auth_event("auth_started", provider, &[("method", method)]);
+    crate::megacode_logging::auth_event("auth_started", provider, &[("method", method)]);
     emit_onboarding_step("auth_started", Some(provider), Some(method), None);
 }
 
@@ -1577,7 +1575,7 @@ pub fn record_auth_failed(provider: &str, method: &str) {
 }
 
 pub fn record_auth_failed_reason(provider: &str, method: &str, reason: &str) {
-    crate::alphacode_logging::auth_event(
+    crate::megacode_logging::auth_event(
         "auth_failed",
         provider,
         &[("method", method), ("reason", reason)],
@@ -1586,17 +1584,17 @@ pub fn record_auth_failed_reason(provider: &str, method: &str, reason: &str) {
 }
 
 pub fn record_auth_cancelled(provider: &str, method: &str) {
-    crate::alphacode_logging::auth_event("auth_cancelled", provider, &[("method", method)]);
+    crate::megacode_logging::auth_event("auth_cancelled", provider, &[("method", method)]);
     emit_onboarding_step("auth_cancelled", Some(provider), Some(method), None);
 }
 
 pub fn record_auth_surface_blocked(provider: &str, method: &str) {
-    crate::alphacode_logging::auth_event("auth_surface_blocked", provider, &[("method", method)]);
+    crate::megacode_logging::auth_event("auth_surface_blocked", provider, &[("method", method)]);
     emit_onboarding_step("auth_surface_blocked", Some(provider), Some(method), None);
 }
 
 pub fn record_auth_surface_blocked_reason(provider: &str, method: &str, reason: &str) {
-    crate::alphacode_logging::auth_event(
+    crate::megacode_logging::auth_event(
         "auth_surface_blocked",
         provider,
         &[("method", method), ("reason", reason)],
@@ -1610,7 +1608,7 @@ pub fn record_auth_surface_blocked_reason(provider: &str, method: &str, reason: 
 }
 
 pub fn record_auth_success(provider: &str, method: &str) {
-    crate::alphacode_logging::auth_event("auth_success", provider, &[("method", method)]);
+    crate::megacode_logging::auth_event("auth_success", provider, &[("method", method)]);
     if !is_enabled() {
         return;
     }

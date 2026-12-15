@@ -67,7 +67,7 @@ fn label_ranks_match_the_plan_crate() {
         ("low", 2),
     ] {
         assert_eq!(
-            crate::alphacode_plan::priority_rank(label),
+            crate::megacode_plan::priority_rank(label),
             expected,
             "{label}"
         );

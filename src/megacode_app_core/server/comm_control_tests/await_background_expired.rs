@@ -4,7 +4,7 @@ async fn await_members_background_already_expired_answers_tool_call() {
     let swarm_id = "swarm-bg-expired";
     let requester = "req";
     let peer = "peer-1";
-    let key = crate::alphacode_app_core::server::await_members_state::request_key(
+    let key = crate::megacode_app_core::server::await_members_state::request_key(
         requester,
         swarm_id,
         &[],
@@ -18,8 +18,8 @@ async fn await_members_background_already_expired_answers_tool_call() {
     // A pending background state whose deadline already passed. A retry of the
     // same request must get an explicit timeout response instead of hanging
     // until the client-side socket timeout.
-    crate::alphacode_app_core::server::await_members_state::save_state(
-        &crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersState {
+    crate::megacode_app_core::server::await_members_state::save_state(
+        &crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersState {
             key,
             session_id: requester.to_string(),
             swarm_id: swarm_id.to_string(),

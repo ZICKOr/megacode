@@ -1,21 +1,21 @@
 #![cfg_attr(test, allow(clippy::items_after_test_module))]
 
-pub use crate::alphacode_storage::*;
+pub use crate::megacode_storage::*;
 
 use anyhow::Result;
 use serde::de::DeserializeOwned;
 use std::path::Path;
 
 pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    crate::alphacode_storage::read_json_with_recovery_handler(path, |event| match event {
-        crate::alphacode_storage::StorageRecoveryEvent::CorruptPrimary { path, error } => {
+    crate::megacode_storage::read_json_with_recovery_handler(path, |event| match event {
+        crate::megacode_storage::StorageRecoveryEvent::CorruptPrimary { path, error } => {
             crate::logging::warn(&format!(
                 "Corrupt JSON at {}, trying backup: {}",
                 path.display(),
                 error
             ));
         }
-        crate::alphacode_storage::StorageRecoveryEvent::RecoveredFromBackup { backup_path } => {
+        crate::megacode_storage::StorageRecoveryEvent::RecoveredFromBackup { backup_path } => {
             crate::logging::info(&format!("Recovered from backup: {}", backup_path.display()));
         }
     })
@@ -38,7 +38,7 @@ thread_local! {
     /// scope already holding it cannot take it again. That is what makes a bare
     /// `try_lock` miss ambiguous: it means either "we already hold it" (proceed -
     /// no other thread can be in that window) or "another thread holds it" (wait).
-    /// Conflating the two let a helper repoint `ALPHACODE_HOME` at a shared
+    /// Conflating the two let a helper repoint `MEGACODE_HOME` at a shared
     /// scratch home *while another test was still using its scoped one*, which
     /// showed up as sporadic save/restore and telemetry-state failures that only
     /// appeared in a full parallel run.
@@ -85,8 +85,8 @@ pub fn lock_test_env() -> TestEnvGuard {
 /// and is itself waiting for the render lock, and the pair deadlocks. This
 /// therefore sleeps and retries instead of waiting on the mutex, so it cannot
 /// take part in such a cycle - but it still waits, because giving up leaves the
-/// caller without an `ALPHACODE_HOME` and that resolves to the real
-/// `~/.alphacode` rather than a test directory.
+/// caller without an `MEGACODE_HOME` and that resolves to the real
+/// `~/.megacode` rather than a test directory.
 #[cfg(any(test, feature = "test-support"))]
 pub fn try_test_env_lock_for(limit: std::time::Duration) -> Option<MutexGuard<'static, ()>> {
     let deadline = std::time::Instant::now() + limit;

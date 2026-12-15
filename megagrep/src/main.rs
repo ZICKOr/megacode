@@ -1,18 +1,18 @@
-//! The `alphagrep` binary: a thin wrapper over the library modes.
+//! The `megagrep` binary: a thin wrapper over the library modes.
 //!
 //! Exit codes follow ripgrep: `0` when something matched, `1` when nothing did,
-//! and `2` for errors, so alphagrep can be used in shell pipelines.
+//! and `2` for errors, so megagrep can be used in shell pipelines.
 
-use alphagrep::cli::{Cli, Command};
-use alphagrep::find::run_find;
-use alphagrep::outline::run_outline;
-use alphagrep::render::{
+use clap::Parser;
+use megagrep::cli::{Cli, Command};
+use megagrep::find::run_find;
+use megagrep::outline::run_outline;
+use megagrep::render::{
     render_find_output, render_grep_output, render_outline_output, render_smart_output,
 };
-use alphagrep::search::run_grep;
-use alphagrep::smart_dsl::parse_smart_query;
-use alphagrep::smart_engine::run_smart;
-use clap::Parser;
+use megagrep::search::run_grep;
+use megagrep::smart_dsl::parse_smart_query;
+use megagrep::smart_engine::run_smart;
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -32,7 +32,7 @@ fn emit(text: &str) {
 
 fn emit_error(message: &str) {
     let mut stderr = std::io::stderr();
-    let _ = writeln!(stderr, "alphagrep: {message}");
+    let _ = writeln!(stderr, "megagrep: {message}");
 }
 
 fn emit_json<T: serde::Serialize>(value: &T) -> i32 {
@@ -50,8 +50,8 @@ fn emit_json<T: serde::Serialize>(value: &T) -> i32 {
 
 fn emit_query_help() {
     emit_error("trace needs at least one term, for example:");
-    emit_error("  alphagrep trace subject:auth_status relation:rendered support:ui");
-    emit_error("  alphagrep trace subject:render_status path:src kind:fn");
+    emit_error("  megagrep trace subject:auth_status relation:rendered support:ui");
+    emit_error("  megagrep trace subject:render_status path:src kind:fn");
 }
 
 fn main() {

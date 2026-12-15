@@ -3,7 +3,7 @@
 //! Split out of `client_lifecycle.rs` to keep that file off the code-size
 //! ratchet's growth list.
 
-use crate::alphacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::protocol::ServerEvent;
 
 /// Dedup key for `AvailableModelsUpdated` that ignores cosmetic relative-age
 /// text in route details.

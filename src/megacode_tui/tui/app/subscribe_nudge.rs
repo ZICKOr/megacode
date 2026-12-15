@@ -10,9 +10,9 @@
 //!   - At most once per week across all sessions (persisted timestamp), and
 //!     at most once per session.
 //!   - Never while onboarding is active, never for users who already hold
-//!     alphacode account credentials, never in replay/test runtimes.
+//!     megacode account credentials, never in replay/test runtimes.
 //!
-//! `/subscribe` renders the full pitch and points at `/login alphacode`.
+//! `/subscribe` renders the full pitch and points at `/login megacode`.
 
 use super::{App, AppRuntimeMode, DisplayMessage};
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ const NUDGE_INTERVAL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const LONG_TASK_MIN_ELAPSED: Duration = Duration::from_secs(60 * 60);
 
 /// Status-line tail shared by trigger B.
-const SUPPORT_NUDGE_NOTICE: &str = "Support alphacode: /subscribe";
+const SUPPORT_NUDGE_NOTICE: &str = "Support megacode: /subscribe";
 
 /// Why a nudge fired. Used to build the message and recorded in the state file
 /// so we can tune trigger mix later.
@@ -43,7 +43,7 @@ impl SubscribeNudgeTrigger {
     }
 }
 
-/// Persisted nudge bookkeeping (one small JSON file under the alphacode dir).
+/// Persisted nudge bookkeeping (one small JSON file under the megacode dir).
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 struct NudgeState {
     /// Unix seconds when a nudge was last shown, across all sessions.
@@ -55,7 +55,7 @@ struct NudgeState {
 }
 
 fn state_path() -> Option<PathBuf> {
-    crate::storage::alphacode_dir()
+    crate::storage::megacode_dir()
         .ok()
         .map(|dir| dir.join("subscribe-nudge.json"))
 }
@@ -122,7 +122,7 @@ fn format_elapsed(elapsed: Duration) -> String {
 /// The goodwill message for a completed long task.
 fn long_task_message(elapsed: Duration) -> String {
     format!(
-        "✦ alphacode just worked {} for you. {}",
+        "✦ megacode just worked {} for you. {}",
         format_elapsed(elapsed),
         SUPPORT_NUDGE_NOTICE
     )
@@ -131,7 +131,7 @@ fn long_task_message(elapsed: Duration) -> String {
 /// The full `/subscribe` pitch. Reuses the live curated catalog so the plans
 /// and models never drift from `/subscription`.
 pub(super) fn subscribe_pitch_markdown() -> String {
-    let mut message = String::from("Subscribe to alphacode\n\n");
+    let mut message = String::from("Subscribe to megacode\n\n");
     message.push_str("One subscription, more tokens, zero API keys:\n\n");
     message
         .push_str("  - Get more tokens: a monthly inference budget on curated frontier models\n");
@@ -145,14 +145,13 @@ pub(super) fn subscribe_pitch_markdown() -> String {
             model_names.join(", ")
         ));
     }
-    message.push_str(
-        "  - No key management: sign in once in the browser, alphacode routes the rest\n",
-    );
+    message
+        .push_str("  - No key management: sign in once in the browser, megacode routes the rest\n");
     message.push_str("  - Automatic failover routing when a provider has a bad day\n");
-    message.push_str("  - Funds alphacode development - alphacode is open source\n");
+    message.push_str("  - Funds megacode development - megacode is open source\n");
 
     message.push_str("\nPlans\n\n");
-    for tier in crate::subscription_catalog::AlphacodeTier::ALL
+    for tier in crate::subscription_catalog::MegacodeTier::ALL
         .iter()
         .copied()
     {
@@ -164,7 +163,7 @@ pub(super) fn subscribe_pitch_markdown() -> String {
         ));
     }
 
-    message.push_str("\nStart: /login alphacode (browser approval, no keys in the terminal)\n");
+    message.push_str("\nStart: /login megacode (browser approval, no keys in the terminal)\n");
     message.push_str("Details anytime: /subscription");
     message
 }
@@ -196,7 +195,7 @@ impl App {
         if self.onboarding_flow_active() {
             return false;
         }
-        // Never pitch existing alphacode account holders.
+        // Never pitch existing megacode account holders.
         if crate::subscription_catalog::has_credentials() {
             return false;
         }
@@ -256,7 +255,7 @@ impl App {
     /// Render the `/subscribe` pitch into the transcript.
     pub(super) fn show_subscribe_pitch(&mut self) {
         self.push_display_message(DisplayMessage::system(subscribe_pitch_markdown()));
-        self.set_status_notice("Subscribe: /login alphacode to start");
+        self.set_status_notice("Subscribe: /login megacode to start");
     }
 }
 
@@ -317,7 +316,7 @@ mod tests {
         let message = long_task_message(Duration::from_secs(60 * 83));
         assert_eq!(
             message,
-            "✦ alphacode just worked 1h 23m for you. Support alphacode: /subscribe"
+            "✦ megacode just worked 1h 23m for you. Support megacode: /subscribe"
         );
         assert!(long_task_message(Duration::from_secs(3600)).contains("worked 1h for you"));
         assert!(long_task_message(Duration::from_secs(59 * 60)).contains("worked 59m for you"));
@@ -328,10 +327,10 @@ mod tests {
         let pitch = subscribe_pitch_markdown();
         assert!(pitch.contains("Get more tokens"));
         assert!(pitch.contains("open source"));
-        assert!(pitch.contains("/login alphacode"));
+        assert!(pitch.contains("/login megacode"));
         assert!(pitch.contains("/subscription"));
         // Every launched tier appears with its retail price.
-        for tier in crate::subscription_catalog::AlphacodeTier::ALL
+        for tier in crate::subscription_catalog::MegacodeTier::ALL
             .iter()
             .copied()
         {

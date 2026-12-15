@@ -1,6 +1,6 @@
 use std::sync::{LazyLock, RwLock};
 
-use crate::alphacode_provider_metadata::{is_safe_env_file_name, is_safe_env_key_name};
+use crate::megacode_provider_metadata::{is_safe_env_file_name, is_safe_env_key_name};
 
 pub mod key_pool;
 
@@ -76,7 +76,7 @@ fn clean_loaded_value(raw: &str, env_key: &str) -> Option<String> {
     // result than the Unicode-aware sanitize, hidden characters were stripped.
     let ascii_only = raw.trim().trim_matches('"').trim_matches('\'').trim();
     if ascii_only != cleaned {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Stripped Unicode invisible or non-ASCII whitespace characters from '{}' while loading credentials; verify the value contains no hidden characters",
             env_key
         ));
@@ -124,9 +124,9 @@ pub fn load_api_keys_from_env_or_config(env_key: &str, file_name: &str) -> Vec<S
     }
 
     let mut file_keys = Vec::new();
-    if let Ok(config_dir) = crate::alphacode_storage::app_config_dir() {
+    if let Ok(config_dir) = crate::megacode_storage::app_config_dir() {
         let config_path = config_dir.join(file_name);
-        crate::alphacode_storage::harden_secret_file_permissions(&config_path);
+        crate::megacode_storage::harden_secret_file_permissions(&config_path);
         if let Ok(content) = std::fs::read_to_string(config_path) {
             let prefix = format!("{env_key}=");
             for line in content.lines() {
@@ -176,7 +176,7 @@ pub fn save_api_keys_to_env_file(
         anyhow::bail!("Invalid env file name: {file_name}");
     }
 
-    let config_dir = crate::alphacode_storage::app_config_dir()?;
+    let config_dir = crate::megacode_storage::app_config_dir()?;
     let file_path = config_dir.join(file_name);
     let mut merged = Vec::new();
     if let Ok(existing) = std::fs::read_to_string(&file_path) {
@@ -194,21 +194,21 @@ pub fn save_api_keys_to_env_file(
         return Ok(0);
     }
     let joined = merged.join(",");
-    crate::alphacode_storage::upsert_env_file_value(&file_path, env_key, Some(&joined))?;
-    crate::alphacode_core::env::set_var(env_key, &joined);
+    crate::megacode_storage::upsert_env_file_value(&file_path, env_key, Some(&joined))?;
+    crate::megacode_core::env::set_var(env_key, &joined);
     Ok(merged.len())
 }
 
 pub fn load_api_key_from_env_or_config(env_key: &str, file_name: &str) -> Option<String> {
     if !is_safe_env_key_name(env_key) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid API key variable name '{}' while loading credentials",
             env_key
         ));
         return None;
     }
     if !is_safe_env_file_name(file_name) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid env file name '{}' while loading credentials",
             file_name
         ));
@@ -225,14 +225,14 @@ pub fn load_api_key_from_env_or_config(env_key: &str, file_name: &str) -> Option
 
 pub fn load_env_value_from_env_or_config(env_key: &str, file_name: &str) -> Option<String> {
     if !is_safe_env_key_name(env_key) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid variable name '{}' while loading config value",
             env_key
         ));
         return None;
     }
     if !is_safe_env_file_name(file_name) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid env file name '{}' while loading config value",
             file_name
         ));
@@ -248,7 +248,7 @@ pub fn load_env_value_from_env_or_config(env_key: &str, file_name: &str) -> Opti
     load_env_value_from_config_file(env_key, file_name)
 }
 
-/// Load a value only from the saved env file under the alphacode config dir,
+/// Load a value only from the saved env file under the megacode config dir,
 /// ignoring the process environment.
 ///
 /// [`load_env_value_from_env_or_config`] prefers the process env var, which is
@@ -258,24 +258,24 @@ pub fn load_env_value_from_env_or_config(env_key: &str, file_name: &str) -> Opti
 /// reader lets the auth-change path resolve what the file actually contains.
 pub fn load_env_value_from_config_file(env_key: &str, file_name: &str) -> Option<String> {
     if !is_safe_env_key_name(env_key) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid variable name '{}' while loading config value",
             env_key
         ));
         return None;
     }
     if !is_safe_env_file_name(file_name) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Ignoring invalid env file name '{}' while loading config value",
             file_name
         ));
         return None;
     }
 
-    let config_path = crate::alphacode_storage::app_config_dir()
+    let config_path = crate::megacode_storage::app_config_dir()
         .ok()?
         .join(file_name);
-    crate::alphacode_storage::harden_secret_file_permissions(&config_path);
+    crate::megacode_storage::harden_secret_file_permissions(&config_path);
     let content = std::fs::read_to_string(config_path).ok()?;
     let prefix = format!("{}=", env_key);
 
@@ -302,14 +302,14 @@ pub fn save_env_value_to_env_file(
         anyhow::bail!("Invalid env file name: {}", file_name);
     }
 
-    let config_dir = crate::alphacode_storage::app_config_dir()?;
+    let config_dir = crate::megacode_storage::app_config_dir()?;
     let file_path = config_dir.join(file_name);
-    crate::alphacode_storage::upsert_env_file_value(&file_path, env_key, value)?;
+    crate::megacode_storage::upsert_env_file_value(&file_path, env_key, value)?;
 
     if let Some(value) = value {
-        crate::alphacode_core::env::set_var(env_key, value);
+        crate::megacode_core::env::set_var(env_key, value);
     } else {
-        crate::alphacode_core::env::remove_var(env_key);
+        crate::megacode_core::env::remove_var(env_key);
     }
 
     Ok(())
@@ -328,15 +328,15 @@ mod tests {
     impl EnvGuard {
         fn new(keys: &[&'static str]) -> Self {
             // Take the shared test-env lock so these tests serialize against
-            // every other module that mutates ALPHACODE_HOME (auth, storage,
+            // every other module that mutates MEGACODE_HOME (auth, storage,
             // build_support, ...) during parallel test runs.
-            let lock = crate::alphacode_base::storage::lock_test_env();
+            let lock = crate::megacode_base::storage::lock_test_env();
             let saved = keys
                 .iter()
                 .map(|key| (*key, std::env::var_os(key)))
                 .collect::<Vec<_>>();
             for key in keys {
-                crate::alphacode_core::env::remove_var(key);
+                crate::megacode_core::env::remove_var(key);
             }
             Self { _lock: lock, saved }
         }
@@ -346,8 +346,8 @@ mod tests {
         fn drop(&mut self) {
             for (key, value) in self.saved.drain(..) {
                 match value {
-                    Some(value) => crate::alphacode_core::env::set_var(key, value),
-                    None => crate::alphacode_core::env::remove_var(key),
+                    Some(value) => crate::megacode_core::env::set_var(key, value),
+                    None => crate::megacode_core::env::remove_var(key),
                 }
             }
         }
@@ -356,20 +356,20 @@ mod tests {
     #[test]
     fn loads_api_key_from_env_before_config_file() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvGuard::new(&["ALPHACODE_HOME", "ALPHACODE_PROVIDER_ENV_TEST_KEY"]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let _guard = EnvGuard::new(&["MEGACODE_HOME", "MEGACODE_PROVIDER_ENV_TEST_KEY"]);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         save_env_value_to_env_file(
-            "ALPHACODE_PROVIDER_ENV_TEST_KEY",
+            "MEGACODE_PROVIDER_ENV_TEST_KEY",
             "provider-env-test.env",
             Some("file-key"),
         )
         .expect("save file key");
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER_ENV_TEST_KEY", "env-key");
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER_ENV_TEST_KEY", "env-key");
 
         assert_eq!(
             load_api_key_from_env_or_config(
-                "ALPHACODE_PROVIDER_ENV_TEST_KEY",
+                "MEGACODE_PROVIDER_ENV_TEST_KEY",
                 "provider-env-test.env"
             )
             .as_deref(),
@@ -380,20 +380,20 @@ mod tests {
     #[test]
     fn loads_and_removes_values_from_sandboxed_config_file() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvGuard::new(&["ALPHACODE_HOME", "ALPHACODE_PROVIDER_ENV_TEST_VALUE"]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let _guard = EnvGuard::new(&["MEGACODE_HOME", "MEGACODE_PROVIDER_ENV_TEST_VALUE"]);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         save_env_value_to_env_file(
-            "ALPHACODE_PROVIDER_ENV_TEST_VALUE",
+            "MEGACODE_PROVIDER_ENV_TEST_VALUE",
             "provider-env-test.env",
             Some("file-value"),
         )
         .expect("save file value");
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER_ENV_TEST_VALUE");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER_ENV_TEST_VALUE");
         assert_eq!(
             load_env_value_from_env_or_config(
-                "ALPHACODE_PROVIDER_ENV_TEST_VALUE",
+                "MEGACODE_PROVIDER_ENV_TEST_VALUE",
                 "provider-env-test.env"
             )
             .as_deref(),
@@ -401,14 +401,14 @@ mod tests {
         );
 
         save_env_value_to_env_file(
-            "ALPHACODE_PROVIDER_ENV_TEST_VALUE",
+            "MEGACODE_PROVIDER_ENV_TEST_VALUE",
             "provider-env-test.env",
             None,
         )
         .expect("remove file value");
         assert_eq!(
             load_env_value_from_env_or_config(
-                "ALPHACODE_PROVIDER_ENV_TEST_VALUE",
+                "MEGACODE_PROVIDER_ENV_TEST_VALUE",
                 "provider-env-test.env"
             ),
             None
@@ -418,12 +418,12 @@ mod tests {
     #[test]
     fn accepts_legacy_zai_key_for_zhipu() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvGuard::new(&["ALPHACODE_HOME", "ZHIPU_API_KEY", "ZAI_API_KEY"]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let _guard = EnvGuard::new(&["MEGACODE_HOME", "ZHIPU_API_KEY", "ZAI_API_KEY"]);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         save_env_value_to_env_file("ZAI_API_KEY", "zai.env", Some("legacy-zai-key"))
             .expect("save legacy key");
-        crate::alphacode_core::env::remove_var("ZAI_API_KEY");
+        crate::megacode_core::env::remove_var("ZAI_API_KEY");
 
         assert_eq!(
             load_api_key_from_env_or_config("ZHIPU_API_KEY", "zai.env").as_deref(),
@@ -456,21 +456,21 @@ mod tests {
     #[test]
     fn loads_api_key_with_zero_width_space_from_config_file() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvGuard::new(&["ALPHACODE_HOME", "ALPHACODE_PROVIDER_FOO_API_KEY"]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let _guard = EnvGuard::new(&["MEGACODE_HOME", "MEGACODE_PROVIDER_FOO_API_KEY"]);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         // Write an env file with a U+200B zero-width space prefixed onto the key,
         // mirroring issue #376's reproduction.
-        let config_dir = crate::alphacode_storage::app_config_dir().expect("config dir");
+        let config_dir = crate::megacode_storage::app_config_dir().expect("config dir");
         std::fs::create_dir_all(&config_dir).expect("create config dir");
         std::fs::write(
             config_dir.join("provider-foo.env"),
-            "ALPHACODE_PROVIDER_FOO_API_KEY=\u{200B}sk-mykey123\n",
+            "MEGACODE_PROVIDER_FOO_API_KEY=\u{200B}sk-mykey123\n",
         )
         .expect("write env file");
 
         assert_eq!(
-            load_api_key_from_env_or_config("ALPHACODE_PROVIDER_FOO_API_KEY", "provider-foo.env")
+            load_api_key_from_env_or_config("MEGACODE_PROVIDER_FOO_API_KEY", "provider-foo.env")
                 .as_deref(),
             Some("sk-mykey123")
         );
@@ -479,16 +479,16 @@ mod tests {
     #[test]
     fn loads_api_key_with_invisible_chars_from_env_var() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvGuard::new(&["ALPHACODE_HOME", "ALPHACODE_PROVIDER_BAR_API_KEY"]);
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let _guard = EnvGuard::new(&["MEGACODE_HOME", "MEGACODE_PROVIDER_BAR_API_KEY"]);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         // NBSP + BOM padding around the env-provided key.
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_PROVIDER_BAR_API_KEY",
+        crate::megacode_core::env::set_var(
+            "MEGACODE_PROVIDER_BAR_API_KEY",
             "\u{00A0}sk-env-key\u{FEFF}",
         );
 
         assert_eq!(
-            load_api_key_from_env_or_config("ALPHACODE_PROVIDER_BAR_API_KEY", "provider-bar.env")
+            load_api_key_from_env_or_config("MEGACODE_PROVIDER_BAR_API_KEY", "provider-bar.env")
                 .as_deref(),
             Some("sk-env-key")
         );

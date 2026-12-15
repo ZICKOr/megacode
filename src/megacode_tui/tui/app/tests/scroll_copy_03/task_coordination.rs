@@ -14,7 +14,7 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
 
     let body = "The flaky test was caused by a race in the setup helper. \
                 I rewrote it to use a barrier and verified 200 consecutive runs pass.";
-    let content = crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+    let content = crate::megacode_tui_messages::encode_collapsible_swarm_content(
         "fixed the flaky test",
         body,
     );
@@ -64,13 +64,13 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
     let (badge_col, badge_row) = badge.expect("expand badge must be visible in the frame");
 
     let click = |app: &mut App, col: u16, row: u16| {
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             col,
             row,
             KeyModifiers::empty(),
         ));
-        app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             col,
             row,
@@ -81,7 +81,7 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
     // A click on the tldr text (left of the badge) must NOT toggle.
     click(&mut app, badge_col.saturating_sub(6), badge_row);
     assert!(
-        crate::alphacode_tui_messages::parse_collapsible_swarm_content(
+        crate::megacode_tui_messages::parse_collapsible_swarm_content(
             &app.display_messages[1].content
         )
         .is_some_and(|parsed| !parsed.expanded),
@@ -89,7 +89,7 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
     );
 
     click(&mut app, badge_col + 2, badge_row);
-    let parsed = crate::alphacode_tui_messages::parse_collapsible_swarm_content(
+    let parsed = crate::megacode_tui_messages::parse_collapsible_swarm_content(
         &app.display_messages[1].content,
     )
     .expect("content stays collapsible after toggle");
@@ -128,7 +128,7 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
         collapse_badge.expect("collapse badge must be visible in the frame");
     click(&mut app, collapse_col + 2, collapse_row);
     assert!(
-        crate::alphacode_tui_messages::parse_collapsible_swarm_content(
+        crate::megacode_tui_messages::parse_collapsible_swarm_content(
             &app.display_messages[1].content
         )
         .is_some_and(|parsed| !parsed.expanded),

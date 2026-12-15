@@ -21,5 +21,6 @@ pub mod startup;
 pub mod terminal;
 pub mod tokens;
 pub mod tui_launch;
+pub mod uninstall;
 
 pub(crate) mod server_spawn;

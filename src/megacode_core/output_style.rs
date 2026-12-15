@@ -64,8 +64,8 @@ pub fn terminal_text_with_emoji(text: &str, enabled: bool) -> Cow<'_, str> {
     } else {
         Cow::Owned(replace_emoji_with_ascii(text))
     };
-    if crate::alphacode_render_core::contains_rtl(&intermediate) {
-        Cow::Owned(crate::alphacode_render_core::prepare_rtl_text(&intermediate).into_owned())
+    if crate::megacode_render_core::contains_rtl(&intermediate) {
+        Cow::Owned(crate::megacode_render_core::prepare_rtl_text(&intermediate).into_owned())
     } else {
         intermediate
     }
@@ -236,14 +236,14 @@ pub fn separator(width: usize) -> String {
 /// the glyphs and even the plain display name is too wide), so callers degrade
 /// to a text heading rather than wrapping the art.
 ///
-/// This lives in core — next to [`console`](crate::alphacode_core::console),
+/// This lives in core — next to [`console`](crate::megacode_core::console),
 /// which answers the two questions a renderer must ask first ("may I emit
 /// Unicode?" and "how wide is the terminal?") — because every surface needs it:
 /// the `run` banner, the interactive REPL, and any future non-TUI entry point.
 /// The previous CLI-only copy meant the REPL and other layers had no shared path
 /// to the wordmark and simply printed a bare heading instead.
 pub fn startup_banner(width: usize) -> String {
-    startup_banner_with_unicode(width, crate::alphacode_core::console::unicode_supported())
+    startup_banner_with_unicode(width, crate::megacode_core::console::unicode_supported())
 }
 
 /// [`startup_banner`] with the Unicode capability passed in explicitly.
@@ -255,17 +255,17 @@ pub fn startup_banner_with_unicode(width: usize, unicode: bool) -> String {
     use unicode_width::UnicodeWidthStr;
 
     let rows: Option<&[&str]> = if unicode {
-        crate::alphacode_brand::wordmark_for(width)
-    } else if width >= crate::alphacode_brand::WORDMARK_ASCII_BLOCK_WIDTH {
+        crate::megacode_brand::wordmark_for(width)
+    } else if width >= crate::megacode_brand::WORDMARK_ASCII_BLOCK_WIDTH {
         // Big pure-ASCII block art: keeps the banner Claude-Code-style and big
         // on terminals that cannot render Unicode box-drawing characters
         // (legacy consoles, dumb terminals, `TERM` without UTF-8), instead of
         // degrading to the tiny monospace tier.
-        Some(crate::alphacode_brand::WORDMARK_ASCII_BLOCK)
-    } else if width >= crate::alphacode_brand::WORDMARK_MONOSPACE.len() {
-        Some(crate::alphacode_brand::WORDMARK_MONOSPACE_ROWS)
-    } else if width >= crate::alphacode_brand::DISPLAY_NAME.len() {
-        Some(&[crate::alphacode_brand::DISPLAY_NAME])
+        Some(crate::megacode_brand::WORDMARK_ASCII_BLOCK)
+    } else if width >= crate::megacode_brand::WORDMARK_MONOSPACE.len() {
+        Some(crate::megacode_brand::WORDMARK_MONOSPACE_ROWS)
+    } else if width >= crate::megacode_brand::DISPLAY_NAME.len() {
+        Some(&[crate::megacode_brand::DISPLAY_NAME])
     } else {
         None
     };
@@ -285,7 +285,7 @@ pub fn startup_banner_with_unicode(width: usize, unicode: bool) -> String {
 
 /// Render the shared cyan banner with styling when the terminal supports it.
 pub fn styled_startup_banner(width: usize) -> String {
-    use crate::alphacode_core::console;
+    use crate::megacode_core::console;
     let banner = startup_banner(width);
     if !console::ansi_enabled() || banner.is_empty() {
         return banner;
@@ -302,7 +302,7 @@ pub fn styled_startup_banner(width: usize) -> String {
             let mut styled = String::new();
             let mut previous = None;
             for glyph in row.chars() {
-                let color = crate::alphacode_brand::wordmark_ink(glyph, row_index, art_height);
+                let color = crate::megacode_brand::wordmark_ink(glyph, row_index, art_height);
                 if previous != Some(color) {
                     let (r, g, b) = color;
                     styled.push_str(&format!("\u{1b}[38;2;{r};{g};{b}m"));
@@ -323,7 +323,7 @@ pub fn copyright_notice(version: &str) -> String {
     format!(
         "{} {}",
         tone(
-            crate::alphacode_brand::DISPLAY_NAME,
+            crate::megacode_brand::DISPLAY_NAME,
             PaletteToken::Accent,
             true
         ),

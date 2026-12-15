@@ -3,10 +3,10 @@ use super::{
     header_icon_color, header_name_color, header_session_color, pending_color, queued_color,
     record_chat_overlay_copy_snapshot, rgb, tool_color, user_bg, user_color, user_text,
 };
-use crate::alphacode_tui::tui::TuiState;
-use crate::alphacode_tui::tui::info_widget::WidgetPlacement;
-use crate::alphacode_tui_style::palette::{Role, role_color};
-use crate::alphacode_tui_style::theme::{
+use crate::megacode_tui::tui::TuiState;
+use crate::megacode_tui::tui::info_widget::WidgetPlacement;
+use crate::megacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_style::theme::{
     border_color, error_color, info_color, muted_text_color, success_color, warning_color,
 };
 use ratatui::{
@@ -298,8 +298,8 @@ pub(super) fn draw_changelog_overlay(
         lines.get(scroll..visible_end).unwrap_or(&[]).to_vec();
 
     if let Some(range) = app.copy_selection_range().filter(|range| {
-        range.start.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat
-            && range.end.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat
+        range.start.pane == crate::megacode_tui::tui::CopySelectionPane::Chat
+            && range.end.pane == crate::megacode_tui::tui::CopySelectionPane::Chat
     }) {
         let (start, end) = if (range.start.abs_line, range.start.column)
             <= (range.end.abs_line, range.end.column)
@@ -332,7 +332,7 @@ pub(super) fn draw_changelog_overlay(
 
 /// Keep an editable query's caret visible without splitting terminal cells.
 pub(super) fn help_search_display(query: &str, cursor: usize, width: usize) -> (String, usize) {
-    use crate::alphacode_tui::tui::core::{next_grapheme_boundary, snap_grapheme_caret};
+    use crate::megacode_tui::tui::core::{next_grapheme_boundary, snap_grapheme_caret};
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     if width == 0 {
@@ -412,7 +412,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         ])
     };
 
-    let alt = crate::alphacode_tui_core::keybind::alt_chord;
+    let alt = crate::megacode_tui_core::keybind::alt_chord;
     let key_entry = |key: &str, desc: &str| -> Line<'static> {
         Line::from(vec![
             Span::styled("    ", Style::default()),
@@ -494,8 +494,8 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         "Collapse swarm/file-activity notifications to one line",
     ));
     lines.push(help_entry(
-        "/show-alphagrep-output [status|on|off]",
-        "Render full alphagrep search output inline in chat",
+        "/show-megagrep-output [status|on|off]",
+        "Render full megagrep search output inline in chat",
     ));
     lines.push(help_entry("/config", "Show active configuration"));
     lines.push(help_entry(
@@ -515,7 +515,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
     ));
     lines.push(help_entry(
         "/skills",
-        "Show loaded skills and alphacode-endorsed recommendations",
+        "Show loaded skills and megacode-endorsed recommendations",
     ));
     lines.push(help_entry("/info", "Show session info and token usage"));
     lines.push(help_entry(
@@ -662,11 +662,11 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
     ));
     lines.push(help_entry(
         "/subscription",
-        "Inspect alphacode subscription scaffold",
+        "Inspect megacode subscription scaffold",
     ));
     lines.push(help_entry(
         "/subscribe",
-        "Why and how to subscribe to alphacode",
+        "Why and how to subscribe to megacode",
     ));
 
     lines.push(Line::from(""));
@@ -696,7 +696,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         "/debug-visual",
         "Enable visual debugging for TUI issues",
     ));
-    lines.push(help_entry("/quit", "Exit alphacode"));
+    lines.push(help_entry("/quit", "Exit megacode"));
 
     // The sections above are hand-curated for ordering, but they drift as
     // commands are added. Anything registered and not already shown gets listed
@@ -715,7 +715,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         })
         .filter_map(|line| line.spans.get(1)?.content.split_whitespace().next())
         .collect();
-    let uncovered: Vec<(&str, &str)> = crate::alphacode_tui::tui::app::registered_command_entries()
+    let uncovered: Vec<(&str, &str)> = crate::megacode_tui::tui::app::registered_command_entries()
         .filter(|(name, _)| {
             let head = name.split_whitespace().next().unwrap_or_default();
             !shown.contains(head)
@@ -761,7 +761,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
     )));
     lines.push(Line::from(""));
     lines.push(key_entry(
-        &crate::alphacode_tui::tui::keybind::side_panel_toggle_key_label(),
+        &crate::megacode_tui::tui::keybind::side_panel_toggle_key_label(),
         "Toggle side panel (or diagram pane if empty)",
     ));
     lines.push(key_entry(&alt("T"), "Toggle diagram position (side/top)"));
@@ -891,7 +891,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
     lines.push(key_entry("Ctrl+P", "Toggle auto-poke for incomplete todos"));
     lines.push(key_entry(&alt("X"), "Show/dismiss todo list card in chat"));
     lines.push(key_entry(
-        &crate::alphacode_tui::tui::keybind::effort_switch_keys_label(),
+        &crate::megacode_tui::tui::keybind::effort_switch_keys_label(),
         "Cycle effort (reasoning + swarm)",
     ));
     if cfg!(target_os = "macos") {
@@ -903,13 +903,13 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
     if let Some(label) = app.dictation_key_label() {
         lines.push(key_entry(&label, "Run configured dictation"));
     }
-    if let Some(label) = crate::alphacode_tui::tui::keybind::load_open_resume_key().label {
+    if let Some(label) = crate::megacode_tui::tui::keybind::load_open_resume_key().label {
         lines.push(key_entry(&label, "Open the /resume session picker"));
     }
-    if let Some(label) = crate::alphacode_tui::tui::keybind::load_new_terminal_key().label {
+    if let Some(label) = crate::megacode_tui::tui::keybind::load_new_terminal_key().label {
         lines.push(key_entry(
             &label,
-            "Spawn new alphacode session in a new terminal",
+            "Spawn new megacode session in a new terminal",
         ));
     }
 
@@ -1008,7 +1008,7 @@ pub(super) fn draw_help_overlay(frame: &mut Frame, area: Rect, scroll: usize, ap
         .copied()
         .find(|hint| Span::raw(*hint).width() <= usize::from(inner.width))
         .unwrap_or(" Esc ");
-    let title = crate::alphacode_tui_render::single_line_label(&title, usize::from(inner.width));
+    let title = crate::megacode_tui_render::single_line_label(&title, usize::from(inner.width));
     let show_position = !position.is_empty()
         && Span::raw(title.as_str()).width() + Span::raw(position.as_str()).width()
             < usize::from(inner.width);
@@ -1083,7 +1083,7 @@ pub(super) fn draw_model_status_overlay(
     let mut lines: Vec<Line<'static>> = Vec::new();
     lines.push(Line::from(Span::styled("  Model Status", title_style)));
     lines.push(Line::from(Span::styled(
-        "  Live verification evidence for provider/model behavior in alphacode",
+        "  Live verification evidence for provider/model behavior in megacode",
         dim_style,
     )));
     lines.push(Line::from(""));
@@ -1121,8 +1121,8 @@ pub(super) fn draw_model_status_overlay(
 
 fn model_status_line_style(raw: &str, default: Style) -> Style {
     // Reuse the same semantic classification the CLI uses so the TUI overlay
-    // and `alphacode provider-test-coverage` stay color-consistent.
-    use crate::alphacode_tui::live_tests::CoverageLineStyle;
+    // and `megacode provider-test-coverage` stay color-consistent.
+    use crate::megacode_tui::live_tests::CoverageLineStyle;
     match crate::live_tests::classify_provider_test_coverage_line(raw) {
         CoverageLineStyle::Title => Style::default()
             .fg(accent_color())
@@ -1200,7 +1200,7 @@ fn color_to_rgb(color: Color) -> Option<[u8; 3]> {
     match color {
         Color::Rgb(r, g, b) => Some([r, g, b]),
         Color::Indexed(n) if n >= 16 => {
-            let (r, g, b) = crate::alphacode_tui::tui::color_support::indexed_to_rgb(n);
+            let (r, g, b) = crate::megacode_tui::tui::color_support::indexed_to_rgb(n);
             Some([r, g, b])
         }
         _ => None,

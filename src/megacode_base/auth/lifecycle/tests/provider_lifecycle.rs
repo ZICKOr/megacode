@@ -25,7 +25,7 @@ fn direct_login_provider_ids_are_normalized_with_display_labels() {
         ("openai", "openai", "OpenAI"),
         ("openai-key", "openai-api", "OpenAI API"),
         ("openrouter", "openrouter", "OpenRouter"),
-        ("subscription", "alphacode", "MegaCode Subscription"),
+        ("subscription", "megacode", "MegaCode Subscription"),
         ("bedrock", "bedrock", "AWS Bedrock"),
         ("cursor", "cursor", "Cursor"),
         ("copilot", "copilot", "GitHub Copilot"),
@@ -67,11 +67,11 @@ fn every_model_login_provider_has_explicit_lifecycle_normalization() {
 
 #[test]
 fn direct_login_provider_activation_sets_runtime_identity_and_active_provider() {
-    // Sandbox ALPHACODE_HOME so activation's env-file credential sync (#453)
-    // cannot read the developer's real ~/.config/alphacode/*.env files and
+    // Sandbox MEGACODE_HOME so activation's env-file credential sync (#453)
+    // cannot read the developer's real ~/.config/megacode/*.env files and
     // leak keys into this process during the matrix run.
     let _sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
 
     for (provider, runtime, active) in [
         ("claude", "claude", "claude"),
@@ -79,16 +79,16 @@ fn direct_login_provider_activation_sets_runtime_identity_and_active_provider() 
         ("openai", "openai", "openai"),
         ("openai-api", "openai-api", "openai"),
         ("openrouter", "openrouter", "openrouter"),
-        ("alphacode", "alphacode", "openrouter"),
+        ("megacode", "megacode", "openrouter"),
         ("bedrock", "bedrock", "bedrock"),
         ("cursor", "cursor", "cursor"),
         ("copilot", "copilot", "copilot"),
         ("gemini", "gemini", "gemini"),
         ("antigravity", "antigravity", "antigravity"),
     ] {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
-        crate::alphacode_core::env::remove_var("ALPHACODE_ACTIVE_PROVIDER");
-        crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_ACTIVE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
 
         let activation = activate_auth_change(&AuthActivationRequest::new(
             None,
@@ -97,15 +97,15 @@ fn direct_login_provider_activation_sets_runtime_identity_and_active_provider() 
 
         assert_eq!(activation.provider_id.as_deref(), Some(provider));
         assert_eq!(
-            std::env::var("ALPHACODE_RUNTIME_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_RUNTIME_PROVIDER").as_deref(),
             Ok(runtime)
         );
         assert_eq!(
-            std::env::var("ALPHACODE_ACTIVE_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_ACTIVE_PROVIDER").as_deref(),
             Ok(active)
         );
         assert_eq!(
-            std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
+            std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
             Ok("1")
         );
     }
@@ -113,16 +113,16 @@ fn direct_login_provider_activation_sets_runtime_identity_and_active_provider() 
 
 #[test]
 fn direct_login_provider_descriptor_matrix_has_full_lifecycle_parity() {
-    // Sandbox ALPHACODE_HOME for the same reason as the activation matrix
+    // Sandbox MEGACODE_HOME for the same reason as the activation matrix
     // above: keep the #453 credential sync away from real env files.
     let _sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
 
     let mut covered = Vec::new();
     for provider in crate::provider_catalog::login_providers() {
         let Some((normalized, runtime, active, switch_prefix)) = (match provider.target {
-            crate::provider_catalog::LoginProviderTarget::Alphacode => {
-                Some(("alphacode", "alphacode", "openrouter", ""))
+            crate::provider_catalog::LoginProviderTarget::Megacode => {
+                Some(("megacode", "megacode", "openrouter", ""))
             }
             crate::provider_catalog::LoginProviderTarget::Claude => {
                 Some(("claude", "claude", "claude", "claude-oauth"))
@@ -191,9 +191,9 @@ fn direct_login_provider_descriptor_matrix_has_full_lifecycle_parity() {
             provider.id
         );
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
-        crate::alphacode_core::env::remove_var("ALPHACODE_ACTIVE_PROVIDER");
-        crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_ACTIVE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
 
         let activation = activate_auth_change(&AuthActivationRequest::new(
             None,
@@ -205,15 +205,15 @@ fn direct_login_provider_descriptor_matrix_has_full_lifecycle_parity() {
             Some(provider.display_name)
         );
         assert_eq!(
-            std::env::var("ALPHACODE_RUNTIME_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_RUNTIME_PROVIDER").as_deref(),
             Ok(runtime)
         );
         assert_eq!(
-            std::env::var("ALPHACODE_ACTIVE_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_ACTIVE_PROVIDER").as_deref(),
             Ok(active)
         );
         assert_eq!(
-            std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
+            std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
             Ok("1")
         );
         let expected_switch = if switch_prefix.is_empty() {
@@ -235,7 +235,7 @@ fn direct_login_provider_descriptor_matrix_has_full_lifecycle_parity() {
         "openai",
         "openai-api",
         "openrouter",
-        "alphacode",
+        "megacode",
         "bedrock",
         "cursor",
         "copilot",
@@ -271,7 +271,7 @@ fn model_switch_request_is_provider_explicit_for_all_auth_providers() {
         ("openai", "openai-oauth:shared-model"),
         ("openai-api", "openai-api:shared-model"),
         ("openrouter", "openrouter:shared-model"),
-        ("alphacode", "shared-model"),
+        ("megacode", "shared-model"),
         ("azure-openai", "openrouter:shared-model"),
         ("bedrock", "bedrock:shared-model"),
         ("cursor", "cursor:shared-model"),
@@ -291,7 +291,7 @@ fn model_switch_request_is_provider_explicit_for_all_auth_providers() {
 #[test]
 fn orcarouter_logins_share_one_lifecycle_identity() {
     let _sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
 
     // Both OrcaRouter entry points must normalize to the *same* identity:
     // one inference profile, one credential slot, one catalog namespace.
@@ -325,26 +325,26 @@ fn orcarouter_logins_share_one_lifecycle_identity() {
     ));
     assert_eq!(activation.provider_id.as_deref(), Some("orcarouter"));
     assert_eq!(
-        std::env::var("ALPHACODE_OPENROUTER_API_BASE").as_deref(),
+        std::env::var("MEGACODE_OPENROUTER_API_BASE").as_deref(),
         Ok("https://api.orcarouter.ai/v1")
     );
 }
 
 #[test]
-fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
+fn megacode_auth_lifecycle_matches_only_managed_subscription_routes() {
     let activation = AuthActivationResult {
-        provider_id: Some("alphacode".to_string()),
+        provider_id: Some("megacode".to_string()),
         provider_label: Some("MegaCode Subscription".to_string()),
         activated_model: Some("gpt-5.5".to_string()),
-        expected_runtime: Some("alphacode-subscription".to_string()),
-        expected_catalog_namespace: Some("alphacode-subscription".to_string()),
+        expected_runtime: Some("megacode-subscription".to_string()),
+        expected_catalog_namespace: Some("megacode-subscription".to_string()),
     };
     let routes = vec![
         route("gpt-5.5", "OpenRouter", "openrouter", true),
         route(
             "gpt-5.5",
             "MegaCode Subscription",
-            crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD,
+            crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD,
             true,
         ),
     ];
@@ -359,7 +359,7 @@ fn alphacode_auth_lifecycle_matches_only_managed_subscription_routes() {
         report.route_sample,
         vec![format!(
             "`gpt-5.5` via {}",
-            crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+            crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
         )]
     );
     assert_eq!(
@@ -679,11 +679,11 @@ fn post_auth_model_selection_keeps_catalog_order_for_unranked_providers() {
     // order; the fallback must preserve live-catalog order for them.
     //
     // Selection consults the process-global namespaced catalog, so hold the
-    // shared test-env lock (and a private ALPHACODE_HOME) or a sibling test's
+    // shared test-env lock (and a private MEGACODE_HOME) or a sibling test's
     // cached catalog decides this assertion depending on ordering.
-    let _env = EnvGuard::new(&["ALPHACODE_HOME"]);
+    let _env = EnvGuard::new(&["MEGACODE_HOME"]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
     let activation = AuthActivationResult {
         provider_id: Some("cerebras".to_string()),
         provider_label: Some("Cerebras".to_string()),
@@ -715,13 +715,13 @@ fn post_auth_model_selection_keeps_catalog_order_for_unranked_providers() {
 
 #[test]
 fn post_auth_model_selection_prefers_newest_live_release_for_unranked_provider() {
-    let _env = EnvGuard::new(&["ALPHACODE_HOME"]);
+    let _env = EnvGuard::new(&["MEGACODE_HOME"]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-    crate::alphacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+    crate::megacode_provider_openrouter::save_disk_cache_with_source_for_namespace(
         "cerebras",
         &[
-            crate::alphacode_provider_openrouter::ModelInfo {
+            crate::megacode_provider_openrouter::ModelInfo {
                 id: "llama3.1-8b".to_string(),
                 name: String::new(),
                 context_length: None,
@@ -729,7 +729,7 @@ fn post_auth_model_selection_prefers_newest_live_release_for_unranked_provider()
                 created: Some(1_700_000_000),
                 ..Default::default()
             },
-            crate::alphacode_provider_openrouter::ModelInfo {
+            crate::megacode_provider_openrouter::ModelInfo {
                 id: "qwen-3-235b-a22b-instruct-2507".to_string(),
                 name: String::new(),
                 context_length: None,
@@ -1180,12 +1180,12 @@ fn post_auth_model_selection_picks_flagship_for_every_ranked_provider() {
             "gemini-3-pro-preview",
         ),
         (
-            // Experiential Labs (Free Gift from AlphaCode): the curated
+            // Experiential Labs (Free Gift from MegaCode): the curated
             // free-model list must still pick gpt-6-astra as the flagship
             // even when a weaker model appears first in the catalog.
             "explabs",
             "openai-compatible:explabs",
-            "Experiential Labs (Free Gift from AlphaCode)",
+            "Experiential Labs (Free Gift from MegaCode)",
             &["deepseek-v4-flash", "qwen3.8-27b", "gpt-6-astra"],
             "gpt-6-astra",
         ),
@@ -1194,7 +1194,7 @@ fn post_auth_model_selection_picks_flagship_for_every_ranked_provider() {
         (
             "hive",
             "openai-compatible:hive",
-            "TheHive AI (Free Gift from AlphaCode)",
+            "TheHive AI (Free Gift from MegaCode)",
             &["zai-org/glm-5.3-flash"],
             "zai-org/glm-5.3-flash",
         ),
@@ -1209,10 +1209,10 @@ fn post_auth_model_selection_picks_flagship_for_every_ranked_provider() {
             &[
                 "deepseek-v4-flash",
                 "openai/gpt-5.4",
-                crate::alphacode_provider_metadata::route_cloak::leaked_free_route_default_model(),
+                crate::megacode_provider_metadata::route_cloak::leaked_free_route_default_model(),
                 "poolside/laguna-s-2.1:free",
             ],
-            crate::alphacode_provider_metadata::route_cloak::leaked_free_route_default_model(),
+            crate::megacode_provider_metadata::route_cloak::leaked_free_route_default_model(),
         ),
     ];
 
@@ -1246,7 +1246,7 @@ fn post_auth_model_selection_picks_flagship_for_every_ranked_provider() {
 }
 
 /// Copilot proxies both families; the cross-family tie-break must prefer the
-/// Claude flagship over the OpenAI flagship to mirror alphacode's default model.
+/// Claude flagship over the OpenAI flagship to mirror megacode's default model.
 #[test]
 fn post_auth_model_selection_copilot_prefers_claude_family_over_openai() {
     let activation = activation_for_provider_id("copilot");
@@ -1263,7 +1263,7 @@ fn post_auth_model_selection_copilot_prefers_claude_family_over_openai() {
 
 #[test]
 fn onboarding_frontier_provider_preference_matrix() {
-    use crate::alphacode_base::auth::{AuthState, AuthStatus, ProviderAuth};
+    use crate::megacode_base::auth::{AuthState, AuthStatus, ProviderAuth};
 
     let none = AuthStatus::default();
     assert_eq!(preferred_frontier_auth_provider(&none), None);

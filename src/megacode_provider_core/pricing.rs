@@ -1,6 +1,4 @@
-use crate::alphacode_provider_core::{
-    RouteCheapnessEstimate, RouteCostConfidence, RouteCostSource,
-};
+use crate::megacode_provider_core::{RouteCheapnessEstimate, RouteCostConfidence, RouteCostSource};
 
 fn usd_to_micros(usd: f64) -> u64 {
     (usd * 1_000_000.0).round() as u64
@@ -14,7 +12,7 @@ fn usd_per_token_str_to_micros_per_mtok(raw: &str) -> Option<u64> {
 }
 
 /// True when an Anthropic service tier value means fast mode. The Anthropic
-/// API spells the latency-optimized tier `auto`; alphacode also accepts `priority`
+/// API spells the latency-optimized tier `auto`; megacode also accepts `priority`
 /// because `/fast on` is shared with OpenAI.
 fn anthropic_tier_is_fast(service_tier: Option<&str>) -> bool {
     matches!(
@@ -144,7 +142,7 @@ pub fn anthropic_oauth_pricing(model: &str, subscription: Option<&str>) -> Route
 ///
 /// Standard tier, short-context prices. GPT-5.4+/5.5 bill a higher tier for
 /// requests over ~272k input tokens; per-call estimates here use the standard
-/// tier since alphacode cannot see the per-request tier split.
+/// tier since megacode cannot see the per-request tier split.
 pub fn openai_api_pricing(model: &str) -> Option<RouteCheapnessEstimate> {
     openai_api_pricing_with_tier(model, None)
 }
@@ -263,7 +261,7 @@ pub fn copilot_pricing(model: &str, zero_premium_mode: bool) -> RouteCheapnessEs
         Some(included_requests),
         estimated_reference,
         Some(if zero_premium_mode {
-            "Copilot zero-premium mode: alphacode will send requests as agent/non-premium when possible"
+            "Copilot zero-premium mode: megacode will send requests as agent/non-premium when possible"
                 .to_string()
         } else if likely_premium_model {
             "Copilot premium-request estimate using Pro+/premium pricing".to_string()
@@ -292,7 +290,7 @@ pub fn openrouter_pricing_from_token_prices(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_provider_core::RouteBillingKind;
+    use crate::megacode_provider_core::RouteBillingKind;
 
     #[test]
     fn anthropic_api_pricing_long_context_uses_standard_rates() {

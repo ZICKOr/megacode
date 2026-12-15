@@ -1,15 +1,15 @@
 use anyhow::{Context, ensure};
 
-use crate::alphacode_base::auth::lifecycle::{
+use crate::megacode_base::auth::lifecycle::{
     AuthActivationRequest, AuthActivationResult, AuthCatalogInvariantReport, activate_auth_change,
     provider_model_to_select_after_auth, validate_catalog_invariants,
 };
-use crate::alphacode_base::auth::test_sandbox::AuthTestSandbox;
-use crate::alphacode_base::protocol::{
+use crate::megacode_base::auth::test_sandbox::AuthTestSandbox;
+use crate::megacode_base::protocol::{
     AuthChanged, AuthCredentialSource, AuthMethod, CatalogNamespace, RuntimeProviderKey,
 };
-use crate::alphacode_base::provider::ModelRoute;
-use crate::alphacode_base::provider_catalog::OpenAiCompatibleProfile;
+use crate::megacode_base::provider::ModelRoute;
+use crate::megacode_base::provider_catalog::OpenAiCompatibleProfile;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AuthLifecycleAuthPath {
@@ -61,7 +61,7 @@ pub(crate) struct AuthLifecycleSpec {
 impl AuthLifecycleSpec {
     pub(crate) fn cerebras_fixture(auth_path: AuthLifecycleAuthPath) -> Self {
         let mut spec = Self::openai_compatible_fixture(
-            crate::alphacode_base::provider_catalog::CEREBRAS_PROFILE,
+            crate::megacode_base::provider_catalog::CEREBRAS_PROFILE,
             auth_path,
         );
         spec.catalog_models_after_auth = vec![
@@ -77,7 +77,7 @@ impl AuthLifecycleSpec {
         auth_path: AuthLifecycleAuthPath,
     ) -> Self {
         let default_model =
-            crate::alphacode_provider_metadata::route_cloak::default_model_for(&profile)
+            crate::megacode_provider_metadata::route_cloak::default_model_for(&profile)
                 .unwrap_or_else(|| "fixture-model".to_string());
         let mut catalog_models_after_auth = vec![default_model.to_string()];
         catalog_models_after_auth.push(format!("{}-alternate-fixture-model", profile.id));
@@ -379,9 +379,8 @@ impl AuthLifecycleDriver {
         &self,
         spec: &AuthLifecycleSpec,
     ) -> anyhow::Result<AuthLifecycleResult> {
-        let resolved = crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(
-            spec.profile,
-        );
+        let resolved =
+            crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(spec.profile);
         ensure!(
             resolved.id == spec.provider_id,
             "spec provider id {} did not match profile {}",
@@ -391,7 +390,7 @@ impl AuthLifecycleDriver {
 
         let credential_location = self.apply_credentials(spec, &resolved)?;
         let auth = AuthChanged {
-            provider: crate::alphacode_base::protocol::AuthProviderId::new(spec.provider_id),
+            provider: crate::megacode_base::protocol::AuthProviderId::new(spec.provider_id),
             credential_source: Some(spec.auth_path.credential_source()),
             auth_method: Some(spec.auth_path.auth_method()),
             expected_runtime: Some(RuntimeProviderKey::new("openai-compatible")),
@@ -407,7 +406,7 @@ impl AuthLifecycleDriver {
             .clone()
             .or_else(|| activation.activated_model.clone());
         // Mirror the server's post-auth re-selection
-        // (`handle_notify_auth_changed`): once the live catalog lands, alphacode
+        // (`handle_notify_auth_changed`): once the live catalog lands, megacode
         // switches to an accessible model returned by the live catalog when
         // the current model has no matching provider route (e.g. a static
         // profile default the live catalog no longer serves).
@@ -445,7 +444,7 @@ impl AuthLifecycleDriver {
     fn apply_credentials(
         &self,
         spec: &AuthLifecycleSpec,
-        resolved: &crate::alphacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile,
+        resolved: &crate::megacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile,
     ) -> anyhow::Result<Option<String>> {
         match spec.auth_path {
             AuthLifecycleAuthPath::TuiPasteApiKey
@@ -459,8 +458,8 @@ impl AuthLifecycleDriver {
                 Ok(Some(path.display().to_string()))
             }
             AuthLifecycleAuthPath::ProcessEnvPreseeded => {
-                crate::alphacode_base::env::set_var(&resolved.api_key_env, &spec.api_key);
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::env::set_var(&resolved.api_key_env, &spec.api_key);
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 Ok(Some(format!("process env {}", resolved.api_key_env)))
             }
         }
@@ -483,13 +482,13 @@ impl AuthLifecycleDriver {
     fn user_visible_transcript(
         &self,
         spec: &AuthLifecycleSpec,
-        resolved: &crate::alphacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile,
+        resolved: &crate::megacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile,
         selected_model: Option<&str>,
         warning: Option<&str>,
     ) -> Vec<String> {
         let mut transcript = Vec::new();
         if spec.auth_path.shows_paste_prompt() {
-            let endpoint = crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+            let endpoint = crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
                 &resolved.id,
                 &resolved.api_base,
             );
@@ -499,7 +498,7 @@ impl AuthLifecycleDriver {
                 resolved.setup_url,
                 resolved.api_key_env,
                 endpoint,
-                crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+                crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
                     &resolved.id,
                     resolved.default_model.as_deref().unwrap_or("none")
                 )
@@ -543,7 +542,7 @@ fn route_matches_spec(route: &ModelRoute, spec: &AuthLifecycleSpec) -> bool {
 // into the shipping binary (used by `provider_e2e`). Re-export for the tests
 // below that reference them via `super::*`.
 #[cfg(test)]
-pub(crate) use crate::alphacode_provider_doctor::live_provider_probes::{
+pub(crate) use crate::megacode_provider_doctor::live_provider_probes::{
     fetch_live_openai_compatible_models, run_live_openai_compatible_smoke,
     run_live_openai_compatible_stream_smoke, run_live_openai_compatible_tool_smoke,
 };

@@ -1,11 +1,9 @@
 use super::{
     App, DisplayMessage, OvernightAutoPokeFingerprint, OvernightAutoPokeState, ProcessingStatus,
 };
-use crate::alphacode_tui::message::{ContentBlock, Message, Role};
-use crate::alphacode_tui::overnight::{
-    OvernightCommand, OvernightRunStatus, OvernightStartOptions,
-};
-use crate::alphacode_tui::provider::Provider;
+use crate::megacode_tui::message::{ContentBlock, Message, Role};
+use crate::megacode_tui::overnight::{OvernightCommand, OvernightRunStatus, OvernightStartOptions};
+use crate::megacode_tui::provider::Provider;
 use chrono::Utc;
 use std::sync::Arc;
 use std::time::Instant;

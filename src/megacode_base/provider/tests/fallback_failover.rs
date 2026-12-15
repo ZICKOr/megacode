@@ -99,7 +99,7 @@ fn test_parse_provider_hint_supports_known_values() {
 #[test]
 fn test_active_provider_env_only_seeds_sessions_when_explicitly_selected() {
     with_clean_provider_test_env(|| {
-        crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", "openai");
+        crate::megacode_core::env::set_var("MEGACODE_ACTIVE_PROVIDER", "openai");
         assert_eq!(MultiProvider::initial_provider_from_env(), None);
 
         crate::provider::activation::select_initial_runtime_provider_key("openai");
@@ -333,7 +333,7 @@ fn test_no_provider_error_mentions_tokens_and_details() {
 fn test_active_compat_profile_counts_as_configured_openrouter_slot() {
     with_clean_provider_test_env(|| {
         with_env_var("DEEPSEEK_API_KEY", "test-deepseek-key", || {
-            crate::alphacode_core::env::remove_var("OPENROUTER_API_KEY");
+            crate::megacode_core::env::remove_var("OPENROUTER_API_KEY");
             let provider = MultiProvider {
                 claude: RwLock::new(None),
                 anthropic: RwLock::new(None),

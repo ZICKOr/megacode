@@ -13,11 +13,11 @@
 #
 # Expects these to already be in the environment (the caller passes them with
 # `docker run -e`; they do NOT cross the container boundary on their own):
-#   ALPHACODE_BUILD_SEMVER - version to embed (build.rs bakes it in at compile
+#   MEGACODE_BUILD_SEMVER - version to embed (build.rs bakes it in at compile
 #     time, so it must be set *before* cargo runs, not after).
-#   ALPHACODE_RELEASE_BUILD=1 - emit the clean `v{ver} ({hash})` version string
+#   MEGACODE_RELEASE_BUILD=1 - emit the clean `v{ver} ({hash})` version string
 #     instead of the `-dev (hash, dirty)` dev form.
-#   ALPHACODE_BUILD_GIT_DIRTY=0 - belt-and-suspenders so a stray untracked file
+#   MEGACODE_BUILD_GIT_DIRTY=0 - belt-and-suspenders so a stray untracked file
 #     in the mounted checkout cannot leak "dirty" into the version string.
 # Each is optional: with none of them set this is a normal dev build, which is
 # useful when running the script by hand to iterate on the container setup.

@@ -27,7 +27,7 @@ fn test_prompt_jump_ctrl_digit_is_recency_rank_in_app() {
     render_and_snap(&app, &mut terminal);
 
     // The render records one position per user prompt, in document order.
-    let positions = crate::alphacode_tui::tui::ui::last_user_prompt_positions();
+    let positions = crate::megacode_tui::tui::ui::last_user_prompt_positions();
     assert_eq!(
         positions.len(),
         6,
@@ -194,7 +194,7 @@ fn test_remote_empty_prompt_up_down_browses_previous_prompts() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.display_messages = vec![
         DisplayMessage::user("first remote prompt"),
         DisplayMessage::assistant("first response"),
@@ -223,7 +223,7 @@ fn test_remote_ctrl_up_retrieves_pending_queue_before_prompt_history() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.display_messages = vec![DisplayMessage::user("previous remote prompt")];
     app.queued_messages.push("queued followup".to_string());
     app.pending_queued_dispatch = true;
@@ -242,7 +242,7 @@ fn test_remote_prompt_jump_ctrl_brackets() {
     let (mut app, mut terminal, [first, second]) = create_prompt_jump_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     assert_eq!(app.scroll_offset, 0);
     assert!(!app.auto_scroll_paused);
@@ -251,7 +251,7 @@ fn test_remote_prompt_jump_ctrl_brackets() {
         .unwrap();
     assert!(app.auto_scroll_paused);
     render_and_snap(&app, &mut terminal);
-    assert_eq!(crate::alphacode_tui::tui::ui::last_resolved_chat_scroll(), second);
+    assert_eq!(crate::megacode_tui::tui::ui::last_resolved_chat_scroll(), second);
     rt.block_on(app.handle_remote_key(KeyCode::Char('['), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
     assert_eq!(app.scroll_offset, first);
@@ -271,7 +271,7 @@ fn test_remote_prompt_jump_ctrl_esc_fallback_on_macos() {
     let (mut app, _terminal, [_, second]) = create_prompt_jump_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     assert_eq!(app.scroll_offset, 0);
     rt.block_on(app.handle_remote_key(KeyCode::Esc, KeyModifiers::CONTROL, &mut remote))
@@ -285,7 +285,7 @@ fn test_remote_escape_interrupt_disables_auto_poke_while_processing() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.auto_poke_incomplete_todos = true;
@@ -321,20 +321,20 @@ fn test_remote_escape_dismisses_toast_before_touching_draft() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
-    crate::alphacode_tui::tui::ui_error_toast::clear();
-    crate::alphacode_tui::tui::ui_error_toast::push_error("temporary remote failure");
+    crate::megacode_tui::tui::ui_error_toast::clear();
+    crate::megacode_tui::tui::ui_error_toast::push_error("temporary remote failure");
     app.input = "keep this draft".to_string();
     app.cursor_pos = app.input.len();
-    assert_eq!(crate::alphacode_tui::tui::ui_error_toast::count(), 1);
+    assert_eq!(crate::megacode_tui::tui::ui_error_toast::count(), 1);
 
     rt.block_on(app.handle_remote_key(KeyCode::Esc, KeyModifiers::empty(), &mut remote))
         .unwrap();
 
-    assert_eq!(crate::alphacode_tui::tui::ui_error_toast::count(), 0);
+    assert_eq!(crate::megacode_tui::tui::ui_error_toast::count(), 0);
     assert_eq!(app.input, "keep this draft");
-    crate::alphacode_tui::tui::ui_error_toast::clear();
+    crate::megacode_tui::tui::ui_error_toast::clear();
 }
 
 #[test]
@@ -342,7 +342,7 @@ fn test_remote_ctrl_digit_side_panel_preset() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('4'), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
@@ -355,7 +355,7 @@ fn test_remote_prompt_jump_ctrl_digit_is_recency_rank() {
     let (mut app, mut terminal) = create_scroll_test_app(100, 30, 0, 20);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     // Seed six prompts so Ctrl+5 targets a real 5th-most-recent prompt deep
     // in the transcript instead of clamping to a single oldest prompt whose
@@ -380,7 +380,7 @@ fn test_remote_prompt_jump_ctrl_digit_is_recency_rank() {
     render_and_snap(&app, &mut terminal);
 
     // The render records one position per user prompt, in document order.
-    let positions = crate::alphacode_tui::tui::ui::last_user_prompt_positions();
+    let positions = crate::megacode_tui::tui::ui::last_user_prompt_positions();
     assert_eq!(
         positions.len(),
         6,
@@ -407,7 +407,7 @@ fn test_remote_ctrl_c_interrupts_while_processing() {
     app.status = ProcessingStatus::Streaming;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('c'), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
@@ -421,7 +421,7 @@ fn test_remote_ctrl_c_still_arms_quit_when_idle() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('c'), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
@@ -473,7 +473,7 @@ fn test_remote_copy_badge_shortcut_supported() {
     let (mut app, mut terminal) = create_copy_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     render_and_snap(&app, &mut terminal);
 

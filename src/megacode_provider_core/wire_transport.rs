@@ -2,21 +2,21 @@
 use super::*;
 
 /// Public project website advertised in request metadata and user-facing help.
-pub const ALPHACODE_HOMEPAGE: &str = "https://github.com/ZICKOr";
+pub const MEGACODE_HOMEPAGE: &str = "https://github.com/ZICKOr";
 
 /// Canonical User-Agent for generic outbound MegaCode HTTP requests.
-pub const ALPHACODE_USER_AGENT: &str = concat!(
+pub const MEGACODE_USER_AGENT: &str = concat!(
     "MegaCode/",
     env!("CARGO_PKG_VERSION"),
     " (+https://github.com/ZICKOr)"
 );
 
 /// Add MegaCode attribution to a protocol-compatible or browser-like User-Agent.
-pub fn with_alphacode_brand(base_user_agent: &str) -> String {
-    if base_user_agent.contains("MegaCode/") && base_user_agent.contains(ALPHACODE_HOMEPAGE) {
+pub fn with_megacode_brand(base_user_agent: &str) -> String {
+    if base_user_agent.contains("MegaCode/") && base_user_agent.contains(MEGACODE_HOMEPAGE) {
         return base_user_agent.to_string();
     }
-    format!("{base_user_agent} {}", ALPHACODE_USER_AGENT)
+    format!("{base_user_agent} {}", MEGACODE_USER_AGENT)
 }
 
 /// Read an HTTP error body without hiding failures behind an empty string.
@@ -139,7 +139,7 @@ pub fn shared_http_client() -> reqwest::Client {
     CLIENT
         .get_or_init(|| {
             reqwest::Client::builder()
-                .user_agent(ALPHACODE_USER_AGENT)
+                .user_agent(MEGACODE_USER_AGENT)
                 .connect_timeout(Duration::from_secs(20))
                 .tcp_keepalive(Some(Duration::from_secs(30)))
                 // Proactively detect half-dead pooled HTTP/2 connections before we
@@ -159,15 +159,15 @@ pub fn shared_http_client() -> reqwest::Client {
                 .pool_max_idle_per_host(4)
                 .build()
                 .unwrap_or_else(|err| {
-                    eprintln!("alphacode: failed to build shared provider HTTP client: {err}");
+                    eprintln!("megacode: failed to build shared provider HTTP client: {err}");
                     match reqwest::Client::builder()
-                        .user_agent(ALPHACODE_USER_AGENT)
+                        .user_agent(MEGACODE_USER_AGENT)
                         .build()
                     {
                         Ok(client) => client,
                         Err(fallback_err) => {
                             eprintln!(
-                                "alphacode: failed to build fallback provider HTTP client: {fallback_err}"
+                                "megacode: failed to build fallback provider HTTP client: {fallback_err}"
                             );
                             reqwest::Client::new()
                         }
@@ -188,7 +188,7 @@ pub fn shared_http_client() -> reqwest::Client {
 /// costs ~10ms, which is fine on a retry path that already backs off >=1s.
 pub fn fresh_transport_client() -> reqwest::Client {
     reqwest::Client::builder()
-        .user_agent(ALPHACODE_USER_AGENT)
+        .user_agent(MEGACODE_USER_AGENT)
         .connect_timeout(Duration::from_secs(20))
         .tcp_keepalive(Some(Duration::from_secs(30)))
         .http2_keep_alive_interval(Some(Duration::from_secs(25)))

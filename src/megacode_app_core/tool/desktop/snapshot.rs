@@ -134,7 +134,7 @@ fn truncate(s: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_app_core::tool::desktop::backend::SnapshotResult;
+    use crate::megacode_app_core::tool::desktop::backend::SnapshotResult;
 
     #[test]
     fn format_empty_snapshot() {

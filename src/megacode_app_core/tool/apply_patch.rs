@@ -1,6 +1,6 @@
 use super::diff_utils::{build_file_touch_preview, generate_diff_summary};
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
+use crate::megacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
 use anyhow::{Context as _, Result};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -223,8 +223,7 @@ impl Tool for ApplyPatchTool {
         // Previously only DeleteFile was checked; Add/Update/Move could overwrite
         // /etc/cron.d/x etc. while bypassing the bash gate. Abort whole patch
         // if any target is protected so we never leave a half-applied patch.
-        let risk_ctx =
-            crate::alphacode_command_risk::RiskContext::from_env(ctx.working_dir.clone());
+        let risk_ctx = crate::megacode_command_risk::RiskContext::from_env(ctx.working_dir.clone());
         for hunk in &hunks {
             let targets: Vec<&String> = match hunk {
                 PatchHunk::AddFile { path, .. } => vec![path],
@@ -239,7 +238,7 @@ impl Tool for ApplyPatchTool {
             };
             for target in targets {
                 let resolved = ctx.resolve_path_guarded(Path::new(target))?;
-                if crate::alphacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
+                if crate::megacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
                     return Err(anyhow::anyhow!(
                         "Refused: '{}' resolves to a protected path and must never be touched by an agent ({}). No changes applied.",
                         target,
@@ -316,10 +315,10 @@ impl Tool for ApplyPatchTool {
                     // Defense-in-depth: pre-flight above already denied catastrophic
                     // targets for the whole patch, but re-check here in case of
                     // TOCTOU / future code paths that skip pre-flight.
-                    let risk_ctx = crate::alphacode_command_risk::RiskContext::from_env(
+                    let risk_ctx = crate::megacode_command_risk::RiskContext::from_env(
                         ctx.working_dir.clone(),
                     );
-                    if crate::alphacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
+                    if crate::megacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
                         results.push(format!(
                             "✗ {}: refused, this path is protected and must never \
                              be deleted by an agent",

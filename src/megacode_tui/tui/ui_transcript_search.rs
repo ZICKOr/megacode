@@ -14,8 +14,8 @@ use super::super::brand_ux::BrandTheme;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-use crate::alphacode_tui::tui::transcript_search::TranscriptSearchView;
-use crate::alphacode_tui_tool_display::{truncate_head_display, truncate_tail_display};
+use crate::megacode_tui::tui::transcript_search::TranscriptSearchView;
+use crate::megacode_tui_tool_display::{truncate_head_display, truncate_tail_display};
 
 /// Rows the overlay occupies.
 const OVERLAY_HEIGHT: u16 = 2;

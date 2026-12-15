@@ -8,8 +8,8 @@
 
 use super::{App, DisplayMessage};
 
-pub(super) const SUPPORT_EMAIL: &str = "support@alphacode.sh";
-pub(super) const SUPPORT_SUBJECT: &str = "alphacode support";
+pub(super) const SUPPORT_EMAIL: &str = "support@megacode.sh";
+pub(super) const SUPPORT_SUBJECT: &str = "megacode support";
 
 /// Everything the support email body needs. Pure data so the body builder is
 /// trivially testable.
@@ -68,10 +68,10 @@ pub(super) fn build_mailto_url(body: &str) -> String {
 }
 
 fn build_channel() -> String {
-    if std::env::var(crate::alphacode_selfdev_types::CLIENT_SELFDEV_ENV).is_ok() {
+    if std::env::var(crate::megacode_selfdev_types::CLIENT_SELFDEV_ENV).is_ok() {
         return "selfdev".to_string();
     }
-    if crate::alphacode_build_meta::is_release_build() {
+    if crate::megacode_build_meta::is_release_build() {
         return "release".to_string();
     }
     if let Ok(exe) = std::env::current_exe() {
@@ -89,28 +89,25 @@ fn build_channel() -> String {
 /// Read the persisted telemetry id without creating one (read-only, so
 /// `/support` never mutates telemetry state).
 fn read_telemetry_id() -> Option<String> {
-    let path = crate::storage::alphacode_dir().ok()?.join("telemetry_id");
+    let path = crate::storage::megacode_dir().ok()?.join("telemetry_id");
     let id = std::fs::read_to_string(path).ok()?;
     let id = id.trim().to_string();
     if id.is_empty() { None } else { Some(id) }
 }
 
 fn gather_diagnostics(app: &App) -> SupportDiagnostics {
-    use crate::alphacode_tui::provider_catalog::load_env_value_from_env_or_config;
+    use crate::megacode_tui::provider_catalog::load_env_value_from_env_or_config;
     use crate::subscription_catalog as cat;
 
-    // Account identity is only present when a alphacode subscription is
+    // Account identity is only present when a megacode subscription is
     // configured; skip gracefully otherwise.
     let has_subscription = cat::has_credentials();
     let (account_id, account_email, tier) = if has_subscription {
         (
+            load_env_value_from_env_or_config(cat::MEGACODE_ACCOUNT_ID_ENV, cat::MEGACODE_ENV_FILE),
             load_env_value_from_env_or_config(
-                cat::ALPHACODE_ACCOUNT_ID_ENV,
-                cat::ALPHACODE_ENV_FILE,
-            ),
-            load_env_value_from_env_or_config(
-                cat::ALPHACODE_ACCOUNT_EMAIL_ENV,
-                cat::ALPHACODE_ENV_FILE,
+                cat::MEGACODE_ACCOUNT_EMAIL_ENV,
+                cat::MEGACODE_ENV_FILE,
             ),
             cat::cached_tier().map(|t| t.display_name().to_string()),
         )
@@ -141,8 +138,8 @@ fn gather_diagnostics(app: &App) -> SupportDiagnostics {
         });
 
     SupportDiagnostics {
-        version: crate::alphacode_build_meta::version().to_string(),
-        git_hash: crate::alphacode_build_meta::git_hash().to_string(),
+        version: crate::megacode_build_meta::version().to_string(),
+        git_hash: crate::megacode_build_meta::git_hash().to_string(),
         build_channel: build_channel(),
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
@@ -247,7 +244,7 @@ mod tests {
     #[test]
     fn support_mailto_url_is_correctly_encoded() {
         let url = build_mailto_url("Describe your issue:\n\nVersion: v1 (abc)");
-        assert!(url.starts_with("mailto:support@alphacode.sh?subject=alphacode%20support&body="));
+        assert!(url.starts_with("mailto:support@megacode.sh?subject=megacode%20support&body="));
         // Newlines, spaces, colons, and parens must be percent-encoded.
         assert!(url.contains("Describe%20your%20issue%3A%0A%0AVersion%3A%20v1%20%28abc%29"));
         assert!(!url.contains(' '));

@@ -13,7 +13,7 @@ impl App {
         {
             return None;
         }
-        let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+        let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
         diagrams
             .get(self.diagram_index.min(diagrams.len().saturating_sub(1)))
             .map(|diagram| diagram.hash)
@@ -44,8 +44,8 @@ impl App {
         if self.side_panel.focused_page().is_some() {
             self.diff_pane_scroll_x = 0;
         }
-        crate::alphacode_tui::tui::mermaid::clear_image_state();
-        crate::alphacode_tui::tui::clear_side_panel_render_caches();
+        crate::megacode_tui::tui::mermaid::clear_image_state();
+        crate::megacode_tui::tui::clear_side_panel_render_caches();
         self.last_visible_diagram_hash = self.current_visible_diagram_hash();
     }
 }
@@ -106,11 +106,11 @@ impl App {
             return false;
         }
         let Some(toggled) =
-            crate::alphacode_tui_messages::toggle_collapsible_swarm_content(&message.content)
+            crate::megacode_tui_messages::toggle_collapsible_swarm_content(&message.content)
         else {
             return false;
         };
-        let expanded = crate::alphacode_tui_messages::parse_collapsible_swarm_content(&toggled)
+        let expanded = crate::megacode_tui_messages::parse_collapsible_swarm_content(&toggled)
             .map(|parsed| parsed.expanded)
             .unwrap_or(false);
         if !self.replace_display_message_content(msg_idx, toggled) {
@@ -164,7 +164,7 @@ impl App {
     pub(in crate::megacode_tui::tui::app) fn diagram_available(&self) -> bool {
         self.diagram_mode == crate::config::DiagramDisplayMode::Pinned
             && self.diagram_pane_enabled
-            && crate::alphacode_tui_mermaid::visible_diagram_count() != 0
+            && crate::megacode_tui_mermaid::visible_diagram_count() != 0
     }
 }
 
@@ -182,7 +182,7 @@ impl App {
             self.diagram_focus = false;
         }
 
-        let diagram_count = crate::alphacode_tui_mermaid::visible_diagram_count();
+        let diagram_count = crate::megacode_tui_mermaid::visible_diagram_count();
         if diagram_count == 0 {
             self.diagram_focus = false;
             self.diagram_index = 0;
@@ -271,8 +271,8 @@ impl App {
         }
         self.side_panel_image_zoom_percent = next;
         self.diff_pane_scroll_x = 0;
-        crate::alphacode_tui::tui::clear_side_panel_render_caches();
-        crate::alphacode_tui::tui::mermaid::clear_image_state();
+        crate::megacode_tui::tui::clear_side_panel_render_caches();
+        crate::megacode_tui::tui::mermaid::clear_image_state();
         self.set_status_notice(format!("Side image zoom: {}%", next));
     }
 }
@@ -284,8 +284,8 @@ impl App {
         }
         self.side_panel_image_zoom_percent = 100;
         self.diff_pane_scroll_x = 0;
-        crate::alphacode_tui::tui::clear_side_panel_render_caches();
-        crate::alphacode_tui::tui::mermaid::clear_image_state();
+        crate::megacode_tui::tui::clear_side_panel_render_caches();
+        crate::megacode_tui::tui::mermaid::clear_image_state();
         self.set_status_notice("Side image zoom: fit".to_string());
     }
 }
@@ -394,7 +394,7 @@ impl App {
         self.last_side_panel_focus_id = Some(next_id);
         self.diff_pane_scroll = 0;
         self.diff_pane_auto_scroll = true;
-        crate::alphacode_tui::tui::clear_side_panel_render_caches();
+        crate::megacode_tui::tui::clear_side_panel_render_caches();
     }
 }
 
@@ -495,7 +495,7 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn cycle_diagram(&mut self, direction: i32) {
-        let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+        let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
         let count = diagrams.len();
         if count == 0 {
             return;
@@ -610,7 +610,7 @@ impl App {
         self.set_status_notice(if self.inline_images_visible {
             "Inline images: ON".to_string()
         } else {
-            let alt = crate::alphacode_tui_core::keybind::alt_chord("Shift+I");
+            let alt = crate::megacode_tui_core::keybind::alt_chord("Shift+I");
             format!("Inline images: hidden ({alt} to show)")
         });
     }
@@ -623,8 +623,8 @@ impl App {
     pub(in crate::megacode_tui::tui::app) fn cycle_image_expand(
         &mut self,
         image_id: u64,
-    ) -> crate::alphacode_tui::tui::ui::inline_image_ui::ImageExpandLevel {
-        use crate::alphacode_tui::tui::ui::inline_image_ui::ImageExpandLevel;
+    ) -> crate::megacode_tui::tui::ui::inline_image_ui::ImageExpandLevel {
+        use crate::megacode_tui::tui::ui::inline_image_ui::ImageExpandLevel;
         let current = self
             .expanded_images
             .get(&image_id)
@@ -749,7 +749,7 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn toggle_diagram_pane_position(&mut self) {
-        use crate::alphacode_tui::config::DiagramPanePosition;
+        use crate::megacode_tui::config::DiagramPanePosition;
         self.diagram_pane_position = match self.diagram_pane_position {
             DiagramPanePosition::Side => DiagramPanePosition::Top,
             DiagramPanePosition::Top => DiagramPanePosition::Side,

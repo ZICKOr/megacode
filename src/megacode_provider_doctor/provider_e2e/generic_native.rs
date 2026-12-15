@@ -22,7 +22,7 @@ pub enum NativeProviderKind {
     Cursor,
     Copilot,
     Bedrock,
-    Alphacode,
+    Megacode,
     Azure,
 }
 
@@ -35,7 +35,7 @@ impl NativeProviderKind {
             "cursor" => Some(Self::Cursor),
             "copilot" => Some(Self::Copilot),
             "bedrock" => Some(Self::Bedrock),
-            "alphacode" => Some(Self::Alphacode),
+            "megacode" => Some(Self::Megacode),
             "azure-openai" => Some(Self::Azure),
             _ => None,
         }
@@ -55,7 +55,7 @@ impl NativeProviderKind {
                 },
                 auth_source: "OpenAI ChatGPT OAuth / API key via auth.json",
                 auth_env_key: None,
-                login_hint: "alphacode login --provider openai",
+                login_hint: "megacode login --provider openai",
             },
             Self::Gemini => NativeProviderSpec {
                 provider_id: "gemini",
@@ -69,7 +69,7 @@ impl NativeProviderKind {
                 },
                 auth_source: "Gemini Code Assist Google OAuth via gemini_oauth.json",
                 auth_env_key: None,
-                login_hint: "alphacode login --provider gemini",
+                login_hint: "megacode login --provider gemini",
             },
             Self::Cursor => NativeProviderSpec {
                 provider_id: "cursor",
@@ -83,7 +83,7 @@ impl NativeProviderKind {
                 },
                 auth_source: "Cursor API key / CLI session via auth.json",
                 auth_env_key: Some("CURSOR_API_KEY"),
-                login_hint: "alphacode login --provider cursor",
+                login_hint: "megacode login --provider cursor",
             },
             Self::Copilot => NativeProviderSpec {
                 provider_id: "copilot",
@@ -97,7 +97,7 @@ impl NativeProviderKind {
                 },
                 auth_source: "GitHub Copilot device-flow token via hosts.json",
                 auth_env_key: None,
-                login_hint: "alphacode login --provider copilot",
+                login_hint: "megacode login --provider copilot",
             },
             Self::Bedrock => NativeProviderSpec {
                 provider_id: "bedrock",
@@ -111,28 +111,28 @@ impl NativeProviderKind {
                 },
                 auth_source: "AWS Bedrock API key / AWS credentials",
                 auth_env_key: Some("AWS_BEARER_TOKEN_BEDROCK"),
-                login_hint: "alphacode login --provider bedrock",
+                login_hint: "megacode login --provider bedrock",
             },
-            Self::Alphacode => NativeProviderSpec {
-                provider_id: "alphacode",
+            Self::Megacode => NativeProviderSpec {
+                provider_id: "megacode",
                 label: "MegaCode Subscription",
                 // The transport is OpenAI-compatible internally, but the public
-                // route identity is the managed Alphacode subscription. Model
+                // route identity is the managed Megacode subscription. Model
                 // switches use a bare model id so they stay on that runtime.
                 contract: WiringContract {
                     api_method:
-                        crate::alphacode_base::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+                        crate::megacode_base::subscription_catalog::MEGACODE_ROUTE_API_METHOD
                             .to_string(),
                     route_provider:
-                        crate::alphacode_base::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+                        crate::megacode_base::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
                             .to_string(),
-                    expected_runtime: "alphacode",
+                    expected_runtime: "megacode",
                     expected_namespace: None,
                     switch_prefix: String::new(),
                 },
-                auth_source: "Alphacode subscription API key (ALPHACODE_API_KEY)",
-                auth_env_key: Some("ALPHACODE_API_KEY"),
-                login_hint: "alphacode login --provider alphacode",
+                auth_source: "Megacode subscription API key (MEGACODE_API_KEY)",
+                auth_env_key: Some("MEGACODE_API_KEY"),
+                login_hint: "megacode login --provider megacode",
             },
             Self::Azure => NativeProviderSpec {
                 provider_id: "azure-openai",
@@ -150,7 +150,7 @@ impl NativeProviderKind {
                 },
                 auth_source: "Azure OpenAI API key / Entra ID (AZURE_OPENAI_*)",
                 auth_env_key: Some("AZURE_OPENAI_API_KEY"),
-                login_hint: "alphacode login --provider azure",
+                login_hint: "megacode login --provider azure",
             },
         }
     }
@@ -160,13 +160,13 @@ impl NativeProviderKind {
     /// Copilot with no credential file); model selection happens later.
     fn build_runtime(
         self,
-    ) -> anyhow::Result<std::sync::Arc<dyn crate::alphacode_base::provider::Provider>> {
-        use crate::alphacode_base::provider::Provider;
+    ) -> anyhow::Result<std::sync::Arc<dyn crate::megacode_base::provider::Provider>> {
+        use crate::megacode_base::provider::Provider;
         use anyhow::Context as _;
         let runtime: std::sync::Arc<dyn Provider> = match self {
             Self::OpenAi => {
-                let credentials = crate::alphacode_base::auth::codex::load_credentials()
-                    .unwrap_or_else(|_| crate::alphacode_base::auth::codex::CodexCredentials {
+                let credentials = crate::megacode_base::auth::codex::load_credentials()
+                    .unwrap_or_else(|_| crate::megacode_base::auth::codex::CodexCredentials {
                         access_token: String::new(),
                         refresh_token: String::new(),
                         id_token: None,
@@ -174,14 +174,14 @@ impl NativeProviderKind {
                         expires_at: None,
                     });
                 std::sync::Arc::new(
-                    crate::alphacode_provider_openai_runtime::OpenAIProvider::new(credentials),
+                    crate::megacode_provider_openai_runtime::OpenAIProvider::new(credentials),
                 )
             }
             Self::Gemini => {
-                std::sync::Arc::new(crate::alphacode_provider_gemini_runtime::GeminiProvider::new())
+                std::sync::Arc::new(crate::megacode_provider_gemini_runtime::GeminiProvider::new())
             }
             Self::Cursor => std::sync::Arc::new(
-                crate::alphacode_provider_cursor_runtime::CursorCliProvider::new(),
+                crate::megacode_provider_cursor_runtime::CursorCliProvider::new(),
             ),
             Self::Copilot => {
                 // `new()` requires a loadable GitHub token; fall back to an empty
@@ -194,37 +194,37 @@ impl NativeProviderKind {
                 // `detect_tier_and_set_default` (run from `prefetch_models`). With
                 // the default grace window the doctor's immediate prefetch returns
                 // early without marking init done, so the live probes would hang.
-                crate::alphacode_base::env::set_var(
-                    "ALPHACODE_COPILOT_PREFETCH_STARTUP_GRACE_MS",
+                crate::megacode_base::env::set_var(
+                    "MEGACODE_COPILOT_PREFETCH_STARTUP_GRACE_MS",
                     "0",
                 );
-                let runtime = match crate::alphacode_provider_copilot_runtime::CopilotApiProvider::new() {
+                let runtime = match crate::megacode_provider_copilot_runtime::CopilotApiProvider::new() {
                     Ok(runtime) => runtime,
-                    Err(_) => crate::alphacode_provider_copilot_runtime::CopilotApiProvider::new_with_token(
+                    Err(_) => crate::megacode_provider_copilot_runtime::CopilotApiProvider::new_with_token(
                         String::new(),
                     ),
                 };
                 std::sync::Arc::new(runtime)
             }
-            Self::Bedrock => std::sync::Arc::new(
-                crate::alphacode_base::provider::bedrock::BedrockProvider::new(),
-            ),
-            Self::Alphacode => std::sync::Arc::new(
-                crate::alphacode_base::provider::alphacode::AlphacodeProvider::new(),
+            Self::Bedrock => {
+                std::sync::Arc::new(crate::megacode_base::provider::bedrock::BedrockProvider::new())
+            }
+            Self::Megacode => std::sync::Arc::new(
+                crate::megacode_base::provider::megacode::MegacodeProvider::new(),
             ),
             Self::Azure => {
                 // Azure OpenAI is the OpenRouter transport configured via Azure
                 // env; apply that env (endpoint/key/header wiring) before building
                 // so the runtime points at the user's Azure deployment.
-                crate::alphacode_base::auth::azure::apply_runtime_env()
+                crate::megacode_base::auth::azure::apply_runtime_env()
                     .context("apply Azure OpenAI runtime env")?;
                 let runtime =
-                    crate::alphacode_provider_openrouter_runtime::OpenRouterProvider::new()
+                    crate::megacode_provider_openrouter_runtime::OpenRouterProvider::new()
                         .context("construct Azure OpenAI (OpenRouter transport) runtime")?;
                 // Azure exposes a single user-configured deployment rather than a
                 // live catalog; pin the runtime to it so the catalog/picker
                 // checks have a model to assert.
-                if let Some(model) = crate::alphacode_base::auth::azure::load_model() {
+                if let Some(model) = crate::megacode_base::auth::azure::load_model() {
                     let _ = runtime.set_model(&model);
                 }
                 std::sync::Arc::new(runtime)
@@ -240,15 +240,15 @@ impl NativeProviderKind {
         use anyhow::Context as _;
         match self {
             Self::OpenAi => {
-                let credentials = crate::alphacode_base::auth::codex::load_credentials()
-                    .context("load OpenAI credentials (run `alphacode login --provider openai`)")?;
+                let credentials = crate::megacode_base::auth::codex::load_credentials()
+                    .context("load OpenAI credentials (run `megacode login --provider openai`)")?;
                 if credentials.access_token.trim().is_empty() {
                     anyhow::bail!("resolved an empty OpenAI access token");
                 }
                 Ok("OpenAI credential resolved".to_string())
             }
             Self::Gemini => {
-                let tokens = crate::alphacode_base::auth::gemini::load_or_refresh_tokens()
+                let tokens = crate::megacode_base::auth::gemini::load_or_refresh_tokens()
                     .await
                     .context("load Gemini OAuth tokens")?;
                 if tokens.access_token.trim().is_empty() {
@@ -257,16 +257,16 @@ impl NativeProviderKind {
                 Ok("Gemini Code Assist OAuth credential resolved".to_string())
             }
             Self::Cursor => {
-                let key = crate::alphacode_base::auth::cursor::load_api_key()
-                    .context("load Cursor credential (run `alphacode login --provider cursor`)")?;
+                let key = crate::megacode_base::auth::cursor::load_api_key()
+                    .context("load Cursor credential (run `megacode login --provider cursor`)")?;
                 if key.trim().is_empty() {
                     anyhow::bail!("resolved an empty Cursor credential");
                 }
                 Ok("Cursor credential resolved".to_string())
             }
             Self::Copilot => {
-                let token = crate::alphacode_base::auth::copilot::load_github_token().context(
-                    "load GitHub Copilot token (run `alphacode login --provider copilot`)",
+                let token = crate::megacode_base::auth::copilot::load_github_token().context(
+                    "load GitHub Copilot token (run `megacode login --provider copilot`)",
                 )?;
                 if token.trim().is_empty() {
                     anyhow::bail!("resolved an empty GitHub Copilot token");
@@ -274,7 +274,7 @@ impl NativeProviderKind {
                 Ok("GitHub Copilot token resolved".to_string())
             }
             Self::Bedrock => {
-                if !crate::alphacode_base::provider::bedrock::BedrockProvider::has_credentials() {
+                if !crate::megacode_base::provider::bedrock::BedrockProvider::has_credentials() {
                     anyhow::bail!(
                         "no AWS Bedrock credentials found (set AWS_BEARER_TOKEN_BEDROCK, AWS_PROFILE, \
                          or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY)"
@@ -282,25 +282,25 @@ impl NativeProviderKind {
                 }
                 Ok("AWS Bedrock credential resolved".to_string())
             }
-            Self::Alphacode => {
-                if !crate::alphacode_base::subscription_catalog::has_credentials() {
+            Self::Megacode => {
+                if !crate::megacode_base::subscription_catalog::has_credentials() {
                     anyhow::bail!(
-                        "no Alphacode subscription credential found (set ALPHACODE_API_KEY or run \
-                         `alphacode login --provider alphacode`)"
+                        "no Megacode subscription credential found (set MEGACODE_API_KEY or run \
+                         `megacode login --provider megacode`)"
                     );
                 }
-                Ok("Alphacode subscription credential resolved".to_string())
+                Ok("Megacode subscription credential resolved".to_string())
             }
             Self::Azure => {
-                if !crate::alphacode_base::auth::azure::has_configuration() {
+                if !crate::megacode_base::auth::azure::has_configuration() {
                     anyhow::bail!(
                         "Azure OpenAI is not fully configured (need AZURE_OPENAI_ENDPOINT plus an \
-                         API key or Entra ID); run `alphacode login --provider azure`"
+                         API key or Entra ID); run `megacode login --provider azure`"
                     );
                 }
                 Ok(format!(
                     "Azure OpenAI configured ({})",
-                    crate::alphacode_base::auth::azure::method_detail()
+                    crate::megacode_base::auth::azure::method_detail()
                 ))
             }
         }
@@ -321,7 +321,7 @@ impl NativeProviderKind {
             Self::Cursor => &["composer", "fast", "mini"],
             Self::Copilot => &["mini", "haiku", "flash", "fast"],
             Self::Bedrock => &["haiku", "micro", "lite", "mini", "flash"],
-            Self::Alphacode => &["mini", "flash", "haiku", "lite", "nano"],
+            Self::Megacode => &["mini", "flash", "haiku", "lite", "nano"],
             Self::Azure => &["mini", "nano", "flash", "haiku"],
         };
         for marker in cheap_markers {
@@ -343,13 +343,13 @@ pub(super) struct NativeProviderSpec {
     pub(super) provider_id: &'static str,
     /// Human display label for messages and the report.
     pub(super) label: &'static str,
-    /// alphacode-side routing/activation contract for the wiring checkpoints.
+    /// megacode-side routing/activation contract for the wiring checkpoints.
     pub(super) contract: WiringContract,
     /// Non-secret description of the credential source for the ledger.
     pub(super) auth_source: &'static str,
     /// Env var to associate with the credential (for `non_secret`), if any.
     pub(super) auth_env_key: Option<&'static str>,
-    /// `alphacode login` hint surfaced when the credential cannot be resolved.
+    /// `megacode login` hint surfaced when the credential cannot be resolved.
     pub(super) login_hint: &'static str,
 }
 
@@ -580,7 +580,7 @@ pub async fn run_generic_native_e2e(
 /// Drive the three generic live native probes and fold their results into the
 /// six API-dependent checkpoints, mirroring [`run_native_claude_api_checks`].
 pub(super) async fn run_generic_native_api_checks(
-    provider: &dyn crate::alphacode_base::provider::Provider,
+    provider: &dyn crate::megacode_base::provider::Provider,
     selected: &str,
     label: &str,
     checks: &mut Vec<DoctorCheck>,
@@ -629,7 +629,7 @@ pub(super) async fn run_generic_native_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::passed(
                     checkpoint,
@@ -643,7 +643,7 @@ pub(super) async fn run_generic_native_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::failed(
                     checkpoint,

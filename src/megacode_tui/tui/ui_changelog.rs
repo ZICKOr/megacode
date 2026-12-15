@@ -66,7 +66,7 @@ fn parse_changelog_from_impl(changelog: &str) -> Vec<ChangelogEntry<'_>> {
 
 /// Parse the embedded changelog from the build-time environment.
 fn parse_changelog() -> Vec<ChangelogEntry<'static>> {
-    let changelog: &'static str = crate::alphacode_build_meta::CHANGELOG;
+    let changelog: &'static str = crate::megacode_build_meta::CHANGELOG;
     parse_changelog_from_impl(changelog)
 }
 
@@ -145,15 +145,15 @@ pub(super) fn get_grouped_changelog() -> Vec<ChangelogGroup> {
             let entries = parse_changelog();
             group_changelog_entries_impl(
                 &entries,
-                crate::alphacode_build_meta::version(),
-                crate::alphacode_build_meta::git_date(),
+                crate::megacode_build_meta::version(),
+                crate::megacode_build_meta::git_date(),
             )
         })
         .clone()
 }
 
 /// Get changelog entries the user hasn't seen yet.
-/// Reads the last-seen commit hash from ~/.alphacode/last_seen_changelog,
+/// Reads the last-seen commit hash from ~/.megacode/last_seen_changelog,
 /// filters the embedded changelog to only new entries, then saves the latest hash.
 /// Returns just the commit subjects (not the hashes).
 pub(super) fn get_unseen_changelog_entries() -> &'static Vec<String> {
@@ -165,8 +165,8 @@ pub(super) fn get_unseen_changelog_entries() -> &'static Vec<String> {
         }
 
         let state_file = dirs::home_dir()
-            .map(|h| h.join(".alphacode").join("last_seen_changelog"))
-            .unwrap_or_else(|| std::path::PathBuf::from(".alphacode/last_seen_changelog"));
+            .map(|h| h.join(".megacode").join("last_seen_changelog"))
+            .unwrap_or_else(|| std::path::PathBuf::from(".megacode/last_seen_changelog"));
 
         let last_seen_hash = std::fs::read_to_string(&state_file)
             .ok()

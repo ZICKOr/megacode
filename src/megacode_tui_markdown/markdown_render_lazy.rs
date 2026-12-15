@@ -5,7 +5,7 @@ pub fn render_markdown_lazy(
     max_width: Option<usize>,
     visible_range: std::ops::Range<usize>,
 ) -> Vec<Line<'static>> {
-    let text = crate::alphacode_render_core::normalize_latex_math(text);
+    let text = crate::megacode_render_core::normalize_latex_math(text);
     let text = escape_currency_dollars(&text);
     let text = preserve_line_oriented_softbreaks(&text);
     let text = text.as_str();
@@ -46,7 +46,7 @@ pub fn render_markdown_lazy(
     let mut table_rows: Vec<Vec<String>> = Vec::new();
     // Per-column alignment from the delimiter row. Carried so a numeric column
     // the author right-aligned is not silently re-read as left-aligned.
-    let mut table_alignments: Vec<crate::alphacode_render_core::Alignment> = Vec::new();
+    let mut table_alignments: Vec<crate::megacode_render_core::Alignment> = Vec::new();
     let mut current_cell = String::new();
     let mut _is_header_row = false;
 
@@ -510,9 +510,8 @@ pub fn render_markdown_lazy(
                     match latex_mode {
                         LatexRenderingMode::None => current_cell.push_str(&format!("${math}$")),
                         LatexRenderingMode::Unicode | LatexRenderingMode::Image => {
-                            current_cell.push_str(
-                                &crate::alphacode_render_core::render_inline_latex(&math),
-                            );
+                            current_cell
+                                .push_str(&crate::megacode_render_core::render_inline_latex(&math));
                         }
                     }
                 } else {
@@ -552,9 +551,8 @@ pub fn render_markdown_lazy(
                     match latex_mode {
                         LatexRenderingMode::None => current_cell.push_str(&format!("$${math}$$")),
                         LatexRenderingMode::Unicode | LatexRenderingMode::Image => {
-                            current_cell.push_str(
-                                &crate::alphacode_render_core::render_inline_latex(&math),
-                            );
+                            current_cell
+                                .push_str(&crate::megacode_render_core::render_inline_latex(&math));
                         }
                     }
                 } else {
@@ -609,7 +607,7 @@ pub fn render_markdown_lazy(
                     // (and smart-punctuation may split it across events), so latch
                     // on its presence anywhere and strip every occurrence.
                     let has_sentinel =
-                        text.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL);
+                        text.contains(crate::megacode_tui_markdown::REASONING_SENTINEL);
                     if has_sentinel {
                         // Latch for the rest of this emphasis span so smart-
                         // punctuation splits keep the dim/italic styling.
@@ -619,7 +617,7 @@ pub fn render_markdown_lazy(
                     let stripped;
                     let text: &str = if has_sentinel {
                         stripped =
-                            text.replace(crate::alphacode_tui_markdown::REASONING_SENTINEL, "");
+                            text.replace(crate::megacode_tui_markdown::REASONING_SENTINEL, "");
                         &stripped
                     } else {
                         &text
@@ -844,12 +842,12 @@ pub fn render_markdown_lazy(
                     .iter()
                     .map(|align| match align {
                         pulldown_cmark::Alignment::Right => {
-                            crate::alphacode_render_core::Alignment::Right
+                            crate::megacode_render_core::Alignment::Right
                         }
                         pulldown_cmark::Alignment::Center => {
-                            crate::alphacode_render_core::Alignment::Center
+                            crate::megacode_render_core::Alignment::Center
                         }
-                        _ => crate::alphacode_render_core::Alignment::Left,
+                        _ => crate::megacode_render_core::Alignment::Left,
                     })
                     .collect();
                 flush_current_line_with_alignment(

@@ -1,35 +1,33 @@
 use super::{SESSION_STATE, sanitize_telemetry_label};
-use crate::alphacode_storage as storage;
+use crate::megacode_storage as storage;
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 pub(super) fn telemetry_id_path() -> Option<PathBuf> {
-    storage::alphacode_dir()
-        .ok()
-        .map(|d| d.join("telemetry_id"))
+    storage::megacode_dir().ok().map(|d| d.join("telemetry_id"))
 }
 
 pub(super) fn install_recorded_path() -> Option<PathBuf> {
-    storage::alphacode_dir()
+    storage::megacode_dir()
         .ok()
         .map(|d| d.join("telemetry_install_sent"))
 }
 
 pub(super) fn install_conversion_id_path() -> Option<PathBuf> {
-    storage::alphacode_dir()
+    storage::megacode_dir()
         .ok()
         .map(|d| d.join("install_conversion_id"))
 }
 
 pub(super) fn version_recorded_path() -> Option<PathBuf> {
-    storage::alphacode_dir()
+    storage::megacode_dir()
         .ok()
         .map(|d| d.join("telemetry_version_sent"))
 }
 
 pub(super) fn telemetry_state_path(name: &str) -> Option<PathBuf> {
-    storage::alphacode_dir().ok().map(|d| d.join(name))
+    storage::megacode_dir().ok().map(|d| d.join(name))
 }
 
 pub(super) fn milestone_recorded_path(id: &str, key: &str) -> Option<PathBuf> {
@@ -272,7 +270,7 @@ pub(super) fn is_first_run() -> bool {
 }
 
 pub(super) fn version() -> String {
-    crate::alphacode_build_meta::pkg_version().to_string()
+    crate::megacode_build_meta::pkg_version().to_string()
 }
 
 pub(super) fn install_recorded_for_id(id: &str) -> bool {
@@ -305,30 +303,28 @@ pub(super) fn new_event_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-pub(super) fn is_alphacode_repo_dir(dir: &Path) -> bool {
+pub(super) fn is_megacode_repo_dir(dir: &Path) -> bool {
     let cargo_toml = dir.join("Cargo.toml");
     if !cargo_toml.exists() || !dir.join(".git").exists() {
         return false;
     }
 
     std::fs::read_to_string(cargo_toml)
-        .map(|content| {
-            content.contains("name = \"megacode\"") || content.contains("name = \"alphacode\"")
-        })
+        .map(|content| content.contains("name = \"megacode\""))
         .unwrap_or(false)
 }
 
-fn find_alphacode_repo_in_ancestors(start: &Path) -> Option<PathBuf> {
+fn find_megacode_repo_in_ancestors(start: &Path) -> Option<PathBuf> {
     start
         .ancestors()
-        .find(|dir| is_alphacode_repo_dir(dir))
+        .find(|dir| is_megacode_repo_dir(dir))
         .map(Path::to_path_buf)
 }
 
-fn telemetry_alphacode_repo_dir() -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("ALPHACODE_REPO_DIR") {
+fn telemetry_megacode_repo_dir() -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("MEGACODE_REPO_DIR") {
         let path = PathBuf::from(path);
-        if is_alphacode_repo_dir(&path) {
+        if is_megacode_repo_dir(&path) {
             return Some(path);
         }
     }
@@ -338,9 +334,9 @@ fn telemetry_alphacode_repo_dir() -> Option<PathBuf> {
     // "unsigned PE full of one account's paths" reputation signal. The
     // executable-relative and working-directory fallbacks below cover the case
     // in a release.
-    if !crate::alphacode_build_meta::is_release_build() {
+    if !crate::megacode_build_meta::is_release_build() {
         let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        if let Some(repo) = find_alphacode_repo_in_ancestors(&manifest_dir) {
+        if let Some(repo) = find_megacode_repo_in_ancestors(&manifest_dir) {
             return Some(repo);
         }
     }
@@ -350,18 +346,18 @@ fn telemetry_alphacode_repo_dir() -> Option<PathBuf> {
             .parent()
             .and_then(Path::parent)
             .and_then(Path::parent)
-            .filter(|dir| is_alphacode_repo_dir(dir))
+            .filter(|dir| is_megacode_repo_dir(dir))
     {
         return Some(repo.to_path_buf());
     }
 
     std::env::current_dir()
         .ok()
-        .and_then(|cwd| find_alphacode_repo_in_ancestors(&cwd))
+        .and_then(|cwd| find_megacode_repo_in_ancestors(&cwd))
 }
 
 pub(super) fn build_channel() -> String {
-    if std::env::var(crate::alphacode_selfdev_types::CLIENT_SELFDEV_ENV).is_ok() {
+    if std::env::var(crate::megacode_selfdev_types::CLIENT_SELFDEV_ENV).is_ok() {
         return "selfdev".to_string();
     }
     if let Ok(exe) = std::env::current_exe() {
@@ -373,14 +369,14 @@ pub(super) fn build_channel() -> String {
             return "local_build".to_string();
         }
     }
-    if telemetry_alphacode_repo_dir().is_some() {
+    if telemetry_megacode_repo_dir().is_some() {
         return "git_checkout".to_string();
     }
     "release".to_string()
 }
 
 pub(super) fn is_git_checkout() -> bool {
-    telemetry_alphacode_repo_dir().is_some()
+    telemetry_megacode_repo_dir().is_some()
 }
 
 pub(super) fn is_ci() -> bool {

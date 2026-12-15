@@ -51,12 +51,12 @@ pub(in crate::megacode_tui::tui::app) fn fork_session_with_prompt_local(
 
 pub(super) fn load_catchup_candidates(
     app: &App,
-) -> Vec<crate::alphacode_tui::tui::session_picker::SessionInfo> {
+) -> Vec<crate::megacode_tui::tui::session_picker::SessionInfo> {
     let current_session_id = active_session_id(app);
     // Catch Up is an explicit refresh: a session may have finished since the
     // picker cached its list. Do not hide newly completed work until its TTL.
-    crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
-    crate::alphacode_tui::tui::session_picker::load_sessions()
+    crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
+    crate::megacode_tui::tui::session_picker::load_sessions()
         .unwrap_or_default()
         .into_iter()
         .filter(|session| session.id != current_session_id && session.needs_catchup)
@@ -378,7 +378,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
             )));
             return true;
         }
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         app.trigger_save_memory_extraction();
         let name = app.session.display_name().to_string();
         let msg = if let Some(ref lbl) = app.session.save_label {
@@ -405,16 +405,16 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
             trimmed.strip_prefix("/mode").unwrap_or_default().trim()
         };
         let next = if arg.is_empty() {
-            match crate::alphacode_app_core::tool::permissions::session_agent_mode(&sid) {
-                crate::alphacode_app_core::tool::permissions::AgentMode::Build => {
-                    crate::alphacode_app_core::tool::permissions::AgentMode::Plan
+            match crate::megacode_app_core::tool::permissions::session_agent_mode(&sid) {
+                crate::megacode_app_core::tool::permissions::AgentMode::Build => {
+                    crate::megacode_app_core::tool::permissions::AgentMode::Plan
                 }
-                crate::alphacode_app_core::tool::permissions::AgentMode::Plan => {
-                    crate::alphacode_app_core::tool::permissions::AgentMode::Build
+                crate::megacode_app_core::tool::permissions::AgentMode::Plan => {
+                    crate::megacode_app_core::tool::permissions::AgentMode::Build
                 }
             }
         } else if let Some(parsed) =
-            crate::alphacode_app_core::tool::permissions::parse_agent_mode(arg)
+            crate::megacode_app_core::tool::permissions::parse_agent_mode(arg)
         {
             parsed
         } else {
@@ -423,7 +423,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
             ));
             return true;
         };
-        crate::alphacode_app_core::tool::permissions::set_session_agent_mode(&sid, next);
+        crate::megacode_app_core::tool::permissions::set_session_agent_mode(&sid, next);
         let label = next.as_str();
         app.push_display_message(DisplayMessage::system(format!(
             "Harness execution mode switched to `{label}`."
@@ -434,7 +434,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
 
     if trimmed == "/undo" {
         let sid = active_session_id(app);
-        match crate::alphacode_app_core::tool::snapshots::undo_last_edit(&sid) {
+        match crate::megacode_app_core::tool::snapshots::undo_last_edit(&sid) {
             Ok(msg) => {
                 app.push_display_message(DisplayMessage::system(msg.clone()));
                 app.set_status_notice("Undid last edit");
@@ -448,7 +448,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
 
     if trimmed == "/redo" {
         let sid = active_session_id(app);
-        match crate::alphacode_app_core::tool::snapshots::redo_last_edit(&sid) {
+        match crate::megacode_app_core::tool::snapshots::redo_last_edit(&sid) {
             Ok(msg) => {
                 app.push_display_message(DisplayMessage::system(msg.clone()));
                 app.set_status_notice("Redid edit");
@@ -469,7 +469,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
             )));
             return true;
         }
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         let name = app.session.display_name().to_string();
         app.push_display_message(DisplayMessage::system(format!(
             "Removed bookmark from session {}.",
@@ -497,7 +497,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
                 )));
                 return true;
             }
-            crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+            crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
             app.update_terminal_title();
             let name = app.session.display_title_or_name().to_string();
             app.push_display_message(DisplayMessage::system(format!(
@@ -516,7 +516,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_session_command(
             )));
             return true;
         }
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         app.update_terminal_title();
         app.push_display_message(DisplayMessage::system(format!(
             "Renamed session to {}.",

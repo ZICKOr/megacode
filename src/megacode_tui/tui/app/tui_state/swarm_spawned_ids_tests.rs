@@ -2,11 +2,11 @@ use super::*;
 
 #[test]
 fn spawned_ids_scan_reads_only_swarm_tool_output() {
-    let swarm_tool = crate::alphacode_message_types::ToolCall {
+    let swarm_tool = crate::megacode_message_types::ToolCall {
         name: "swarm".to_string(),
         ..Default::default()
     };
-    let read_tool = crate::alphacode_message_types::ToolCall {
+    let read_tool = crate::megacode_message_types::ToolCall {
         name: "read".to_string(),
         ..Default::default()
     };

@@ -203,7 +203,7 @@ pub(super) fn format_cache_stats(app: &App) -> String {
     // tokens. Percentages must use the effective prompt size so they stay in
     // 0-100% instead of clamping at 100%.
     let effective_reported =
-        crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(reported, read, write);
+        crate::megacode_tui::tui::info_widget::effective_prompt_tokens(reported, read, write);
     let read_pct = cache_ratio_pct(read, effective_reported);
     let write_pct = cache_ratio_pct(write, effective_reported);
     let optimal_pct = (optimal > 0).then(|| cache_ratio_pct(read, optimal));
@@ -238,7 +238,7 @@ pub(super) fn format_cache_stats(app: &App) -> String {
     });
     let read_pct_including_live = cache_ratio_pct(
         read_including_live,
-        crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+        crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
             reported_including_live,
             read_including_live,
             write_including_live,
@@ -246,7 +246,7 @@ pub(super) fn format_cache_stats(app: &App) -> String {
     );
     let write_pct_including_live = cache_ratio_pct(
         write_including_live,
-        crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+        crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
             reported_including_live,
             read_including_live,
             write_including_live,

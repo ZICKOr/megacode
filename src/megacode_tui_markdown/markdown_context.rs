@@ -1,4 +1,4 @@
-use crate::alphacode_tui_markdown::{DiagramDisplayMode, MarkdownSpacingMode};
+use crate::megacode_tui_markdown::{DiagramDisplayMode, MarkdownSpacingMode};
 use std::cell::Cell;
 use std::sync::{LazyLock, Mutex};
 
@@ -65,7 +65,7 @@ pub(super) fn effective_diagram_mode() -> DiagramDisplayMode {
     {
         return override_mode;
     }
-    crate::alphacode_tui_markdown::config_snapshot().diagram_mode
+    crate::megacode_tui_markdown::config_snapshot().diagram_mode
 }
 
 /// Run `f` with the diagram display mode pinned on the current thread.
@@ -80,7 +80,7 @@ pub fn with_diagram_mode_scope<T>(mode: DiagramDisplayMode, f: impl FnOnce() -> 
 pub(super) fn effective_markdown_spacing_mode() -> MarkdownSpacingMode {
     MARKDOWN_SPACING_MODE_OVERRIDE.with(|mode| {
         mode.get()
-            .unwrap_or(crate::alphacode_tui_markdown::config_snapshot().markdown_spacing)
+            .unwrap_or(crate::megacode_tui_markdown::config_snapshot().markdown_spacing)
     })
 }
 
@@ -93,7 +93,7 @@ pub fn mermaid_rendering_enabled() -> bool {
     if let Some(enabled) = MERMAID_RENDERING_OVERRIDE.with(|ctx| ctx.get()) {
         return enabled;
     }
-    crate::alphacode_tui_markdown::config_snapshot().mermaid_enabled
+    crate::megacode_tui_markdown::config_snapshot().mermaid_enabled
 }
 
 /// Run `f` with mermaid rendering forced on/off (or `None` to restore the

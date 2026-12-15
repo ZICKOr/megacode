@@ -2,22 +2,22 @@
 //! (compatibility shim).
 //!
 //! The Antigravity provider *runtime* (`AntigravityProvider`) now lives in the
-//! downstream `alphacode-provider-antigravity-runtime` crate so provider edits do
+//! downstream `megacode-provider-antigravity-runtime` crate so provider edits do
 //! not rebuild the base -> app-core -> tui spine. The binary's composition
 //! root registers it via [`crate::provider::external`].
 //!
 //! Base keeps two things here:
 //! - re-exports of the pure request/response types and helpers (from
-//!   `alphacode-provider-antigravity`) at their historical paths, and
+//!   `megacode-provider-antigravity`) at their historical paths, and
 //! - the credentialed `fetchAvailableModels` catalog snapshot, because base's
 //!   `/usage` report needs per-model quota data without a runtime instance.
 
-use crate::alphacode_base::auth::antigravity as antigravity_auth;
+use crate::megacode_base::auth::antigravity as antigravity_auth;
 use anyhow::{Context, Result};
 use chrono::Utc;
 
-pub use crate::alphacode_provider_antigravity::is_known_model;
-pub use crate::alphacode_provider_antigravity::{
+pub use crate::megacode_provider_antigravity::is_known_model;
+pub use crate::megacode_provider_antigravity::{
     ANTIGRAVITY_API_BASES, AVAILABLE_MODELS, CatalogModel, CatalogSnapshot, DEFAULT_FALLBACK_MODEL,
     FETCH_MODELS_API_URL, FetchAvailableModelsResponse, GENERATE_CONTENT_API_URL, PersistedCatalog,
     X_GOOG_API_CLIENT, antigravity_compatible_schema, antigravity_user_agent, catalog_is_stale,

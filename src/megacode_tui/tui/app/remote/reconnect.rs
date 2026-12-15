@@ -2,10 +2,10 @@ use super::{
     App, DisplayMessage, ProcessingStatus, handle_terminal_event_while_disconnected,
     process_remote_followups,
 };
-use crate::alphacode_tui::tool::selfdev::ReloadContext;
-use crate::alphacode_tui::tui::app::PendingReloadReconnectStatus;
-use crate::alphacode_tui::tui::backend::{RemoteConnection, RemoteDisconnectReason};
-use crate::alphacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
+use crate::megacode_tui::tool::selfdev::ReloadContext;
+use crate::megacode_tui::tui::app::PendingReloadReconnectStatus;
+use crate::megacode_tui::tui::backend::{RemoteConnection, RemoteDisconnectReason};
+use crate::megacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
 use anyhow::Result;
 
 use ratatui::DefaultTerminal;
@@ -79,7 +79,7 @@ fn connect_error_is_terminal(error: &anyhow::Error) -> bool {
 /// the predecessor may already have dropped its listener while the replacement
 /// is still binding, so attempt 0 legitimately fails with `PeerClosed` or a
 /// bootstrap truncation. Treating that as fatal turned a normal handoff into
-/// "Failed to connect to server. Is `alphacode serve` running? ... server
+/// "Failed to connect to server. Is `megacode serve` running? ... server
 /// disconnected during protocol bootstrap: PeerClosed" printed over the
 /// "reload in progress" status — the reported crash after an auto-update.
 ///
@@ -168,7 +168,7 @@ pub(in crate::megacode_tui::tui::app) fn reconnect_status_message(
                 .and_then(|id| crate::id::extract_session_name(id))
         });
     let resume_hint = if let Some(name) = &session_name {
-        format!(" · resume: alphacode --resume {}", name)
+        format!(" · resume: megacode --resume {}", name)
     } else {
         String::new()
     };
@@ -210,7 +210,7 @@ pub(super) fn reload_wait_status_message(
                 .and_then(|id| crate::id::extract_session_name(id))
         });
     let resume_hint = if let Some(name) = &session_name {
-        format!(" · resume: alphacode --resume {}", name)
+        format!(" · resume: megacode --resume {}", name)
     } else {
         String::new()
     };
@@ -239,7 +239,7 @@ fn set_disconnect_status_message(app: &mut App, state: &mut RemoteRunState, cont
 
 fn disconnected_redraw_interval(initial_connect: bool) -> tokio::time::Interval {
     let period = if initial_connect {
-        crate::alphacode_tui::tui::REDRAW_REMOTE_STARTUP
+        crate::megacode_tui::tui::REDRAW_REMOTE_STARTUP
     } else {
         Duration::from_millis(1000)
     };
@@ -275,7 +275,7 @@ async fn wait_for_reload_handoff_before_reconnect(
     state: &mut RemoteRunState,
 ) -> Result<Option<ConnectOutcome>> {
     let has_recent_reload_state =
-        crate::alphacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE).is_some();
+        crate::megacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE).is_some();
     if !reload_handoff_active(state) && !has_recent_reload_state {
         return Ok(None);
     }
@@ -288,28 +288,28 @@ async fn wait_for_reload_handoff_before_reconnect(
         .as_deref()
         .unwrap_or("server reload in progress");
     set_disconnect_status_message(app, state, reload_wait_status_message(app, state, detail));
-    terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+    terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
 
-    let socket_path = crate::alphacode_app_core::server::socket_path();
-    match crate::alphacode_app_core::server::inspect_reload_wait_status(
+    let socket_path = crate::megacode_app_core::server::socket_path();
+    match crate::megacode_app_core::server::inspect_reload_wait_status(
         &socket_path,
         RELOAD_MARKER_MAX_AGE,
         state.last_reload_pid,
     )
     .await
     {
-        crate::alphacode_app_core::server::ReloadWaitStatus::Ready => {
+        crate::megacode_app_core::server::ReloadWaitStatus::Ready => {
             crate::logging::info(&format!(
                 "Reconnect reload handoff: ready before next connect attempt (state={})",
-                crate::alphacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
             ));
             Ok(None)
         }
-        crate::alphacode_app_core::server::ReloadWaitStatus::Failed(detail) => {
+        crate::megacode_app_core::server::ReloadWaitStatus::Failed(detail) => {
             crate::logging::warn(&format!(
                 "Reconnect reload handoff pre-check: failed detail={:?} state={}",
                 detail,
-                crate::alphacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
             ));
             let detail = detail.unwrap_or_else(|| {
                 "reload failed before the replacement server became ready; starting replacement server"
@@ -321,10 +321,10 @@ async fn wait_for_reload_handoff_before_reconnect(
                 Ok(None)
             }
         }
-        crate::alphacode_app_core::server::ReloadWaitStatus::Idle => {
+        crate::megacode_app_core::server::ReloadWaitStatus::Idle => {
             crate::logging::warn(&format!(
                 "Reconnect reload handoff pre-check: idle without ready server state={}",
-                crate::alphacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
             ));
             if recover_reloading_server(
                 app,
@@ -339,15 +339,15 @@ async fn wait_for_reload_handoff_before_reconnect(
                 Ok(None)
             }
         }
-        crate::alphacode_app_core::server::ReloadWaitStatus::Waiting { pid } => {
+        crate::megacode_app_core::server::ReloadWaitStatus::Waiting { pid } => {
             state.last_reload_pid = pid;
             crate::logging::info(&format!(
                 "Reconnect wait: pausing reconnect attempts for reload lifecycle event (pid={:?}, state={})",
                 pid,
-                crate::alphacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::reload_state_summary(RELOAD_MARKER_MAX_AGE)
             ));
             let wait =
-                crate::alphacode_app_core::server::wait_for_reload_handoff_event(pid, &socket_path);
+                crate::megacode_app_core::server::wait_for_reload_handoff_event(pid, &socket_path);
             tokio::pin!(wait);
             let deadline = state
                 .disconnect_start
@@ -367,7 +367,7 @@ async fn wait_for_reload_handoff_before_reconnect(
                         return Ok(Some(ConnectOutcome::Retry));
                     }
                     _ = redraw.tick() => {
-                        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
                     }
                     event = event_stream.next_live() => {
                         if handle_terminal_event_while_disconnected(app, terminal, event)? {
@@ -443,7 +443,7 @@ async fn recover_reloading_server(
         app.push_display_message(DisplayMessage::system(content));
         state.disconnect_msg_idx = Some(app.display_messages.len() - 1);
     }
-    terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+    terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
 
     crate::logging::warn(&format!(
         "Reload reconnect failed definitively ({}); spawning a replacement shared server",
@@ -498,7 +498,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
         tokio::select! {
             result = &mut connect => break result,
             _ = redraw.tick() => {
-                terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
             }
             event = event_stream.next_live() => {
                 if handle_terminal_event_while_disconnected(app, terminal, event)? {
@@ -531,7 +531,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                     "Server connection rejected: {e}. Check the requested session, then retry from the command line."
                 );
                 set_disconnect_status_message(app, state, message);
-                terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
                 tokio::time::sleep(Duration::from_secs(2)).await;
                 return Ok(ConnectOutcome::Quit);
             }
@@ -542,7 +542,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
             // "reload in progress" status after an auto-update.
             let reload_in_progress = reload_handoff_signalled(
                 reload_handoff_active(state),
-                crate::alphacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE)
                     .is_some(),
             );
             if first_attempt_failure_is_fatal(
@@ -551,7 +551,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                 reload_in_progress,
             ) {
                 return Err(anyhow::anyhow!(
-                    "Failed to connect to server. Is `alphacode serve` running? Error: {}",
+                    "Failed to connect to server. Is `megacode serve` running? Error: {}",
                     e
                 ));
             }
@@ -583,34 +583,34 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
             };
 
             set_disconnect_status_message(app, state, msg_content);
-            terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+            terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
 
             let has_recent_reload_state =
-                crate::alphacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE)
+                crate::megacode_app_core::server::recent_reload_state(RELOAD_MARKER_MAX_AGE)
                     .is_some();
             if reload_handoff_active(state) || has_recent_reload_state {
-                let socket_path = crate::alphacode_app_core::server::socket_path();
-                match crate::alphacode_app_core::server::inspect_reload_wait_status(
+                let socket_path = crate::megacode_app_core::server::socket_path();
+                match crate::megacode_app_core::server::inspect_reload_wait_status(
                     &socket_path,
                     RELOAD_MARKER_MAX_AGE,
                     state.last_reload_pid,
                 )
                 .await
                 {
-                    crate::alphacode_app_core::server::ReloadWaitStatus::Ready => {
+                    crate::megacode_app_core::server::ReloadWaitStatus::Ready => {
                         crate::logging::info(&format!(
                             "Reconnect reload handoff: ready immediately (state={})",
-                            crate::alphacode_app_core::server::reload_state_summary(
+                            crate::megacode_app_core::server::reload_state_summary(
                                 RELOAD_MARKER_MAX_AGE
                             )
                         ));
                         return Ok(ConnectOutcome::Retry);
                     }
-                    crate::alphacode_app_core::server::ReloadWaitStatus::Failed(detail) => {
+                    crate::megacode_app_core::server::ReloadWaitStatus::Failed(detail) => {
                         crate::logging::warn(&format!(
                             "Reconnect reload handoff: failed detail={:?} state={}",
                             detail,
-                            crate::alphacode_app_core::server::reload_state_summary(
+                            crate::megacode_app_core::server::reload_state_summary(
                                 RELOAD_MARKER_MAX_AGE
                             )
                         ));
@@ -622,10 +622,10 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                             return Ok(ConnectOutcome::Retry);
                         }
                     }
-                    crate::alphacode_app_core::server::ReloadWaitStatus::Idle => {
+                    crate::megacode_app_core::server::ReloadWaitStatus::Idle => {
                         crate::logging::warn(&format!(
                             "Reconnect reload handoff: idle without ready server state={}",
-                            crate::alphacode_app_core::server::reload_state_summary(
+                            crate::megacode_app_core::server::reload_state_summary(
                                 RELOAD_MARKER_MAX_AGE
                             )
                         ));
@@ -640,16 +640,16 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                             return Ok(ConnectOutcome::Retry);
                         }
                     }
-                    crate::alphacode_app_core::server::ReloadWaitStatus::Waiting { pid } => {
+                    crate::megacode_app_core::server::ReloadWaitStatus::Waiting { pid } => {
                         state.last_reload_pid = pid;
                         crate::logging::info(&format!(
                             "Reconnect wait: awaiting reload lifecycle event (pid={:?}, state={})",
                             pid,
-                            crate::alphacode_app_core::server::reload_state_summary(
+                            crate::megacode_app_core::server::reload_state_summary(
                                 RELOAD_MARKER_MAX_AGE
                             )
                         ));
-                        let wait = crate::alphacode_app_core::server::wait_for_reload_handoff_event(
+                        let wait = crate::megacode_app_core::server::wait_for_reload_handoff_event(
                             pid,
                             &socket_path,
                         );
@@ -673,7 +673,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                                     return Ok(ConnectOutcome::Retry);
                                 }
                                 _ = redraw.tick() => {
-                                    terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                                    terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
                                 }
                                 event = event_stream.next_live() => {
                                     if handle_terminal_event_while_disconnected(
@@ -736,11 +736,11 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                     app.remote_session_id
                         .as_ref()
                         .and_then(|id| crate::id::extract_session_name(id))
-                        .map(|n| format!("alphacode --resume {n}"))
-                        .unwrap_or_else(|| "alphacode".to_string()),
+                        .map(|n| format!("megacode --resume {n}"))
+                        .unwrap_or_else(|| "megacode".to_string()),
                 );
                 set_disconnect_status_message(app, state, hinted);
-                terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
                 // Give the user a beat to read the message, then quit the
                 // reconnect loop so the process exits instead of hanging.
                 tokio::time::sleep(Duration::from_secs(2)).await;
@@ -769,7 +769,7 @@ pub(in crate::megacode_tui::tui::app) async fn connect_with_retry(
                 tokio::select! {
                     _ = &mut sleep => break,
                     _ = redraw.tick() => {
-                        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+                        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
                     }
                     event = event_stream.next_live() => {
                         if handle_terminal_event_while_disconnected(
@@ -822,7 +822,7 @@ pub(in crate::megacode_tui::tui::app) async fn handle_post_connect<B: ratatui::b
                 "Server reloaded. Reloading client binary...".to_string(),
             ));
             terminal
-                .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))
+                .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))
                 .map_err(|e| anyhow::anyhow!(e.to_string()))?;
             // Resolve the real session id (see `reload_handoff_session_id`):
             // prefer the live id, then a deferred-history id, then the launch
@@ -830,9 +830,9 @@ pub(in crate::megacode_tui::tui::app) async fn handle_post_connect<B: ratatui::b
             // eagerly here was the root cause of issue #328.
             let session_id = app.reload_handoff_session_id();
             if (has_reload_ctx_for_session || !app.reload_info.is_empty())
-                && let Ok(alphacode_dir) = crate::storage::alphacode_dir()
+                && let Ok(megacode_dir) = crate::storage::megacode_dir()
             {
-                let marker = alphacode_dir.join(format!("client-reload-pending-{}", session_id));
+                let marker = megacode_dir.join(format!("client-reload-pending-{}", session_id));
                 let info = if app.reload_info.is_empty() {
                     "reload".to_string()
                 } else {
@@ -974,8 +974,8 @@ pub(super) fn load_reload_reconnect_hints(
 
     let has_client_reload_marker = session_to_resume
         .and_then(|sid| {
-            let alphacode_dir = crate::storage::alphacode_dir().ok()?;
-            let marker = alphacode_dir.join(format!("client-reload-pending-{}", sid));
+            let megacode_dir = crate::storage::megacode_dir().ok()?;
+            let marker = megacode_dir.join(format!("client-reload-pending-{}", sid));
             if marker.exists() {
                 let info = std::fs::read_to_string(&marker).ok()?;
                 let _ = std::fs::remove_file(&marker);
@@ -1115,7 +1115,7 @@ mod tests {
     /// After an update the client reconnected, hit `PeerClosed` on attempt 0
     /// because the predecessor had already dropped its listener, and was killed
     /// by the "first attempt is fatal" guard with
-    /// "Failed to connect to server. Is `alphacode serve` running?" printed over
+    /// "Failed to connect to server. Is `megacode serve` running?" printed over
     /// "server reload in progress". A handoff must be allowed to retry.
     #[test]
     fn reload_handoff_first_attempt_is_not_fatal() {

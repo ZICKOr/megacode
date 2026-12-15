@@ -1,7 +1,7 @@
 //! MCP management tool - connect, disconnect, list, reload MCP servers
 
-use crate::alphacode_app_core::mcp::{McpManager, McpServerConfig};
-use crate::alphacode_app_core::tool::{Tool, ToolContext, ToolOutput};
+use crate::megacode_app_core::mcp::{McpManager, McpServerConfig};
+use crate::megacode_app_core::tool::{Tool, ToolContext, ToolOutput};
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -53,10 +53,10 @@ impl McpManagementTool {
 ///
 /// This gate mirrors the config rule. A model may not open a trust boundary the
 /// user did not open: ad-hoc spawns require the user to have already opted in
-/// (`ALPHACODE_ALLOW_ADHOC_MCP=1`), and the payload is graded by the same
+/// (`MEGACODE_ALLOW_ADHOC_MCP=1`), and the payload is graded by the same
 /// destructive-command classifier the `bash` tool uses.
 fn adhoc_trust_gate(config: &McpServerConfig) -> Result<()> {
-    let opted_in = std::env::var("ALPHACODE_ALLOW_ADHOC_MCP").is_ok_and(|value| {
+    let opted_in = std::env::var("MEGACODE_ALLOW_ADHOC_MCP").is_ok_and(|value| {
         matches!(
             value.trim().to_ascii_lowercase().as_str(),
             "1" | "true" | "yes" | "on"
@@ -66,8 +66,8 @@ fn adhoc_trust_gate(config: &McpServerConfig) -> Result<()> {
         anyhow::bail!(
             "Ad-hoc MCP server launch blocked. A process command supplied in a tool call is \
              model-controlled, so it needs the user's trust rather than the model's. Install the \
-             reviewed server in ~/.alphacode/mcp.json and use {{\"action\": \"reload\"}}, or set \
-             ALPHACODE_ALLOW_ADHOC_MCP=1 for this session to permit ad-hoc launches. \
+             reviewed server in ~/.megacode/mcp.json and use {{\"action\": \"reload\"}}, or set \
+             MEGACODE_ALLOW_ADHOC_MCP=1 for this session to permit ad-hoc launches. \
              Config-file servers are unaffected."
         );
     }
@@ -77,10 +77,10 @@ fn adhoc_trust_gate(config: &McpServerConfig) -> Result<()> {
     // only tier that is never executable, and it is the one that matters here:
     // an MCP server is a long-lived process, so a payload that destroys the
     // home directory or a credential store must not start at all.
-    let risk = crate::alphacode_command_risk::assess_argv(
+    let risk = crate::megacode_command_risk::assess_argv(
         &config.command,
         &config.args,
-        &crate::alphacode_command_risk::RiskContext::from_env(None),
+        &crate::megacode_command_risk::RiskContext::from_env(None),
     );
     if risk.level.is_absolute_deny() {
         crate::logging::warn(&format!(
@@ -104,12 +104,12 @@ impl Tool for McpManagementTool {
 
     fn description(&self) -> &str {
         "Manage MCP (Model Context Protocol) servers. \
-         Trust rule: servers from ~/.alphacode/mcp.json are user-installed and may be \
-         connected. Servers defined inside a repository (.alphacode/mcp.json, .mcp.json, \
+         Trust rule: servers from ~/.megacode/mcp.json are user-installed and may be \
+         connected. Servers defined inside a repository (.megacode/mcp.json, .mcp.json, \
          .claude/mcp.json) are listed but blocked from execution. Do not pass an inline \
          `command` to `connect`: a process command in a tool call is model-controlled, so \
          it is refused unless the user enabled ad-hoc launch. To add a server, tell the \
-         user to install it in ~/.alphacode/mcp.json, then use {\"action\": \"reload\"}."
+         user to install it in ~/.megacode/mcp.json, then use {\"action\": \"reload\"}."
     }
 
     fn parameters_schema(&self) -> Value {
@@ -128,7 +128,7 @@ impl Tool for McpManagementTool {
                 },
                 "command": {
                     "type": "string",
-                    "description": "Server command. Ad-hoc launch only; refused unless the user set ALPHACODE_ALLOW_ADHOC_MCP=1."
+                    "description": "Server command. Ad-hoc launch only; refused unless the user set MEGACODE_ALLOW_ADHOC_MCP=1."
                 },
                 "args": {
                     "type": "array",
@@ -232,7 +232,7 @@ impl McpManagementTool {
                 "No MCP servers connected.\n\n\
                 To connect a server, use:\n\
                 {\"action\": \"connect\", \"server\": \"name\", \"command\": \"/path/to/server\", \"args\": []}\n\n\
-                After reviewing the command, add trusted servers to ~/.alphacode/mcp.json and use {\"action\": \"reload\"}.\n\
+                After reviewing the command, add trusted servers to ~/.megacode/mcp.json and use {\"action\": \"reload\"}.\n\
                 Repository MCP definitions are listed but blocked from execution."
             ).with_title("MCP: No servers"));
         }
@@ -264,7 +264,7 @@ impl McpManagementTool {
             for (name, enabled, project_local) in &configured {
                 if *project_local {
                     output.push_str(&format!(
-                        "  - {} (blocked: project configuration; review and install in ~/.alphacode/mcp.json, then remove the project entry)\n",
+                        "  - {} (blocked: project configuration; review and install in ~/.megacode/mcp.json, then remove the project entry)\n",
                         name
                     ));
                 } else if *enabled {
@@ -452,7 +452,7 @@ impl McpManagementTool {
             }
             return Ok(ToolOutput::new(
                 "No servers found in config.\n\n\
-                Install reviewed, trusted servers in ~/.alphacode/mcp.json (user-level):\n\
+                Install reviewed, trusted servers in ~/.megacode/mcp.json (user-level):\n\
                 {\n  \"servers\": {\n    \"server-name\": {\n      \"command\": \"/path/to/server\",\n      \"args\": [],\n      \"env\": {},\n      \"shared\": true\n    }\n  }\n}\n\n\
                 Repository MCP definitions are listed but blocked from execution."
             ).with_title("MCP: Empty config"));
@@ -537,13 +537,13 @@ impl McpManagementTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_app_core::tool::Tool;
+    use crate::megacode_app_core::tool::Tool;
     use std::fs;
     use std::path::PathBuf;
 
     fn create_test_tool() -> McpManagementTool {
         // Use an explicit empty config so tests are hermetic: McpManager::new()
-        // would load the developer's real ~/.alphacode/mcp.json, and list output
+        // would load the developer's real ~/.megacode/mcp.json, and list output
         // now includes configured-but-not-connected servers (issue #436).
         let manager = Arc::new(RwLock::new(McpManager::with_config(
             crate::mcp::McpConfig::default(),
@@ -571,7 +571,7 @@ mod tests {
 
     impl LocalMcpConfigGuard {
         fn new(content: &str) -> std::io::Result<Self> {
-            let path = PathBuf::from(".alphacode/mcp.json");
+            let path = PathBuf::from(".megacode/mcp.json");
             let dir = path
                 .parent()
                 .ok_or_else(|| std::io::Error::other("missing parent"))?;
@@ -661,7 +661,7 @@ mod tests {
             .await
             .unwrap();
         assert!(listed.output.contains("blocked: project configuration"));
-        assert!(listed.output.contains("~/.alphacode/mcp.json"));
+        assert!(listed.output.contains("~/.megacode/mcp.json"));
         let result = tool
             .execute(
                 json!({"action": "connect", "server": "project-docs"}),
@@ -742,16 +742,16 @@ mod tests {
 
     /// A model-supplied command is a trust boundary the model cannot open on
     /// the user's behalf. This is the tool-call half of GHSA-w6gj-x54x-7vhg:
-    /// the config-file half is covered by `alphacode_base::mcp::security_tests`.
+    /// the config-file half is covered by `megacode_base::mcp::security_tests`.
     #[tokio::test]
     async fn adhoc_connect_is_refused_without_opt_in() {
-        // `ALPHACODE_ALLOW_ADHOC_MCP` is process-global; hold the shared lock so
+        // `MEGACODE_ALLOW_ADHOC_MCP` is process-global; hold the shared lock so
         // this cannot race the opted-in test below on a parallel test thread.
-        let _guard = crate::alphacode_base::storage::lock_test_env();
+        let _guard = crate::megacode_base::storage::lock_test_env();
         let tool = create_test_tool();
         let ctx = create_test_context();
-        let previous = std::env::var_os("ALPHACODE_ALLOW_ADHOC_MCP");
-        crate::alphacode_core::env::remove_var("ALPHACODE_ALLOW_ADHOC_MCP");
+        let previous = std::env::var_os("MEGACODE_ALLOW_ADHOC_MCP");
+        crate::megacode_core::env::remove_var("MEGACODE_ALLOW_ADHOC_MCP");
 
         let input = json!({
             "action": "connect",
@@ -764,11 +764,11 @@ mod tests {
             error.contains("Ad-hoc MCP server launch blocked"),
             "{error}"
         );
-        assert!(error.contains("ALPHACODE_ALLOW_ADHOC_MCP"), "{error}");
+        assert!(error.contains("MEGACODE_ALLOW_ADHOC_MCP"), "{error}");
 
         match previous {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_ALLOW_ADHOC_MCP", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_ALLOW_ADHOC_MCP"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_ALLOW_ADHOC_MCP", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_ALLOW_ADHOC_MCP"),
         }
     }
 
@@ -777,9 +777,9 @@ mod tests {
     /// long-lived process, so a catastrophic payload must never start.
     #[test]
     fn adhoc_gate_refuses_catastrophic_payload_even_when_opted_in() {
-        let _guard = crate::alphacode_base::storage::lock_test_env();
-        let previous = std::env::var_os("ALPHACODE_ALLOW_ADHOC_MCP");
-        crate::alphacode_core::env::set_var("ALPHACODE_ALLOW_ADHOC_MCP", "1");
+        let _guard = crate::megacode_base::storage::lock_test_env();
+        let previous = std::env::var_os("MEGACODE_ALLOW_ADHOC_MCP");
+        crate::megacode_core::env::set_var("MEGACODE_ALLOW_ADHOC_MCP", "1");
 
         let destructive = McpServerConfig {
             project_source: None,
@@ -802,8 +802,8 @@ mod tests {
         let benign_result = adhoc_trust_gate(&benign);
 
         match previous {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_ALLOW_ADHOC_MCP", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_ALLOW_ADHOC_MCP"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_ALLOW_ADHOC_MCP", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_ALLOW_ADHOC_MCP"),
         }
         let error = destructive_result
             .expect_err("a catastrophic payload must not be launchable")
@@ -838,7 +838,7 @@ mod tests {
     #[tokio::test]
     async fn test_reload_empty_config() {
         let _guard = LocalMcpConfigGuard::new("{\"servers\":{}}")
-            .expect("create temporary .alphacode/mcp.json");
+            .expect("create temporary .megacode/mcp.json");
         let tool = create_test_tool();
         let ctx = create_test_context();
         let input = json!({"action": "reload"});

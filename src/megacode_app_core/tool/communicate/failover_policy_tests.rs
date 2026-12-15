@@ -6,7 +6,7 @@ fn route(
     api_method: &str,
     available: bool,
     cost_micros: Option<u64>,
-) -> crate::alphacode_provider_core::ModelRoute {
+) -> crate::megacode_provider_core::ModelRoute {
     let cheapness = cost_micros.map(|micros| crate::provider::RouteCheapnessEstimate {
         billing_kind: crate::provider::RouteBillingKind::Metered,
         source: crate::provider::RouteCostSource::PublicApiPricing,
@@ -21,7 +21,7 @@ fn route(
         estimated_reference_cost_micros: Some(micros),
         note: None,
     });
-    crate::alphacode_provider_core::ModelRoute {
+    crate::megacode_provider_core::ModelRoute {
         model: model.to_string(),
         provider: provider.to_string(),
         api_method: api_method.to_string(),
@@ -31,7 +31,7 @@ fn route(
     }
 }
 
-fn catalog() -> Vec<crate::alphacode_provider_core::ModelRoute> {
+fn catalog() -> Vec<crate::megacode_provider_core::ModelRoute> {
     vec![
         route(
             "claude-sonnet-4",

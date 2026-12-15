@@ -75,7 +75,7 @@ pub(crate) fn handle_auth_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/subscription" || trimmed == "/subscription status" {
-        app.show_alphacode_subscription_status();
+        app.show_megacode_subscription_status();
         return true;
     }
 
@@ -98,7 +98,7 @@ pub(crate) fn handle_auth_command(app: &mut App, trimmed: &str) -> bool {
 pub(crate) async fn handle_account_command_remote(
     app: &mut App,
     trimmed: &str,
-    remote: &mut crate::alphacode_tui::tui::backend::RemoteConnection,
+    remote: &mut crate::megacode_tui::tui::backend::RemoteConnection,
 ) -> anyhow::Result<bool> {
     let Some(parsed) = parse_account_command(trimmed) else {
         return Ok(false);
@@ -208,9 +208,9 @@ fn parse_account_command(trimmed: &str) -> Option<Result<AccountCommand, String>
             "login" => AccountCommand::Login {
                 provider_id: provider.id.to_string(),
             },
-            "status" if provider.id == "alphacode" => AccountCommand::AlphacodeStatus,
-            "manage" if provider.id == "alphacode" => AccountCommand::AlphacodeManage,
-            "logout" if provider.id == "alphacode" => AccountCommand::AlphacodeLogout,
+            "status" if provider.id == "megacode" => AccountCommand::MegacodeStatus,
+            "manage" if provider.id == "megacode" => AccountCommand::MegacodeManage,
+            "logout" if provider.id == "megacode" => AccountCommand::MegacodeLogout,
             "add" => AccountCommand::Add {
                 provider_id: provider.id.to_string(),
                 label: (!value.is_empty()).then(|| value.to_string()),
@@ -334,9 +334,9 @@ fn parse_account_command(trimmed: &str) -> Option<Result<AccountCommand, String>
 /// picker behavior to the CLI grammar). `SubmitInput` items still carry
 /// free-form command strings and are not handled here.
 pub(crate) fn account_command_from_picker(
-    command: &crate::alphacode_tui::tui::account_picker::AccountPickerCommand,
+    command: &crate::megacode_tui::tui::account_picker::AccountPickerCommand,
 ) -> Option<AccountCommand> {
-    use crate::alphacode_tui::tui::account_picker::{AccountPickerCommand, AccountProviderKind};
+    use crate::megacode_tui::tui::account_picker::{AccountPickerCommand, AccountProviderKind};
 
     fn provider_id(provider: &AccountProviderKind) -> String {
         match provider {
@@ -390,9 +390,9 @@ pub(crate) fn execute_account_command_local(app: &mut App, command: AccountComma
                 ))),
             }
         }
-        AccountCommand::AlphacodeStatus => app.show_alphacode_subscription_status(),
-        AccountCommand::AlphacodeManage => app.open_alphacode_account_management(),
-        AccountCommand::AlphacodeLogout => app.start_alphacode_account_logout(),
+        AccountCommand::MegacodeStatus => app.show_megacode_subscription_status(),
+        AccountCommand::MegacodeManage => app.open_megacode_account_management(),
+        AccountCommand::MegacodeLogout => app.start_megacode_account_logout(),
         AccountCommand::Add { provider_id, label } => {
             execute_account_add_local(app, &provider_id, label.as_deref())
         }
@@ -445,7 +445,7 @@ pub(crate) fn execute_account_command_local(app: &mut App, command: AccountComma
 pub(crate) async fn execute_account_command_remote(
     app: &mut App,
     command: AccountCommand,
-    remote: &mut crate::alphacode_tui::tui::backend::RemoteConnection,
+    remote: &mut crate::megacode_tui::tui::backend::RemoteConnection,
 ) -> anyhow::Result<()> {
     match command {
         AccountCommand::OpenOverlay { provider_filter } => {
@@ -460,14 +460,14 @@ pub(crate) async fn execute_account_command_remote(
         }
         AccountCommand::Switch { provider_id, label } => match provider_id.as_str() {
             "claude" => {
-                if let Err(e) = crate::alphacode_base::auth::claude::set_active_account(&label) {
+                if let Err(e) = crate::megacode_base::auth::claude::set_active_account(&label) {
                     app.push_display_message(DisplayMessage::error(format!(
                         "Failed to switch account: {}",
                         e
                     )));
                     return Ok(());
                 }
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 app.context_limit = app.provider.context_window() as u64;
                 app.context_warning_shown = false;
                 remote.switch_anthropic_account(&label).await?;
@@ -478,14 +478,14 @@ pub(crate) async fn execute_account_command_remote(
                 app.set_status_notice(format!("Account: switched to {}", label));
             }
             "openai" => {
-                if let Err(e) = crate::alphacode_base::auth::codex::set_active_account(&label) {
+                if let Err(e) = crate::megacode_base::auth::codex::set_active_account(&label) {
                     app.push_display_message(DisplayMessage::error(format!(
                         "Failed to switch OpenAI account: {}",
                         e
                     )));
                     return Ok(());
                 }
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 app.context_limit = app.provider.context_window() as u64;
                 app.context_warning_shown = false;
                 remote.switch_openai_account(&label).await?;
@@ -498,25 +498,24 @@ pub(crate) async fn execute_account_command_remote(
             _ => execute_account_command_local(app, AccountCommand::Switch { provider_id, label }),
         },
         AccountCommand::SwitchShorthand { label } => {
-            let has_anthropic = crate::alphacode_base::auth::claude::list_accounts()
+            let has_anthropic = crate::megacode_base::auth::claude::list_accounts()
                 .unwrap_or_default()
                 .iter()
                 .any(|account| account.label == label);
-            let has_openai = crate::alphacode_base::auth::codex::list_accounts()
+            let has_openai = crate::megacode_base::auth::codex::list_accounts()
                 .unwrap_or_default()
                 .iter()
                 .any(|account| account.label == label);
             match (has_anthropic, has_openai) {
                 (true, false) => {
-                    if let Err(e) = crate::alphacode_base::auth::claude::set_active_account(&label)
-                    {
+                    if let Err(e) = crate::megacode_base::auth::claude::set_active_account(&label) {
                         app.push_display_message(DisplayMessage::error(format!(
                             "Failed to switch account: {}",
                             e
                         )));
                         return Ok(());
                     }
-                    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                    crate::megacode_base::auth::AuthStatus::invalidate_cache();
                     app.context_limit = app.provider.context_window() as u64;
                     app.context_warning_shown = false;
                     remote.switch_anthropic_account(&label).await?;
@@ -527,14 +526,14 @@ pub(crate) async fn execute_account_command_remote(
                     app.set_status_notice(format!("Account: switched to {}", label));
                 }
                 (false, true) => {
-                    if let Err(e) = crate::alphacode_base::auth::codex::set_active_account(&label) {
+                    if let Err(e) = crate::megacode_base::auth::codex::set_active_account(&label) {
                         app.push_display_message(DisplayMessage::error(format!(
                             "Failed to switch OpenAI account: {}",
                             e
                         )));
                         return Ok(());
                     }
-                    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                    crate::megacode_base::auth::AuthStatus::invalidate_cache();
                     app.context_limit = app.provider.context_window() as u64;
                     app.context_warning_shown = false;
                     remote.switch_openai_account(&label).await?;
@@ -575,7 +574,7 @@ fn execute_account_add_local(app: &mut App, provider_id: &str, label: Option<&st
         "claude" => {
             let target = match label.map(str::trim).filter(|label| !label.is_empty()) {
                 Some(existing) => existing.to_string(),
-                None => match crate::alphacode_base::auth::claude::next_account_label() {
+                None => match crate::megacode_base::auth::claude::next_account_label() {
                     Ok(label) => label,
                     Err(e) => {
                         app.push_display_message(DisplayMessage::error(format!(
@@ -591,7 +590,7 @@ fn execute_account_add_local(app: &mut App, provider_id: &str, label: Option<&st
         "openai" => {
             let target = match label.map(str::trim).filter(|label| !label.is_empty()) {
                 Some(existing) => existing.to_string(),
-                None => match crate::alphacode_base::auth::codex::next_account_label() {
+                None => match crate::megacode_base::auth::codex::next_account_label() {
                     Ok(label) => label,
                     Err(e) => {
                         app.push_display_message(DisplayMessage::error(format!(
@@ -650,7 +649,7 @@ fn save_default_provider_setting(app: &mut App, provider: Option<&str>) {
         // honors them as a routing + OAuth-vs-API decision. Rejecting them here
         // was itself an inconsistency: the picker could save a default the
         // `/account` command refused to set.
-        Some(other) if crate::alphacode_provider_core::AuthRoute::parse(other).is_some() => {
+        Some(other) if crate::megacode_provider_core::AuthRoute::parse(other).is_some() => {
             normalized
         }
         Some(other) => {
@@ -793,7 +792,7 @@ pub(crate) fn save_openai_fast_setting_local(app: &mut App, enabled: bool) {
 }
 
 fn save_copilot_premium_setting(app: &mut App, mode: Option<&str>) {
-    use crate::alphacode_tui::provider::copilot::PremiumMode;
+    use crate::megacode_tui::provider::copilot::PremiumMode;
 
     let premium_mode = match mode.unwrap_or("normal") {
         "normal" => PremiumMode::Normal,
@@ -861,7 +860,7 @@ fn save_openai_compat_setting(app: &mut App, setting: OpenAiCompatSetting, value
                 },
                 None => None,
             };
-            ("ALPHACODE_OPENAI_COMPAT_API_BASE", normalized)
+            ("MEGACODE_OPENAI_COMPAT_API_BASE", normalized)
         }
         OpenAiCompatSetting::ApiKeyName => {
             if let Some(value) = value
@@ -874,7 +873,7 @@ fn save_openai_compat_setting(app: &mut App, setting: OpenAiCompatSetting, value
                 return;
             }
             (
-                "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
+                "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
                 value.map(ToString::to_string),
             )
         }
@@ -888,12 +887,12 @@ fn save_openai_compat_setting(app: &mut App, setting: OpenAiCompatSetting, value
                 return;
             }
             (
-                "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
+                "MEGACODE_OPENAI_COMPAT_ENV_FILE",
                 value.map(ToString::to_string),
             )
         }
         OpenAiCompatSetting::DefaultModel => (
-            "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+            "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
             value.map(ToString::to_string),
         ),
     };
@@ -924,7 +923,7 @@ fn save_openai_compat_setting(app: &mut App, setting: OpenAiCompatSetting, value
     {
         crate::logging::warn("Failed to migrate OpenAI-compatible API key to new source");
     }
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     let label = match setting {
         OpenAiCompatSetting::ApiBase => format!("API base → {}", new.api_base),
         OpenAiCompatSetting::ApiKeyName => format!("API key variable → {}", new.api_key_env),
@@ -942,7 +941,7 @@ fn save_openai_compat_setting(app: &mut App, setting: OpenAiCompatSetting, value
 }
 
 fn render_provider_settings_markdown(app: &App, provider_id: &str) -> String {
-    let status = crate::alphacode_base::auth::AuthStatus::check();
+    let status = crate::megacode_base::auth::AuthStatus::check();
     let cfg = crate::config::Config::load();
     let Some(provider) = resolve_account_provider_descriptor(provider_id) else {
         return format!("Unknown provider {}.", provider_id);
@@ -960,7 +959,7 @@ fn render_provider_settings_markdown(app: &App, provider_id: &str) -> String {
         assessment
             .last_validation
             .as_ref()
-            .map(crate::alphacode_base::auth::validation::format_record_label)
+            .map(crate::megacode_base::auth::validation::format_record_label)
             .unwrap_or_else(|| "not validated".to_string())
     ));
     lines.push(format!("  - Login command: /account {} login", provider.id));
@@ -971,7 +970,7 @@ fn render_provider_settings_markdown(app: &App, provider_id: &str) -> String {
     lines.push(String::new());
 
     let recommended_actions =
-        crate::alphacode_base::auth::doctor::recommended_actions(provider, &assessment, None);
+        crate::megacode_base::auth::doctor::recommended_actions(provider, &assessment, None);
     if !recommended_actions.is_empty() {
         lines.push("Recommended next steps".to_string());
         for action in recommended_actions {
@@ -1078,8 +1077,8 @@ fn render_provider_settings_markdown(app: &App, provider_id: &str) -> String {
 }
 
 fn render_auth_doctor_markdown(provider_filter: Option<&str>) -> String {
-    let status = crate::alphacode_base::auth::AuthStatus::check();
-    let validation = crate::alphacode_base::auth::validation::load_all();
+    let status = crate::megacode_base::auth::AuthStatus::check();
+    let validation = crate::megacode_base::auth::validation::load_all();
     let providers = match provider_filter {
         Some(provider_id) => match resolve_account_provider_descriptor(provider_id) {
             Some(provider) => vec![provider],
@@ -1108,21 +1107,21 @@ fn render_auth_doctor_markdown(provider_filter: Option<&str>) -> String {
         let assessment = status.assessment_for_provider(provider);
         let validation_label = validation
             .get(provider.id)
-            .map(crate::alphacode_base::auth::validation::format_record_label);
+            .map(crate::megacode_base::auth::validation::format_record_label);
         let recommended_actions =
-            crate::alphacode_base::auth::doctor::recommended_actions(provider, &assessment, None);
+            crate::megacode_base::auth::doctor::recommended_actions(provider, &assessment, None);
         let diagnostics =
-            crate::alphacode_base::auth::doctor::diagnostics(provider, &assessment, None);
+            crate::megacode_base::auth::doctor::diagnostics(provider, &assessment, None);
         let needs_attention =
-            crate::alphacode_base::auth::doctor::needs_attention(&assessment, None);
+            crate::megacode_base::auth::doctor::needs_attention(&assessment, None);
 
         let mut lines = vec![format!("{} ({})", provider.display_name, provider.id)];
         lines.push(format!(
             "  - Status: {}",
             match assessment.state {
-                crate::alphacode_base::auth::AuthState::Available => "ready",
-                crate::alphacode_base::auth::AuthState::Expired => "needs attention",
-                crate::alphacode_base::auth::AuthState::NotConfigured => "setup needed",
+                crate::megacode_base::auth::AuthState::Available => "ready",
+                crate::megacode_base::auth::AuthState::Expired => "needs attention",
+                crate::megacode_base::auth::AuthState::NotConfigured => "setup needed",
             }
         ));
         lines.push(format!("  - Method: {}", assessment.method_detail));
@@ -1148,7 +1147,7 @@ fn render_auth_doctor_markdown(provider_filter: Option<&str>) -> String {
             assessment
                 .last_refresh
                 .as_ref()
-                .map(crate::alphacode_base::auth::refresh_state::format_record_label)
+                .map(crate::megacode_base::auth::refresh_state::format_record_label)
                 .as_deref()
                 .unwrap_or("not recorded")
         ));
@@ -1197,22 +1196,22 @@ mod tests {
     }
 
     #[test]
-    fn parse_native_alphacode_account_actions() {
+    fn parse_native_megacode_account_actions() {
         assert!(matches!(
-            parse_account_command("/account alphacode login"),
-            Some(Ok(AccountCommand::Login { provider_id })) if provider_id == "alphacode"
+            parse_account_command("/account megacode login"),
+            Some(Ok(AccountCommand::Login { provider_id })) if provider_id == "megacode"
         ));
         assert!(matches!(
-            parse_account_command("/account alphacode status"),
-            Some(Ok(AccountCommand::AlphacodeStatus))
+            parse_account_command("/account megacode status"),
+            Some(Ok(AccountCommand::MegacodeStatus))
         ));
         assert!(matches!(
-            parse_account_command("/account alphacode manage"),
-            Some(Ok(AccountCommand::AlphacodeManage))
+            parse_account_command("/account megacode manage"),
+            Some(Ok(AccountCommand::MegacodeManage))
         ));
         assert!(matches!(
-            parse_account_command("/account alphacode logout"),
-            Some(Ok(AccountCommand::AlphacodeLogout))
+            parse_account_command("/account megacode logout"),
+            Some(Ok(AccountCommand::MegacodeLogout))
         ));
     }
 
@@ -1222,7 +1221,7 @@ mod tests {
         let markdown = render_auth_doctor_markdown(Some("openai"));
         assert!(markdown.contains("OpenAI (openai)"));
         assert!(markdown.contains("Next steps"));
-        assert!(markdown.contains("alphacode login --provider openai"));
-        assert!(markdown.contains("Review current state: alphacode auth status --json"));
+        assert!(markdown.contains("megacode login --provider openai"));
+        assert!(markdown.contains("Review current state: megacode auth status --json"));
     }
 }

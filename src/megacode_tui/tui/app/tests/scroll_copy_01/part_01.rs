@@ -29,9 +29,9 @@ fn create_scroll_test_app(
     diagrams: usize,
     padding: usize,
 ) -> (App, ratatui::Terminal<ratatui::backend::TestBackend>) {
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
 
     let mut app = create_test_app();
     if diagrams == 0 {
@@ -84,11 +84,11 @@ fn create_prompt_jump_test_app() -> (
         .push(DisplayMessage::assistant("Follow-up detail.\n\n".repeat(40)));
     app.bump_display_messages_version();
     render_and_snap(&app, &mut terminal);
-    let positions = crate::alphacode_tui::tui::ui::last_user_prompt_positions();
+    let positions = crate::megacode_tui::tui::ui::last_user_prompt_positions();
     let [first, second] = positions.as_slice() else {
         panic!("expected two rendered prompts, got {positions:?}");
     };
-    let max = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let max = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(*first < *second && *second < max);
     (app, terminal, [*first, *second])
 }
@@ -164,7 +164,7 @@ fn create_error_copy_test_app() -> (App, ratatui::Terminal<ratatui::backend::Tes
     let mut app = create_test_app();
     app.display_messages = vec![
         DisplayMessage::user("Show me the last error"),
-        DisplayMessage::error("permission denied while opening ~/.alphacode/config.toml"),
+        DisplayMessage::error("permission denied while opening ~/.megacode/config.toml"),
     ];
     app.bump_display_messages_version();
     app.scroll_offset = 0;
@@ -274,8 +274,8 @@ fn prompt_up_key(app: &App) -> (KeyCode, KeyModifiers) {
 
 /// Delegates to the single shared render-state lock so scroll/render tests
 /// serialize against viewport-snapshot tests too, not just each other (#593).
-fn scroll_render_test_lock() -> crate::alphacode_tui::tui::ui::RenderStateTestGuard {
-    crate::alphacode_tui::tui::ui::render_state_test_lock()
+fn scroll_render_test_lock() -> crate::megacode_tui::tui::ui::RenderStateTestGuard {
+    crate::megacode_tui::tui::ui::render_state_test_lock()
 }
 
 /// RAII guard that routes clipboard writes into an in-process sink for the
@@ -289,19 +289,19 @@ struct CapturedClipboard;
 
 impl CapturedClipboard {
     fn new() -> Self {
-        crate::alphacode_tui::tui::app::helpers::capture_clipboard_for_tests();
+        crate::megacode_tui::tui::app::helpers::capture_clipboard_for_tests();
         Self
     }
 
     /// The text most recently copied while this guard was active.
     fn text(&self) -> Option<String> {
-        crate::alphacode_tui::tui::app::helpers::captured_clipboard_for_tests()
+        crate::megacode_tui::tui::app::helpers::captured_clipboard_for_tests()
     }
 }
 
 impl Drop for CapturedClipboard {
     fn drop(&mut self) {
-        crate::alphacode_tui::tui::app::helpers::stop_capturing_clipboard_for_tests();
+        crate::megacode_tui::tui::app::helpers::stop_capturing_clipboard_for_tests();
     }
 }
 
@@ -309,12 +309,12 @@ impl Drop for CapturedClipboard {
 /// reported.
 ///
 /// Latency budgets (e.g. a 60fps frame budget) measure the host scheduler as
-/// much as alphacode. On a loaded developer machine or a shared CI runner they fail
+/// much as megacode. On a loaded developer machine or a shared CI runner they fail
 /// for reasons unrelated to the code under test, which trains everyone to
 /// ignore the suite. Correctness assertions stay always-on; opt into the timing
-/// ones with `ALPHACODE_TEST_PERF_ASSERTIONS=1` on an idle machine (refs #592).
+/// ones with `MEGACODE_TEST_PERF_ASSERTIONS=1` on an idle machine (refs #592).
 fn perf_assertions_enabled() -> bool {
-    std::env::var("ALPHACODE_TEST_PERF_ASSERTIONS")
+    std::env::var("MEGACODE_TEST_PERF_ASSERTIONS")
         .is_ok_and(|value| matches!(value.trim(), "1" | "true" | "yes"))
 }
 
@@ -326,7 +326,7 @@ fn assert_perf_budget(within_budget: bool, message: impl FnOnce() -> String) {
         assert!(within_budget, "{}", message());
     } else if !within_budget {
         eprintln!(
-            "note: perf budget exceeded ({}); set ALPHACODE_TEST_PERF_ASSERTIONS=1 \
+            "note: perf budget exceeded ({}); set MEGACODE_TEST_PERF_ASSERTIONS=1 \
              on an idle machine to enforce it",
             message()
         );
@@ -339,7 +339,7 @@ fn render_and_snap(
     terminal: &mut ratatui::Terminal<ratatui::backend::TestBackend>,
 ) -> String {
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, app))
         .expect("draw failed");
     buffer_to_text(terminal)
 }
@@ -393,8 +393,8 @@ fn test_chat_native_scrollbar_hidden_when_content_fits() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    assert_eq!(crate::alphacode_tui::tui::ui::last_max_scroll(), 0);
-    assert!(crate::alphacode_tui::tui::ui::last_chat_scrollbar_geometry().is_none());
+    assert_eq!(crate::megacode_tui::tui::ui::last_max_scroll(), 0);
+    assert!(crate::megacode_tui::tui::ui::last_chat_scrollbar_geometry().is_none());
     // The banner uses solid blocks too; check scrollbar geometry and the
     // visible response rather than rejecting every block in the whole frame.
     assert!(text.contains("short response"));
@@ -409,7 +409,7 @@ fn test_chat_native_scrollbar_hides_scroll_counters() {
     app.auto_scroll_paused = true;
 
     let _ = render_and_snap(&app, &mut terminal);
-    let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(
         max_scroll > 2,
         "expected scrollable content, got max_scroll={max_scroll}"
@@ -419,8 +419,8 @@ fn test_chat_native_scrollbar_hides_scroll_counters() {
     let text = render_and_snap(&app, &mut terminal);
     let scroll = app
         .scroll_offset
-        .min(crate::alphacode_tui::tui::ui::last_max_scroll());
-    let remaining = crate::alphacode_tui::tui::ui::last_max_scroll().saturating_sub(scroll);
+        .min(crate::megacode_tui::tui::ui::last_max_scroll());
+    let remaining = crate::megacode_tui::tui::ui::last_max_scroll().saturating_sub(scroll);
 
     assert!(
         text.contains('█'),
@@ -479,11 +479,11 @@ fn test_chat_mouse_scroll_requests_immediate_redraw_during_streaming() {
 
     let before = render_and_snap(&app, &mut terminal);
     assert!(
-        crate::alphacode_tui::tui::ui::last_max_scroll() > 2,
+        crate::megacode_tui::tui::ui::last_max_scroll() > 2,
         "expected scrollable chat content"
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,
@@ -515,11 +515,11 @@ fn test_chat_mouse_wheel_scroll_does_not_recall_prompt_history() {
     render_and_snap(&app, &mut terminal);
     assert!(app.input.is_empty());
     assert!(
-        crate::alphacode_tui::tui::ui::last_max_scroll() > 2,
+        crate::megacode_tui::tui::ui::last_max_scroll() > 2,
         "expected scrollable chat content"
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,
@@ -540,35 +540,35 @@ fn test_chat_mouse_scroll_down_reaches_bottom_without_dead_zone() {
 
     let (mut app, mut terminal) = create_scroll_test_app(50, 12, 0, 36);
     render_and_snap(&app, &mut terminal);
-    let bottom_scroll = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+    let bottom_scroll = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
 
     assert!(
-        crate::alphacode_tui::tui::ui::last_max_scroll() > 2,
+        crate::megacode_tui::tui::ui::last_max_scroll() > 2,
         "expected scrollable chat content"
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,
         KeyModifiers::empty(),
     ));
     render_and_snap(&app, &mut terminal);
-    let scrolled_up_scroll = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+    let scrolled_up_scroll = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
     assert!(
         scrolled_up_scroll < bottom_scroll,
         "first wheel-up should move the resolved transcript viewport"
     );
     assert!(app.auto_scroll_paused);
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         10,
         5,
         KeyModifiers::empty(),
     ));
     render_and_snap(&app, &mut terminal);
-    let back_at_bottom_scroll = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+    let back_at_bottom_scroll = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
 
     assert_eq!(
         back_at_bottom_scroll, bottom_scroll,
@@ -591,7 +591,7 @@ fn test_queued_file_activity_repaint_does_not_leave_trailing_digit_artifact() {
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
     app.pending_soft_interrupts = vec![
-        "⚠️ File activity: /home/jeremy/alphacode/src/lib.rs - amber previously read this file: read lines 1-9999"
+        "⚠️ File activity: /home/jeremy/megacode/src/lib.rs - amber previously read this file: read lines 1-9999"
             .to_string(),
     ];
     let first = render_and_snap(&app, &mut terminal);
@@ -601,7 +601,7 @@ fn test_queued_file_activity_repaint_does_not_leave_trailing_digit_artifact() {
     );
 
     app.pending_soft_interrupts = vec![
-        "⚠️ File activity: /home/jeremy/alphacode/src/lib.rs - amber previously read this file: read lines 1-9"
+        "⚠️ File activity: /home/jeremy/megacode/src/lib.rs - amber previously read this file: read lines 1-9"
             .to_string(),
     ];
     let second = render_and_snap(&app, &mut terminal);
@@ -633,7 +633,7 @@ fn test_notification_file_activity_repaint_does_not_leave_trailing_digit_artifac
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
 
     app.status_notice = Some((
-        "File activity · /home/jeremy/alphacode/src/lib.rs · read lines 1-9999".to_string(),
+        "File activity · /home/jeremy/megacode/src/lib.rs · read lines 1-9999".to_string(),
         std::time::Instant::now(),
     ));
     let first = render_and_snap(&app, &mut terminal);
@@ -643,7 +643,7 @@ fn test_notification_file_activity_repaint_does_not_leave_trailing_digit_artifac
     );
 
     app.status_notice = Some((
-        "File activity · /home/jeremy/alphacode/src/lib.rs · read lines 1-9".to_string(),
+        "File activity · /home/jeremy/megacode/src/lib.rs · read lines 1-9".to_string(),
         std::time::Instant::now(),
     ));
     let second = render_and_snap(&app, &mut terminal);
@@ -726,7 +726,7 @@ fn test_file_activity_scroll_repaints_trailing_ghost_after_backend_mutation() {
     app.force_full_repaint = false;
     assert!(app.scroll_down(1), "scroll should move the transcript");
     assert!(app.force_full_repaint, "scroll should request a fresh repaint");
-    crate::alphacode_tui::tui::app::run_shell::invalidate_previous_terminal_buffer(&mut terminal);
+    crate::megacode_tui::tui::app::run_shell::invalidate_previous_terminal_buffer(&mut terminal);
     let scrolled = render_and_snap(&app, &mut terminal);
 
     assert!(
@@ -773,11 +773,11 @@ fn test_local_typing_resumes_bottom_follow_mode() {
 #[test]
 fn test_local_typing_snaps_rendered_viewport_to_bottom_in_one_frame() {
     let _lock = scroll_render_test_lock();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let (mut app, mut terminal) = create_scroll_test_app(50, 12, 0, 32);
     let _ = render_and_snap(&app, &mut terminal);
-    let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(
         max_scroll > 8,
         "expected a long transcript, got {max_scroll}"
@@ -787,7 +787,7 @@ fn test_local_typing_snaps_rendered_viewport_to_bottom_in_one_frame() {
     app.scroll_offset = max_scroll - 8;
     let _ = render_and_snap(&app, &mut terminal);
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_resolved_chat_scroll(),
+        crate::megacode_tui::tui::ui::last_resolved_chat_scroll(),
         max_scroll - 8
     );
 
@@ -796,8 +796,8 @@ fn test_local_typing_snaps_rendered_viewport_to_bottom_in_one_frame() {
     let _ = render_and_snap(&app, &mut terminal);
 
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_resolved_chat_scroll(),
-        crate::alphacode_tui::tui::ui::last_max_scroll(),
+        crate::megacode_tui::tui::ui::last_resolved_chat_scroll(),
+        crate::megacode_tui::tui::ui::last_max_scroll(),
         "typing should explicitly snap to the exact transcript tail, not use content catch-up"
     );
 }
@@ -807,7 +807,7 @@ fn test_remote_shift_slash_preserves_layout_translated_slash() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('/'), KeyModifiers::SHIFT, &mut remote))
         .unwrap();
@@ -823,7 +823,7 @@ fn test_remote_key_event_shift_slash_preserves_layout_translated_slash() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(remote::handle_remote_key_event(
         &mut app,
@@ -841,7 +841,7 @@ fn test_remote_control_alt_symbol_inserts_layout_translated_text() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(
         KeyCode::Char('@'),
@@ -956,7 +956,7 @@ fn test_remote_alt_m_toggles_side_panel_visibility() {
     app.last_side_panel_focus_id = Some("plan".to_string());
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('m'), KeyModifiers::ALT, &mut remote))
         .unwrap();
@@ -974,7 +974,7 @@ fn test_remote_typing_scroll_lock_preserves_scroll_position() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.scroll_offset = 7;
     app.auto_scroll_paused = true;
@@ -1017,7 +1017,7 @@ fn test_remote_typing_scroll_lock_can_be_toggled_back_off() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.scroll_offset = 7;
     app.auto_scroll_paused = true;
@@ -1124,7 +1124,7 @@ fn test_prompt_jump_ctrl_brackets() {
         .unwrap();
     assert!(app.auto_scroll_paused);
     render_and_snap(&app, &mut terminal);
-    assert_eq!(crate::alphacode_tui::tui::ui::last_resolved_chat_scroll(), second);
+    assert_eq!(crate::megacode_tui::tui::ui::last_resolved_chat_scroll(), second);
     app.handle_key(KeyCode::Char('['), KeyModifiers::CONTROL)
         .unwrap();
     assert_eq!(app.scroll_offset, first);
@@ -1202,7 +1202,7 @@ fn test_chat_overscroll_reveals_status_line_then_rebounds() {
     );
 
     // Scroll down at the bottom => overscroll registered, line revealed.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         10,
         5,
@@ -1219,7 +1219,7 @@ fn test_chat_overscroll_reveals_status_line_then_rebounds() {
     );
 
     // Scrolling up cancels the overscroll line immediately.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,

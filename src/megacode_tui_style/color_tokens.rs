@@ -404,7 +404,7 @@ mod tests {
     fn as_rgb(color: Color) -> (u8, u8, u8) {
         match color {
             Color::Rgb(r, g, b) => (r, g, b),
-            Color::Indexed(index) => crate::alphacode_tui_style::color::indexed_to_rgb(index),
+            Color::Indexed(index) => crate::megacode_tui_style::color::indexed_to_rgb(index),
             other => panic!("Expected an RGB-mappable color, got {other:?}"),
         }
     }

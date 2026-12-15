@@ -1,6 +1,6 @@
-use crate::alphacode_tui::message::{ContentBlock, Message};
-use crate::alphacode_tui::session::Session;
-use crate::alphacode_tui::side_panel::SidePanelSnapshot;
+use crate::megacode_tui::message::{ContentBlock, Message};
+use crate::megacode_tui::session::Session;
+use crate::megacode_tui::side_panel::SidePanelSnapshot;
 
 use super::DisplayMessage;
 
@@ -346,8 +346,8 @@ fn estimate_side_panel_memory(snapshot: &SidePanelSnapshot) -> SidePanelMemorySt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::message::{ContentBlock, Role};
-    use crate::alphacode_tui::side_panel::{
+    use crate::megacode_tui::message::{ContentBlock, Role};
+    use crate::megacode_tui::side_panel::{
         SidePanelPage, SidePanelPageFormat, SidePanelPageSource,
     };
 
@@ -382,7 +382,7 @@ mod tests {
             ],
         );
 
-        let display_messages = crate::alphacode_tui::tui::display_messages_from_session(&session);
+        let display_messages = crate::megacode_tui::tui::display_messages_from_session(&session);
         let provider_messages = session.messages_for_provider_uncached();
         let side_panel = SidePanelSnapshot {
             focused_page_id: Some("page_a".to_string()),

@@ -3,7 +3,7 @@ use super::*;
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn switch_account(&mut self, label: &str) {
-        match crate::alphacode_base::auth::claude::set_active_account(label) {
+        match crate::megacode_base::auth::claude::set_active_account(label) {
             Ok(()) => {
                 {
                     let provider = self.provider.clone();
@@ -21,7 +21,7 @@ impl App {
                     label
                 )));
                 // Keep account-sensitive UI state in sync immediately.
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 self.context_limit = self.provider.context_window() as u64;
                 self.context_warning_shown = false;
             }
@@ -37,11 +37,11 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn switch_account_by_label(&mut self, label: &str) {
-        let has_anthropic = crate::alphacode_base::auth::claude::list_accounts()
+        let has_anthropic = crate::megacode_base::auth::claude::list_accounts()
             .unwrap_or_default()
             .iter()
             .any(|account| account.label == label);
-        let has_openai = crate::alphacode_base::auth::codex::list_accounts()
+        let has_openai = crate::megacode_base::auth::codex::list_accounts()
             .unwrap_or_default()
             .iter()
             .any(|account| account.label == label);
@@ -63,7 +63,7 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn remove_account(&mut self, label: &str) {
-        match crate::alphacode_base::auth::claude::remove_account(label) {
+        match crate::megacode_base::auth::claude::remove_account(label) {
             Ok(()) => {
                 self.push_display_message(DisplayMessage::system(format!(
                     "Removed Anthropic account {}.",
@@ -82,7 +82,7 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn switch_openai_account(&mut self, label: &str) {
-        match crate::alphacode_base::auth::codex::set_active_account(label) {
+        match crate::megacode_base::auth::codex::set_active_account(label) {
             Ok(()) => {
                 {
                     let provider = self.provider.clone();
@@ -99,7 +99,7 @@ impl App {
                     "Switched to OpenAI account {}.",
                     label
                 )));
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 self.context_limit = self.provider.context_window() as u64;
                 self.context_warning_shown = false;
             }
@@ -115,7 +115,7 @@ impl App {
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn remove_openai_account(&mut self, label: &str) {
-        match crate::alphacode_base::auth::codex::remove_account(label) {
+        match crate::megacode_base::auth::codex::remove_account(label) {
             Ok(()) => {
                 self.push_display_message(DisplayMessage::system(format!(
                     "Removed OpenAI account {}.",

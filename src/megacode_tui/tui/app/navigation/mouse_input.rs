@@ -57,7 +57,7 @@ impl MouseScrollTraceState {
 }
 
 pub(super) fn tui_mouse_scroll_trace_enabled() -> bool {
-    std::env::var_os("ALPHACODE_TUI_SCROLL_TRACE").is_some()
+    std::env::var_os("MEGACODE_TUI_SCROLL_TRACE").is_some()
 }
 
 pub(super) fn is_mouse_scroll_kind(kind: MouseEventKind) -> bool {

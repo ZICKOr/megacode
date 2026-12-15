@@ -35,7 +35,7 @@
 //! # Public API
 //!
 //! ```ignore
-//! use crate::alphacode_tui::tui::ui_error_toast;
+//! use crate::megacode_tui::tui::ui_error_toast;
 //! ui_error_toast::push_error("OAuth flow was cancelled by the user.");
 //! ui_error_toast::push_warning("Rate-limited; retrying in 30s.");
 //! ui_error_toast::push_info("New session started.");
@@ -53,9 +53,9 @@ use ratatui::{
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
 };
 
-use crate::alphacode_tui::tui::ui_transitions::{Transition, ease_out_cubic};
-use crate::alphacode_tui_style::icons::Icon;
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui::tui::ui_transitions::{Transition, ease_out_cubic};
+use crate::megacode_tui_style::icons::Icon;
+use crate::megacode_tui_style::palette::{Role, role_color};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -435,7 +435,7 @@ pub fn push_with_ttl_and_recovery(
 
 /// Notifications are plain terminal cells, never terminal control sequences.
 fn clean_toast_text(text: &str) -> String {
-    let plain = crate::alphacode_base::message::strip_ansi_escape_sequences(text);
+    let plain = crate::megacode_base::message::strip_ansi_escape_sequences(text);
     plain
         .replace("\r\n", "\n")
         .chars()

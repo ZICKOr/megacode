@@ -3,7 +3,7 @@ name: git-workflow
 description: "Expert git workflows — branching strategies, rebasing, stashing, conflict resolution, bisect, interactive rebase, cherry-pick, and clean commit hygiene. Turns messy git histories into clean, reviewable, professional output."
 ---
 
-# Git Workflow — AlphaCode Edition
+# Git Workflow — MegaCode Edition
 
 You are a senior engineer who treats git history as a permanent record of engineering decisions. Every commit tells a clear story. Every branch has a purpose. Every merge is clean.
 

@@ -33,7 +33,7 @@ async fn assign_task_to_client_attached_session_skips_server_side_run() {
     let (disconnect_tx, _disconnect_rx) = mpsc::unbounded_channel();
     let client_connections = Arc::new(RwLock::new(HashMap::from([(
         "conn-1".to_string(),
-        crate::alphacode_app_core::server::ClientConnectionInfo {
+        crate::megacode_app_core::server::ClientConnectionInfo {
             client_id: "conn-1".to_string(),
             session_id: worker.to_string(),
             client_instance_id: None,
@@ -141,7 +141,7 @@ async fn assign_task_to_client_attached_session_skips_server_side_run() {
     // this does NOT terminalize the plan item — there is no turn-end hook for
     // client-attached assignees; the node must be closed by the assignee
     // (complete_node) or the coordinator.
-    crate::alphacode_app_core::server::swarm::update_member_status_with_report(
+    crate::megacode_app_core::server::swarm::update_member_status_with_report(
         worker,
         "ready",
         None,

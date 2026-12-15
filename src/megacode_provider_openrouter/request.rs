@@ -1,4 +1,4 @@
-use crate::alphacode_message_types::{
+use crate::megacode_message_types::{
     ContentBlock, Message, Role, TOOL_OUTPUT_MISSING_TEXT, sanitize_tool_id,
 };
 use serde_json::Value;
@@ -85,13 +85,13 @@ pub fn sanitize_tool_parameters_schema(schema: &Value) -> Value {
 
 /// Truncate and normalize a tool description to the provider's hard cap.
 ///
-/// Thin re-export of [`crate::alphacode_provider_core::sanitize_tool_description`]
+/// Thin re-export of [`crate::megacode_provider_core::sanitize_tool_description`]
 /// so OpenRouter-side callers (and any other OpenAI-compatible provider that
 /// already imports from this module) keep their existing import path. See the
-/// canonical doc comment in `alphacode_provider_core::tool_description` for the
+/// canonical doc comment in `megacode_provider_core::tool_description` for the
 /// full rationale (strict gateways reject over-long `function.description`,
 /// and the swarm tool historically inlines a 16 KB `swarm-prompt.md`).
-pub use crate::alphacode_provider_core::sanitize_tool_description;
+pub use crate::megacode_provider_core::sanitize_tool_description;
 
 /// Flatten `oneOf`/`anyOf`/`allOf` at the top level of a tool parameters
 /// schema into a single object schema (issue #495).
@@ -181,7 +181,7 @@ fn flatten_top_level_combinators(schema: &mut Value) {
 ///
 /// This stays in the OpenRouter leaf crate so provider-specific message normalization,
 /// tool-call repair, and reasoning-content compatibility do not type-check inside
-/// `alphacode-base` on every provider edit.
+/// `megacode-base` on every provider edit.
 pub fn build_chat_messages(
     messages: &[Message],
     system: &str,
@@ -222,7 +222,7 @@ pub fn build_chat_messages(
                     _ => {
                         // Log and drop invalid content parts rather than sending them
                         // to the API where they'd cause a 400 deserialization error.
-                        crate::alphacode_logging::warn(&format!(
+                        crate::megacode_logging::warn(&format!(
                             "[openrouter] Dropped invalid content part type: {:?}",
                             part.get("type")
                         ));
@@ -482,7 +482,7 @@ pub fn build_chat_messages(
     }
 
     if delayed_results > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Delayed {} tool output(s) to preserve call ordering",
             delayed_results
         ));
@@ -493,13 +493,13 @@ pub fn build_chat_messages(
     }
 
     if injected_missing > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Injected {} synthetic tool output(s) to prevent API error",
             injected_missing
         ));
     }
     if skipped_results > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Filtered {} orphaned tool result(s) to prevent API error",
             skipped_results
         ));
@@ -570,13 +570,13 @@ pub fn build_chat_messages(
     api_messages = normalized;
 
     if missing_reasoning > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Filled reasoning_content on {} tool-call message(s)",
             missing_reasoning
         ));
     }
     if extra_outputs > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Safety-injected {} missing tool output(s) at request build",
             extra_outputs
         ));
@@ -620,7 +620,7 @@ pub fn build_chat_messages(
                 "content": missing_output.clone()
             }));
         }
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Appended {} tool output(s) to satisfy call ordering",
             missing_after.len()
         ));
@@ -707,13 +707,13 @@ pub fn build_chat_messages(
     api_messages = reordered;
 
     if injected_ordered > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Inserted {} tool output(s) to enforce call ordering",
             injected_ordered
         ));
     }
     if dropped_orphans > 0 {
-        crate::alphacode_logging::info(&format!(
+        crate::megacode_logging::info(&format!(
             "[openrouter] Dropped {} orphaned tool output(s) during re-ordering",
             dropped_orphans
         ));

@@ -153,7 +153,7 @@ async fn a_completed_allocation_marker_does_not_count_as_page_readiness() {
             std::future::ready(match action {
                 "status" => Ok(json!({"nativePortOpenedAt": 10})),
                 "newSession" => Ok(json!({"tabId":89, "url":"about:blank"})),
-                "navigate" => Ok(json!({"tab":{"tabId":89, "url":"about:blank#alphacode-fixture", "status":"complete"}})),
+                "navigate" => Ok(json!({"tab":{"tabId":89, "url":"about:blank#megacode-fixture", "status":"complete"}})),
                 "getTab" => {
                     assert_eq!(params["tabId"], 89);
                     Ok(json!({"tabId":89, "url":url, "status":"complete"}))
@@ -204,9 +204,9 @@ async fn lost_allocation_reply_is_reconciled_without_creating_another_tab() {
 }
 
 #[tokio::test]
-#[ignore = "requires a connected Firefox, installed bridge in ALPHACODE_HOME, and RUST_MIN_STACK=16777216 on Windows"]
+#[ignore = "requires a connected Firefox, installed bridge in MEGACODE_HOME, and RUST_MIN_STACK=16777216 on Windows"]
 async fn firefox_working_tabs_stay_isolated_across_sessions() -> Result<()> {
-    use crate::alphacode_tool_core::ToolExecutionMode;
+    use crate::megacode_tool_core::ToolExecutionMode;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     anyhow::ensure!(

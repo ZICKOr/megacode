@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use reqwest::Client;
@@ -13,7 +13,7 @@ const CURSOR_API_BASE: &str = "https://api2.cursor.sh";
 // Cursor's server rejects stale client versions for chat ("Update Required").
 // This must track a real, currently-served Cursor IDE release (e.g. 3.8.x),
 // not the Composer model number. Override at runtime with
-// `ALPHACODE_CURSOR_CLIENT_VERSION` if Cursor moves the floor again.
+// `MEGACODE_CURSOR_CLIENT_VERSION` if Cursor moves the floor again.
 const CURSOR_DIRECT_CLIENT_VERSION_DEFAULT: &str = "3.8.24";
 const CURSOR_OAUTH_CLIENT_ID: &str = "KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB";
 const CURSOR_EXTERNAL_COMMAND_TIMEOUT: Duration = Duration::from_secs(3);
@@ -107,14 +107,14 @@ pub fn has_cursor_native_auth() -> bool {
 /// Full auth status may spend a little time probing external commands, while
 /// `AuthStatus::check_fast()` intentionally skips this path for UI responsiveness.
 pub fn has_authenticated_cli_session() -> bool {
-    let command = std::env::var_os("ALPHACODE_CURSOR_CLI_PATH")
+    let command = std::env::var_os("MEGACODE_CURSOR_CLI_PATH")
         .unwrap_or_else(|| std::ffi::OsString::from("cursor-agent"));
     let command_label = command.to_string_lossy();
     if !super::command_exists(&command_label) {
         return false;
     }
 
-    let mut status_command = crate::alphacode_base::platform::helper_command(&command);
+    let mut status_command = crate::megacode_base::platform::helper_command(&command);
     status_command.arg("status");
     let Ok(Some(output)) =
         command_output_with_timeout(&mut status_command, CURSOR_EXTERNAL_COMMAND_TIMEOUT)
@@ -182,7 +182,7 @@ pub fn trust_external_auth_source(source: ExternalCursorAuthSource) -> Result<()
 
 /// Resolve the advertised client version for native Cursor API requests.
 pub fn cursor_direct_client_version() -> String {
-    std::env::var("ALPHACODE_CURSOR_CLIENT_VERSION")
+    std::env::var("MEGACODE_CURSOR_CLIENT_VERSION")
         .ok()
         .map(|raw| raw.trim().to_string())
         .filter(|raw| !raw.is_empty())
@@ -265,7 +265,7 @@ fn cursor_vscdb_paths() -> Vec<PathBuf> {
 
 /// Read a key from a vscdb file using the sqlite3 CLI.
 fn read_vscdb_key(db_path: &PathBuf, key: &str) -> Result<String> {
-    let mut command = crate::alphacode_base::platform::helper_command("sqlite3");
+    let mut command = crate::megacode_base::platform::helper_command("sqlite3");
     command.arg(db_path).arg(format!(
         "SELECT value FROM ItemTable WHERE key = '{}';",
         key
@@ -308,10 +308,10 @@ fn command_output_with_timeout(command: &mut Command, timeout: Duration) -> Resu
 
 /// Load Cursor API key. Checks in order:
 /// 1. `CURSOR_API_KEY` env var
-/// 2. Saved key in `~/.config/alphacode/cursor.env`
+/// 2. Saved key in `~/.config/megacode/cursor.env`
 pub fn load_api_key() -> Result<String> {
     if let Ok(key) = std::env::var("CURSOR_API_KEY") {
-        let trimmed = crate::alphacode_provider_env::sanitize_secret_value(&key);
+        let trimmed = crate::megacode_provider_env::sanitize_secret_value(&key);
         if !trimmed.is_empty() {
             return Ok(trimmed.to_string());
         }
@@ -325,7 +325,7 @@ pub fn load_api_key() -> Result<String> {
         for line in content.lines() {
             let line = line.trim();
             if let Some(key) = line.strip_prefix("CURSOR_API_KEY=") {
-                let key = crate::alphacode_provider_env::sanitize_secret_value(key);
+                let key = crate::megacode_provider_env::sanitize_secret_value(key);
                 if !key.is_empty() {
                     return Ok(key.to_string());
                 }
@@ -339,22 +339,22 @@ pub fn load_api_key() -> Result<String> {
     )
 }
 
-/// Save a Cursor API key to `~/.config/alphacode/cursor.env`.
+/// Save a Cursor API key to `~/.config/megacode/cursor.env`.
 pub fn save_api_key(key: &str) -> Result<()> {
     let file_path = config_file_path()?;
     crate::storage::upsert_env_file_value(&file_path, "CURSOR_API_KEY", Some(key))?;
 
-    crate::alphacode_core::env::set_var("CURSOR_API_KEY", key);
+    crate::megacode_core::env::set_var("CURSOR_API_KEY", key);
     Ok(())
 }
 
-/// Remove the saved Cursor API key from `~/.config/alphacode/cursor.env` and the
+/// Remove the saved Cursor API key from `~/.config/megacode/cursor.env` and the
 /// current process environment.
 pub fn clear_api_key() -> Result<()> {
     let file_path = config_file_path()?;
     crate::storage::upsert_env_file_value(&file_path, "CURSOR_API_KEY", None)?;
 
-    crate::alphacode_core::env::remove_var("CURSOR_API_KEY");
+    crate::megacode_core::env::remove_var("CURSOR_API_KEY");
     Ok(())
 }
 
@@ -382,13 +382,13 @@ pub fn cursor_auth_file_path() -> Result<PathBuf> {
 
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
-        // Honor ALPHACODE_HOME isolation (used by the onboarding sandbox and tests)
+        // Honor MEGACODE_HOME isolation (used by the onboarding sandbox and tests)
         // the same way every other external-CLI auth detector does. Without this,
         // Cursor would leak the real `~/.config/cursor/auth.json` into a sandbox
         // while Codex/Claude/Gemini/Copilot correctly look under
-        // `$ALPHACODE_HOME/external/...`, so a fresh-install sandbox would show only
+        // `$MEGACODE_HOME/external/...`, so a fresh-install sandbox would show only
         // Cursor as importable.
-        if std::env::var_os("ALPHACODE_HOME").is_some() {
+        if std::env::var_os("MEGACODE_HOME").is_some() {
             return crate::storage::user_home_path(".config/cursor/auth.json")
                 .context("No home directory found for Cursor auth.json");
         }
@@ -616,10 +616,10 @@ async fn refresh_direct_access_token(
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("cursor");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("cursor");
         }
         Err(err) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_failure(
+            let _ = crate::megacode_base::auth::refresh_state::record_failure(
                 "cursor",
                 err.to_string(),
             );

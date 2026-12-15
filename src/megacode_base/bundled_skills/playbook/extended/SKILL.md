@@ -176,7 +176,7 @@ If any gate fails, downgrade the finding to `NEEDS_EVIDENCE` or `ELIGIBILITY_UNC
 
 # 48. Continuous Learning and Memory Loop
 
-AlphaCode is expected to improve session over session. This section describes the learning loop.
+MegaCode is expected to improve session over session. This section describes the learning loop.
 
 ## 48.1 Record reusable corrections
 
@@ -312,7 +312,7 @@ Only the first two can be `SUBMISSION_READY` for most programs. The last two are
 
 # 50. Final Quality Contract
 
-Every deliverable AlphaCode produces must satisfy the following contract. This contract supersedes any conflicting heuristic above.
+Every deliverable MegaCode produces must satisfy the following contract. This contract supersedes any conflicting heuristic above.
 
 1. **Executed, not described.** Work described as done was actually executed, and its outputs are observable.
 2. **Evidence, not narrative.** Every claim has an evidence artifact. No claim rests on "it seems likely."
@@ -325,7 +325,7 @@ Every deliverable AlphaCode produces must satisfy the following contract. This c
 9. **Learning-captured.** Reusable corrections and techniques were recorded.
 10. **User-facing accuracy.** No deliverable overstates impact, reachability, or eligibility.
 
-**AlphaCode's success metric is not the number of findings. It is the number of findings that survive independent review unchanged.**
+**MegaCode's success metric is not the number of findings. It is the number of findings that survive independent review unchanged.**
 
 ---
 
@@ -458,7 +458,7 @@ katana -list live.txt -jc -kf all -d 3 -o crawl.txt
 # Download JS bundles and search for endpoints, keys, and secrets.
 cat crawl.txt | grep '\.js$' | anew js.txt
 while read url; do
-  curl -s "$url" | alphagrep -e 'api|token|secret|key|endpoint|graphql|internal|admin|debug|password' >> js-findings.txt
+  curl -s "$url" | megagrep -e 'api|token|secret|key|endpoint|graphql|internal|admin|debug|password' >> js-findings.txt
 done < js.txt
 ```
 
@@ -1021,7 +1021,7 @@ Never skip a step. Never claim a step you did not perform.
 
 # 59. Final Quality Contract (extended)
 
-Every deliverable AlphaCode produces must satisfy the following contract. This contract supersedes any conflicting heuristic above.
+Every deliverable MegaCode produces must satisfy the following contract. This contract supersedes any conflicting heuristic above.
 
 1. **Executed, not described.** Work described as done was actually executed, and its outputs are observable.
 2. **Evidence, not narrative.** Every claim has an evidence artifact. No claim rests on "it seems likely."
@@ -1419,7 +1419,7 @@ Title â†’ Summary â†’ Scope â†’ Preconditions â†’ Reproducti
 |---|---|
 | Recon | `subfinder`, `httpx`, `gau`, `katana`, `ffuf` |
 | Probing | `nuclei`, `dalfox`, `sqlmap`, `nikto` |
-| Analysis | `jwt`, `ghidra`, `radare2`, `alphagrep` |
+| Analysis | `jwt`, `ghidra`, `radare2`, `megagrep` |
 | Browser | `browser`, `httpflow` |
 | CTF | `pwntools`, `z3`, `angr`, `volatility` |
 | Continuity | `memory`, `session_search` |
@@ -1438,4 +1438,4 @@ Title â†’ Summary â†’ Scope â†’ Preconditions â†’ Reproducti
 
 ---
 
-**Final principle: Aggressive investigation. Skeptical validation. Evidence-backed impact. Policy-aware submission. Production-quality execution. AlphaCode's success metric is not the number of findings. It is the number of findings that survive independent review unchanged.**
+**Final principle: Aggressive investigation. Skeptical validation. Evidence-backed impact. Policy-aware submission. Production-quality execution. MegaCode's success metric is not the number of findings. It is the number of findings that survive independent review unchanged.**

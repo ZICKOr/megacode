@@ -6,7 +6,7 @@
 //!
 //! `/bugbounty` is a 16-subskill workflow that chains tools like
 //! `subfinder` -> `httpx` -> `katana` -> `nuclei`. None of these ship with
-//! Alphacode — they're external Go / Python / native binaries the
+//! Megacode — they're external Go / Python / native binaries the
 //! operator installs themselves. A user running `/bugbounty hunt-sqli`
 //! on a fresh install will hit a wall on the first pipeline step.
 //!
@@ -18,7 +18,7 @@
 //! # Public API
 //!
 //! ```ignore
-//! use crate::alphacode_app_core::bugbounty_doctor;
+//! use crate::megacode_app_core::bugbounty_doctor;
 //! let report = bugbounty_doctor::probe();
 //! let md = bugbounty_doctor::render_markdown(&report);
 //! app.push_display_message(DisplayMessage::system(md));
@@ -132,7 +132,7 @@ pub const TOOL_SPECS: &[ToolSpec] = &[
     // Generic
     ToolSpec {
         binary: "rg",
-        purpose: "ripgrep — fast search backend for alphagrep",
+        purpose: "ripgrep — fast search backend for megagrep",
         install: "winget: winget install BurntSushi.ripgrep.MSVC   | brew: brew install ripgrep   | apt: apt-get install -y ripgrep",
     },
     ToolSpec {
@@ -280,7 +280,7 @@ pub fn which(binary: &str) -> ToolStatus {
         &["which"]
     };
     for cmd in candidates {
-        let output = crate::alphacode_base::platform::helper_command(cmd)
+        let output = crate::megacode_base::platform::helper_command(cmd)
             .arg(binary)
             .output();
         if let Ok(out) = output

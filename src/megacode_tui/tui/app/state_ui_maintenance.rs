@@ -124,7 +124,7 @@ impl App {
                     Self::client_maintenance_card_message(
                         action,
                         "starting background rebuild",
-                        "Running in the background. alphacode will reload automatically after the rebuild succeeds.",
+                        "Running in the background. megacode will reload automatically after the rebuild succeeds.",
                     ),
                 );
                 crate::session_rebuild::spawn_background_session_rebuild(session_id);
@@ -133,7 +133,7 @@ impl App {
     }
 
     pub(super) fn handle_update_status(&mut self, status: crate::bus::UpdateStatus) {
-        use crate::alphacode_tui::bus::{ClientMaintenanceAction, UpdateStatus};
+        use crate::megacode_tui::bus::{ClientMaintenanceAction, UpdateStatus};
 
         let action = ClientMaintenanceAction::Update;
         match status {
@@ -166,36 +166,42 @@ impl App {
                         downloaded,
                         total,
                     });
-                self.set_status_notice(format!("Updating to {}... {}", version, progress));
+                let current = crate::megacode_build_meta::version();
+                self.set_status_notice(format!(
+                    "Updating {} → {}... {}",
+                    current, version, progress
+                ));
                 self.set_client_maintenance_message(
                     action,
                     Self::client_maintenance_card_message(
                         action,
-                        format!("downloading {}\n{}", version, progress),
-                        "alphacode will reload in place (input preserved) when the update is ready.",
+                        format!("downloading {} → {}\n{}", current, version, progress),
+                        "megacode will reload in place (input preserved) when the update is ready.",
                     ),
                 );
             }
             UpdateStatus::Installing { version } => {
                 self.background_client_action = Some(action);
-                self.set_status_notice(format!("Installing {}...", version));
+                let current = crate::megacode_build_meta::version();
+                self.set_status_notice(format!("Installing {} → {}...", current, version));
                 self.set_client_maintenance_message(
                     action,
                     Self::client_maintenance_card_message(
                         action,
-                        format!("installing {}", version),
-                        "Extracting and installing the new binary. alphacode will restart in place when ready.",
+                        format!("installing {} → {}", current, version),
+                        "Extracting and installing the new binary. megacode will restart in place when ready.",
                     ),
                 );
             }
             UpdateStatus::Installed { version } => {
                 self.background_client_action = None;
-                self.set_status_notice(format!("Updated to {}; restarting...", version));
+                let current = crate::megacode_build_meta::version();
+                self.set_status_notice(format!("Updated {} → {}; restarting...", current, version));
                 self.set_client_maintenance_message(
                     action,
                     Self::client_maintenance_card_message(
                         action,
-                        format!("updated to {}", version),
+                        format!("updated {} → {}", current, version),
                         "Restarting now.",
                     ),
                 );
@@ -247,7 +253,7 @@ impl App {
             Self::client_maintenance_card_message(
                 action,
                 "reloading with new version",
-                "The update is complete. Restarting alphacode with the new version now.",
+                "The update is complete. Restarting megacode with the new version now.",
             ),
         );
         self.save_input_for_reload(&session_id);
@@ -257,7 +263,7 @@ impl App {
     }
 
     pub(super) fn handle_session_update_status(&mut self, status: crate::bus::SessionUpdateStatus) {
-        use crate::alphacode_tui::bus::{ClientMaintenanceAction, SessionUpdateStatus};
+        use crate::megacode_tui::bus::{ClientMaintenanceAction, SessionUpdateStatus};
 
         let Some(active_session_id) = self.active_client_session_id().map(str::to_string) else {
             return;
@@ -281,9 +287,9 @@ impl App {
                     || message.contains("Cloning")
                     || message.contains("Pulling")
                 {
-                    "Progress updates will appear here. alphacode will restart automatically when the build finishes."
+                    "Progress updates will appear here. megacode will restart automatically when the build finishes."
                 } else {
-                    "Still running in the background. alphacode will reload automatically when ready."
+                    "Still running in the background. megacode will reload automatically when ready."
                 };
                 self.set_client_maintenance_message(
                     action,
@@ -320,7 +326,11 @@ impl App {
                 }
                 self.background_client_action = None;
                 let ready_message = match action {
-                    ClientMaintenanceAction::Update => format!("✅ Updated to {}.", version),
+                    ClientMaintenanceAction::Update => format!(
+                        "✅ Updated {} → {}.",
+                        crate::megacode_build_meta::version(),
+                        version
+                    ),
                     ClientMaintenanceAction::Rebuild => {
                         format!("✅ Rebuild finished ({}).", version)
                     }
@@ -379,7 +389,7 @@ impl App {
     }
 
     /// Render a friendly "diverged" update card and arm the merge offer so the
-    /// user can hand the reconciliation to a fresh alphacode agent with one key.
+    /// user can hand the reconciliation to a fresh megacode agent with one key.
     ///
     /// This replaces the old generic "Status: failed / Continuing with the
     /// current version." card for the specific (and recoverable) case where the
@@ -390,7 +400,7 @@ impl App {
         detail: &str,
     ) {
         let repo_dir = crate::build::get_repo_dir();
-        let key_label = crate::alphacode_tui::tui::keybind::fallback_switch_key_label();
+        let key_label = crate::megacode_tui::tui::keybind::fallback_switch_key_label();
         let detail = detail.trim().to_string();
 
         // A single, friendly line: no "Status: failed" header and no "Continuing
@@ -400,7 +410,7 @@ impl App {
         // Bypass `client_maintenance_card_message` (which would prepend a
         // "Status:" line) and set the card content directly.
         let content = format!(
-            "Update needs merge. Your local code and the upstream release have diverged. Press {} to let an agent merge them, or run `git pull` / `git rebase` manually in the alphacode repo.",
+            "Update needs merge. Your local code and the upstream release have diverged. Press {} to let an agent merge them, or run `git pull` / `git rebase` manually in the megacode repo.",
             key_label
         );
         self.set_client_maintenance_message(action, content);
@@ -425,7 +435,7 @@ impl App {
         self.pending_merge_offer.is_some() && self.fallback_switch_key_matches(code, modifiers)
     }
 
-    /// Accept the armed merge offer: spawn a fresh alphacode session pre-loaded with
+    /// Accept the armed merge offer: spawn a fresh megacode session pre-loaded with
     /// a prompt to reconcile the diverged branches. Returns true when an offer
     /// was present and consumed.
     pub(super) fn accept_update_merge_offer(&mut self) -> bool {
@@ -437,9 +447,9 @@ impl App {
             .repo_dir
             .as_ref()
             .map(|p| p.display().to_string())
-            .unwrap_or_else(|| "the alphacode repository".to_string());
+            .unwrap_or_else(|| "the megacode repository".to_string());
         let prompt = format!(
-            "A alphacode self-update could not fast-forward because the local checkout and upstream have diverged.\n\n\
+            "A megacode self-update could not fast-forward because the local checkout and upstream have diverged.\n\n\
 Repository: {repo}\n\
 Update error: {detail}\n\n\
 Please reconcile the local and upstream histories so the update can proceed:\n\
@@ -458,13 +468,13 @@ Do not force-push or discard local commits without confirming they are already u
         match self.launch_update_merge_agent(prompt, offer.repo_dir.as_deref()) {
             Ok(true) => {
                 self.push_display_message(DisplayMessage::system(
-                    "↗ Spawned a alphacode agent to merge the diverged update.",
+                    "↗ Spawned a megacode agent to merge the diverged update.",
                 ));
                 self.set_status_notice("Merge agent launched");
             }
             Ok(false) => {
                 self.push_display_message(DisplayMessage::system(
-                    "Could not open a new terminal for the merge agent. Run `git pull` / `git rebase` manually, or start `alphacode` in the repo and ask it to merge.",
+                    "Could not open a new terminal for the merge agent. Run `git pull` / `git rebase` manually, or start `megacode` in the repo and ask it to merge.",
                 ));
                 self.set_status_notice("No terminal available for merge agent");
             }
@@ -479,7 +489,7 @@ Do not force-push or discard local commits without confirming they are already u
         true
     }
 
-    /// Spawn a fresh alphacode session, in the repo directory when known, with a
+    /// Spawn a fresh megacode session, in the repo directory when known, with a
     /// startup prompt instructing it to merge the diverged update.
     fn launch_update_merge_agent(
         &self,
@@ -509,7 +519,7 @@ Do not force-push or discard local commits without confirming they are already u
             .filter(|path| path.is_dir())
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| std::path::PathBuf::from("."));
-        let socket = std::env::var("ALPHACODE_SOCKET").ok();
+        let socket = std::env::var("MEGACODE_SOCKET").ok();
         super::spawn_in_new_terminal(&exe, session_id, &cwd, socket.as_deref())
     }
 }

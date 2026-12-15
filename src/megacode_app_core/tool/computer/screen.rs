@@ -1,7 +1,7 @@
 //! Screen observation: full-screen + per-window screenshots and OCR.
 
 use super::osa;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::{Context, Result, bail};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use core_graphics::display::CGDisplay;
@@ -24,7 +24,7 @@ pub fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
 
 fn capture_to_temp(extra_args: &[&str]) -> Result<Vec<u8>> {
     let tmp = std::env::temp_dir().join(format!(
-        "alphacode_computer_{}_{}.png",
+        "megacode_computer_{}_{}.png",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -127,7 +127,7 @@ pub fn ocr(region: Option<[f64; 4]>) -> Result<ToolOutput> {
     };
 
     // Persist the capture to a temp file for the Swift helper to read.
-    let tmp = std::env::temp_dir().join(format!("alphacode_ocr_{}.png", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("megacode_ocr_{}.png", std::process::id()));
     std::fs::write(&tmp, &bytes).context("failed to write OCR capture to temp file")?;
     let img_path = tmp.to_string_lossy().to_string();
 
@@ -231,7 +231,7 @@ try? handler.perform([req])
     let out = Command::new(&swift)
         .arg("-")
         .arg(image_path)
-        .env("ALPHACODE_OCR_IMG", image_path)
+        .env("MEGACODE_OCR_IMG", image_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

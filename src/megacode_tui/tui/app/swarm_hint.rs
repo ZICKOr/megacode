@@ -63,7 +63,7 @@ pub(super) fn should_show(shows: u32, shown_this_session: bool) -> bool {
 
 /// The hint text pointing at the editable swarm prompt/config file.
 pub(super) fn hint_message() -> String {
-    "\u{2699} Swarm routing (models, effort) is configured by a prompt, not a config file. Edit ~/.alphacode/swarm-prompt.md (or ./.alphacode/swarm-prompt.md) to tune it".to_string()
+    "\u{2699} Swarm routing (models, effort) is configured by a prompt, not a config file. Edit ~/.megacode/swarm-prompt.md (or ./.megacode/swarm-prompt.md) to tune it".to_string()
 }
 
 impl App {
@@ -110,8 +110,8 @@ mod tests {
     fn state_persists_show_count() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        let prev = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let mut state = load_state();
         assert_eq!(state.shows, 0);
@@ -120,9 +120,9 @@ mod tests {
         assert_eq!(load_state().shows, 2);
 
         if let Some(prev) = prev {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

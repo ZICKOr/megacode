@@ -1,14 +1,14 @@
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::message::{ContentBlock, ToolCall};
-use crate::alphacode_app_core::session::Session;
-use crate::alphacode_app_core::storage;
-use crate::alphacode_app_core::{logging, util};
-use ::alphagrep::cli::{FindArgs, FullRegionMode, GrepArgs, OutlineArgs, SmartArgs};
-use ::alphagrep::find::{FindResult, run_find};
-use ::alphagrep::outline::run_outline;
-use ::alphagrep::search::{GrepResult, run_grep};
-use ::alphagrep::smart_dsl::{SmartQuery, parse_smart_query};
-use ::alphagrep::smart_engine::{SmartResult, run_smart};
+use crate::megacode_app_core::message::{ContentBlock, ToolCall};
+use crate::megacode_app_core::session::Session;
+use crate::megacode_app_core::storage;
+use crate::megacode_app_core::{logging, util};
+use ::megagrep::cli::{FindArgs, FullRegionMode, GrepArgs, OutlineArgs, SmartArgs};
+use ::megagrep::find::{FindResult, run_find};
+use ::megagrep::outline::run_outline;
+use ::megagrep::search::{GrepResult, run_grep};
+use ::megagrep::smart_dsl::{SmartQuery, parse_smart_query};
+use ::megagrep::smart_engine::{SmartResult, run_smart};
 use anyhow::Result;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -24,18 +24,18 @@ mod context;
 
 use self::args::{
     build_find_args, build_grep_args, build_outline_args, build_smart_args_and_query,
-    resolve_search_root, summarize_alphagrep_request,
+    resolve_search_root, summarize_megagrep_request,
 };
 use self::context::maybe_write_context_json;
-use ::alphagrep::render::{
+use ::megagrep::render::{
     render_find_output, render_grep_output, render_outline_output, render_smart_output,
 };
 
 #[derive(Debug, Deserialize)]
-struct AlphaGrepInput {
-    #[serde(default = "default_alphagrep_mode")]
+struct MegaGrepInput {
+    #[serde(default = "default_megagrep_mode")]
     mode: String,
-    // `pattern` accepted for legacy grep-tool calls aliased to alphagrep.
+    // `pattern` accepted for legacy grep-tool calls aliased to megagrep.
     #[serde(default, alias = "pattern")]
     query: Option<String>,
     // `file_path` accepted because agents frequently pass it instead of `file`.
@@ -47,7 +47,7 @@ struct AlphaGrepInput {
     regex: Option<bool>,
     #[serde(default)]
     path: Option<String>,
-    // `include` accepted for legacy grep-tool calls aliased to alphagrep.
+    // `include` accepted for legacy grep-tool calls aliased to megagrep.
     #[serde(default, alias = "include")]
     glob: Option<String>,
     #[serde(rename = "type", default)]
@@ -76,25 +76,25 @@ struct AlphaGrepInput {
     paths_only: Option<bool>,
 }
 
-fn default_alphagrep_mode() -> String {
+fn default_megagrep_mode() -> String {
     "grep".to_string()
 }
 
 #[derive(Debug, Serialize, Default)]
-struct AlphaGrepHarnessContext {
+struct MegaGrepHarnessContext {
     version: u32,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    known_regions: Vec<AlphaGrepKnownRegion>,
+    known_regions: Vec<MegaGrepKnownRegion>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    known_files: Vec<AlphaGrepKnownFile>,
+    known_files: Vec<MegaGrepKnownFile>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    known_symbols: Vec<AlphaGrepKnownSymbol>,
+    known_symbols: Vec<MegaGrepKnownSymbol>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     focus_files: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
-struct AlphaGrepKnownRegion {
+struct MegaGrepKnownRegion {
     path: String,
     start_line: usize,
     end_line: usize,
@@ -106,7 +106,7 @@ struct AlphaGrepKnownRegion {
 }
 
 #[derive(Debug, Serialize)]
-struct AlphaGrepKnownFile {
+struct MegaGrepKnownFile {
     path: String,
     structure_confidence: f32,
     body_confidence: f32,
@@ -117,7 +117,7 @@ struct AlphaGrepKnownFile {
 }
 
 #[derive(Debug, Serialize)]
-struct AlphaGrepKnownSymbol {
+struct MegaGrepKnownSymbol {
     path: String,
     symbol: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -162,22 +162,22 @@ struct ExposureDescriptor {
     compaction_cutoff: Option<usize>,
 }
 
-pub struct AlphaGrepTool;
+pub struct MegaGrepTool;
 
-impl AlphaGrepTool {
+impl MegaGrepTool {
     pub fn new() -> Self {
         Self
     }
 }
 
 #[async_trait]
-impl Tool for AlphaGrepTool {
+impl Tool for MegaGrepTool {
     fn name(&self) -> &str {
-        "alphagrep"
+        "megagrep"
     }
 
     fn description(&self) -> &str {
-        "Search code with alphagrep: grep (patterns), find (files), outline (structure), trace (callers). Use before reading files to locate targets. Supports regex and file type filtering."
+        "Search code with megagrep: grep (patterns), find (files), outline (structure), trace (callers). Use before reading files to locate targets. Supports regex and file type filtering."
     }
 
     fn parameters_schema(&self) -> Value {
@@ -240,12 +240,12 @@ impl Tool for AlphaGrepTool {
     }
 
     async fn execute(&self, input: Value, ctx: ToolContext) -> Result<ToolOutput> {
-        let mut params: AlphaGrepInput = serde_json::from_value(input)?;
+        let mut params: MegaGrepInput = serde_json::from_value(input)?;
         if let Some(raw_type) = params.file_type.take() {
             let normalized = normalize_file_type_value(&raw_type);
             if normalized.as_deref() != Some(raw_type.trim()) {
                 logging::warn(&format!(
-                    "alphagrep normalized file type filter {:?} to {:?}",
+                    "megagrep normalized file type filter {:?} to {:?}",
                     raw_type, normalized
                 ));
             }
@@ -260,15 +260,15 @@ impl Tool for AlphaGrepTool {
         // the first cold-cache search feel like it "takes forever" with no
         // spinner and an unresponsive interrupt. This mirrors how the sibling
         // grep/glob/ls tools offload their work.
-        tokio::task::spawn_blocking(move || run_alphagrep_blocking(&params, &ctx))
+        tokio::task::spawn_blocking(move || run_megagrep_blocking(&params, &ctx))
             .await
-            .map_err(|err| anyhow::anyhow!("alphagrep task failed to join: {err}"))?
+            .map_err(|err| anyhow::anyhow!("megagrep task failed to join: {err}"))?
     }
 }
 
 /// Repair only punctuation that can be left behind when a model truncates or
 /// leaks JSON delimiters into a scalar argument (for example, `rs}`). Do not
-/// guess at arbitrary values: the underlying alphagrep library still validates
+/// guess at arbitrary values: the underlying megagrep library still validates
 /// the resulting extension/filter.
 fn normalize_file_type_value(raw: &str) -> Option<String> {
     let mut value = raw.trim().to_string();
@@ -285,7 +285,7 @@ fn normalize_file_type_value(raw: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
-fn run_alphagrep_blocking(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<ToolOutput> {
+fn run_megagrep_blocking(params: &MegaGrepInput, ctx: &ToolContext) -> Result<ToolOutput> {
     if ctx.working_dir.is_none() {
         let explicit_path = params.path.as_deref().or(params.file.as_deref());
         // Normalize first: a Windows-style absolute path like `C:\foo\bar`
@@ -293,20 +293,20 @@ fn run_alphagrep_blocking(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<
         // backslashes are converted to forward slashes. Without this, a
         // session spawned without a working dir would reject any path
         // the agent supplied on Windows builds.
-        let normalized = explicit_path.map(normalize_alphagrep_path_arg);
+        let normalized = explicit_path.map(normalize_megagrep_path_arg);
         if normalized
             .as_deref()
             .is_none_or(|path| !Path::new(path).is_absolute())
         {
             anyhow::bail!(
-                "alphagrep requires a session working directory unless an absolute path is provided"
+                "megagrep requires a session working directory unless an absolute path is provided"
             );
         }
     }
     let context_path = maybe_write_context_json(params, ctx)?;
-    let request = summarize_alphagrep_request(params, ctx, context_path.as_deref());
+    let request = summarize_megagrep_request(params, ctx, context_path.as_deref());
     let started_at = std::time::Instant::now();
-    let outcome = execute_linked_alphagrep(params, ctx, context_path.as_deref());
+    let outcome = execute_linked_megagrep(params, ctx, context_path.as_deref());
     let elapsed_ms = started_at.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
 
     if let Some(path) = context_path {
@@ -317,7 +317,7 @@ fn run_alphagrep_blocking(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<
         Ok(output) => {
             if elapsed_ms >= 2_000 {
                 logging::warn(&format!(
-                    "alphagrep slow mode={} elapsed_ms={} request={}",
+                    "megagrep slow mode={} elapsed_ms={} request={}",
                     params.mode, elapsed_ms, request
                 ));
             }
@@ -327,11 +327,11 @@ fn run_alphagrep_blocking(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<
             let detail = err.to_string();
             let detail = util::truncate_str(detail.trim(), 600);
             logging::warn(&format!(
-                "alphagrep failure mode={} elapsed_ms={} request={} error={}",
+                "megagrep failure mode={} elapsed_ms={} request={} error={}",
                 params.mode, elapsed_ms, request, detail
             ));
             Err(anyhow::anyhow!(
-                "alphagrep {} failed after {}ms: {}",
+                "megagrep {} failed after {}ms: {}",
                 params.mode,
                 elapsed_ms,
                 err
@@ -340,8 +340,8 @@ fn run_alphagrep_blocking(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<
     }
 }
 
-fn execute_linked_alphagrep(
-    params: &AlphaGrepInput,
+fn execute_linked_megagrep(
+    params: &MegaGrepInput,
     ctx: &ToolContext,
     context_json_path: Option<&Path>,
 ) -> Result<ToolOutput> {
@@ -356,7 +356,7 @@ fn execute_linked_alphagrep(
             );
             Ok(
                 ToolOutput::new(render_grep_output(&result, &args, params.max_regions))
-                    .with_title("alphagrep grep"),
+                    .with_title("megagrep grep"),
             )
         }
         "find" => {
@@ -364,13 +364,13 @@ fn execute_linked_alphagrep(
             let root = resolve_search_root(ctx, args.path.as_deref())?;
             let result =
                 filter_find_result_to_exact_file(run_find(&root, &args), exact_file.as_deref());
-            Ok(ToolOutput::new(render_find_output(&result, &args)).with_title("alphagrep find"))
+            Ok(ToolOutput::new(render_find_output(&result, &args)).with_title("megagrep find"))
         }
         "outline" => {
             let args = build_outline_args(params, ctx, context_json_path)?;
             let root = resolve_search_root(ctx, args.path.as_deref())?;
             let result = run_outline(&root, &args).map_err(anyhow::Error::msg)?;
-            Ok(ToolOutput::new(render_outline_output(&result)).with_title("alphagrep outline"))
+            Ok(ToolOutput::new(render_outline_output(&result)).with_title("megagrep outline"))
         }
         "trace" | "smart" => {
             let (args, query) = build_smart_args_and_query(params, ctx, context_json_path)?;
@@ -380,10 +380,10 @@ fn execute_linked_alphagrep(
                 exact_file.as_deref(),
             );
             Ok(ToolOutput::new(render_smart_output(&result, &args))
-                .with_title(format!("alphagrep {}", params.mode)))
+                .with_title(format!("megagrep {}", params.mode)))
         }
         _ => Err(anyhow::anyhow!(
-            "Unsupported alphagrep mode: {}. Use grep, find, outline, or trace.",
+            "Unsupported megagrep mode: {}. Use grep, find, outline, or trace.",
             params.mode
         )),
     }
@@ -396,7 +396,7 @@ fn resolve_path_arg(ctx: &ToolContext, path: &str) -> PathBuf {
 /// Normalize a user-supplied path string before handing it to
 /// `ctx.resolve_path` and the underlying search engine call.
 ///
-/// This is the single most common source of alphagrep path bugs:
+/// This is the single most common source of megagrep path bugs:
 /// - the agent passes Windows backslashes (`foo\bar.rs`) or mixed
 ///   slashes (`src\foo/bar.rs`) and the resolver treats them as
 ///   relative to a sibling that does not exist;
@@ -409,7 +409,7 @@ fn resolve_path_arg(ctx: &ToolContext, path: &str) -> PathBuf {
 /// rest. We never silently re-root the path, so an absolute path on
 /// the wrong platform still fails loudly (better than silently dropping
 /// the search).
-pub(crate) fn normalize_alphagrep_path_arg(path: &str) -> String {
+pub(crate) fn normalize_megagrep_path_arg(path: &str) -> String {
     let trimmed = path
         .trim()
         .trim_matches(|c: char| c.is_whitespace() || c == '"' || c == '\'');
@@ -439,7 +439,7 @@ pub(crate) fn normalize_alphagrep_path_arg(path: &str) -> String {
 
 fn exact_search_file_path(ctx: &ToolContext, path: Option<&str>) -> Option<String> {
     let path = path?;
-    let normalized = normalize_alphagrep_path_arg(path);
+    let normalized = normalize_megagrep_path_arg(path);
     if normalized.is_empty() {
         return None;
     }
@@ -508,7 +508,7 @@ fn filter_smart_result_to_exact_file(
     result
 }
 
-fn normalized_alphagrep_glob(glob: Option<&str>) -> Option<&str> {
+fn normalized_megagrep_glob(glob: Option<&str>) -> Option<&str> {
     let glob = glob?.trim();
     if glob.is_empty() {
         return None;
@@ -521,8 +521,8 @@ fn normalized_alphagrep_glob(glob: Option<&str>) -> Option<&str> {
     Some(glob)
 }
 
-fn normalized_alphagrep_glob_owned(glob: Option<&str>) -> Option<String> {
-    normalized_alphagrep_glob(glob).map(ToOwned::to_owned)
+fn normalized_megagrep_glob_owned(glob: Option<&str>) -> Option<String> {
+    normalized_megagrep_glob(glob).map(ToOwned::to_owned)
 }
 
 fn is_match_all_glob(glob: &str) -> bool {
@@ -531,11 +531,11 @@ fn is_match_all_glob(glob: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{AlphaGrepTool, Tool, normalize_file_type_value};
+    use super::{MegaGrepTool, Tool, normalize_file_type_value};
 
     #[test]
     fn outline_schema_distinguishes_target_file_from_search_root() {
-        let schema = AlphaGrepTool::new().parameters_schema();
+        let schema = MegaGrepTool::new().parameters_schema();
         let mode = schema["properties"]["mode"]["description"]
             .as_str()
             .expect("mode description");

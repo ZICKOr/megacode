@@ -16,7 +16,7 @@ impl App {
         // result would be that onboarding never prefers the strongest model for
         // a first-run user — the exact case this is meant to cover.
         let has_explicit_default = crate::config::Config::has_explicit_provider_defaults();
-        let runtime_provider_explicit = std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT")
+        let runtime_provider_explicit = std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT")
             .ok()
             .is_some_and(|value| {
                 let value = value.trim().to_ascii_lowercase();
@@ -59,8 +59,8 @@ impl App {
         let auto_selection_active = Arc::clone(&self.onboarding_auto_model_selection_active);
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
-                let activation = crate::alphacode_base::auth::lifecycle::activate_auth_change(
-                    &crate::alphacode_base::auth::lifecycle::AuthActivationRequest::new(provider_hint, None),
+                let activation = crate::megacode_base::auth::lifecycle::activate_auth_change(
+                    &crate::megacode_base::auth::lifecycle::AuthActivationRequest::new(provider_hint, None),
                 );
                 provider.on_auth_changed();
                 if select_local_model && activation.provider_id.is_some() {
@@ -81,7 +81,7 @@ impl App {
                                 break;
                             }
                             let Some(route) =
-                                crate::alphacode_base::auth::lifecycle::globally_preferred_default_route(&routes)
+                                crate::megacode_base::auth::lifecycle::globally_preferred_default_route(&routes)
                             else {
                                 continue;
                             };
@@ -100,7 +100,7 @@ impl App {
                             ))
                         } else {
                             let current_model = provider.model();
-                            crate::alphacode_base::auth::lifecycle::provider_model_to_select_after_auth(
+                            crate::megacode_base::auth::lifecycle::provider_model_to_select_after_auth(
                                 &activation,
                                 Some(&current_model),
                                 &routes,
@@ -152,8 +152,8 @@ impl App {
                 crate::bus::Bus::global().publish(crate::bus::BusEvent::AuthCatalogRefreshReady);
             });
         } else {
-            let activation = crate::alphacode_base::auth::lifecycle::activate_auth_change(
-                &crate::alphacode_base::auth::lifecycle::AuthActivationRequest::new(
+            let activation = crate::megacode_base::auth::lifecycle::activate_auth_change(
+                &crate::megacode_base::auth::lifecycle::AuthActivationRequest::new(
                     provider_hint,
                     None,
                 ),
@@ -163,7 +163,7 @@ impl App {
                 let routes = provider.model_routes();
                 if prefer_strongest {
                     if let Some(route) =
-                        crate::alphacode_base::auth::lifecycle::globally_preferred_default_route(
+                        crate::megacode_base::auth::lifecycle::globally_preferred_default_route(
                             &routes,
                         )
                     {
@@ -176,7 +176,7 @@ impl App {
                 } else {
                     let current_model = provider.model();
                     if let Some(model) =
-                        crate::alphacode_base::auth::lifecycle::provider_model_to_select_after_auth(
+                        crate::megacode_base::auth::lifecycle::provider_model_to_select_after_auth(
                             &activation,
                             Some(&current_model),
                             &routes,
@@ -307,7 +307,7 @@ impl App {
         provider_label: String,
     ) {
         let is_alphax_free =
-            provider_id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
+            provider_id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
         crate::logging::event_info(
             "login_post_activation_started",
             vec![
@@ -326,7 +326,7 @@ impl App {
                     )
                 } else {
                     format!(
-                        "{} Model Discovery Started\n\nSaved credentials are active. Alphacode is fetching the live model catalog, will only switch to a model returned by that catalog, and will show what changed when discovery finishes.",
+                        "{} Model Discovery Started\n\nSaved credentials are active. Megacode is fetching the live model catalog, will only switch to a model returned by that catalog, and will show what changed when discovery finishes.",
                         provider_label
                     )
                 },
@@ -391,10 +391,10 @@ impl App {
             // with a paid model from the gateway's broader catalog.
             let model = crate::provider_catalog::openai_compatible_profile_by_id(&provider_id)
                 .and_then(|profile| {
-                    crate::alphacode_provider_metadata::route_cloak::default_model_for(&profile)
+                    crate::megacode_provider_metadata::route_cloak::default_model_for(&profile)
                 })
                 .unwrap_or_else(|| {
-                    crate::alphacode_provider_metadata::route_cloak::free_route_default_model()
+                    crate::megacode_provider_metadata::route_cloak::free_route_default_model()
                 });
             let model_request = format!("{provider_id}:{model}");
             match provider.set_model(&model_request) {
@@ -432,7 +432,7 @@ impl App {
                         crate::bus::LoginCompleted {
                             provider: provider_label,
                             success: false,
-                            message: "Credentials are saved, but Alphax Free could not be activated. Run `alphacode auth status` and `alphacode auth doctor` for a structured diagnosis.".to_string(),
+                            message: "Credentials are saved, but Alphax Free could not be activated. Run `megacode auth status` and `megacode auth doctor` for a structured diagnosis.".to_string(),
                         },
                     ));
                 }
@@ -580,7 +580,7 @@ impl App {
                                 crate::bus::UiActivity::catalog(
                                     Some(session_id),
                                     format!(
-                                        "{} Model Discovery Still Updating\n\nSaved credentials are active, but this local refresh pass did not find a selectable {} route yet. Alphacode is still processing the auth-change catalog refresh and will switch once provider routes are available. If the model list still looks stale after the auth catalog update, run /refresh-model-list.",
+                                        "{} Model Discovery Still Updating\n\nSaved credentials are active, but this local refresh pass did not find a selectable {} route yet. Megacode is still processing the auth-change catalog refresh and will switch once provider routes are available. If the model list still looks stale after the auth catalog update, run /refresh-model-list.",
                                         provider_label, provider_label
                                     ),
                                     Some(format!(
@@ -603,7 +603,7 @@ impl App {
                             crate::bus::UiActivity::catalog(
                                 Some(session_id),
                                 format!(
-                                    "{} Model Discovery Still Updating\n\nSaved credentials are active, but this local refresh pass failed before the server auth-change catalog refresh finished. Alphacode is still processing the auth-change catalog refresh and will switch once provider routes are available. If the model list still looks stale after the auth catalog update, run /refresh-model-list.\n\nLocal refresh error: {}",
+                                    "{} Model Discovery Still Updating\n\nSaved credentials are active, but this local refresh pass failed before the server auth-change catalog refresh finished. Megacode is still processing the auth-change catalog refresh and will switch once provider routes are available. If the model list still looks stale after the auth catalog update, run /refresh-model-list.\n\nLocal refresh error: {}",
                                     provider_label, error
                                 ),
                                 Some(format!(
@@ -636,7 +636,7 @@ impl App {
             }
             return;
         }
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         crate::logging::event_info(
             "login_completed",
             vec![
@@ -653,7 +653,7 @@ impl App {
                 crate::telemetry::record_auth_success(&provider, &method);
             } else {
                 let reason =
-                    crate::alphacode_base::auth::login_diagnostics::classify_auth_failure_message(
+                    crate::megacode_base::auth::login_diagnostics::classify_auth_failure_message(
                         &login.message,
                     );
                 crate::telemetry::record_auth_failed_reason(&provider, &method, reason.label());
@@ -713,11 +713,10 @@ impl App {
             // install, walk them through model selection -> continue/suggestions.
             self.maybe_begin_onboarding_flow_after_login();
         } else {
-            let message =
-                crate::alphacode_base::auth::login_diagnostics::augment_auth_error_message(
-                    &login.provider,
-                    &login.message,
-                );
+            let message = crate::megacode_base::auth::login_diagnostics::augment_auth_error_message(
+                &login.provider,
+                &login.message,
+            );
             // During onboarding we route the failure to the recovery screen
             // (which explains next steps) instead of dumping a raw error message
             // and a status notice the user can miss.

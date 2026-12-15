@@ -1,6 +1,6 @@
 //! Per-session engagement-scope enforcement, wired in front of every tool call.
 //!
-//! [`alphacode_security_core::scope_gate`](crate::alphacode_security_core::scope_gate)
+//! [`megacode_security_core::scope_gate`](crate::megacode_security_core::scope_gate)
 //! is the deterministic decision function — "is this host in scope?" — and it is
 //! pure: no I/O, no tool registry, no provider, no model. This module is the
 //! *wiring* that turns it into a gate rather than a library nobody calls.
@@ -39,9 +39,9 @@ use std::sync::{LazyLock, RwLock as StdRwLock};
 
 use serde_json::Value;
 
-use crate::alphacode_command_risk::{SHELL_COMMANDS, WRAPPER_COMMANDS, WRAPPER_FLAGS_WITH_VALUES};
-use crate::alphacode_security_core::probe_runtime::HostRateLimiter;
-use crate::alphacode_security_core::scope_gate::{ScopeDecision, ScopePolicy};
+use crate::megacode_command_risk::{SHELL_COMMANDS, WRAPPER_COMMANDS, WRAPPER_FLAGS_WITH_VALUES};
+use crate::megacode_security_core::probe_runtime::HostRateLimiter;
+use crate::megacode_security_core::scope_gate::{ScopeDecision, ScopePolicy};
 use crate::tool::ToolContext;
 
 /// Per-session scope policy plus the sticky decision cache.
@@ -307,7 +307,7 @@ pub fn set_session_scope(session_id: &str, policy: Option<ScopePolicy>) {
 /// Remove a session's scope state entirely.
 ///
 /// Production teardown: `handle_client` in
-/// `crate::alphacode_app_core::server::client_lifecycle` calls this when a
+/// `crate::megacode_app_core::server::client_lifecycle` calls this when a
 /// client connection ends, so per-session entries do not accumulate for the
 /// life of the server process (W-04).
 pub fn clear_session_scope(session_id: &str) {
@@ -596,7 +596,7 @@ fn destination_urls(input: &Value) -> Vec<String> {
 
 // Wrapper programs that run another program as one of their arguments are
 // unwrapped before classification, using [`WRAPPER_COMMANDS`] from
-// `alphacode_command_risk` — the single source of truth both gates read.
+// `megacode_command_risk` — the single source of truth both gates read.
 // Without unwrapping, the *wrapper* is the segment's program, it is not in
 // [`SHELL_NETWORK_PROGRAMS`], and the segment is waved through:
 // `env curl https://out-of-scope.test`,
@@ -637,7 +637,7 @@ const XARGS_FLAGS_WITH_VALUES: &[&str] = &[
 /// that only looks at the outer segment sees a program (`sh`) that is not a
 /// network program.
 ///
-/// The list is [`SHELL_COMMANDS`] from `alphacode_command_risk` (the single
+/// The list is [`SHELL_COMMANDS`] from `megacode_command_risk` (the single
 /// source of truth) minus `source`: `source` runs a *file*, not an inline
 /// string, so there is no script text on the command line to re-parse.
 fn is_shell_script_program(program: &str) -> bool {
@@ -650,7 +650,7 @@ fn is_shell_script_program(program: &str) -> bool {
 const MAX_SHELL_NESTING_DEPTH: usize = 4;
 
 /// Whether a word is a `NAME=value` environment assignment rather than a
-/// word, mirroring `alphacode_command_risk::is_assignment`: the name must
+/// word, mirroring `megacode_command_risk::is_assignment`: the name must
 /// be a valid shell identifier, so a path argument like `a=b.txt` is not
 /// swallowed.
 fn is_shell_assignment(word: &str) -> bool {
@@ -666,7 +666,7 @@ fn is_shell_assignment(word: &str) -> bool {
 }
 
 /// The program name without its directory, lowercased — the same
-/// normalisation `alphacode_command_risk::Token::basename` applies.
+/// normalisation `megacode_command_risk::Token::basename` applies.
 fn shell_program_name(word: &str) -> String {
     word.rsplit(['/', '\\'])
         .next()
@@ -708,7 +708,7 @@ fn is_shell_target_flag(program: &str, word: &str) -> bool {
 /// * an unexpanded shell variable or command substitution in an operand is
 ///   reported as [`SHELL_DYNAMIC_TARGET`].
 ///
-/// The program is found the way `alphacode_command_risk` finds it: leading
+/// The program is found the way `megacode_command_risk` finds it: leading
 /// `VAR=value` assignments are stripped, wrapper programs
 /// ([`WRAPPER_COMMANDS`]: `env`, `xargs`, `nohup`, `time`, `sudo`, …)
 /// are unwrapped together with their own flags and operands, and a shell's
@@ -734,7 +734,7 @@ fn collect_command_targets(
     if depth > MAX_SHELL_NESTING_DEPTH {
         return;
     }
-    for segment in crate::alphacode_command_risk::split_segments(command) {
+    for segment in crate::megacode_command_risk::split_segments(command) {
         let words: Vec<&str> = segment
             .iter()
             .filter(|token| !token.is_operator && !token.is_truncating_redirect_target)
@@ -760,7 +760,7 @@ fn collect_segment_targets(
 
     // Unwrap wrapper programs (`sudo`, `env`, `xargs`, ...) so the network
     // program underneath is the one classified — the same loop shape as
-    // `alphacode_command_risk::assess_segment`: skip the wrapper, its
+    // `megacode_command_risk::assess_segment`: skip the wrapper, its
     // flags, the values those flags take, any `VAR=value` assignments it
     // carries (`env FOO=1 curl ...`), and bare-number operands of the
     // wrapper itself (`timeout 5 curl ...`), then re-check what is left,
@@ -1003,7 +1003,7 @@ fn evaluate_target(session_id: &str, target: &str) -> ScopeDecision {
     let Some(policy) = session_scope_policy(session_id) else {
         return ScopeDecision::Pending;
     };
-    let decision = crate::alphacode_security_core::scope_gate::decide(&policy, target);
+    let decision = crate::megacode_security_core::scope_gate::decide(&policy, target);
     cache_decision(session_id, target.to_string(), decision.clone());
     decision
 }

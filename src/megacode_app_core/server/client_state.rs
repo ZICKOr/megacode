@@ -1,14 +1,14 @@
 use super::ClientConnectionInfo;
 use super::server_has_newer_binary;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::bus::Bus;
-use crate::alphacode_app_core::message::{ContentBlock, Role};
-use crate::alphacode_app_core::protocol::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::bus::Bus;
+use crate::megacode_app_core::message::{ContentBlock, Role};
+use crate::megacode_app_core::protocol::{
     HistoryMessage, ServerEvent, SessionActivitySnapshot, TokenUsageTotals, encode_event,
 };
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::session::{Session, SessionStatus};
-use crate::alphacode_app_core::transport::WriteHalf;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::session::{Session, SessionStatus};
+use crate::megacode_app_core::transport::WriteHalf;
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock, Mutex as StdMutex};
@@ -67,7 +67,7 @@ fn history_provider_name_from_session(session: &crate::session::Session) -> Opti
         "gemini" => "Gemini".to_string(),
         "bedrock" => "Bedrock".to_string(),
         "antigravity" => "Antigravity".to_string(),
-        "alphacode" => "MegaCode".to_string(),
+        "megacode" => "MegaCode".to_string(),
         other => other.to_string(),
     };
 
@@ -510,7 +510,7 @@ fn infer_persisted_session_interrupted_by_reload(session_id: &str) -> bool {
         .map(|message| message.role == Role::User)
         .unwrap_or(false);
     let marker_active =
-        crate::alphacode_app_core::server::reload_marker_active(RELOAD_RESTORE_MARKER_MAX_AGE);
+        crate::megacode_app_core::server::reload_marker_active(RELOAD_RESTORE_MARKER_MAX_AGE);
     let interrupted = matches!(session.status, SessionStatus::Crashed { .. })
         || (matches!(session.status, SessionStatus::Active) && last_is_user && marker_active)
         || (matches!(session.status, SessionStatus::Closed) && last_is_user && marker_active)
@@ -598,7 +598,7 @@ async fn send_history_from_persisted_session(
         all_sessions,
         client_count: Some(current_client_count),
         is_canary: Some(is_canary),
-        server_version: Some(crate::alphacode_build_meta::version().to_string()),
+        server_version: Some(crate::megacode_build_meta::version().to_string()),
         server_name: Some(server_name.to_string()),
         server_icon: Some(server_icon.to_string()),
         server_has_update: Some(server_has_newer_binary()),
@@ -811,7 +811,7 @@ pub(super) async fn send_history(
         all_sessions,
         client_count: Some(current_client_count),
         is_canary: Some(is_canary),
-        server_version: Some(crate::alphacode_build_meta::version().to_string()),
+        server_version: Some(crate::megacode_build_meta::version().to_string()),
         server_name: Some(server_name.to_string()),
         server_icon: Some(server_icon.to_string()),
         server_has_update: Some(server_has_newer_binary()),

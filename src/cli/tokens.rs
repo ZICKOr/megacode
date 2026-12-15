@@ -3,8 +3,8 @@
 use anyhow::{Result, bail};
 use clap::Subcommand;
 
-use crate::alphacode_token_saver::telemetry::{format_detailed_report, reset};
 use crate::config::Config;
+use crate::megacode_token_saver::telemetry::{format_detailed_report, reset};
 
 #[derive(Subcommand, Debug)]
 pub enum TokensCommand {

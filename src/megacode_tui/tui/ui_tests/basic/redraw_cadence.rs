@@ -51,8 +51,8 @@ fn a_status_notice_does_not_force_animation_cadence() {
     let policy = full_tier_policy();
     let animation_interval = Duration::from_millis(1000 / u64::from(policy.animation_fps.max(1)));
 
-    let quiet = crate::alphacode_tui::tui::redraw_interval_with_policy(&static_chrome_state(None), &policy);
-    let with_notice = crate::alphacode_tui::tui::redraw_interval_with_policy(
+    let quiet = crate::megacode_tui::tui::redraw_interval_with_policy(&static_chrome_state(None), &policy);
+    let with_notice = crate::megacode_tui::tui::redraw_interval_with_policy(
         &static_chrome_state(Some("Swarm plan synced (v55, 98 items)")),
         &policy,
     );
@@ -86,7 +86,7 @@ fn streaming_output_keeps_the_fast_cadence_even_with_a_notice() {
     state.streaming_text = "partial assistant answer".to_string();
 
     assert_eq!(
-        crate::alphacode_tui::tui::redraw_interval_with_policy(&state, &policy),
+        crate::megacode_tui::tui::redraw_interval_with_policy(&state, &policy),
         fast_interval,
         "streaming must still repaint at the fast cadence"
     );
@@ -98,7 +98,7 @@ fn streaming_output_keeps_the_fast_cadence_even_with_a_notice() {
 #[test]
 fn a_status_notice_still_requires_periodic_frames() {
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&static_chrome_state(Some("Swarm plan synced"))),
+        crate::megacode_tui::tui::periodic_redraw_required(&static_chrome_state(Some("Swarm plan synced"))),
         "a visible notice must still be repainted so it can appear and expire"
     );
 }
@@ -123,9 +123,9 @@ fn an_idle_empty_session_still_animates_smoothly() {
         time_since_activity: Some(Duration::from_millis(200)),
         ..Default::default()
     };
-    let interval = crate::alphacode_tui::tui::redraw_interval_with_policy(&idle, &policy);
+    let interval = crate::megacode_tui::tui::redraw_interval_with_policy(&idle, &policy);
     assert!(
-        interval < crate::alphacode_tui::tui::REDRAW_IDLE,
+        interval < crate::megacode_tui::tui::REDRAW_IDLE,
         "an empty idle screen should animate faster than the idle cadence (got {interval:?})"
     );
     assert!(
@@ -146,7 +146,7 @@ fn active_typing_backs_the_decorative_animation_off() {
         time_since_user_interaction: Some(Duration::from_millis(30)),
         ..Default::default()
     };
-    let interval = crate::alphacode_tui::tui::redraw_interval_with_policy(&typing, &policy);
+    let interval = crate::megacode_tui::tui::redraw_interval_with_policy(&typing, &policy);
     assert!(
         interval > fast,
         "typing must not compete with animation frames (got {interval:?})"
@@ -168,9 +168,9 @@ fn a_paused_draft_lets_the_animation_recover() {
         time_since_user_interaction: Some(Duration::from_secs(3)),
         ..Default::default()
     };
-    let interval = crate::alphacode_tui::tui::redraw_interval_with_policy(&paused, &policy);
+    let interval = crate::megacode_tui::tui::redraw_interval_with_policy(&paused, &policy);
     assert!(
-        interval < crate::alphacode_tui::tui::REDRAW_IDLE && interval <= Duration::from_millis(40),
+        interval < crate::megacode_tui::tui::REDRAW_IDLE && interval <= Duration::from_millis(40),
         "the animation must recover once typing stops (got {interval:?})"
     );
 }
@@ -200,7 +200,7 @@ fn the_decorative_animation_is_capped_below_the_configured_animation_rate() {
         time_since_activity: Some(Duration::from_millis(200)),
         ..Default::default()
     };
-    let interval = crate::alphacode_tui::tui::redraw_interval_with_policy(&idle, &policy);
+    let interval = crate::megacode_tui::tui::redraw_interval_with_policy(&idle, &policy);
     assert!(
         interval > configured,
         "the decoration must not run at the full configured rate (got {interval:?})"
@@ -227,7 +227,7 @@ fn a_lower_configured_animation_rate_is_respected() {
         ..Default::default()
     };
     assert_eq!(
-        crate::alphacode_tui::tui::redraw_interval_with_policy(&idle, &policy),
+        crate::megacode_tui::tui::redraw_interval_with_policy(&idle, &policy),
         Duration::from_millis(100),
         "a configured 10fps must not be raised by the decorative cap"
     );

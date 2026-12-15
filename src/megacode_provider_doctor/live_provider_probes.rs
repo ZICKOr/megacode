@@ -12,23 +12,23 @@
 use anyhow::{Context, anyhow, ensure};
 use serde::Deserialize;
 
-use crate::alphacode_base::message::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
-use crate::alphacode_base::provider::Provider;
-use crate::alphacode_base::provider_catalog::{
+use crate::megacode_base::message::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
+use crate::megacode_base::provider::Provider;
+use crate::megacode_base::provider_catalog::{
     OpenAiCompatibleProfile, ResolvedOpenAiCompatibleProfile,
 };
-use crate::alphacode_provider_anthropic_runtime::AnthropicProvider;
-use crate::alphacode_provider_antigravity_runtime::AntigravityProvider;
+use crate::megacode_provider_anthropic_runtime::AnthropicProvider;
+use crate::megacode_provider_antigravity_runtime::AntigravityProvider;
 
 /// Resolve the per-request timeout for an OpenAI-compatible smoke probe.
 ///
 /// Defaults to `default_secs` (the historical hard-coded values), but callers can
-/// raise it via `ALPHACODE_LIVE_SMOKE_TIMEOUT_SECS` for slow reasoning models (e.g.
+/// raise it via `MEGACODE_LIVE_SMOKE_TIMEOUT_SECS` for slow reasoning models (e.g.
 /// NVIDIA's 550B Nemotron Ultra, which emits long hidden reasoning and can take
 /// well over a minute to return a single completion). The override applies a floor
 /// so it can only extend, never shorten, the built-in deadline.
 fn smoke_timeout(default_secs: u64) -> std::time::Duration {
-    let secs = std::env::var("ALPHACODE_LIVE_SMOKE_TIMEOUT_SECS")
+    let secs = std::env::var("MEGACODE_LIVE_SMOKE_TIMEOUT_SECS")
         .ok()
         .and_then(|raw| raw.trim().parse::<u64>().ok())
         .map(|override_secs| override_secs.max(default_secs))
@@ -97,9 +97,9 @@ pub async fn fetch_live_openai_compatible_models(
     api_key: &str,
 ) -> anyhow::Result<Vec<String>> {
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let url = format!("{}/models", resolved.api_base.trim_end_matches('/'));
-    let request = crate::alphacode_base::provider::shared_http_client().get(&url);
+    let request = crate::megacode_base::provider::shared_http_client().get(&url);
     let request = apply_provider_auth(request, &resolved, api_key);
     let response = tokio::time::timeout(std::time::Duration::from_secs(20), request.send())
         .await
@@ -111,7 +111,7 @@ pub async fn fetch_live_openai_compatible_models(
             )
         })?;
     let status = response.status();
-    let body = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+    let body = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
         .await
         .unwrap_or_default();
     ensure!(
@@ -130,7 +130,7 @@ pub async fn fetch_live_openai_compatible_models(
         .map(|model| normalize_openai_compatible_model_id(&resolved, model.id.trim()))
         .filter(|model| {
             !model.is_empty()
-                && crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
+                && crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
                     resolved.id.as_str(),
                     model,
                 )
@@ -145,7 +145,7 @@ pub async fn fetch_live_openai_compatible_models(
 }
 
 /// Normalize a model id returned by a provider's `/models` endpoint into the
-/// bare id alphacode uses for routing and coverage keys.
+/// bare id megacode uses for routing and coverage keys.
 ///
 /// Google's OpenAI-compatible Gemini surface returns ids prefixed with
 /// `models/` (e.g. `models/gemini-2.5-flash`); chat/stream/tool calls accept
@@ -172,7 +172,7 @@ pub async fn run_live_openai_compatible_smoke(
 ) -> anyhow::Result<crate::live_tests::LiveVerificationStage> {
     let started = std::time::Instant::now();
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let url = format!(
         "{}/chat/completions",
         resolved.api_base.trim_end_matches('/')
@@ -184,7 +184,7 @@ pub async fn run_live_openai_compatible_smoke(
         ],
         "stream": false
     });
-    let request = crate::alphacode_base::provider::shared_http_client()
+    let request = crate::megacode_base::provider::shared_http_client()
         .post(&url)
         .json(&body);
     let request = apply_provider_auth(request, &resolved, api_key);
@@ -193,7 +193,7 @@ pub async fn run_live_openai_compatible_smoke(
         .context("timed out running live smoke completion")?
         .with_context(|| format!("run live {} smoke completion", resolved.display_name))?;
     let status = response.status();
-    let text = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+    let text = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
         .await
         .unwrap_or_default();
     ensure!(
@@ -244,7 +244,7 @@ pub async fn run_live_openai_compatible_stream_smoke(
 ) -> anyhow::Result<crate::live_tests::LiveVerificationStage> {
     let started = std::time::Instant::now();
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let url = format!(
         "{}/chat/completions",
         resolved.api_base.trim_end_matches('/')
@@ -257,7 +257,7 @@ pub async fn run_live_openai_compatible_stream_smoke(
         "stream": true,
         "stream_options": {"include_usage": true}
     });
-    let request = crate::alphacode_base::provider::shared_http_client()
+    let request = crate::megacode_base::provider::shared_http_client()
         .post(&url)
         .json(&body);
     let request = apply_provider_auth(request, &resolved, api_key);
@@ -266,7 +266,7 @@ pub async fn run_live_openai_compatible_stream_smoke(
         .context("timed out running live stream smoke completion")?
         .with_context(|| format!("run live {} stream smoke completion", resolved.display_name))?;
     let status = response.status();
-    let text = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+    let text = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
         .await
         .unwrap_or_default();
     ensure!(
@@ -342,7 +342,7 @@ pub async fn run_live_openai_compatible_tool_smoke(
 ) -> anyhow::Result<crate::live_tests::LiveVerificationStage> {
     let started = std::time::Instant::now();
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let url = format!(
         "{}/chat/completions",
         resolved.api_base.trim_end_matches('/')
@@ -373,7 +373,7 @@ pub async fn run_live_openai_compatible_tool_smoke(
     if !resolved.api_base.contains("fptcloud.com") {
         body["tool_choice"] = serde_json::json!("auto");
     }
-    let request = crate::alphacode_base::provider::shared_http_client()
+    let request = crate::megacode_base::provider::shared_http_client()
         .post(&url)
         .json(&body);
     let request = apply_provider_auth(request, &resolved, api_key);
@@ -382,7 +382,7 @@ pub async fn run_live_openai_compatible_tool_smoke(
         .context("timed out running live tool-call smoke completion")?
         .with_context(|| format!("run live {} tool-call smoke", resolved.display_name))?;
     let status = response.status();
-    let text = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+    let text = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
         .await
         .unwrap_or_default();
     ensure!(
@@ -410,7 +410,7 @@ pub async fn run_live_openai_compatible_tool_smoke(
         !tool_calls.is_empty(),
         "{} live tool-call smoke returned no tool calls: {}",
         resolved.display_name,
-        crate::alphacode_base::util::truncate_str(text.trim(), 1200)
+        crate::megacode_base::util::truncate_str(text.trim(), 1200)
     );
     let function = tool_calls[0]
         .get("function")
@@ -431,7 +431,7 @@ pub async fn run_live_openai_compatible_tool_smoke(
         .and_then(|arguments| arguments.as_str())
         .context("live tool-call smoke response missing string arguments")?;
     let parsed_arguments =
-        crate::alphacode_base::message::ToolCall::parse_streamed_input_to_object(arguments);
+        crate::megacode_base::message::ToolCall::parse_streamed_input_to_object(arguments);
     ensure!(
         parsed_arguments.is_object(),
         "{} live tool-call smoke returned non-object tool arguments: {:?}",
@@ -517,7 +517,7 @@ pub async fn run_live_antigravity_native_smoke(
     ensure!(
         outcome.text.contains("AUTH_TEST_OK"),
         "native Antigravity smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -540,7 +540,7 @@ pub async fn run_live_antigravity_native_smoke(
 /// Stage: streaming chat completion.
 ///
 /// The Antigravity runtime delivers `generateContent` as a single response that
-/// alphacode re-emits as text deltas, so we assert the runtime produced streamed
+/// megacode re-emits as text deltas, so we assert the runtime produced streamed
 /// text and reached a clean end-of-message rather than requiring many deltas.
 pub async fn run_live_antigravity_native_stream_smoke(
     model: &str,
@@ -604,7 +604,7 @@ pub async fn run_live_antigravity_native_stream_smoke(
     ensure!(
         outcome.text.contains("STREAM_TEST_OK"),
         "native Antigravity stream smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -638,7 +638,7 @@ pub async fn run_live_antigravity_native_stream_smoke(
 /// reproduces the `400 ... "Function call is missing a thought_signature ...
 /// position N"` field failure (a single round-trip cannot). Evidence for the
 /// `tool_call_parse`, `tool_execution_loop`, `tool_result_followup`, and
-/// `real_alphacode_tool_smoke` checkpoints.
+/// `real_megacode_tool_smoke` checkpoints.
 pub async fn run_live_antigravity_native_tool_smoke(
     model: &str,
 ) -> anyhow::Result<crate::live_tests::LiveVerificationStage> {
@@ -708,7 +708,7 @@ pub async fn run_live_native_provider_smoke(
     ensure!(
         outcome.text.contains("AUTH_TEST_OK"),
         "native {label} smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -730,7 +730,7 @@ pub async fn run_live_native_provider_smoke(
 
 /// Stage: streaming chat completion against an arbitrary native provider.
 ///
-/// Some native runtimes deliver a single coalesced response that alphacode re-emits
+/// Some native runtimes deliver a single coalesced response that megacode re-emits
 /// as one or more text deltas, so we assert the runtime produced streamed text
 /// and a clean end-of-message rather than requiring a high delta count.
 pub async fn run_live_native_provider_stream_smoke(
@@ -796,7 +796,7 @@ pub async fn run_live_native_provider_stream_smoke(
     ensure!(
         outcome.text.contains("STREAM_TEST_OK"),
         "native {label} stream smoke returned unexpected content: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -889,7 +889,7 @@ pub async fn run_live_native_provider_reasoning_smoke(
     ensure!(
         !outcome.text.trim().is_empty() && answered,
         "native {label} reasoning smoke produced no coherent answer: {:?} ({})",
-        crate::alphacode_base::util::truncate_str(outcome.text.trim(), 200),
+        crate::megacode_base::util::truncate_str(outcome.text.trim(), 200),
         outcome.diagnostics()
     );
 
@@ -998,7 +998,7 @@ pub async fn run_live_native_provider_tool_smoke(
         !first.tool_calls.is_empty(),
         "native {label} tool smoke produced no tool call (stop_reason={:?}, text={:?})",
         first.stop_reason,
-        crate::alphacode_base::util::truncate_str(first.text.trim(), 200)
+        crate::megacode_base::util::truncate_str(first.text.trim(), 200)
     );
     let tool_call = first.tool_calls[0].clone();
     ensure!(
@@ -1039,7 +1039,7 @@ pub async fn run_live_native_provider_tool_smoke(
     ensure!(
         second.text.contains("42"),
         "native {label} tool follow-up did not reflect the tool result token: {:?}",
-        crate::alphacode_base::util::truncate_str(second.text.trim(), 200)
+        crate::megacode_base::util::truncate_str(second.text.trim(), 200)
     );
 
     // Phase 2 (best-effort): drive an agentic loop that requires reading TWO
@@ -1250,7 +1250,7 @@ pub async fn run_live_native_provider_tool_smoke(
 /// Parse a streamed tool-call argument blob into a JSON object (empty object for
 /// a blank payload), shared by the native tool smoke probes.
 fn parse_tool_arguments(input_json: &str) -> serde_json::Value {
-    crate::alphacode_base::message::ToolCall::parse_streamed_input_to_object(
+    crate::megacode_base::message::ToolCall::parse_streamed_input_to_object(
         if input_json.trim().is_empty() {
             "{}"
         } else {

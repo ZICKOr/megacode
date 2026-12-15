@@ -1,8 +1,8 @@
 //! Server handlers for the task-DAG mutation ops (seed/expand/complete/inject).
 //!
 //! These are the live counterparts of the validated engine ops in
-//! `crate::alphacode_plan::dag`. Each handler lifts the swarm's current `VersionedPlan` into
-//! a `TaskGraph` (via `crate::alphacode_plan::bridge`), applies the engine op (which enforces
+//! `crate::megacode_plan::dag`. Each handler lifts the swarm's current `VersionedPlan` into
+//! a `TaskGraph` (via `crate::megacode_plan::bridge`), applies the engine op (which enforces
 //! acyclicity, ownership, gate insertion, and artifact validation), lowers the
 //! result back into the plan, then persists and broadcasts using the existing
 //! swarm machinery. This keeps a single source of truth and reuses the scheduler,
@@ -12,11 +12,11 @@ use super::{
     SwarmEvent, SwarmEventType, SwarmMember, SwarmState, VersionedPlan, broadcast_swarm_plan,
     persist_swarm_state_for, record_swarm_event,
 };
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::protocol::TaskGraphNodeSpec;
-use crate::alphacode_plan::MAX_PLAN_ITEMS;
-use crate::alphacode_plan::bridge::{apply_task_graph, parse_kind, to_task_graph};
-use crate::alphacode_plan::dag::{self, HandoffArtifact, NodeSpec, NodeStatus, TaskGraph};
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::protocol::TaskGraphNodeSpec;
+use crate::megacode_plan::MAX_PLAN_ITEMS;
+use crate::megacode_plan::bridge::{apply_task_graph, parse_kind, to_task_graph};
+use crate::megacode_plan::dag::{self, HandoffArtifact, NodeSpec, NodeStatus, TaskGraph};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::mpsc;

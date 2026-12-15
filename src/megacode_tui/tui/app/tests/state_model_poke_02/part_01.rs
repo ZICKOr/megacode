@@ -6,9 +6,9 @@ fn test_side_diagram_uses_left_splitter_instead_of_rounded_box() {
     app.diagram_pane_enabled = true;
     app.diagram_pane_position = crate::config::DiagramPanePosition::Side;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(
         0x444,
         900,
         450,
@@ -19,7 +19,7 @@ fn test_side_diagram_uses_left_splitter_instead_of_rounded_box() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    let diagram_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    let diagram_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .and_then(|layout| layout.diagram_area)
         .expect("expected side diagram area after render");
     let buf = terminal.backend().buffer();
@@ -28,8 +28,8 @@ fn test_side_diagram_uses_left_splitter_instead_of_rounded_box() {
     assert_eq!(buf[(diagram_area.x, diagram_area.y + 1)].symbol(), "│");
     assert!(text.contains("pinned 1/1"), "rendered text: {text}");
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -116,14 +116,14 @@ fn test_mouse_horizontal_scroll_over_tool_side_panel_pans_without_focus_change()
         }],
     };
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollRight,
         45,
         5,
@@ -157,14 +157,14 @@ fn test_ctrl_mouse_scroll_over_tool_side_panel_zooms_images() {
         }],
     };
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         45,
         5,
@@ -184,14 +184,14 @@ fn test_mouse_scroll_events_are_classified_as_scroll_only() {
     let mut app = create_test_app();
     app.diff_mode = crate::config::DiffDisplayMode::File;
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         45,
         5,
@@ -203,7 +203,7 @@ fn test_mouse_scroll_events_are_classified_as_scroll_only() {
         "scroll wheel events should be deferrable during streaming"
     );
 
-    let non_scroll = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let non_scroll = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         10,
         5,
@@ -223,16 +223,16 @@ fn test_handterm_native_scroll_command_updates_chat_offset() {
     app.auto_scroll_paused = true;
     app.scroll_offset = 6;
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 50, 12),
         None,
         None,
         None,
     );
     assert!(
-        crate::alphacode_tui::tui::ui::last_max_scroll() > 7,
+        crate::megacode_tui::tui::ui::last_max_scroll() > 7,
         "scroll test content should exceed the viewport"
     );
 
@@ -338,7 +338,7 @@ fn test_mouse_scroll_help_overlay_updates_help_scroll() {
     let mut app = create_test_app();
     app.help_scroll = Some(5);
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         10,
         5,
@@ -351,7 +351,7 @@ fn test_mouse_scroll_help_overlay_updates_help_scroll() {
     );
     assert_eq!(app.help_scroll, Some(8));
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,
@@ -367,7 +367,7 @@ fn test_mouse_scroll_changelog_overlay_updates_changelog_scroll() {
     let mut app = create_test_app();
     app.changelog_scroll = Some(2);
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         10,
         5,
@@ -380,7 +380,7 @@ fn test_mouse_scroll_changelog_overlay_updates_changelog_scroll() {
     );
     assert_eq!(app.changelog_scroll, Some(0));
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         10,
         5,
@@ -404,13 +404,13 @@ fn test_mouse_scroll_over_unfocused_diagram_scrolls_chat_without_resizing_pane()
     app.diagram_pane_anim_start = None;
     app.diagram_focus = false;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x444, 900, 450, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x444, 900, 450, None);
     let _ = render_and_snap(&app, &mut terminal);
-    let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+    let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
     assert!(max_scroll > 2, "expected scrollable chat content");
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 80, 30),
         Some(Rect::new(80, 0, 40, 30)),
         None,
@@ -424,7 +424,7 @@ fn test_mouse_scroll_over_unfocused_diagram_scrolls_chat_without_resizing_pane()
         app.mouse_scroll_target = None;
         app.diagram_focus = false;
 
-        let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+        let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::ScrollUp,
             column,
             row,
@@ -449,8 +449,8 @@ fn test_mouse_scroll_over_unfocused_diagram_scrolls_chat_without_resizing_pane()
         assert!(app.diagram_pane_anim_start.is_none());
     }
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -463,10 +463,10 @@ fn test_mouse_scroll_over_focused_diagram_can_noop_at_top() {
     app.diagram_focus = true;
     app.diagram_scroll_y = 0;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x446, 900, 450, None);
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x446, 900, 450, None);
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 80, 30),
         Some(Rect::new(80, 0, 40, 30)),
         None,
@@ -474,7 +474,7 @@ fn test_mouse_scroll_over_focused_diagram_can_noop_at_top() {
     );
 
     let before = app.diagram_scroll_y;
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollUp,
         90,
         10,
@@ -490,8 +490,8 @@ fn test_mouse_scroll_over_focused_diagram_can_noop_at_top() {
         "this test documents the remaining user-visible no-op case for trace diagnostics"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -506,17 +506,17 @@ fn test_dragging_diagram_border_resizes_immediately_without_animation() {
     app.diagram_pane_anim_start = Some(Instant::now());
     app.diagram_pane_dragging = false;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0x445, 900, 450, None);
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0x445, 900, 450, None);
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 80, 30),
         Some(Rect::new(80, 0, 40, 30)),
         None,
         None,
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         80,
         10,
@@ -524,7 +524,7 @@ fn test_dragging_diagram_border_resizes_immediately_without_animation() {
     ));
     assert!(app.diagram_pane_dragging);
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         72,
         10,
@@ -536,8 +536,8 @@ fn test_dragging_diagram_border_resizes_immediately_without_animation() {
     assert_eq!(app.diagram_pane_ratio_target, 40);
     assert!(app.diagram_pane_anim_start.is_none());
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -638,9 +638,9 @@ fn test_command_suggestion_navigation_moves_through_all_rows_and_allows_shift_ar
     app.input = "/".to_string();
     app.cursor_pos = app.input.len();
     let suggestion_count = app.command_suggestions().len();
-    assert!(suggestion_count > crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT);
+    assert!(suggestion_count > crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT);
 
-    for expected in 1..=crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT {
+    for expected in 1..=crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT {
         app.handle_key(KeyCode::Down, KeyModifiers::empty())
             .unwrap();
         assert_eq!(app.command_suggestion_selected, expected);
@@ -649,12 +649,12 @@ fn test_command_suggestion_navigation_moves_through_all_rows_and_allows_shift_ar
     app.handle_key(KeyCode::Down, KeyModifiers::SHIFT).unwrap();
     assert_eq!(
         app.command_suggestion_selected,
-        crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT + 1
+        crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT + 1
     );
     app.handle_key(KeyCode::Up, KeyModifiers::SHIFT).unwrap();
     assert_eq!(
         app.command_suggestion_selected,
-        crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT
+        crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT
     );
 
     for _ in 0..suggestion_count {
@@ -663,7 +663,7 @@ fn test_command_suggestion_navigation_moves_through_all_rows_and_allows_shift_ar
     }
     assert_eq!(
         app.command_suggestion_selected,
-        crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT
+        crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT
     );
 }
 
@@ -718,13 +718,13 @@ fn command_cell_at(
 /// Expected fg for characters of a suggestion command that the fuzzy matcher
 /// did NOT align with the typed query (dimmed toward black).
 fn unmatched_command_fg(base: ratatui::style::Color) -> ratatui::style::Color {
-    crate::alphacode_tui::tui::ui::input_ui::dim_command_color(Some(base))
+    crate::megacode_tui::tui::ui::input_ui::dim_command_color(Some(base))
 }
 
 /// Expected fg for characters of a suggestion command that the fuzzy matcher
 /// aligned with the typed query (brightened toward white, rendered bold).
 fn matched_command_fg(base: ratatui::style::Color) -> ratatui::style::Color {
-    crate::alphacode_tui::tui::ui::input_ui::brighten_command_color(Some(base))
+    crate::megacode_tui::tui::ui::input_ui::brighten_command_color(Some(base))
 }
 
 /// Assert the fuzzy-match recoloring of one rendered suggestion command:
@@ -769,8 +769,8 @@ fn test_command_suggestion_render_highlights_selected_row_by_color() {
     let first = suggestions[0].0.clone();
     let second = suggestions[1].0.clone();
 
-    let selected_base = crate::alphacode_tui::tui::brand_ux::BrandTheme::accent();
-    let unselected_base = crate::alphacode_tui::tui::brand_ux::BrandTheme::info();
+    let selected_base = crate::megacode_tui::tui::brand_ux::BrandTheme::accent();
+    let unselected_base = crate::megacode_tui::tui::brand_ux::BrandTheme::info();
 
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 20))
         .expect("failed to create test terminal");
@@ -803,7 +803,7 @@ fn test_single_command_suggestion_uses_selected_color_only() {
     assert_command_match_recolored(
         &terminal,
         &command,
-        crate::alphacode_tui::tui::brand_ux::BrandTheme::accent(),
+        crate::megacode_tui::tui::brand_ux::BrandTheme::accent(),
     );
 }
 
@@ -814,7 +814,7 @@ fn test_command_suggestion_render_window_scrolls_with_selection() {
     app.input = "/".to_string();
     app.cursor_pos = app.input.len();
     let suggestions = app.command_suggestions();
-    let limit = crate::alphacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT;
+    let limit = crate::megacode_tui::tui::app::COMMAND_SUGGESTION_VISIBLE_LIMIT;
     assert!(suggestions.len() > limit);
     let first = suggestions[0].0.clone();
     let selected_after_scroll = suggestions[limit].0.clone();
@@ -841,7 +841,7 @@ fn test_command_suggestion_render_window_scrolls_with_selection() {
     );
     assert_eq!(
         command_cell_fg(&terminal, &selected_after_scroll),
-        Some(crate::alphacode_tui::tui::brand_ux::BrandTheme::accent())
+        Some(crate::megacode_tui::tui::brand_ux::BrandTheme::accent())
     );
 }
 
@@ -855,7 +855,7 @@ fn test_remote_command_suggestion_arrow_and_ctrl_navigation_accepts_highlighted_
 
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Down, KeyModifiers::empty(), &mut remote))
         .unwrap();
@@ -937,12 +937,12 @@ fn test_top_level_command_suggestions_include_project_local_skills() {
     let mut app = create_test_app();
 
     // Hermetic project-local skill: the suggestion list must surface skills
-    // found under <working_dir>/.alphacode/skills, independent of the skills
+    // found under <working_dir>/.megacode/skills, independent of the skills
     // installed on the machine running the tests.
     let temp = tempfile::tempdir().expect("tempdir");
     let skill_dir = temp
         .path()
-        .join(".alphacode")
+        .join(".megacode")
         .join("skills")
         .join("optimization");
     std::fs::create_dir_all(&skill_dir).expect("create skill dir");
@@ -996,10 +996,10 @@ fn test_top_level_command_suggestions_include_all_non_hidden_commands() {
 
 #[test]
 fn test_logout_clear_anthropic_accounts_removes_all_accounts_once() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         for index in 1..=3 {
-            crate::alphacode_base::auth::claude::upsert_account(
-                crate::alphacode_base::auth::claude::AnthropicAccount {
+            crate::megacode_base::auth::claude::upsert_account(
+                crate::megacode_base::auth::claude::AnthropicAccount {
                     label: format!("requested-{index}"),
                     access: format!("access-{index}"),
                     refresh: format!("refresh-{index}"),
@@ -1011,9 +1011,9 @@ fn test_logout_clear_anthropic_accounts_removes_all_accounts_once() {
             )
             .unwrap();
         }
-        crate::alphacode_base::auth::claude::set_active_account("claude-3").unwrap();
+        crate::megacode_base::auth::claude::set_active_account("claude-3").unwrap();
 
-        let labels: Vec<_> = crate::alphacode_base::auth::claude::list_accounts()
+        let labels: Vec<_> = crate::megacode_base::auth::claude::list_accounts()
             .unwrap()
             .into_iter()
             .map(|account| account.label)
@@ -1021,15 +1021,15 @@ fn test_logout_clear_anthropic_accounts_removes_all_accounts_once() {
         assert_eq!(labels, vec!["claude-1", "claude-2", "claude-3"]);
 
         assert_eq!(
-            crate::alphacode_base::auth::claude::clear_accounts().unwrap(),
+            crate::megacode_base::auth::claude::clear_accounts().unwrap(),
             3
         );
         assert!(
-            crate::alphacode_base::auth::claude::list_accounts()
+            crate::megacode_base::auth::claude::list_accounts()
                 .unwrap()
                 .is_empty()
         );
-        assert!(crate::alphacode_base::auth::claude::active_account_label().is_none());
+        assert!(crate::megacode_base::auth::claude::active_account_label().is_none());
     });
 }
 
@@ -1065,7 +1065,7 @@ fn test_help_topic_suggestions_include_catchup_topics() {
 
 #[test]
 fn test_context_command_reports_session_context_snapshot() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.memory_enabled = true;
         app.swarm_enabled = true;
@@ -1180,8 +1180,8 @@ fn test_goals_show_suggestions_include_goal_ids() {
     let temp = tempfile::tempdir().expect("tempdir");
     let project = temp.path().join("repo");
     std::fs::create_dir_all(&project).expect("project dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let goal = crate::goal::create_goal(
         crate::goal::GoalCreateInput {
@@ -1204,9 +1204,9 @@ fn test_goals_show_suggestions_include_goal_ids() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -1358,8 +1358,8 @@ fn test_agents_command_opens_agent_picker() {
     );
     assert!(picker.entries.iter().any(|entry| matches!(
         entry.action,
-        crate::alphacode_tui::tui::PickerAction::AgentTarget(
-            crate::alphacode_tui::tui::AgentModelTarget::Swarm
+        crate::megacode_tui::tui::PickerAction::AgentTarget(
+            crate::megacode_tui::tui::AgentModelTarget::Swarm
         )
     )));
     let swarm_entry = picker
@@ -1368,8 +1368,8 @@ fn test_agents_command_opens_agent_picker() {
         .find(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::AgentTarget(
-                    crate::alphacode_tui::tui::AgentModelTarget::Swarm
+                crate::megacode_tui::tui::PickerAction::AgentTarget(
+                    crate::megacode_tui::tui::AgentModelTarget::Swarm
                 )
             )
         })
@@ -1398,13 +1398,13 @@ fn test_swarm_prompt_command_is_discoverable_in_suggestions_and_help() {
         .command_help("swarm-prompt")
         .expect("/swarm-prompt should have detailed help");
     assert!(help.contains("/swarm-prompt"));
-    assert!(help.contains(".alphacode/swarm-prompt.md"));
-    assert!(help.contains("Restart or reload Alphacode"));
+    assert!(help.contains(".megacode/swarm-prompt.md"));
+    assert!(help.contains("Restart or reload Megacode"));
 }
 
 #[test]
 fn test_agents_picker_uses_provider_default_when_inherited_model_is_unknown() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.open_agents_picker();
 
@@ -1418,8 +1418,8 @@ fn test_agents_picker_uses_provider_default_when_inherited_model_is_unknown() {
             .find(|entry| {
                 matches!(
                     entry.action,
-                    crate::alphacode_tui::tui::PickerAction::AgentTarget(
-                        crate::alphacode_tui::tui::AgentModelTarget::Swarm
+                    crate::megacode_tui::tui::PickerAction::AgentTarget(
+                        crate::megacode_tui::tui::AgentModelTarget::Swarm
                     )
                 )
             })
@@ -1431,10 +1431,10 @@ fn test_agents_picker_uses_provider_default_when_inherited_model_is_unknown() {
 
 #[test]
 fn test_agent_model_picker_inherit_row_uses_provider_default_when_inherited_model_is_unknown() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         configure_test_remote_models(&mut app);
-        app.open_agent_model_picker(crate::alphacode_tui::tui::AgentModelTarget::Swarm);
+        app.open_agent_model_picker(crate::megacode_tui::tui::AgentModelTarget::Swarm);
 
         let picker = app
             .inline_interactive_state
@@ -1445,8 +1445,8 @@ fn test_agent_model_picker_inherit_row_uses_provider_default_when_inherited_mode
         assert_eq!(inherit_entry.name, "inherit (provider default)");
         assert!(matches!(
             inherit_entry.action,
-            crate::alphacode_tui::tui::PickerAction::AgentModelChoice {
-                target: crate::alphacode_tui::tui::AgentModelTarget::Swarm,
+            crate::megacode_tui::tui::PickerAction::AgentModelChoice {
+                target: crate::megacode_tui::tui::AgentModelTarget::Swarm,
                 clear_override: true,
             }
         ));

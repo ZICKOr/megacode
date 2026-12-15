@@ -88,7 +88,7 @@ impl Agent {
     }
 
     fn is_context_limit_error(error: &str) -> bool {
-        crate::alphacode_provider_core::error_classification::is_context_limit_error(error)
+        crate::megacode_provider_core::error_classification::is_context_limit_error(error)
     }
 
     /// Best-effort emergency recovery after a context-limit error.
@@ -291,7 +291,7 @@ impl Agent {
         cache_read_input_tokens: Option<u64>,
         cache_creation_input_tokens: Option<u64>,
     ) -> u64 {
-        // Shared heuristic (alphacode-compaction-core): keeps the compaction
+        // Shared heuristic (megacode-compaction-core): keeps the compaction
         // manager's observed-token feed consistent with the client-side
         // context display.
         crate::compaction::effective_context_tokens_from_usage(
@@ -308,7 +308,7 @@ impl Agent {
         cache_read_input_tokens: Option<u64>,
         cache_creation_input_tokens: Option<u64>,
     ) {
-        if !self.provider.uses_alphacode_compaction() || input_tokens == 0 {
+        if !self.provider.uses_megacode_compaction() || input_tokens == 0 {
             return;
         }
         let observed = self.effective_context_tokens_from_usage(
@@ -365,7 +365,7 @@ impl Agent {
     /// Called after each assistant turn with a short text snippet.
     /// No-op if the embedding model is unavailable or mode is not semantic.
     pub(super) fn push_embedding_snapshot_if_semantic(&mut self, text: &str) {
-        use crate::alphacode_app_core::config::CompactionMode;
+        use crate::megacode_app_core::config::CompactionMode;
         let is_semantic = {
             let compaction = self.registry.compaction();
             compaction
@@ -387,26 +387,26 @@ impl Agent {
     /// has configured credentials; otherwise fall back cleanly to `self.provider.fork()`.
     pub(super) fn select_subtask_provider(
         &self,
-    ) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+    ) -> Arc<dyn crate::megacode_provider_core::Provider> {
         let cfg = crate::config::config();
         if !cfg.free_router.enabled || !cfg.free_router.fast_free_subtasks {
             return self.provider.fork();
         }
-        let candidates = crate::alphacode_provider_core::free_router::rank_candidates(
-            crate::alphacode_provider_core::free_router::configured_free_candidates(),
-            crate::alphacode_config_types::FreeRoutingStrategy::Fastest,
+        let candidates = crate::megacode_provider_core::free_router::rank_candidates(
+            crate::megacode_provider_core::free_router::configured_free_candidates(),
+            crate::megacode_config_types::FreeRoutingStrategy::Fastest,
             &cfg.free_router.custom_chain,
         );
         for candidate in candidates {
             if candidate.cooldown_remaining_secs > 0 || candidate.keyless {
                 continue;
             }
-            if let Some(profile) = crate::alphacode_provider_metadata::openai_compatible_profiles()
+            if let Some(profile) = crate::megacode_provider_metadata::openai_compatible_profiles()
                 .iter()
                 .find(|p| p.id == candidate.provider_id)
                 && let Ok(subtask_provider) =
-                    crate::alphacode_base::provider::external::instantiate_openrouter_runtime(
-                        crate::alphacode_base::provider::external::OpenRouterRuntimeSpec::CompatibleProfile(
+                    crate::megacode_base::provider::external::instantiate_openrouter_runtime(
+                        crate::megacode_base::provider::external::OpenRouterRuntimeSpec::CompatibleProfile(
                             *profile,
                         ),
                     )

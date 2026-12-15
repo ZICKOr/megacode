@@ -21,7 +21,7 @@
 //! OAuth access token stops working, so `ManualRelogin` is the honest refresh
 //! story. All endpoints below were validated against the live services.
 
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -326,7 +326,7 @@ pub async fn wait_for_cli_login(
 // ---------------------------------------------------------------------------
 
 pub fn credentials_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("zcode_oauth.json"))
+    Ok(crate::storage::megacode_dir()?.join("zcode_oauth.json"))
 }
 
 pub fn save_credentials(credentials: &ZcodeCredentials) -> Result<()> {
@@ -340,7 +340,7 @@ pub fn save_credentials(credentials: &ZcodeCredentials) -> Result<()> {
 pub fn load_credentials() -> Result<ZcodeCredentials> {
     let path = credentials_path()?;
     if !path.exists() {
-        bail!("No ZCode login found. Run `alphacode login --provider zcode`.");
+        bail!("No ZCode login found. Run `megacode login --provider zcode`.");
     }
     super::token_cache::load_cached(&path, || {
         crate::storage::harden_secret_file_permissions(&path);
@@ -516,7 +516,7 @@ async fn business_access_token(client: &reqwest::Client, oauth_token: &str) -> R
         && exp <= now
     {
         bail!(
-            "ZCode OAuth login expired. Run /login (or `alphacode login --provider zcode`) to sign in again."
+            "ZCode OAuth login expired. Run /login (or `megacode login --provider zcode`) to sign in again."
         );
     }
 

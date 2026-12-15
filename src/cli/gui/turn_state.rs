@@ -21,7 +21,7 @@ impl OwnedChat {
 
     /// A prompt that could not be delivered (or whose delivery could not be
     /// confirmed) is a failed turn, not an idle one: clearing `busy` alone
-    /// left `detail` at "Connecting to AlphaCode…" / the previous turn's
+    /// left `detail` at "Connecting to MegaCode…" / the previous turn's
     /// "Response ready" and `error` at `None`, so the frontend presented a
     /// prompt that never reached the server as a normally finished chat.
     pub(super) fn fail_prompt_delivery(&mut self, error: String) {

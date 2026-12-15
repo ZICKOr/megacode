@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Write};
@@ -34,7 +34,7 @@ pub const GEMINI_API_KEY_ENV_FILE: &str = "gemini.env";
 /// Unlike the OAuth Code Assist path (which talks to cloudcode-pa with a free
 /// quota tier), an API key authenticates directly against
 /// `generativelanguage.googleapis.com` and uses the key's own quota. Preferring
-/// the env var keeps it consistent with every other API-key provider in alphacode.
+/// the env var keeps it consistent with every other API-key provider in megacode.
 pub fn api_key() -> Option<String> {
     for env_key in GEMINI_API_KEY_ENV_VARS {
         if let Some(key) = crate::provider_catalog::load_api_key_from_env_or_config(
@@ -157,12 +157,12 @@ struct GeminiCliOAuthCredentials {
 /// Resolve the Gemini CLI command from the environment or a sensible default.
 ///
 /// Preference order:
-/// 1. `ALPHACODE_GEMINI_CLI_PATH` (supports a full command like `npx @google/gemini-cli`)
+/// 1. `MEGACODE_GEMINI_CLI_PATH` (supports a full command like `npx @google/gemini-cli`)
 /// 2. `gemini` on PATH
 /// 3. `npx @google/gemini-cli`
 pub fn gemini_cli_command() -> GeminiCliCommand {
     resolve_gemini_cli_command_with(
-        std::env::var("ALPHACODE_GEMINI_CLI_PATH").ok().as_deref(),
+        std::env::var("MEGACODE_GEMINI_CLI_PATH").ok().as_deref(),
         super::command_exists,
     )
 }
@@ -184,7 +184,7 @@ pub fn has_cached_auth() -> bool {
 }
 
 pub fn tokens_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("gemini_oauth.json"))
+    Ok(crate::storage::megacode_dir()?.join("gemini_oauth.json"))
 }
 
 pub fn gemini_cli_oauth_path() -> Result<std::path::PathBuf> {
@@ -270,7 +270,7 @@ pub fn load_tokens() -> Result<GeminiTokens> {
         }
     }
 
-    if let Some(tokens) = crate::alphacode_base::auth::external::load_gemini_oauth_tokens() {
+    if let Some(tokens) = crate::megacode_base::auth::external::load_gemini_oauth_tokens() {
         return Ok(GeminiTokens {
             access_token: tokens.access_token,
             refresh_token: tokens.refresh_token,
@@ -279,7 +279,7 @@ pub fn load_tokens() -> Result<GeminiTokens> {
         });
     }
 
-    anyhow::bail!("No Gemini OAuth tokens found. Run `alphacode login --provider gemini`.")
+    anyhow::bail!("No Gemini OAuth tokens found. Run `megacode login --provider gemini`.")
 }
 
 pub fn save_tokens(tokens: &GeminiTokens) -> Result<()> {
@@ -312,7 +312,7 @@ pub async fn load_or_refresh_tokens() -> Result<GeminiTokens> {
 /// Refresh Gemini OAuth tokens, serialized via the refresh coordinator so
 /// concurrent callers do not race the token endpoint and the stored file.
 pub async fn refresh_tokens(tokens: &GeminiTokens) -> Result<GeminiTokens> {
-    crate::alphacode_base::auth::refresh_coordinator::single_flight(
+    crate::megacode_base::auth::refresh_coordinator::single_flight(
         "gemini".to_string(),
         || load_tokens().ok(),
         |stored: &GeminiTokens| !stored.is_expired(),
@@ -329,7 +329,7 @@ pub async fn refresh_tokens(tokens: &GeminiTokens) -> Result<GeminiTokens> {
 
 async fn refresh_tokens_uncoordinated(tokens: &GeminiTokens) -> Result<GeminiTokens> {
     let result: Result<GeminiTokens> = async {
-        let refreshed = crate::alphacode_base::auth::google_oauth::refresh_access_token(
+        let refreshed = crate::megacode_base::auth::google_oauth::refresh_access_token(
             "Gemini",
             &gemini_client_id(),
             &gemini_client_secret(),
@@ -350,10 +350,10 @@ async fn refresh_tokens_uncoordinated(tokens: &GeminiTokens) -> Result<GeminiTok
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("gemini");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("gemini");
         }
         Err(err) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_failure(
+            let _ = crate::megacode_base::auth::refresh_state::record_failure(
                 "gemini",
                 err.to_string(),
             );
@@ -365,12 +365,12 @@ async fn refresh_tokens_uncoordinated(tokens: &GeminiTokens) -> Result<GeminiTok
 
 pub async fn login(no_browser: bool) -> Result<GeminiTokens> {
     eprintln!(
-        "Note: Google retired individual Gemini Code Assist OAuth in favor of Antigravity (`alphacode login --provider antigravity`). Use this login for Workspace/Enterprise Code Assist accounts, or set GEMINI_API_KEY."
+        "Note: Google retired individual Gemini Code Assist OAuth in favor of Antigravity (`megacode login --provider antigravity`). Use this login for Workspace/Enterprise Code Assist accounts, or set GEMINI_API_KEY."
     );
     let (verifier, challenge) = super::oauth::generate_pkce_public();
     let state = super::oauth::generate_state_public();
 
-    if !crate::alphacode_base::auth::browser_suppressed(no_browser)
+    if !crate::megacode_base::auth::browser_suppressed(no_browser)
         && let Ok(listener) = super::oauth::bind_callback_listener(0)
     {
         let port = listener.local_addr()?.port();
@@ -394,7 +394,7 @@ pub async fn login(no_browser: bool) -> Result<GeminiTokens> {
                 redirect_uri
             );
             eprintln!(
-                "If the page says sign-in succeeded but alphacode does not continue within a few seconds, press Ctrl+C and retry with `--no-browser` to use the manual code flow."
+                "If the page says sign-in succeeded but megacode does not continue within a few seconds, press Ctrl+C and retry with `--no-browser` to use the manual code flow."
             );
             match tokio::time::timeout(
                 std::time::Duration::from_secs(300),
@@ -436,7 +436,7 @@ async fn manual_login(
     state: &str,
     no_browser: bool,
 ) -> Result<GeminiTokens> {
-    if !crate::alphacode_base::auth::interactive_stdin() {
+    if !crate::megacode_base::auth::interactive_stdin() {
         anyhow::bail!(
             "Gemini login needs an interactive terminal for manual code entry. Re-run in an interactive terminal."
         );
@@ -452,7 +452,7 @@ async fn manual_login(
     ) {
         eprintln!("{qr}\n");
     }
-    if !crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    if !crate::megacode_base::auth::browser_suppressed(no_browser) {
         let _ = open::that(&auth_url);
     }
     eprintln!("After approving access, Google will show an authorization code. Paste it below.\n");
@@ -490,7 +490,7 @@ fn resolve_callback_or_manual_code(input: &str, expected_state: Option<&str>) ->
         && looks_like_callback_input(trimmed)
     {
         let (code, callback_state) =
-            crate::alphacode_base::auth::oauth::parse_callback_input_with_state(trimmed)?;
+            crate::megacode_base::auth::oauth::parse_callback_input_with_state(trimmed)?;
         if callback_state != expected_state {
             anyhow::bail!(
                 "OAuth state mismatch. Start Gemini login again and use the latest callback URL."

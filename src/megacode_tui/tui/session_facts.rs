@@ -17,7 +17,7 @@
 pub(crate) fn pretty_model(model: &str) -> String {
     let model = strip_path_prefix(model);
     let pretty =
-        crate::alphacode_tui::tui::app::helpers::model_names::pretty_model_display_name(model);
+        crate::megacode_tui::tui::app::helpers::model_names::pretty_model_display_name(model);
     match pretty.strip_prefix("Claude ") {
         Some(rest) if !rest.trim().is_empty() => rest.to_string(),
         _ => pretty,
@@ -42,7 +42,7 @@ fn strip_path_prefix(model: &str) -> &str {
     trimmed
 }
 
-/// Home-relative directory label, e.g. `/home/me/alphacode` -> `~/alphacode`. Does not
+/// Home-relative directory label, e.g. `/home/me/megacode` -> `~/megacode`. Does not
 /// shorten intermediate path segments.
 pub(crate) fn dir_label(path: &str) -> String {
     let trimmed = path.trim().trim_end_matches('/');

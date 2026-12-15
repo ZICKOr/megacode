@@ -22,7 +22,7 @@
 //!    recorded against the exact key generation that was rejected so a late
 //!    failure can never mark a freshly re-authorized key as broken.
 
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -41,7 +41,7 @@ pub const DEFAULT_API_BASE: &str = "https://api.orcarouter.ai/v1";
 pub const AUTHORIZE_PATH: &str = "/auth";
 pub const EXCHANGE_PATH: &str = "/api/v1/auth/keys";
 /// Label shown on the consent screen.
-pub const APP_NAME: &str = "Alphacode";
+pub const APP_NAME: &str = "Megacode";
 /// Requested grant. Anything else is refused before a code is minted.
 pub const SCOPE: &str = "api";
 
@@ -96,7 +96,7 @@ pub fn auth_base() -> String {
             if let Some(origin) = normalize_origin(&raw) {
                 return origin;
             }
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "Ignoring invalid {}: use https://... (or http://localhost), without credentials or a query.",
                 name
             ));
@@ -112,7 +112,7 @@ pub fn api_base() -> String {
         if let Some(origin) = normalize_origin(&raw) {
             return ensure_v1(&origin);
         }
-        crate::alphacode_logging::warn(
+        crate::megacode_logging::warn(
             "Ignoring invalid ORCA_API_BASE_URL: use https://... (or http://localhost), without credentials or a query.",
         );
     }
@@ -156,8 +156,8 @@ impl std::fmt::Debug for PkceAttempt {
 /// helper, and a new attempt always gets new values — reusing one across
 /// attempts is the classic PKCE mistake.
 pub fn begin_attempt() -> (PkceAttempt, String) {
-    let (verifier, challenge) = crate::alphacode_base::auth::oauth::generate_pkce_public();
-    let state = crate::alphacode_base::auth::oauth::generate_state_public();
+    let (verifier, challenge) = crate::megacode_base::auth::oauth::generate_pkce_public();
+    let state = crate::megacode_base::auth::oauth::generate_state_public();
     (
         PkceAttempt {
             verifier,
@@ -274,7 +274,7 @@ pub async fn exchange_code(
     {
         // A narrower grant may not allow inference; say so instead of failing
         // later with an opaque 403.
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "OrcaRouter granted scope '{}' rather than '{}'; some endpoints may be unavailable.",
             scope, SCOPE
         ));
@@ -388,7 +388,7 @@ struct ReauthRecord {
 }
 
 fn reauth_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join(MAX_MODELS_REAUTH_NOTE))
+    Ok(crate::storage::megacode_dir()?.join(MAX_MODELS_REAUTH_NOTE))
 }
 
 /// Record that `rejected_key` was refused with 401.
@@ -446,8 +446,8 @@ pub fn note_unauthorized(api_base: &str, rejected_key: &str) {
         return;
     }
     if !needs_reauth() {
-        crate::alphacode_logging::warn(
-            "OrcaRouter rejected the stored key with 401; run /login or `alphacode login --provider orcarouter-oauth`.",
+        crate::megacode_logging::warn(
+            "OrcaRouter rejected the stored key with 401; run /login or `megacode login --provider orcarouter-oauth`.",
         );
     }
     mark_needs_reauth(rejected_key);

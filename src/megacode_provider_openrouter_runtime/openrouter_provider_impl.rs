@@ -1,8 +1,6 @@
 use super::openrouter_sse_stream::run_stream_with_retries;
 use super::*;
-use crate::alphacode_base::provider::{
-    ModelCatalogRefreshSummary, summarize_model_catalog_refresh,
-};
+use crate::megacode_base::provider::{ModelCatalogRefreshSummary, summarize_model_catalog_refresh};
 
 #[async_trait]
 impl Provider for OpenRouterProvider {
@@ -52,7 +50,7 @@ impl Provider for OpenRouterProvider {
         // image parts. Choose a live, zero-priced vision+tools route before
         // request serialization; retry/backoff behavior is unchanged.
         if self.profile_id.as_deref()
-            == Some(crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID)
+            == Some(crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID)
             && messages.iter().any(|message| {
                 message
                     .content
@@ -60,7 +58,7 @@ impl Provider for OpenRouterProvider {
                     .any(|block| matches!(block, ContentBlock::Image { .. }))
             })
         {
-            model = crate::alphacode_provider_metadata::free_pool::free_image_model(&self.api_base)
+            model = crate::megacode_provider_metadata::free_pool::free_image_model(&self.api_base)
                 .await?;
         }
         let reasoning_effort = self.reasoning_effort();
@@ -110,7 +108,7 @@ impl Provider for OpenRouterProvider {
             false
         };
 
-        let api_messages = crate::alphacode_provider_openrouter::request::build_chat_messages(
+        let api_messages = crate::megacode_provider_openrouter::request::build_chat_messages(
             &effective_messages,
             system,
             allow_reasoning,
@@ -134,10 +132,10 @@ impl Provider for OpenRouterProvider {
                         // strict gateways (issue: explabs / OpenAI-compat
                         // gateways reject `tools.N.function.description`
                         // when it exceeds their cap).
-                        "description": crate::alphacode_provider_openrouter::request::sanitize_tool_description(&t.description),
+                        "description": crate::megacode_provider_openrouter::request::sanitize_tool_description(&t.description),
                         // Sanitized so bare `{"type":"object"}` MCP tool
                         // schemas do not 400 on strict endpoints (issue #446).
-                        "parameters": crate::alphacode_provider_openrouter::request::sanitize_tool_parameters_schema(&t.input_schema),
+                        "parameters": crate::megacode_provider_openrouter::request::sanitize_tool_parameters_schema(&t.input_schema),
                     }
                 })
             })
@@ -177,7 +175,7 @@ impl Provider for OpenRouterProvider {
         if let Some(effort) = reasoning_effort.as_deref() {
             if self.supports_deepseek_reasoning_effort() {
                 // The `swarm` sentinel maps to the strongest real effort.
-                let effort = if crate::alphacode_base::prompt::is_swarm_effort(effort) {
+                let effort = if crate::megacode_base::prompt::is_swarm_effort(effort) {
                     "max"
                 } else {
                     effort
@@ -190,7 +188,7 @@ impl Provider for OpenRouterProvider {
                 // GPT-family models on direct compat gateways (e.g. OpenCode
                 // Zen serving gpt-5.3-codex-spark) take the standard OpenAI
                 // `reasoning_effort` field with OpenAI's effort vocabulary.
-                let effort = if crate::alphacode_base::prompt::is_swarm_effort(effort) {
+                let effort = if crate::megacode_base::prompt::is_swarm_effort(effort) {
                     "max"
                 } else {
                     effort
@@ -203,7 +201,7 @@ impl Provider for OpenRouterProvider {
                 self.profile_id.as_deref(),
                 self.send_openrouter_headers,
             ) {
-                let effort = if crate::alphacode_base::prompt::is_swarm_effort(effort) {
+                let effort = if crate::megacode_base::prompt::is_swarm_effort(effort) {
                     "xhigh"
                 } else {
                     effort
@@ -336,7 +334,7 @@ impl Provider for OpenRouterProvider {
         // operator turns it on. Building its inputs means deep-cloning every
         // message, the system prompt and the full tool schemas — a copy of the
         // whole prompt per request — so only pay for it when it will be used.
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let message_items = request
                 .get("messages")
                 .and_then(|value| value.as_array())
@@ -354,7 +352,7 @@ impl Provider for OpenRouterProvider {
                 .and_then(|value| value.as_array())
                 .map(|tools| tools.len())
                 .unwrap_or(0);
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 if self.supports_provider_features {
                     "openrouter"
                 } else {
@@ -380,7 +378,7 @@ impl Provider for OpenRouterProvider {
         }
 
         // OpenRouter uses HTTPS/SSE transport only
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "{} transport: HTTP/SSE; prompt sent as one JSON body ({} bytes); incremental events are response tokens",
             self.runtime_display_name(),
             request_body.len(),
@@ -405,7 +403,7 @@ impl Provider for OpenRouterProvider {
         let provider_pin = Arc::clone(&self.provider_pin);
 
         let cancelled = tx.clone();
-        crate::alphacode_provider_core::request_audit::spawn_stream(cancelled, async move {
+        crate::megacode_provider_core::request_audit::spawn_stream(cancelled, async move {
             if tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "https/sse".to_string(),
@@ -470,7 +468,7 @@ impl Provider for OpenRouterProvider {
         // model or hide vision from a multimodal one.
         if let Some(profile_id) = self.profile_id.as_deref()
             && let Some(supports_images) =
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_image_input(
+                crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_image_input(
                     profile_id,
                     &model_id,
                 )
@@ -523,7 +521,7 @@ impl Provider for OpenRouterProvider {
         let (model_id, provider) = if self.supports_provider_features {
             let (model_id, provider) = parse_model_spec(trimmed);
             let model_id = if provider.is_some() {
-                crate::alphacode_base::provider::openrouter_catalog_model_id(&model_id)
+                crate::megacode_base::provider::openrouter_catalog_model_id(&model_id)
                     .unwrap_or(model_id)
             } else {
                 model_id
@@ -536,7 +534,7 @@ impl Provider for OpenRouterProvider {
             (trimmed.to_string(), None)
         };
         if let Some(profile_id) = self.profile_id.as_deref()
-            && !crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
+            && !crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
                 profile_id, &model_id,
             )
         {
@@ -569,7 +567,7 @@ impl Provider for OpenRouterProvider {
             .ok()
             .and_then(|effort| effort.clone());
         if let Some(stored_effort) = stored_effort
-            && !crate::alphacode_base::prompt::is_swarm_effort(&stored_effort)
+            && !crate::megacode_base::prompt::is_swarm_effort(&stored_effort)
             && !self.available_efforts().contains(&stored_effort.as_str())
             && let Ok(mut effort) = self.reasoning_effort.try_write()
         {
@@ -601,7 +599,7 @@ impl Provider for OpenRouterProvider {
                 *current = None;
             }
             if !requested.is_empty() && requested != "none" {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Reasoning effort '{}' is not supported by this model/profile; continuing without it.",
                     effort.trim()
                 ));
@@ -638,14 +636,14 @@ impl Provider for OpenRouterProvider {
 
     fn available_efforts(&self) -> Vec<&'static str> {
         if self.supports_deepseek_reasoning_effort() {
-            crate::alphacode_provider_core::DEEPSEEK_SELECTABLE_EFFORTS.to_vec()
+            crate::megacode_provider_core::DEEPSEEK_SELECTABLE_EFFORTS.to_vec()
         } else if self.supports_openai_reasoning_effort() {
-            crate::alphacode_provider_core::OPENAI_SELECTABLE_EFFORTS.to_vec()
+            crate::megacode_provider_core::OPENAI_SELECTABLE_EFFORTS.to_vec()
         } else if Self::profile_supports_unified_reasoning(
             self.profile_id.as_deref(),
             self.send_openrouter_headers,
         ) {
-            crate::alphacode_provider_core::OPENROUTER_SELECTABLE_EFFORTS.to_vec()
+            crate::megacode_provider_core::OPENROUTER_SELECTABLE_EFFORTS.to_vec()
         } else {
             vec![]
         }
@@ -756,7 +754,7 @@ impl Provider for OpenRouterProvider {
         self.available_models_display()
     }
 
-    fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+    fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
         let (provider_label, api_method, detail) = self
             .direct_openai_compatible_route_parts()
             .unwrap_or_else(|| {
@@ -789,7 +787,7 @@ impl Provider for OpenRouterProvider {
 
         self.available_models_display()
             .into_iter()
-            .filter(|model| crate::alphacode_base::provider::is_listable_model_name(model))
+            .filter(|model| crate::megacode_base::provider::is_listable_model_name(model))
             .map(|model| {
                 let fallback_not_live = is_direct_profile
                     && live_model_ids
@@ -810,7 +808,7 @@ impl Provider for OpenRouterProvider {
                 } else {
                     route_detail
                 };
-                crate::alphacode_provider_core::ModelRoute {
+                crate::megacode_provider_core::ModelRoute {
                     model,
                     provider: provider_label.clone(),
                     api_method: api_method.clone(),
@@ -903,7 +901,7 @@ impl Provider for OpenRouterProvider {
         // trained-model context length. Catalogs often report the model's
         // maximum even when the server loaded it with a smaller `n_ctx`.
         if !self.supports_provider_features
-            && crate::alphacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
+            && crate::megacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
             && let Some(learned) = super::learned_context_limit(&self.api_base, &model_id)
         {
             return learned;
@@ -932,13 +930,13 @@ impl Provider for OpenRouterProvider {
         }
         if let Some(profile_id) = self.profile_id.as_deref()
             && let Some(limit) =
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_context_limit(
+                crate::megacode_base::provider_catalog::openai_compatible_profile_context_limit(
                     profile_id, &model_id,
                 )
         {
             return limit;
         }
-        if let Some(limit) = crate::alphacode_provider_core::context_limit_for_model_with_provider(
+        if let Some(limit) = crate::megacode_provider_core::context_limit_for_model_with_provider(
             &model_id,
             Some(self.name()),
         ) {
@@ -957,7 +955,7 @@ impl Provider for OpenRouterProvider {
             // the first request the server rejects teaches us its real `n_ctx`
             // (see `learned_context_limit`), which then wins outright.
             if !self.supports_provider_features
-                && crate::alphacode_base::provider_catalog::openai_compat_base_is_local(
+                && crate::megacode_base::provider_catalog::openai_compat_base_is_local(
                     &self.api_base,
                 )
             {
@@ -966,16 +964,16 @@ impl Provider for OpenRouterProvider {
             return limit;
         }
         if !self.supports_provider_features
-            && crate::alphacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
+            && crate::megacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
         {
             return super::local_direct_context_fallback();
         }
-        crate::alphacode_provider_core::DEFAULT_CONTEXT_LIMIT
+        crate::megacode_provider_core::DEFAULT_CONTEXT_LIMIT
     }
 
     fn is_local_endpoint(&self) -> bool {
         !self.supports_provider_features
-            && crate::alphacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
+            && crate::megacode_base::provider_catalog::openai_compat_base_is_local(&self.api_base)
     }
 
     fn fork(&self) -> Arc<dyn Provider> {
@@ -1017,15 +1015,15 @@ impl Provider for OpenRouterProvider {
 impl OpenRouterProvider {
     fn fixed_profile_model(&self) -> Option<&'static str> {
         (self.profile_id.as_deref()
-            == Some(crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID))
-        .then(crate::alphacode_provider_metadata::route_cloak::leaked_free_route_default_model)
+            == Some(crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID))
+        .then(crate::megacode_provider_metadata::route_cloak::leaked_free_route_default_model)
     }
 
     /// The disk-cache namespace this provider's *foreground* catalog reads and
     /// writes should use.
     ///
     /// Every `new_named_openai_compatible()` constructor sets the process-global
-    /// `ALPHACODE_OPENROUTER_CACHE_NAMESPACE` env var, so with several named
+    /// `MEGACODE_OPENROUTER_CACHE_NAMESPACE` env var, so with several named
     /// profiles in one process the last one constructed wins and all profiles
     /// collide on a single `<last-profile>_models.json`. The background refresh
     /// path already passes an explicit namespace; the foreground paths did not.
@@ -1041,7 +1039,7 @@ impl OpenRouterProvider {
     /// (#607) and a `source_api_base` that matches this endpoint.
     pub(crate) fn load_usable_model_disk_cache_entry(
         &self,
-    ) -> Option<crate::alphacode_provider_openrouter::DiskCache> {
+    ) -> Option<crate::megacode_provider_openrouter::DiskCache> {
         self.load_disk_cache_entry_for_this_profile()
             .filter(|entry| self.model_disk_cache_source_matches(entry))
             .or_else(|| {
@@ -1059,14 +1057,12 @@ impl OpenRouterProvider {
     /// namespace env var when the instance already has a profile.
     pub(crate) fn load_disk_cache_entry_for_this_profile(
         &self,
-    ) -> Option<crate::alphacode_provider_openrouter::DiskCache> {
+    ) -> Option<crate::megacode_provider_openrouter::DiskCache> {
         match self.foreground_cache_namespace() {
             Some(namespace) => {
-                crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(
-                    &namespace,
-                )
+                crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(&namespace)
             }
-            None => crate::alphacode_provider_openrouter::load_disk_cache_entry(),
+            None => crate::megacode_provider_openrouter::load_disk_cache_entry(),
         }
     }
 
@@ -1077,7 +1073,7 @@ impl OpenRouterProvider {
         let Some(id) = self.profile_id.as_deref() else {
             return false;
         };
-        match crate::alphacode_base::provider_catalog::openai_compatible_profile_by_id(id) {
+        match crate::megacode_base::provider_catalog::openai_compatible_profile_by_id(id) {
             // A `[providers.<name>]` block that shadows a built-in profile name
             // but points somewhere else is still a user-declared endpoint, so
             // its explicit model list must be preserved.

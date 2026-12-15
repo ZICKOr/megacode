@@ -14,7 +14,7 @@ pub(super) async fn handle(
     }
 
     if trimmed == "/z" || trimmed == "/zz" || trimmed == "/zzz" {
-        use crate::alphacode_tui::provider::copilot::PremiumMode;
+        use crate::megacode_tui::provider::copilot::PremiumMode;
         let current = app.provider.premium_mode();
 
         if trimmed == "/z" {

@@ -4,8 +4,8 @@ use super::{
     remove_session_channel_subscriptions, remove_session_from_swarm,
     remove_session_interrupt_queue, unregister_session_event_sender, update_member_status,
 };
-use crate::alphacode_agent_runtime::InterruptSignal;
-use crate::alphacode_app_core::agent::Agent;
+use crate::megacode_agent_runtime::InterruptSignal;
+use crate::megacode_app_core::agent::Agent;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -29,7 +29,7 @@ fn disconnect_disposition(disconnected_while_processing: bool) -> DisconnectDisp
         return DisconnectDisposition::Closed;
     }
 
-    if crate::alphacode_app_core::server::reload_marker_active(RELOAD_DISCONNECT_MARKER_MAX_AGE) {
+    if crate::megacode_app_core::server::reload_marker_active(RELOAD_DISCONNECT_MARKER_MAX_AGE) {
         DisconnectDisposition::Reloading
     } else {
         DisconnectDisposition::Crashed
@@ -271,7 +271,7 @@ mod tests {
     #[test]
     fn running_disconnect_without_reload_is_crash() {
         let _guard = crate::storage::lock_test_env();
-        crate::alphacode_app_core::server::clear_reload_marker();
+        crate::megacode_app_core::server::clear_reload_marker();
         assert_eq!(disconnect_disposition(true), DisconnectDisposition::Crashed);
     }
 
@@ -279,39 +279,39 @@ mod tests {
     fn running_disconnect_during_reload_is_expected() {
         let _guard = crate::storage::lock_test_env();
         let runtime = tempfile::TempDir::new().expect("create runtime dir");
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
-        crate::alphacode_app_core::server::clear_reload_marker();
-        crate::alphacode_app_core::server::write_reload_state(
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
+        crate::megacode_app_core::server::clear_reload_marker();
+        crate::megacode_app_core::server::write_reload_state(
             "test-request",
             "test-hash",
-            crate::alphacode_app_core::server::ReloadPhase::Starting,
+            crate::megacode_app_core::server::ReloadPhase::Starting,
             None,
         );
         assert_eq!(
             disconnect_disposition(true),
             DisconnectDisposition::Reloading
         );
-        crate::alphacode_app_core::server::clear_reload_marker();
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_app_core::server::clear_reload_marker();
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 
     #[test]
     fn running_disconnect_during_recent_socket_ready_reload_is_expected() {
         let _guard = crate::storage::lock_test_env();
         let runtime = tempfile::TempDir::new().expect("create runtime dir");
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
-        crate::alphacode_app_core::server::clear_reload_marker();
-        crate::alphacode_app_core::server::write_reload_state(
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
+        crate::megacode_app_core::server::clear_reload_marker();
+        crate::megacode_app_core::server::write_reload_state(
             "test-request",
             "test-hash",
-            crate::alphacode_app_core::server::ReloadPhase::SocketReady,
+            crate::megacode_app_core::server::ReloadPhase::SocketReady,
             None,
         );
         assert_eq!(
             disconnect_disposition(true),
             DisconnectDisposition::Reloading
         );
-        crate::alphacode_app_core::server::clear_reload_marker();
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_app_core::server::clear_reload_marker();
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }

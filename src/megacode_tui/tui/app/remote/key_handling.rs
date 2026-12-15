@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_tui::tui::app as app_mod;
-use crate::alphacode_tui::tui::app::PendingRemoteRewindNotice;
+use crate::megacode_tui::tui::app as app_mod;
+use crate::megacode_tui::tui::app::PendingRemoteRewindNotice;
 
 pub(in crate::megacode_tui::tui::app) fn handle_remote_char_input(app: &mut App, c: char) {
     input::handle_text_input(app, &c.to_string());
@@ -76,7 +76,7 @@ async fn apply_remote_effort_direction(
     let current = app.remote_reasoning_effort_hint();
     let current = current.as_deref();
     let Some(next_index) =
-        crate::alphacode_provider_core::reasoning::next_effort_index(&efforts, current, direction)
+        crate::megacode_provider_core::reasoning::next_effort_index(&efforts, current, direction)
     else {
         return Ok(());
     };
@@ -195,33 +195,33 @@ impl App {
     pub(super) async fn handle_account_picker_command_remote(
         &mut self,
         remote: &mut RemoteConnection,
-        command: crate::alphacode_tui::tui::account_picker::AccountPickerCommand,
+        command: crate::megacode_tui::tui::account_picker::AccountPickerCommand,
     ) -> Result<()> {
         match command {
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::OpenAccountCenter {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::OpenAccountCenter {
                 provider_filter,
             } => self.open_account_center(provider_filter.as_deref()),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::OpenAddReplaceFlow {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::OpenAddReplaceFlow {
                 provider_filter,
             } => self.open_account_add_replace_flow(provider_filter.as_deref()),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(input) => {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(input) => {
                 if super::super::commands_add::handle_add_command(self, input.trim()) {
                     return Ok(());
                 }
-                crate::alphacode_tui::tui::app::auth::handle_account_command_remote(self, &input, remote).await?;
+                crate::megacode_tui::tui::app::auth::handle_account_command_remote(self, &input, remote).await?;
             }
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::PromptValue {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::PromptValue {
                 prompt,
                 command_prefix,
                 empty_value,
                 status_notice,
             } => self.prompt_account_value(prompt, command_prefix, empty_value, status_notice),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::PromptNew { provider } => {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::PromptNew { provider } => {
                 self.prompt_new_account_label(provider)
             }
             other => {
-                if let Some(command) = crate::alphacode_tui::tui::app::auth::account_command_from_picker(&other) {
-                    crate::alphacode_tui::tui::app::auth::execute_account_command_remote(self, command, remote)
+                if let Some(command) = crate::megacode_tui::tui::app::auth::account_command_from_picker(&other) {
+                    crate::megacode_tui::tui::app::auth::execute_account_command_remote(self, command, remote)
                         .await?;
                 }
             }
@@ -417,38 +417,38 @@ async fn handle_remote_key_internal(
                 app.set_status_notice("Swarm view closed");
             }
             app_mod::tui_state::SwarmPanelView::Controls => {
-                app.set_status_notice(crate::alphacode_tui::tui::keybind::swarm_view_hint(
+                app.set_status_notice(crate::megacode_tui::tui::keybind::swarm_view_hint(
                     "full page",
                 ));
             }
             app_mod::tui_state::SwarmPanelView::FullPage => {
-                app.set_status_notice(crate::alphacode_tui::tui::keybind::swarm_page_hint());
+                app.set_status_notice(crate::megacode_tui::tui::keybind::swarm_page_hint());
             }
         }
         return Ok(());
     }
     {
-        use crate::alphacode_tui::tui::TuiState as _;
+        use crate::megacode_tui::tui::TuiState as _;
         if app.swarm_panel_focused() && app.handle_swarm_panel_key(code, modifiers) {
             return Ok(());
         }
     }
     let macos_option_shortcut =
-        crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
     if app.toggle_keys.diagram_pane.matches(code, modifiers) {
         app.toggle_diagram_pane_position();
         return Ok(());
     }
     if let Some(direction) = app.model_switch_keys.direction_for(code, modifiers) {
         app.record_keybinding_fast(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::ModelSwitch,
         );
         remote.cycle_model(direction).await?;
         return Ok(());
     }
     if let Some(direction) = app.effort_switch_keys.direction_for(code, modifiers) {
         app.record_keybinding_fast(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::EffortCycle,
         );
         apply_remote_effort_direction(app, remote, direction).await?;
         return Ok(());
@@ -472,7 +472,7 @@ async fn handle_remote_key_internal(
     }
     if app.centered_toggle_keys.matches(code, modifiers) {
         app.record_keybinding_fast(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::Alignment,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::Alignment,
         );
         app.toggle_centered_mode();
         return Ok(());
@@ -604,7 +604,7 @@ async fn handle_remote_key_internal(
 
     if app.centered_toggle_keys.matches(code, modifiers) {
         app.record_keybinding_fast(
-            crate::alphacode_tui::tui::app::shortcut_hints::LearnableAction::Alignment,
+            crate::megacode_tui::tui::app::shortcut_hints::LearnableAction::Alignment,
         );
         app.toggle_centered_mode();
         return Ok(());
@@ -824,7 +824,7 @@ async fn handle_remote_key_internal(
         return Ok(());
     }
 
-    if crate::alphacode_tui::tui::app::input::newline::enter_inserts_newline(app, code, modifiers) {
+    if crate::megacode_tui::tui::app::input::newline::enter_inserts_newline(app, code, modifiers) {
         return Ok(());
     }
 
@@ -907,7 +907,7 @@ async fn handle_remote_key_internal(
                 }
 
                 if trimmed.starts_with('/')
-                    && !crate::alphacode_tui::tui::composer_token::is_typing_path(trimmed)
+                    && !crate::megacode_tui::tui::composer_token::is_typing_path(trimmed)
                 {
                     submit_remote_slash_input(app, remote, prepared).await?;
                     return Ok(());
@@ -942,8 +942,8 @@ async fn handle_remote_key_internal(
             // first, then close inline UI, and only then clear/interrupt the
             // composer. Otherwise remote sessions either leave an error toast
             // stuck on screen or discard a draft that local mode preserves.
-            if crate::alphacode_tui::tui::ui_error_toast::count() > 0 {
-                crate::alphacode_tui::tui::ui_error_toast::clear();
+            if crate::megacode_tui::tui::ui_error_toast::count() > 0 {
+                crate::megacode_tui::tui::ui_error_toast::clear();
             } else if app
                 .inline_interactive_state
                 .as_ref()

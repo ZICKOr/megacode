@@ -1,6 +1,6 @@
-use super::{ALPHACODE_REPO_SOURCE_STATE, Agent, WORKING_GIT_STATE_CACHE};
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::session::{EnvSnapshot, GitState};
+use super::{Agent, MEGACODE_REPO_SOURCE_STATE, WORKING_GIT_STATE_CACHE};
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::session::{EnvSnapshot, GitState};
 use chrono::Utc;
 use std::path::Path;
 
@@ -62,8 +62,8 @@ impl Agent {
         reason: &str,
         detail: EnvSnapshotDetail,
     ) -> EnvSnapshot {
-        let (alphacode_git_hash, alphacode_git_dirty) = match detail {
-            EnvSnapshotDetail::Full => ALPHACODE_REPO_SOURCE_STATE.clone(),
+        let (megacode_git_hash, megacode_git_dirty) = match detail {
+            EnvSnapshotDetail::Full => MEGACODE_REPO_SOURCE_STATE.clone(),
             EnvSnapshotDetail::Minimal => (None, None),
         };
 
@@ -82,9 +82,9 @@ impl Agent {
             working_dir,
             provider: self.provider.name().to_string(),
             model: self.provider.model().to_string(),
-            alphacode_version: crate::alphacode_build_meta::version().to_string(),
-            alphacode_git_hash,
-            alphacode_git_dirty,
+            megacode_version: crate::megacode_build_meta::version().to_string(),
+            megacode_git_hash,
+            megacode_git_dirty,
             os: std::env::consts::OS.to_string(),
             arch: std::env::consts::ARCH.to_string(),
             pid: std::process::id(),

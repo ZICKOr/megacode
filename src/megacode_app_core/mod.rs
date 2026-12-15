@@ -8,19 +8,19 @@
     clippy::useless_conversion
 )]
 
-//! Application core for alphacode (upper layer).
+//! Application core for megacode (upper layer).
 //!
 //! This crate holds the server/tool/agent layer and its presentation-adjacent
 //! leaves. The foundational layer it builds on (provider, auth, config, session,
-//! message, memory, telemetry, ...) lives in the `alphacode-base` crate and is
-//! re-exported here via `pub use crate::alphacode_base::*`, so every existing
+//! message, memory, telemetry, ...) lives in the `megacode-base` crate and is
+//! re-exported here via `pub use crate::megacode_base::*`, so every existing
 //! `crate::<module>` path (e.g. `crate::config`, `crate::provider`) keeps
-//! resolving unchanged across this crate and the root `alphacode` crate, which in
-//! turn re-exports this crate via `pub use crate::alphacode_app_core::*`.
+//! resolving unchanged across this crate and the root `megacode` crate, which in
+//! turn re-exports this crate via `pub use crate::megacode_app_core::*`.
 
-// Foundational layer: re-export every `alphacode-base` module so `crate::<module>`
+// Foundational layer: re-export every `megacode-base` module so `crate::<module>`
 // paths resolve here exactly as they did before the split.
-pub use crate::alphacode_base::*;
+pub use crate::megacode_base::*;
 
 // Upper layer (server / tool / agent and supporting leaves).
 pub mod agent;

@@ -31,19 +31,19 @@ def verify_checksum(archive, sums):
 
 
 def smoke(binary, expected_version=None):
-    with tempfile.TemporaryDirectory(prefix="alphacode-clean-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="megacode-clean-") as scratch:
         root = Path(scratch)
         env = {key: value for key, value in os.environ.items()
-               if not key.startswith(("ALPHACODE_", "ANTHROPIC_", "OPENAI_", "OPENROUTER_", "GEMINI_"))}
+               if not key.startswith(("MEGACODE_", "ANTHROPIC_", "OPENAI_", "OPENROUTER_", "GEMINI_"))}
         home = root / "home"
         home.mkdir()
         runtime = root / "runtime"
         runtime.mkdir()
-        env.update(HOME=str(home), USERPROFILE=str(home), ALPHACODE_HOME=str(home / ".alphacode"),
+        env.update(HOME=str(home), USERPROFILE=str(home), MEGACODE_HOME=str(home / ".megacode"),
                    XDG_CONFIG_HOME=str(home / ".config"), XDG_DATA_HOME=str(home / ".local/share"),
                    APPDATA=str(home / "AppData/Roaming"), LOCALAPPDATA=str(home / "AppData/Local"),
-                   ALPHACODE_RUNTIME_DIR=str(runtime), ALPHACODE_GATEWAY_ENABLED="0",
-                   ALPHACODE_NON_INTERACTIVE="1", ALPHACODE_DEBUG_CONTROL="1")
+                   MEGACODE_RUNTIME_DIR=str(runtime), MEGACODE_GATEWAY_ENABLED="0",
+                   MEGACODE_NON_INTERACTIVE="1", MEGACODE_DEBUG_CONTROL="1")
         common = [str(binary), "--no-update", "--no-selfdev", "--provider", "auto"]
 
         def run(*args):

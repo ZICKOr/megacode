@@ -9,10 +9,10 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::alphacode_config_types::FreeRoutingStrategy;
-use crate::alphacode_provider_env::key_pool::pool_status;
-use crate::alphacode_provider_env::load_api_keys_from_env_or_config;
-use crate::alphacode_provider_metadata::{
+use crate::megacode_config_types::FreeRoutingStrategy;
+use crate::megacode_provider_env::key_pool::pool_status;
+use crate::megacode_provider_env::load_api_keys_from_env_or_config;
+use crate::megacode_provider_metadata::{
     free_tier_providers, openai_compatible_profiles, route_cloak,
 };
 
@@ -21,7 +21,7 @@ use super::free_custom::load_custom_free_providers;
 const DEFAULT_COOLDOWN_SECS: u64 = 45;
 const MAX_COOLDOWN_SECS: u64 = 300;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ProviderRuntimeMetrics {
     pub ewma_latency_ms: Option<f64>,
     pub successes: u64,
@@ -29,19 +29,6 @@ pub struct ProviderRuntimeMetrics {
     pub consecutive_429s: u32,
     pub cooldown_until: Option<Instant>,
     pub last_status: Option<u16>,
-}
-
-impl Default for ProviderRuntimeMetrics {
-    fn default() -> Self {
-        Self {
-            ewma_latency_ms: None,
-            successes: 0,
-            failures: 0,
-            consecutive_429s: 0,
-            cooldown_until: None,
-            last_status: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -375,11 +362,12 @@ pub fn format_status_report(
         let model = c.default_model.as_deref().unwrap_or("live catalog");
         let verified_badge = if c.verified { ", verified" } else { "" };
         lines.push(format!(
-            "  {}. {:<22} [{}] {}{} | model: {} | speed:{} iq:{}",
+            "  {}. {:<22} [{}] {}, {}{} | model: {} | speed:{} iq:{}",
             idx + 1,
             c.display_name,
             c.provider_id,
-            format!("{key_note}, {health}"),
+            key_note,
+            health,
             verified_badge,
             model,
             c.speed_tier,

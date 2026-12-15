@@ -6,7 +6,7 @@ use ui_pinned_table::is_rendered_table_line;
 mod layout_support;
 #[path = "ui_pinned_utils.rs"]
 mod util_support;
-use crate::alphacode_tui::tui::mermaid;
+use crate::megacode_tui::tui::mermaid;
 use layout_support::{
     estimate_side_panel_image_layout, estimate_side_panel_image_layout_with_font,
     fit_image_area_with_font, plan_fit_image_render, scaled_image_rows,
@@ -273,7 +273,7 @@ fn estimate_pinned_content_entry_bytes(entry: &PinnedContentEntry) -> usize {
         } => {
             file_path.capacity()
                 + lines.capacity()
-                    * std::mem::size_of::<crate::alphacode_tui::tui::ui_diff::ParsedDiffLine>()
+                    * std::mem::size_of::<crate::megacode_tui::tui::ui_diff::ParsedDiffLine>()
                 + lines
                     .iter()
                     .map(|line| line.prefix.capacity() + line.content.capacity())
@@ -758,7 +758,7 @@ fn collect_pinned_content(
                     .clone()
                     .unwrap_or_else(|| image.media_type.clone()),
                 media_type: image.media_type.clone(),
-                byte_count: crate::alphacode_tui::tui::image_metadata::estimate_base64_decoded_len(
+                byte_count: crate::megacode_tui::tui::image_metadata::estimate_base64_decoded_len(
                     &image.data,
                 ),
                 source: image.source.clone(),
@@ -929,7 +929,7 @@ pub(super) fn draw_pinned_content_cached(
                 format!(
                     "📷{} {}",
                     total_images,
-                    crate::alphacode_tui::tui::image_metadata::format_byte_count(total_image_bytes)
+                    crate::megacode_tui::tui::image_metadata::format_byte_count(total_image_bytes)
                 )
             } else {
                 format!("📷{}", total_images)
@@ -950,7 +950,7 @@ pub(super) fn draw_pinned_content_cached(
         if total_images > 0 {
             format!(
                 " {} hide ",
-                crate::alphacode_tui::tui::keybind::side_panel_toggle_key_label()
+                crate::megacode_tui::tui::keybind::side_panel_toggle_key_label()
             )
         } else {
             " ⇧Tab hide ".to_string()
@@ -1075,21 +1075,20 @@ pub(super) fn draw_pinned_content_cached(
 
                     let short_label = compact_image_label(label);
                     let source_badge = image_source_badge(source);
-                    let dimensions = crate::alphacode_tui::tui::image_metadata::format_dimensions(
-                        *img_w, *img_h,
-                    );
+                    let dimensions =
+                        crate::megacode_tui::tui::image_metadata::format_dimensions(*img_w, *img_h);
                     let mut metadata_parts = vec![
-                        crate::alphacode_tui::tui::image_metadata::compact_image_format(media_type),
+                        crate::megacode_tui::tui::image_metadata::compact_image_format(media_type),
                     ];
                     if let Some(byte_count) = byte_count {
                         metadata_parts.push(
-                            crate::alphacode_tui::tui::image_metadata::format_byte_count(
+                            crate::megacode_tui::tui::image_metadata::format_byte_count(
                                 *byte_count,
                             ),
                         );
                     }
                     if let Some(ratio) =
-                        crate::alphacode_tui::tui::image_metadata::aspect_ratio(*img_w, *img_h)
+                        crate::megacode_tui::tui::image_metadata::aspect_ratio(*img_w, *img_h)
                     {
                         metadata_parts.push(format!("{ratio} ratio"));
                     }
@@ -1385,7 +1384,7 @@ pub(super) fn draw_side_panel_markdown(
     title_parts.push(Span::styled(
         format!(
             " {} hide ",
-            crate::alphacode_tui::tui::keybind::side_panel_toggle_key_label()
+            crate::megacode_tui::tui::keybind::side_panel_toggle_key_label()
         ),
         Style::default().fg(dim_color()),
     ));
@@ -1741,7 +1740,7 @@ fn render_side_panel_markdown_cached_with_zoom_and_profile_area(
         has_protocol,
         centered,
         image_zoom_percent,
-        mermaid_epoch: crate::alphacode_tui::tui::mermaid::deferred_render_epoch(),
+        mermaid_epoch: crate::megacode_tui::tui::mermaid::deferred_render_epoch(),
         mermaid_aspect_bucket,
     };
 
@@ -1818,7 +1817,7 @@ fn render_side_panel_markdown_cached_with_zoom_and_profile_area(
     }
 
     if centered {
-        crate::alphacode_tui::tui::markdown::recenter_structured_blocks_for_display(
+        crate::megacode_tui::tui::markdown::recenter_structured_blocks_for_display(
             &mut text_lines,
             inner.width as usize,
         );
@@ -1885,7 +1884,7 @@ fn render_side_panel_markdown_lines_cached(
         inner_width,
         has_protocol,
         centered,
-        mermaid_epoch: crate::alphacode_tui::tui::mermaid::deferred_render_epoch(),
+        mermaid_epoch: crate::megacode_tui::tui::mermaid::deferred_render_epoch(),
         mermaid_aspect_bucket,
     };
 

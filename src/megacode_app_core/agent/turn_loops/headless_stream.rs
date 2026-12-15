@@ -39,7 +39,7 @@ pub(super) struct ReadStreamOutput {
 impl Agent {
     pub(super) async fn read_headless_stream(
         &mut self,
-        mut stream: crate::alphacode_provider_core::EventStream,
+        mut stream: crate::megacode_provider_core::EventStream,
         context: ReadStreamContext<'_>,
     ) -> Result<ReadStreamOutput> {
         let ReadStreamContext {
@@ -77,7 +77,7 @@ impl Agent {
         let mut retry_after_compaction = false;
         let mut retry_after_provider_error = false;
         let dead_stream_timeout =
-            crate::alphacode_provider_core::transport::stream_event_watchdog_timeout();
+            crate::megacode_provider_core::transport::stream_event_watchdog_timeout();
         let mut last_stream_event = Instant::now();
         let mut keepalive = stream_keepalive_ticker();
         let mut pending_terminal_text = String::new();

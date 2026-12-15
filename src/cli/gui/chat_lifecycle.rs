@@ -239,7 +239,10 @@ impl Bridge {
         // arrives as that label rather than as a routable model id. Translate it
         // back before the request leaves the bridge; otherwise the gateway is
         // asked for a model named after our own UI copy and the switch fails.
-        let model = crate::alphacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(model)
+        let model =
+            crate::megacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(
+                model,
+            )
             .unwrap_or(model);
         let target = if self.is_owned_selected(selected) {
             self.ensure_owned_ready().await?;
@@ -423,7 +426,7 @@ impl Bridge {
                     eprintln!("[gui] failed to persist a chat title: {err:#}");
                 }
             }
-            crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+            crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
             return Ok(json!({"ok": true, "detail": result}));
         }
 
@@ -445,7 +448,7 @@ impl Bridge {
             Ok(final_title)
         })
         .await??;
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         Ok(json!({"ok": true, "detail": {"display_title": display_title}}))
     }
 }
@@ -497,7 +500,7 @@ impl Bridge {
             {
                 eprintln!("[gui] failed to persist a chat saved flag: {err:#}");
             }
-            crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+            crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
             return Ok(json!({"ok": true, "saved": saved, "detail": result}));
         }
 
@@ -522,7 +525,7 @@ impl Bridge {
             Ok(())
         })
         .await??;
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         Ok(json!({"ok": true, "saved": saved}))
     }
 }
@@ -532,7 +535,7 @@ impl Bridge {
     pub(super) async fn list_stored_sessions(&mut self, limit: usize) -> Result<Value> {
         let pinned_chats = self.gui_state.pinned_chats.clone();
         let output = tokio::task::spawn_blocking(move || {
-            if let Ok(base) = crate::storage::alphacode_dir()
+            if let Ok(base) = crate::storage::megacode_dir()
                 && let Ok(db) = db::GuiDb::open_default()
                 && let Err(err) = db.sync_sessions_index(&base.join("sessions"))
             {
@@ -560,7 +563,7 @@ impl Bridge {
                 .iter()
                 .filter_map(|row| {
                     let id = row.get("id")?.as_str()?;
-                    let native = row.get("source")?.as_str()? == "alphacode";
+                    let native = row.get("source")?.as_str()? == "megacode";
                     (native
                         && !id.is_empty()
                         && id

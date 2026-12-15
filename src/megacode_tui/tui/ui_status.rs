@@ -4,7 +4,7 @@ use super::*;
 /// Extract semantic version for UI display/grouping.
 pub(super) fn semver() -> &'static str {
     static SEMVER: OnceLock<String> = OnceLock::new();
-    SEMVER.get_or_init(|| format!("v{}", crate::alphacode_build_meta::semver()))
+    SEMVER.get_or_init(|| format!("v{}", crate::megacode_build_meta::semver()))
 }
 
 #[cfg(test)]
@@ -31,7 +31,7 @@ pub(crate) fn calculate_input_lines(input: &str, line_width: usize) -> usize {
 }
 
 pub(super) fn shorten_model_name(model: &str) -> String {
-    if let Some(name) = crate::alphacode_provider_metadata::internal_model_display_name(model) {
+    if let Some(name) = crate::megacode_provider_metadata::internal_model_display_name(model) {
         return name.to_string();
     }
     // The status line already fits or drops segments to suit the viewport.
@@ -171,7 +171,7 @@ fn build_status_summary_with_current_context(
     context_limit: Option<usize>,
     context_tokens: Option<u64>,
 ) -> String {
-    use crate::alphacode_provider_core::selection::TaskKind;
+    use crate::megacode_provider_core::selection::TaskKind;
 
     let mut parts: Vec<String> = Vec::new();
 
@@ -211,7 +211,7 @@ fn build_status_summary_with_current_context(
     }
 
     // NoBleed Token Saver HUD badge (omitted until savings > 0).
-    let saved = crate::alphacode_token_saver::telemetry::format_hud_badge();
+    let saved = crate::megacode_token_saver::telemetry::format_hud_badge();
     if !saved.is_empty() {
         parts.push(saved);
     }
@@ -232,10 +232,10 @@ mod tests {
         assert_eq!(shorten_model_name("weights/custom.gguf"), "custom");
         assert_eq!(shorten_model_name("gpt-4o"), "gpt-4o");
         assert_eq!(shorten_model_name("claude-sonnet-4-5"), "claude-sonnet-4-5");
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
         assert_eq!(
             shorten_model_name(&alias),
-            crate::alphacode_provider_metadata::internal_model_display_name(&alias).unwrap()
+            crate::megacode_provider_metadata::internal_model_display_name(&alias).unwrap()
         );
     }
 

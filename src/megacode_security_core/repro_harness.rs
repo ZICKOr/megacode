@@ -336,7 +336,7 @@ impl ReproWorkspace {
             .map(|c| if c.is_alphanumeric() { c } else { '_' })
             .collect();
         let dir = tempfile::Builder::new()
-            .prefix(&format!("alphacode-repro-{safe}-"))
+            .prefix(&format!("megacode-repro-{safe}-"))
             .tempdir()?;
         Ok(Self { dir })
     }

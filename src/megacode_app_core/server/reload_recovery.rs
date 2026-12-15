@@ -1,4 +1,4 @@
-use crate::alphacode_app_core::tool::selfdev::ReloadRecoveryDirective;
+use crate::megacode_app_core::tool::selfdev::ReloadRecoveryDirective;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -52,7 +52,7 @@ pub(super) struct GarbageCollectionStats {
 }
 
 fn recovery_dir() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("reload-recovery"))
+    Ok(crate::storage::megacode_dir()?.join("reload-recovery"))
 }
 
 pub(super) fn path_for_session(session_id: &str) -> Result<PathBuf> {
@@ -362,9 +362,9 @@ mod tests {
 
     impl IsolatedHome {
         fn new() -> Self {
-            let temp = tempfile::TempDir::new().expect("alphacode home");
-            let prev_home = std::env::var_os("ALPHACODE_HOME");
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+            let temp = tempfile::TempDir::new().expect("megacode home");
+            let prev_home = std::env::var_os("MEGACODE_HOME");
+            crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
             Self {
                 prev_home,
                 _temp: temp,
@@ -375,9 +375,9 @@ mod tests {
     impl Drop for IsolatedHome {
         fn drop(&mut self) {
             if let Some(prev) = self.prev_home.take() {
-                crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+                crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
             } else {
-                crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+                crate::megacode_core::env::remove_var("MEGACODE_HOME");
             }
         }
     }

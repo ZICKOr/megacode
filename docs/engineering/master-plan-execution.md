@@ -62,6 +62,6 @@ reported with the workload and environment.
 ## Launch
 
 ```powershell
-$env:CARGO_TARGET_DIR = "C:\Users\or0to\AppData\Local\Temp\alphacode-target"
+$env:CARGO_TARGET_DIR = "C:\Users\or0to\AppData\Local\Temp\megacode-target"
 cargo run --release
 ```

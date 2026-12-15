@@ -6,8 +6,8 @@
 //! one and produces a compact one-line notice in the same spirit as the
 //! "Swarm plan synced" notice from [`super::swarm_plan_core`].
 
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
-use crate::alphacode_tui_render::swarm_gallery::is_active_status;
+use crate::megacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui_render::swarm_gallery::is_active_status;
 
 /// How many member names to list per transition category before collapsing
 /// the rest into "+N".
@@ -136,7 +136,7 @@ pub(in crate::megacode_tui::tui::app) fn swarm_status_transition_notice(
 #[cfg(test)]
 mod tests {
     use super::swarm_status_transition_notice;
-    use crate::alphacode_tui::protocol::SwarmMemberStatus;
+    use crate::megacode_tui::protocol::SwarmMemberStatus;
 
     fn member(id: &str, status: &str) -> SwarmMemberStatus {
         SwarmMemberStatus {

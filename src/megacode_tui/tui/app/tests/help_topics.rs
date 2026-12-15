@@ -1,4 +1,4 @@
-// `/help <command>` must never dead-end on a command alphacode advertises.
+// `/help <command>` must never dead-end on a command megacode advertises.
 //
 // History: the detailed topic table in `app/input_help.rs` was hand-written and
 // covered roughly two thirds of the registry. Asking for help on any command it
@@ -14,7 +14,7 @@
 #[test]
 fn every_registered_command_has_help() {
     let app = create_test_app();
-    let names: Vec<&'static str> = crate::alphacode_tui::tui::app::registered_command_entries()
+    let names: Vec<&'static str> = crate::megacode_tui::tui::app::registered_command_entries()
         .map(|(name, _)| name)
         .collect();
     assert!(
@@ -136,13 +136,13 @@ fn help_command_miss_names_a_suggestion() {
 
 #[test]
 fn engagement_help_explains_its_read_only_scope_in_the_rendered_tui() {
-    let _lock = crate::alphacode_tui::tui::ui::render_state_test_lock();
+    let _lock = crate::megacode_tui::tui::ui::render_state_test_lock();
     let mut app = create_test_app();
     assert!(commands::handle_help_command(&mut app, "/help engagement"));
 
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .unwrap();
     let rendered = terminal
         .backend()
@@ -242,7 +242,7 @@ fn help_search_keeps_joined_emoji_atomic_and_accepts_layout_modified_text() {
 
 #[test]
 fn help_paging_uses_the_rendered_viewport_after_a_resize() {
-    let _lock = crate::alphacode_tui::tui::ui::render_state_test_lock();
+    let _lock = crate::megacode_tui::tui::ui::render_state_test_lock();
     let mut app = create_test_app();
     app.open_help();
     for height in [12, 24] {
@@ -250,7 +250,7 @@ fn help_paging_uses_the_rendered_viewport_after_a_resize() {
         let mut terminal =
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, height)).unwrap();
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
         let page = (height as usize).saturating_sub(4);
         app.handle_key(KeyCode::PageDown, KeyModifiers::NONE)
@@ -268,7 +268,7 @@ fn remote_help_search_owns_its_keys_and_keeps_the_draft() {
     app.cursor_pos = app.input.len();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     rt.block_on(async {
         app.handle_remote_key(KeyCode::F(1), KeyModifiers::NONE, &mut remote)
             .await
@@ -299,7 +299,7 @@ fn remote_f1_does_not_cover_an_existing_search_with_an_unfocused_help_overlay() 
     app.open_transcript_search();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     rt.block_on(app.handle_remote_key(KeyCode::F(1), KeyModifiers::NONE, &mut remote))
         .unwrap();
     assert!(app.help_scroll.is_none());

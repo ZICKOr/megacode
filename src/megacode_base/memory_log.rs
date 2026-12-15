@@ -1,7 +1,7 @@
 //! Persistent memory event log for post-session analysis.
 //!
 //! Writes structured JSONL (one JSON object per line) to:
-//!   `<AlphaCode home>/logs/memory-events-YYYY-MM-DD.jsonl`
+//!   `<MegaCode home>/logs/memory-events-YYYY-MM-DD.jsonl`
 //!
 //! Every memory pipeline event - embedding search, sidecar verification,
 //! injection, extraction, maintenance, tool actions - is captured with
@@ -26,7 +26,7 @@ static LOG_FAILURE_REPORTED: std::sync::atomic::AtomicBool =
 
 fn report_log_failure() {
     if !LOG_FAILURE_REPORTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        eprintln!("AlphaCode: memory event logging unavailable or daily limit reached");
+        eprintln!("MegaCode: memory event logging unavailable or daily limit reached");
     }
 }
 
@@ -128,7 +128,7 @@ impl MemoryLogger {
 }
 
 fn log_dir() -> Option<PathBuf> {
-    crate::storage::alphacode_dir()
+    crate::storage::megacode_dir()
         .ok()
         .map(|root| root.join("logs"))
 }
@@ -554,7 +554,7 @@ mod tests {
     #[test]
     fn memory_log_cleanup_respects_14_day_window() {
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-mem-cleanup-test-{}-{}",
+            "megacode-mem-cleanup-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
@@ -579,7 +579,7 @@ mod tests {
         // 10 days old: within the window -> kept.
         let recent = write("memory-events-2000-02-01.jsonl", 10);
         // Old, but not a memory-events file -> must be left alone here.
-        let other = write("alphacode-2000-01-01.log", 20);
+        let other = write("megacode-2000-01-01.log", 20);
 
         cleanup_old_memory_logs_in(&dir, Local::now());
 

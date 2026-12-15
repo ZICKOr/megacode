@@ -1,9 +1,9 @@
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::background::TaskResult;
-use crate::alphacode_app_core::plan::PlanItem;
-use crate::alphacode_app_core::protocol::{
+use crate::megacode_app_core::background::TaskResult;
+use crate::megacode_app_core::plan::PlanItem;
+use crate::megacode_app_core::protocol::{
     AgentInfo, AgentStatusSnapshot, AwaitedMemberStatus, CommDeliveryMode, ContextEntry,
     HistoryMessage, PlanGraphStatus, Request, ServerEvent, SwarmChannelInfo, TaskGraphNodeSpec,
     ToolCallSummary, comm_cleanup_candidate_session_ids, default_comm_await_target_statuses,
@@ -13,7 +13,7 @@ use crate::alphacode_app_core::protocol::{
     format_comm_plan_status, format_comm_status_snapshot, format_comm_tool_summary,
     latest_assistant_comm_report, resolve_optional_comm_target_session,
 };
-use crate::alphacode_swarm_core::validate_swarm_tldr;
+use crate::megacode_swarm_core::validate_swarm_tldr;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -353,7 +353,7 @@ async fn fetch_model_routes(
     session_id: &str,
 ) -> Result<(
     Option<String>,
-    Vec<crate::alphacode_provider_core::ModelRoute>,
+    Vec<crate::megacode_provider_core::ModelRoute>,
 )> {
     let request = Request::CommListModels {
         id: REQUEST_ID,
@@ -851,7 +851,7 @@ impl RunPlanReporter {
             .await;
     }
 
-    /// Record an explicit checkpoint (a ALPHACODE_CHECKPOINT-style milestone) on
+    /// Record an explicit checkpoint (a MEGACODE_CHECKPOINT-style milestone) on
     /// the background task, so pause/alert moments surface as checkpoint events
     /// in the UI instead of only trailing the output log. No-op inline.
     async fn checkpoint(&self, message: &str) {
@@ -1349,7 +1349,7 @@ fn detect_credential_failure_wave(
     })
 }
 
-/// The `alphacode login` invocation most likely to fix a credential wave for
+/// The `megacode login` invocation most likely to fix a credential wave for
 /// `provider`, mapping provider names to their login provider keys.
 fn credential_login_fix_hint(provider: Option<&str>) -> String {
     let lowered = provider.map(str::to_ascii_lowercase);
@@ -1360,7 +1360,7 @@ fn credential_login_fix_hint(provider: Option<&str>) -> String {
         Some(other) if !other.trim().is_empty() => other,
         _ => "<provider>",
     };
-    format!("`alphacode login --provider {target}`")
+    format!("`megacode login --provider {target}`")
 }
 
 /// Actionable pause message for a credential-failure wave: names the failed
@@ -1583,12 +1583,12 @@ impl NodeFailoverTracker {
 /// yields nothing new, fall back to the cheapest available route the node
 /// has not already tried. Pure over its inputs for unit testing.
 fn pick_failover_route<'a>(
-    routes: &'a [crate::alphacode_provider_core::ModelRoute],
+    routes: &'a [crate::megacode_provider_core::ModelRoute],
     current_model: Option<&str>,
     current_provider: Option<&str>,
     tried_route_ids: &HashSet<String>,
     credential_failure: bool,
-) -> Option<&'a crate::alphacode_provider_core::ModelRoute> {
+) -> Option<&'a crate::megacode_provider_core::ModelRoute> {
     if let (Some(model), Some(provider)) = (current_model, current_provider)
         && let Some(index) = crate::provider::pick_next_fallback_route_with_options(
             routes,
@@ -2585,7 +2585,7 @@ fn plan_status_budget_line(summary: &PlanGraphStatus, deep_cap: usize) -> Option
     let budget_label = if budget == usize::MAX {
         format!(
             "{} (member cap)",
-            crate::alphacode_swarm_core::MAX_SWARM_MEMBERS
+            crate::megacode_swarm_core::MAX_SWARM_MEMBERS
         )
     } else {
         budget.to_string()
@@ -2597,7 +2597,7 @@ fn plan_status_budget_line(summary: &PlanGraphStatus, deep_cap: usize) -> Option
         budget_label, ready_width, active_width
     );
     let effective_budget = if budget == usize::MAX {
-        crate::alphacode_swarm_core::MAX_SWARM_MEMBERS
+        crate::megacode_swarm_core::MAX_SWARM_MEMBERS
     } else {
         budget
     };
@@ -2682,7 +2682,7 @@ fn format_channels(channels: &[SwarmChannelInfo]) -> ToolOutput {
 fn format_swarm_model_list(
     current_model: Option<&str>,
     configured_swarm_model: Option<&str>,
-    model_routes: &[crate::alphacode_provider_core::ModelRoute],
+    model_routes: &[crate::megacode_provider_core::ModelRoute],
 ) -> String {
     let mut out = String::new();
     out.push_str(&format!(

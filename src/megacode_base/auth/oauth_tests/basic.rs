@@ -84,11 +84,11 @@ fn oauth_tokens_without_id_token() -> Result<()> {
 }
 
 #[test]
-fn save_openai_tokens_uses_alphacode_home_sandbox() -> Result<()> {
+fn save_openai_tokens_uses_megacode_home_sandbox() -> Result<()> {
     let _lock = crate::storage::lock_test_env();
-    crate::alphacode_core::env::remove_var("OPENAI_API_KEY");
+    crate::megacode_core::env::remove_var("OPENAI_API_KEY");
     let temp = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
 
     let future_ms = chrono::Utc::now().timestamp_millis() + 86_400_000;
     let tokens = OAuthTokens {
@@ -104,7 +104,7 @@ fn save_openai_tokens_uses_alphacode_home_sandbox() -> Result<()> {
     let auth_path = temp.path().join("openai-auth.json");
     assert!(auth_path.exists(), "expected {}", auth_path.display());
 
-    let creds = crate::alphacode_base::auth::codex::load_credentials()?;
+    let creds = crate::megacode_base::auth::codex::load_credentials()?;
     assert_eq!(creds.access_token, "at_sandbox");
     assert_eq!(creds.refresh_token, "rt_sandbox");
     assert_eq!(creds.id_token.as_deref(), Some("id_sandbox"));
@@ -116,10 +116,10 @@ fn save_openai_tokens_uses_alphacode_home_sandbox() -> Result<()> {
 fn save_claude_tokens_preserves_existing_account_metadata() -> Result<()> {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
 
-    crate::alphacode_base::auth::claude::upsert_account(
-        crate::alphacode_base::auth::claude::AnthropicAccount {
+    crate::megacode_base::auth::claude::upsert_account(
+        crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "old_access".to_string(),
             refresh: "old_refresh".to_string(),
@@ -139,7 +139,7 @@ fn save_claude_tokens_preserves_existing_account_metadata() -> Result<()> {
     };
     save_claude_tokens_for_account(&refreshed, "claude-1")?;
 
-    let account = crate::alphacode_base::auth::claude::list_accounts()?
+    let account = crate::megacode_base::auth::claude::list_accounts()?
         .into_iter()
         .find(|account| account.label == "claude-1")
         .expect("claude account should exist");
@@ -408,11 +408,11 @@ async fn wait_for_callback_async_surfaces_provider_error() -> Result<()> {
 }
 
 #[test]
-fn callback_html_includes_alphacode_svg_logo_and_status() {
+fn callback_html_includes_megacode_svg_logo_and_status() {
     let ok = success_callback_response();
     assert!(ok.contains("HTTP/1.1 200 OK"));
     assert!(ok.contains("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\""));
-    assert!(ok.contains("AlphaCode"));
+    assert!(ok.contains("MegaCode"));
     assert!(ok.contains("Authentication Complete"));
 
     let err = bad_request_response("<bad & input>");

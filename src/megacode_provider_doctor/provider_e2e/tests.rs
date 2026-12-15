@@ -30,7 +30,7 @@ fn native_provider_kind_maps_every_generic_id() {
         ("cursor", NativeProviderKind::Cursor),
         ("copilot", NativeProviderKind::Copilot),
         ("bedrock", NativeProviderKind::Bedrock),
-        ("alphacode", NativeProviderKind::Alphacode),
+        ("megacode", NativeProviderKind::Megacode),
         ("azure-openai", NativeProviderKind::Azure),
     ] {
         assert_eq!(NativeProviderKind::from_normalized(id), Some(expected));
@@ -51,16 +51,16 @@ fn native_provider_specs_are_self_consistent() {
         NativeProviderKind::Cursor,
         NativeProviderKind::Copilot,
         NativeProviderKind::Bedrock,
-        NativeProviderKind::Alphacode,
+        NativeProviderKind::Megacode,
         NativeProviderKind::Azure,
     ] {
         let spec = kind.spec();
         assert!(!spec.provider_id.is_empty(), "{kind:?} has empty id");
         assert!(!spec.label.is_empty(), "{kind:?} has empty label");
-        if kind == NativeProviderKind::Alphacode {
+        if kind == NativeProviderKind::Megacode {
             assert!(
                 spec.contract.switch_prefix.is_empty(),
-                "Alphacode switches must use bare managed model ids"
+                "Megacode switches must use bare managed model ids"
             );
         } else {
             assert!(
@@ -143,7 +143,7 @@ fn native_doctor_supports_claude_and_antigravity() {
     ));
 }
 
-/// `native_doctor_supports_provider` lives in `crate::alphacode_base::auth::doctor`
+/// `native_doctor_supports_provider` lives in `crate::megacode_base::auth::doctor`
 /// (so base's `live_tests` roster can call it) while the drivers live
 /// here. Keep the base predicate in sync with the driver roster: every
 /// generic `NativeProviderKind` id plus the bespoke claude/antigravity
@@ -156,7 +156,7 @@ fn native_provider_roster_matches_base_predicate() {
         NativeProviderKind::Cursor,
         NativeProviderKind::Copilot,
         NativeProviderKind::Bedrock,
-        NativeProviderKind::Alphacode,
+        NativeProviderKind::Megacode,
         NativeProviderKind::Azure,
     ] {
         let id = kind.spec().provider_id;
@@ -184,17 +184,17 @@ fn native_antigravity_contract_routes_via_https_prefix() {
 }
 
 #[test]
-fn native_alphacode_contract_uses_managed_subscription_identity() {
-    let contract = NativeProviderKind::Alphacode.spec().contract;
+fn native_megacode_contract_uses_managed_subscription_identity() {
+    let contract = NativeProviderKind::Megacode.spec().contract;
     assert_eq!(
         contract.api_method,
-        crate::alphacode_base::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+        crate::megacode_base::subscription_catalog::MEGACODE_ROUTE_API_METHOD
     );
     assert_eq!(
         contract.route_provider,
-        crate::alphacode_base::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+        crate::megacode_base::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
     );
-    assert_eq!(contract.expected_runtime, "alphacode");
+    assert_eq!(contract.expected_runtime, "megacode");
     assert!(contract.expected_namespace.is_none());
     assert!(contract.switch_prefix.is_empty());
 }

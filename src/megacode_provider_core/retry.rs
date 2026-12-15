@@ -16,7 +16,7 @@
 //! - Transport-level faults: TLS teardown, connection reset, DNS hiccups,
 //!   HTTP/2 `GOAWAY`/`RST_STREAM`, broken pipe, idle-pool resurrection,
 //!   and the `enhance_your_calm` Cloudflare rate-limit marker. See
-//!   [`crate::alphacode_provider_core::transport::is_transient_transport_error`].
+//!   [`crate::megacode_provider_core::transport::is_transient_transport_error`].
 //! - Server-supplied `Retry-After` header (delta-seconds or HTTP-date).
 //! - Body-supplied `retry_after_seconds` / `retry_after_seconds_raw` fields
 //!   in the OpenRouter-style JSON envelope.
@@ -54,7 +54,7 @@
 //!
 //! # Logging
 //!
-//! Every retry attempt logs through [`crate::alphacode_base::logging`] with
+//! Every retry attempt logs through [`crate::megacode_base::logging`] with
 //! the structured key/value pairs `(provider, url, attempt, next_delay_ms,
 //! reason)`. The retry path is observable without making the loop itself
 //! chatty on the happy path.
@@ -67,10 +67,10 @@ use anyhow::{Context as _, Error, anyhow};
 use reqwest::header::HeaderMap;
 use reqwest::{Method, Request, Response};
 
-use crate::alphacode_provider_core::retry_after::{
+use crate::megacode_provider_core::retry_after::{
     error_with_retry_after, retry_after, retry_after_from_error,
 };
-use crate::alphacode_provider_core::transport::{
+use crate::megacode_provider_core::transport::{
     is_transient_transport_error, send_with_initial_response_timeout,
 };
 
@@ -88,7 +88,7 @@ pub(crate) fn stream_max_attempts() -> u32 {
 /// Only the MegaCode Free route has an extended rate-limit recovery budget.
 pub(crate) fn stream_rate_limit_retry_budget(provider_name: &str) -> u32 {
     if provider_name
-        .eq_ignore_ascii_case(crate::alphacode_provider_metadata::ALPHAX_FREE_DISPLAY_NAME)
+        .eq_ignore_ascii_case(crate::megacode_provider_metadata::ALPHAX_FREE_DISPLAY_NAME)
         || provider_name.eq_ignore_ascii_case("Alphax Free")
     {
         20
@@ -704,7 +704,7 @@ fn apply_headers(builder: reqwest::RequestBuilder, headers: &HeaderMap) -> reqwe
 
 fn log_retry(provider: &str, url: &str, attempt: u32, reason: &str, delay: Duration) {
     let url = retry_log_url(url);
-    crate::alphacode_base::logging::warn(&format!(
+    crate::megacode_base::logging::warn(&format!(
         "[retry] {provider} {url}: attempt {attempt} after {delay:?} ({reason})"
     ));
 }
@@ -732,7 +732,7 @@ fn _ensure_legacy_retry_after_used() {
 /// Build a `RetryPolicy` whose `on_retry` callback pushes a TUI toast.
 ///
 /// Best-effort: the toast helper is a no-op in headless contexts, so this
-/// is safe to use in any process that links `alphacode_tui`. The toast
+/// is safe to use in any process that links `megacode_tui`. The toast
 /// disappears at the moment the retry actually fires (TTL == ETA) so the
 /// user sees the retry countdown in real time.
 pub fn policy_with_tui_toast(base: RetryPolicy) -> RetryPolicy {
@@ -741,7 +741,7 @@ pub fn policy_with_tui_toast(base: RetryPolicy) -> RetryPolicy {
         let secs = event.next_delay.as_secs();
         match event.reason {
             RetryReason::RateLimited => {
-                crate::alphacode_tui::tui::ui_error_toast::push_rate_limit(
+                crate::megacode_tui::tui::ui_error_toast::push_rate_limit(
                     &event.provider,
                     event.attempt,
                     event.max_attempts,
@@ -751,7 +751,7 @@ pub fn policy_with_tui_toast(base: RetryPolicy) -> RetryPolicy {
             // We don't have the actual HTTP status here, so we pass 0 and
             // the toast helper renders a generic "transient" line.
             _ => {
-                crate::alphacode_tui::tui::ui_error_toast::push_server_error(
+                crate::megacode_tui::tui::ui_error_toast::push_server_error(
                     &event.provider,
                     0,
                     Some(secs),

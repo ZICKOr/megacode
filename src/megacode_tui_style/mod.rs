@@ -44,7 +44,7 @@ pub use transition::{BidirectionalTransition, PulseTransition, SequenceTransitio
 /// paths. See issue #599 (and #129, the same class via another path).
 pub fn restore_terminal_quietly() {
     if let Err(error) = ratatui::try_restore() {
-        crate::alphacode_logging::warn(&format!("failed to restore terminal: {error}"));
+        crate::megacode_logging::warn(&format!("failed to restore terminal: {error}"));
     }
 }
 

@@ -12,7 +12,7 @@ pub(crate) async fn maybe_prompt_server_bootstrap_login(
     // legacy headless CLI bootstrap flow. On Windows those reads may trigger
     // expensive security-product inspection even when credentials are already
     // configured, delaying every cold launch before the server is spawned.
-    let cli_bootstrap_requested = std::env::var_os("ALPHACODE_CLI_BOOTSTRAP_LOGIN").is_some();
+    let cli_bootstrap_requested = std::env::var_os("MEGACODE_CLI_BOOTSTRAP_LOGIN").is_some();
     if !should_detect_cli_bootstrap_credentials(provider_choice, cli_bootstrap_requested) {
         startup_profile::mark("cred_check_done");
         return Ok(());
@@ -31,7 +31,7 @@ pub(crate) async fn maybe_prompt_server_bootstrap_login(
     //
     // The only thing left to honor at the CLI layer is an explicit headless
     // bootstrap (e.g. CI / non-interactive provisioning), which opts in via the
-    // `ALPHACODE_CLI_BOOTSTRAP_LOGIN` env var.
+    // `MEGACODE_CLI_BOOTSTRAP_LOGIN` env var.
     if cred_state.has_any {
         return Ok(());
     }
@@ -71,7 +71,7 @@ pub(super) async fn detect_bootstrap_credentials() -> BootstrapCredentialState {
     let has_openrouter = provider::openrouter::has_credentials();
     let has_copilot = auth::copilot::has_copilot_credentials();
     let has_api_key = std::env::var("ANTHROPIC_API_KEY").is_ok()
-        || std::env::var("ALPHACODE_ANTHROPIC_API_KEY").is_ok();
+        || std::env::var("MEGACODE_ANTHROPIC_API_KEY").is_ok();
 
     BootstrapCredentialState {
         has_any: has_claude || has_openai || has_openrouter || has_copilot || has_api_key,

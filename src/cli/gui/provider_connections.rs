@@ -79,7 +79,7 @@ fn initial_answers(
     match provider.target {
         LoginProviderTarget::Azure => {
             let endpoint = base
-                .and_then(crate::alphacode_base::auth::azure::normalize_endpoint)
+                .and_then(crate::megacode_base::auth::azure::normalize_endpoint)
                 .context("Enter a valid Azure OpenAI endpoint")?;
             if setup.trim().is_empty() {
                 bail!("Enter the Azure deployment/model name");
@@ -160,7 +160,7 @@ impl ProviderConnections {
     }
 
     pub fn providers(&self) -> Value {
-        let status = crate::alphacode_base::auth::AuthStatus::check();
+        let status = crate::megacode_base::auth::AuthStatus::check();
         let providers: Vec<_> = crate::provider_catalog::cli_login_providers().into_iter()
             .filter(|provider| provider.target != LoginProviderTarget::AutoImport)
             .filter(|provider| super::super::provider_init::choice_for_login_provider(*provider).is_some())
@@ -201,8 +201,8 @@ impl ProviderConnections {
         let mut command = tokio::process::Command::new(std::env::current_exe()?);
         command
             .args(args)
-            .env("ALPHACODE_GUI_BROWSER_LOGIN", "1")
-            .env("ALPHACODE_GUI_LOGIN_METHOD", method)
+            .env("MEGACODE_GUI_BROWSER_LOGIN", "1")
+            .env("MEGACODE_GUI_LOGIN_METHOD", method)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -285,7 +285,7 @@ impl ProviderConnections {
                 out.abort();
                 err.abort();
             }
-            crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+            crate::megacode_base::auth::AuthStatus::invalidate_cached_status();
             if phase == "completed" {
                 bump_auth_completed_epoch();
             }
@@ -322,7 +322,7 @@ impl ProviderConnections {
     }
 
     pub fn accounts(&self) -> Value {
-        let snapshots = crate::alphacode_base::auth::connected_oauth_accounts();
+        let snapshots = crate::megacode_base::auth::connected_oauth_accounts();
         let mut active_map = serde_json::Map::new();
         let accounts: Vec<Value> = snapshots
             .into_iter()
@@ -347,14 +347,14 @@ impl ProviderConnections {
                 })
             })
             .collect();
-        let alphacode_configured = crate::subscription_catalog::configured_api_key().is_some();
+        let megacode_configured = crate::subscription_catalog::configured_api_key().is_some();
 
         json!({
             "ok": true,
             "action": "account_list",
             "accounts": accounts,
             "active": active_map,
-            "alphacode_configured": alphacode_configured,
+            "megacode_configured": megacode_configured,
         })
     }
 
@@ -365,16 +365,16 @@ impl ProviderConnections {
         }
         let canonical = match provider.trim().to_ascii_lowercase().as_str() {
             "claude" | "anthropic" => {
-                crate::alphacode_base::auth::claude::set_active_account(label)?;
+                crate::megacode_base::auth::claude::set_active_account(label)?;
                 "claude".to_string()
             }
             "openai" | "codex" => {
-                crate::alphacode_base::auth::codex::set_active_account(label)?;
+                crate::megacode_base::auth::codex::set_active_account(label)?;
                 "openai".to_string()
             }
             other => bail!("Multi-account switching is not supported for provider `{other}`"),
         };
-        crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+        crate::megacode_base::auth::AuthStatus::invalidate_cached_status();
         Ok((
             canonical.clone(),
             json!({
@@ -391,7 +391,7 @@ impl ProviderConnections {
             bail!("Cancel the active sign-in before signing out");
         }
         let provider = provider_for_id(id.trim()).context("Unknown provider")?;
-        let message = crate::alphacode_base::auth::logout_login_provider(provider, label)?;
+        let message = crate::megacode_base::auth::logout_login_provider(provider, label)?;
         bump_auth_completed_epoch();
         {
             let mut status = self
@@ -487,10 +487,10 @@ mod tests {
     fn logout_clears_saved_antigravity_tokens_and_rejects_unknown_provider() {
         let _lock = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().unwrap();
-        let prev = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
-        let path = crate::alphacode_base::auth::antigravity::tokens_path().unwrap();
+        let path = crate::megacode_base::auth::antigravity::tokens_path().unwrap();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -508,9 +508,9 @@ mod tests {
         assert!(!path.exists());
 
         if let Some(prev) = prev {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

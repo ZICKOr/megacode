@@ -7,8 +7,8 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::alphacode_provider_env::save_api_keys_to_env_file;
-use crate::alphacode_provider_metadata::normalize_api_base;
+use crate::megacode_provider_env::save_api_keys_to_env_file;
+use crate::megacode_provider_metadata::normalize_api_base;
 
 const CUSTOM_PROVIDERS_FILE: &str = "free-custom-providers.json";
 
@@ -73,7 +73,7 @@ fn custom_env_key_for_slug(slug: &str) -> String {
 
 /// Load all directly connected custom OpenAI-compatible providers.
 pub fn load_custom_free_providers() -> Vec<CustomFreeProvider> {
-    let Ok(dir) = crate::alphacode_storage::app_config_dir() else {
+    let Ok(dir) = crate::megacode_storage::app_config_dir() else {
         return Vec::new();
     };
     let path = dir.join(CUSTOM_PROVIDERS_FILE);
@@ -84,11 +84,11 @@ pub fn load_custom_free_providers() -> Vec<CustomFreeProvider> {
 }
 
 fn write_custom_free_providers(list: &[CustomFreeProvider]) -> Result<()> {
-    let config_dir = crate::alphacode_storage::app_config_dir()?;
-    crate::alphacode_storage::ensure_dir(&config_dir)?;
+    let config_dir = crate::megacode_storage::app_config_dir()?;
+    crate::megacode_storage::ensure_dir(&config_dir)?;
     let path = config_dir.join(CUSTOM_PROVIDERS_FILE);
-    crate::alphacode_storage::write_json(&path, list)?;
-    crate::alphacode_storage::harden_secret_file_permissions(&path);
+    crate::megacode_storage::write_json(&path, list)?;
+    crate::megacode_storage::harden_secret_file_permissions(&path);
     Ok(())
 }
 
@@ -185,16 +185,16 @@ pub fn remove_custom_free_provider(id: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_base::storage::lock_test_env;
+    use crate::megacode_base::storage::lock_test_env;
 
     struct HomeGuard(Option<std::ffi::OsString>);
 
     impl Drop for HomeGuard {
         fn drop(&mut self) {
             if let Some(prev) = self.0.take() {
-                crate::alphacode_core::env::set_var("MEGACODE_HOME", prev);
+                crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
             } else {
-                crate::alphacode_core::env::remove_var("MEGACODE_HOME");
+                crate::megacode_core::env::remove_var("MEGACODE_HOME");
             }
         }
     }
@@ -204,7 +204,7 @@ mod tests {
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
         let _guard = HomeGuard(std::env::var_os("MEGACODE_HOME"));
-        crate::alphacode_core::env::set_var("MEGACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let (saved, total_keys) = save_custom_free_provider(
             "beatapi",
@@ -223,7 +223,7 @@ mod tests {
         let loaded = load_custom_free_providers();
         assert_eq!(loaded, vec![saved]);
 
-        let loaded_keys = crate::alphacode_provider_env::load_api_keys_from_env_or_config(
+        let loaded_keys = crate::megacode_provider_env::load_api_keys_from_env_or_config(
             "CUSTOM_BEATAPI_API_KEY",
             "custom-beatapi.env",
         );
@@ -239,7 +239,7 @@ mod tests {
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
         let _guard = HomeGuard(std::env::var_os("MEGACODE_HOME"));
-        crate::alphacode_core::env::set_var("MEGACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         assert!(
             save_custom_free_provider("bad", "ftp://invalid.example", "k1", None, None).is_err()

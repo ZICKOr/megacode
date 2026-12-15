@@ -23,14 +23,14 @@ pub use prompt::{
     gather_memory_graph_health, gather_recent_sessions,
 };
 
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 /// Context passed from the ambient runner to a visible TUI cycle.
-/// Saved to `~/.alphacode/ambient/visible_cycle.json`.
+/// Saved to `~/.megacode/ambient/visible_cycle.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VisibleCycleContext {
     pub system_prompt: String,
@@ -39,7 +39,7 @@ pub struct VisibleCycleContext {
 
 impl VisibleCycleContext {
     pub fn context_path() -> Result<PathBuf> {
-        Ok(storage::alphacode_dir()?
+        Ok(storage::megacode_dir()?
             .join("ambient")
             .join("visible_cycle.json"))
     }
@@ -58,7 +58,7 @@ impl VisibleCycleContext {
     }
 
     pub fn result_path() -> Result<PathBuf> {
-        Ok(storage::alphacode_dir()?
+        Ok(storage::megacode_dir()?
             .join("ambient")
             .join("cycle_result.json"))
     }

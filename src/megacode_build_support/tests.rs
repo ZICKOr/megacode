@@ -1,29 +1,29 @@
 use super::*;
 
-fn test_env_lock() -> crate::alphacode_base::storage::TestEnvGuard {
-    // Route through the crate-wide test-env lock so these ALPHACODE_HOME
+fn test_env_lock() -> crate::megacode_base::storage::TestEnvGuard {
+    // Route through the crate-wide test-env lock so these MEGACODE_HOME
     // mutations serialize against every other module's env-mutating tests
     // (auth, storage, server, providers, ...) during parallel test runs.
-    crate::alphacode_base::storage::lock_test_env()
+    crate::megacode_base::storage::lock_test_env()
 }
 
-fn with_temp_alphacode_home<T>(f: impl FnOnce() -> T) -> T {
+fn with_temp_megacode_home<T>(f: impl FnOnce() -> T) -> T {
     let _guard = test_env_lock();
     let temp_home = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    let prev_install_dir = std::env::var_os("ALPHACODE_INSTALL_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    crate::alphacode_core::env::remove_var("ALPHACODE_INSTALL_DIR");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    let prev_install_dir = std::env::var_os("MEGACODE_INSTALL_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    crate::megacode_core::env::remove_var("MEGACODE_INSTALL_DIR");
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
     if let Some(prev_install_dir) = prev_install_dir {
-        crate::alphacode_core::env::set_var("ALPHACODE_INSTALL_DIR", prev_install_dir);
+        crate::megacode_core::env::set_var("MEGACODE_INSTALL_DIR", prev_install_dir);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_INSTALL_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_INSTALL_DIR");
     }
     match result {
         Ok(result) => result,
@@ -44,7 +44,7 @@ fn create_git_repo_fixture() -> tempfile::TempDir {
     std::fs::create_dir_all(temp.path().join(".git")).expect("create .git dir");
     std::fs::write(
         temp.path().join("Cargo.toml"),
-        "[package]\nname = \"alphacode\"\nversion = \"0.0.0\"\n",
+        "[package]\nname = \"megacode\"\nversion = \"0.0.0\"\n",
     )
     .expect("write Cargo.toml");
     std::process::Command::new("git")
@@ -129,7 +129,7 @@ fn test_binary_version_hash_mismatch_rejects_publish_candidate() {
     };
 
     let error =
-        validate_binary_version_matches_source_report(&report, Path::new("alphacode"), &source)
+        validate_binary_version_matches_source_report(&report, Path::new("megacode"), &source)
             .expect_err("mismatched git hash should be rejected");
 
     assert!(
@@ -215,13 +215,13 @@ fn test_binary_choice_for_canary_session() {
 #[test]
 fn test_find_repo_in_ancestors_walks_upward() {
     let temp = tempfile::tempdir().expect("tempdir");
-    let repo = temp.path().join("alphacode-repo");
+    let repo = temp.path().join("megacode-repo");
     let nested = repo.join("a").join("b").join("c");
 
     std::fs::create_dir_all(repo.join(".git")).expect("create .git");
     std::fs::write(
         repo.join("Cargo.toml"),
-        "[package]\nname = \"alphacode\"\nversion = \"0.0.0\"\n",
+        "[package]\nname = \"megacode\"\nversion = \"0.0.0\"\n",
     )
     .expect("write Cargo.toml");
     std::fs::create_dir_all(&nested).expect("create nested dirs");
@@ -234,8 +234,8 @@ fn test_find_repo_in_ancestors_walks_upward() {
 fn test_client_update_candidate_prefers_dev_binary_for_selfdev() {
     let _guard = test_env_lock();
     let temp_home = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let version = "test-current";
     let version_binary =
@@ -248,17 +248,17 @@ fn test_client_update_candidate_prefers_dev_binary_for_selfdev() {
     assert_same_binary(&candidate.0, &version_binary);
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
 #[test]
-fn launcher_dir_uses_sandbox_bin_when_alphacode_home_is_set() {
-    with_temp_alphacode_home(|| {
+fn launcher_dir_uses_sandbox_bin_when_megacode_home_is_set() {
+    with_temp_megacode_home(|| {
         let launcher_dir = launcher_dir().expect("launcher dir");
-        let expected = storage::alphacode_dir().expect("alphacode dir").join("bin");
+        let expected = storage::megacode_dir().expect("megacode dir").join("bin");
         assert_eq!(launcher_dir, expected);
     });
 }
@@ -270,7 +270,7 @@ fn test_launcher_guard_rejects_real_install_paths() {
         .unwrap()
         .parent()
         .unwrap()
-        .join("alphacode-real-install")
+        .join("megacode-real-install")
         .join(binary_name());
     assert!(super::paths::ensure_test_launcher_is_temporary(&outside).is_err());
     let temp = tempfile::tempdir().unwrap();
@@ -284,7 +284,7 @@ fn test_launcher_guard_rejects_real_install_paths() {
 
 #[test]
 fn update_launcher_symlink_stays_inside_sandbox_home() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let version = "sandbox-current";
         let version_binary =
             install_binary_at_version(std::env::current_exe().as_ref().unwrap(), version)
@@ -292,8 +292,8 @@ fn update_launcher_symlink_stays_inside_sandbox_home() {
         update_current_symlink(version).expect("update current symlink");
 
         let launcher = update_launcher_symlink_to_current().expect("update launcher");
-        let expected_launcher = storage::alphacode_dir()
-            .expect("alphacode dir")
+        let expected_launcher = storage::megacode_dir()
+            .expect("megacode dir")
             .join("bin")
             .join(binary_name());
         assert_eq!(launcher, expected_launcher);
@@ -335,7 +335,7 @@ fn dirty_source_state_uses_fingerprint_in_version_label() {
 
 #[test]
 fn pending_activation_can_complete_and_roll_back() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let current_version = "stable-prev";
         let shared_version = "shared-prev";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), current_version)
@@ -395,7 +395,7 @@ fn pending_activation_can_complete_and_roll_back() {
 
 #[test]
 fn shared_server_candidate_prefers_approved_channel_over_current() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let approved_version = "shared-ok";
         let current_version = "current-dev";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), approved_version)
@@ -415,7 +415,7 @@ fn shared_server_candidate_prefers_approved_channel_over_current() {
 
 #[test]
 fn normal_shared_server_candidate_repairs_stale_shared_channel_to_stable() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let stale_version = "0.14.2";
         let installed_version = "0.17.0";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), stale_version)
@@ -436,7 +436,7 @@ fn normal_shared_server_candidate_repairs_stale_shared_channel_to_stable() {
 
 #[test]
 fn normal_shared_server_candidate_allows_shared_channel_matching_stable() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let installed_version = "0.17.0";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), installed_version)
             .expect("install installed version");
@@ -451,7 +451,7 @@ fn normal_shared_server_candidate_allows_shared_channel_matching_stable() {
 
 #[test]
 fn normal_shared_server_candidate_ignores_shared_channel_with_missing_marker() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let shared_version = "0.14.2";
         let installed_version = "0.17.0";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), shared_version)
@@ -470,7 +470,7 @@ fn normal_shared_server_candidate_ignores_shared_channel_with_missing_marker() {
 
 #[test]
 fn normal_shared_server_candidate_ignores_shared_channel_with_corrupt_marker() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let shared_version = "0.14.2";
         let installed_version = "0.17.0";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), shared_version)
@@ -493,7 +493,7 @@ fn normal_shared_server_candidate_ignores_shared_channel_with_corrupt_marker() {
 
 #[test]
 fn version_match_detects_installed_channel_by_semver_or_git_hash() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         std::fs::create_dir_all(builds_dir().unwrap()).expect("create builds dir");
         std::fs::write(stable_version_file().unwrap(), "0.17.0").expect("write stable marker");
         assert!(version_matches_installed_channel(
@@ -513,7 +513,7 @@ fn version_match_detects_installed_channel_by_semver_or_git_hash() {
 
 #[test]
 fn shared_server_tracks_stable_when_marker_missing() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         std::fs::create_dir_all(builds_dir().unwrap()).expect("create builds dir");
         // No shared-server marker at all: nothing deliberate to protect.
         assert!(shared_server_tracks_stable().expect("tracks stable"));
@@ -522,7 +522,7 @@ fn shared_server_tracks_stable_when_marker_missing() {
 
 #[test]
 fn shared_server_tracks_stable_when_equal_to_stable() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         std::fs::create_dir_all(builds_dir().unwrap()).expect("create builds dir");
         std::fs::write(stable_version_file().unwrap(), "0.17.0").expect("write stable");
         std::fs::write(shared_server_version_file().unwrap(), "0.17.0").expect("write shared");
@@ -532,7 +532,7 @@ fn shared_server_tracks_stable_when_equal_to_stable() {
 
 #[test]
 fn shared_server_does_not_track_stable_when_pinned_to_selfdev() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         std::fs::create_dir_all(builds_dir().unwrap()).expect("create builds dir");
         std::fs::write(stable_version_file().unwrap(), "0.17.0").expect("write stable");
         std::fs::write(
@@ -546,7 +546,7 @@ fn shared_server_does_not_track_stable_when_pinned_to_selfdev() {
 
 #[test]
 fn advance_shared_server_carries_forward_when_tracking_stable() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let old = "0.17.0";
         let new = "0.18.0";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), old)
@@ -568,7 +568,7 @@ fn advance_shared_server_carries_forward_when_tracking_stable() {
 
 #[test]
 fn advance_shared_server_preserves_pinned_selfdev_build() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let stable_old = "0.17.0";
         let selfdev = "56f43c3d-dirty-deadbeef";
         let update = "0.18.0";
@@ -646,7 +646,7 @@ fn daemon_reload_target_version() -> Option<String> {
 /// the server too.
 #[test]
 fn update_leaves_daemon_reload_target_stale_when_shared_server_pinned_to_selfdev() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Field state: client + server both on an old self-dev build.
         let old_selfdev = "3f160da1-dirty-e756d52efca9";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), old_selfdev)
@@ -694,7 +694,7 @@ fn update_leaves_daemon_reload_target_stale_when_shared_server_pinned_to_selfdev
 /// path.
 #[test]
 fn update_advances_daemon_reload_target_when_shared_server_tracks_stable() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let old_release = "0.14.3";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), old_release)
             .expect("install old release");
@@ -738,7 +738,7 @@ fn candidate_version(candidate: Option<(PathBuf, &'static str)>) -> Option<Strin
 /// that fix.
 #[test]
 fn selfdev_reload_target_diverges_from_update_probe_when_shared_server_pinned() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let old_selfdev = "3f160da1-dirty-e756d52efca9";
         install_binary_at_version(std::env::current_exe().as_ref().unwrap(), old_selfdev)
             .expect("install old selfdev");
@@ -780,7 +780,7 @@ fn selfdev_reload_target_diverges_from_update_probe_when_shared_server_pinned() 
     });
 }
 
-/// Write a distinct, real binary into `versions/<version>/alphacode` with an
+/// Write a distinct, real binary into `versions/<version>/megacode` with an
 /// explicit mtime so channel-repair mtime comparisons are deterministic
 /// (install_binary_at_version hard-links and would share an mtime).
 fn write_versioned_binary(version: &str, mtime: std::time::SystemTime) -> PathBuf {
@@ -802,7 +802,7 @@ fn write_versioned_binary(version: &str, mtime: std::time::SystemTime) -> PathBu
 #[test]
 fn repair_repoints_stale_shared_server_to_newer_stable() {
     use std::time::{Duration, SystemTime};
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let base = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
         let old = "0.14.6";
         let new = "0.22.0";
@@ -832,7 +832,7 @@ fn repair_repoints_stale_shared_server_to_newer_stable() {
 #[test]
 fn repair_is_noop_when_shared_server_already_matches_stable() {
     use std::time::{Duration, SystemTime};
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let base = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
         let v = "0.22.0";
         write_versioned_binary(v, base);
@@ -850,7 +850,7 @@ fn repair_is_noop_when_shared_server_already_matches_stable() {
 #[test]
 fn repair_preserves_fresher_selfdev_pin() {
     use std::time::{Duration, SystemTime};
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let base = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
         let stable_old = "0.14.3";
         let selfdev_new = "56f43c3d-dirty-deadbeef";
@@ -876,7 +876,7 @@ fn repair_preserves_fresher_selfdev_pin() {
 #[test]
 fn repair_preserves_older_selfdev_pin() {
     use std::time::{Duration, SystemTime};
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let base = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
         let selfdev_old = "56f43c3d-dirty-deadbeef";
         let stable_new = "0.22.0";
@@ -900,7 +900,7 @@ fn repair_preserves_older_selfdev_pin() {
 #[test]
 fn repair_never_downgrades_when_stable_is_older() {
     use std::time::{Duration, SystemTime};
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let base = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
         let shared_new = "0.22.0";
         let stable_old = "0.14.3";
@@ -941,7 +941,7 @@ fn copied_channel_keeps_the_matching_desktop_host() {
 #[cfg(windows)]
 #[test]
 fn updating_current_and_launcher_copies_release_desktop_host() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let version_binary = version_binary_path("1.1.0").unwrap();
         let version_dir = version_binary.parent().unwrap();
         std::fs::create_dir_all(version_dir).unwrap();

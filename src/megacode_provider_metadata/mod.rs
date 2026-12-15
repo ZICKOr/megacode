@@ -26,7 +26,7 @@ impl LoginProviderAuthKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoginProviderTarget {
     AutoImport,
-    Alphacode,
+    Megacode,
     Claude,
     ClaudeApiKey,
     AgentRouterAnthropic,
@@ -51,7 +51,7 @@ pub enum LoginProviderTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoginProviderAuthStateKey {
     ExternalImport,
-    Alphacode,
+    Megacode,
     Anthropic,
     OpenAi,
     Azure,
@@ -632,7 +632,7 @@ mod tests {
     fn matrix_login_provider_aliases_resolve_to_canonical_ids() {
         assert_eq!(
             resolve_login_provider("subscription").map(|provider| provider.id),
-            Some("alphacode")
+            Some("megacode")
         );
         assert_eq!(
             resolve_login_provider("anthropic").map(|provider| provider.id),
@@ -819,7 +819,7 @@ mod tests {
         );
         assert_eq!(
             resolve_login_selection("7", &providers).map(|provider| provider.id),
-            Some("alphacode")
+            Some("megacode")
         );
         assert_eq!(
             resolve_login_selection("8", &providers).map(|provider| provider.id),

@@ -42,11 +42,11 @@ impl Provider for ModelSwitchingProvider {
 
     async fn complete(
         &self,
-        _messages: &[crate::alphacode_message_types::Message],
-        _tools: &[crate::alphacode_message_types::ToolDefinition],
+        _messages: &[crate::megacode_message_types::Message],
+        _tools: &[crate::megacode_message_types::ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> Result<crate::alphacode_provider_core::EventStream> {
+    ) -> Result<crate::megacode_provider_core::EventStream> {
         unimplemented!("model switching tests never complete a turn")
     }
 
@@ -76,7 +76,7 @@ fn remote_client_app() -> App {
 
 #[test]
 fn set_model_alias_and_model_switch_both_land_on_the_same_model() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = switchable_app();
 
         assert!(model_context::handle_model_command(&mut app, "/model model-b"));
@@ -110,7 +110,7 @@ fn set_model_alias_and_model_switch_both_land_on_the_same_model() {
 
 #[test]
 fn set_model_on_a_runtime_without_a_provider_reports_the_real_cause() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = remote_client_app();
         assert!(
             app.is_remote,
@@ -148,7 +148,7 @@ fn set_model_on_a_runtime_without_a_provider_reports_the_real_cause() {
             last.content
         );
         assert!(
-            last.content.contains(crate::alphacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
+            last.content.contains(crate::megacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
             "the quote must not be paraphrased away: {}",
             last.content
         );
@@ -163,7 +163,7 @@ fn set_model_on_a_runtime_without_a_provider_reports_the_real_cause() {
             last.content
         );
         assert!(
-            last.content.contains(crate::alphacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
+            last.content.contains(crate::megacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
             "the provider's own words must still be quoted: {}",
             last.content
         );
@@ -179,7 +179,7 @@ fn set_model_on_a_runtime_without_a_provider_reports_the_real_cause() {
 
 #[test]
 fn model_switch_unavailable_message_is_identical_for_both_spellings() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // The two spellings are the same request. If they ever produce different
         // failure text the user is back to guessing which one to trust.
         let app = remote_client_app();
@@ -191,7 +191,7 @@ fn model_switch_unavailable_message_is_identical_for_both_spellings() {
 
 #[test]
 fn the_unavailable_message_points_at_the_actual_cause_for_each_session_kind() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // The reason is derived from the session, not from a provider capability
         // flag, so a remote client and a local session must be told different
         // things: reconnecting cannot fix a local session, and starting one
@@ -264,11 +264,11 @@ fn the_unsupported_sentinel_is_what_the_trait_default_returns() {
 
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("bare provider is never asked to complete")
         }
 
@@ -280,7 +280,7 @@ fn the_unsupported_sentinel_is_what_the_trait_default_returns() {
     let bare = BareProvider;
     let error = bare.set_model("anything").unwrap_err().to_string();
     assert!(
-        error.contains(crate::alphacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
+        error.contains(crate::megacode_provider_core::MODEL_SWITCH_UNSUPPORTED),
         "the trait default must return the shared sentinel so callers can \
          classify it: {error}"
     );
@@ -308,7 +308,7 @@ fn the_unsupported_sentinel_is_what_the_trait_default_returns() {
 
 #[test]
 fn a_provider_that_can_switch_is_never_given_the_runtime_message() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // An earlier version guarded on `Provider::supports_model_switching()`.
         // Every provider implementation had to opt in, and any one that forgot
         // was silently blocked from a command that would have worked — which is

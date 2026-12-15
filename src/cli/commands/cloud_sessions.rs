@@ -103,7 +103,7 @@ pub(super) fn run_cloud_sessions_helper_command(action: CloudSessionsSubcommand)
 }
 
 pub(super) fn cloud_sessions_config_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("cloud_sessions.json"))
+    Ok(crate::storage::megacode_dir()?.join("cloud_sessions.json"))
 }
 
 pub(super) fn load_cloud_sessions_config() -> Result<Option<CloudSessionsConfig>> {
@@ -263,7 +263,7 @@ pub(super) fn non_empty(value: Option<String>) -> Option<String> {
 }
 
 pub(super) fn cloud_sessions_sync_state_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("cloud_sessions_sync.json"))
+    Ok(crate::storage::megacode_dir()?.join("cloud_sessions_sync.json"))
 }
 
 pub(super) fn load_cloud_sessions_sync_state() -> Result<CloudSessionsSyncState> {
@@ -306,7 +306,7 @@ pub(super) fn resolve_sync_sessions_dir(override_path: Option<&str>) -> Result<P
     if let Some(path) = override_path.map(str::trim).filter(|path| !path.is_empty()) {
         return Ok(expand_home_path(path));
     }
-    Ok(crate::storage::alphacode_dir()?.join("sessions"))
+    Ok(crate::storage::megacode_dir()?.join("sessions"))
 }
 
 pub(super) fn expand_home_path(path: &str) -> PathBuf {
@@ -1120,7 +1120,7 @@ pub(super) fn resolve_jade_sessions_helper(override_path: Option<&str>) -> Resul
         return Ok(PathBuf::from(path));
     }
 
-    if let Some(path) = std::env::var_os("ALPHACODE_JADE_SESSIONS_HELPER")
+    if let Some(path) = std::env::var_os("MEGACODE_JADE_SESSIONS_HELPER")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
     {
@@ -1143,7 +1143,7 @@ pub(super) fn resolve_jade_sessions_helper(override_path: Option<&str>) -> Resul
     }
 
     anyhow::bail!(
-        "Could not find Jade session helper. Set --helper PATH or ALPHACODE_JADE_SESSIONS_HELPER. Expected a private helper like ~/jade/scripts/jade_sessions.py"
+        "Could not find Jade session helper. Set --helper PATH or MEGACODE_JADE_SESSIONS_HELPER. Expected a private helper like ~/jade/scripts/jade_sessions.py"
     );
 }
 

@@ -1,6 +1,6 @@
-use crate::alphacode_app_core::message::{ContentBlock, Role};
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::session::{Session, StoredReplayEventKind};
+use crate::megacode_app_core::message::{ContentBlock, Role};
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::session::{Session, StoredReplayEventKind};
 use anyhow::Result;
 use chrono::Duration;
 use serde::{Deserialize, Serialize};
@@ -584,7 +584,7 @@ pub fn load_session(id_or_path: &str) -> Result<Session> {
     }
 
     // Try as session ID in the sessions directory
-    let sessions_dir = crate::storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = crate::storage::megacode_dir()?.join("sessions");
     // Try exact match
     let exact = sessions_dir.join(format!("{}.json", id_or_path));
     if exact.exists() {
@@ -621,7 +621,7 @@ pub fn load_swarm_sessions(
     let lower_bound = seed.created_at - Duration::hours(6);
     let upper_bound = seed.updated_at + Duration::hours(6);
 
-    let sessions_dir = crate::storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = crate::storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         return Ok(vec![SwarmReplaySession {
             timeline: maybe_auto_edit(&seed, auto_edit),

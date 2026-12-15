@@ -87,8 +87,8 @@ impl MultiProvider {
         let cfg = crate::config::config();
         let provider_state = ProviderState::from_parts(cfg, &auth_status);
         let mut default_named_provider_profile: Option<String> = None;
-        if std::env::var_os("ALPHACODE_PROVIDER_PROFILE_ACTIVE").is_none()
-            && std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_none()
+        if std::env::var_os("MEGACODE_PROVIDER_PROFILE_ACTIVE").is_none()
+            && std::env::var_os("MEGACODE_NAMED_PROVIDER_PROFILE").is_none()
             && let Some(pref) = provider_state.default_provider_key()
         {
             if let Some(profile) =
@@ -100,14 +100,11 @@ impl MultiProvider {
                     pref, cfg,
                 ) {
                     Ok(profile_name) => {
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_PROVIDER_PROFILE_NAME",
+                        crate::megacode_core::env::set_var(
+                            "MEGACODE_PROVIDER_PROFILE_NAME",
                             &profile_name,
                         );
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_PROVIDER_PROFILE_ACTIVE",
-                            "1",
-                        );
+                        crate::megacode_core::env::set_var("MEGACODE_PROVIDER_PROFILE_ACTIVE", "1");
                         default_named_provider_profile = Some(profile_name);
                     }
                     Err(err) => crate::logging::warn(&format!(
@@ -130,22 +127,22 @@ impl MultiProvider {
             .is_available();
         let has_bedrock_creds = bedrock::BedrockProvider::has_credentials();
         let has_openrouter_creds = openrouter::has_credentials();
-        // Muse.ai is "available" when Alphacode holds a captured account
+        // Muse.ai is "available" when Megacode holds a captured account
         // session. The check is a local file read: no network, no subprocess.
-        let has_muse_creds = crate::alphacode_muse::login::has_stored_session();
+        let has_muse_creds = crate::megacode_muse::login::has_stored_session();
 
-        let use_claude_cli = std::env::var("ALPHACODE_USE_CLAUDE_CLI")
+        let use_claude_cli = std::env::var("MEGACODE_USE_CLAUDE_CLI")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(false);
         if use_claude_cli {
             crate::logging::warn(
-                "ALPHACODE_USE_CLAUDE_CLI is deprecated and will be removed. Direct Anthropic API transport is the default.",
+                "MEGACODE_USE_CLAUDE_CLI is deprecated and will be removed. Direct Anthropic API transport is the default.",
             );
         }
 
         let claude = if has_claude_creds && use_claude_cli {
             crate::logging::info(
-                "Using deprecated Claude CLI provider (forced by ALPHACODE_USE_CLAUDE_CLI=1)",
+                "Using deprecated Claude CLI provider (forced by MEGACODE_USE_CLAUDE_CLI=1)",
             );
             external::instantiate_expected_external_provider(external::CLAUDE_CLI_RUNTIME)
         } else {
@@ -207,13 +204,13 @@ impl MultiProvider {
             None
         };
         let muse_provider: Option<Arc<dyn Provider>> = if has_muse_creds {
-            Some(Arc::new(crate::alphacode_provider_muse::MuseProvider::new()))
+            Some(Arc::new(crate::megacode_provider_muse::MuseProvider::new()))
         } else {
             None
         };
 
         let openrouter = if has_openrouter_creds {
-            let named_profile = std::env::var("ALPHACODE_NAMED_PROVIDER_PROFILE")
+            let named_profile = std::env::var("MEGACODE_NAMED_PROVIDER_PROFILE")
                 .ok()
                 .or_else(|| default_named_provider_profile.clone());
             let spec = named_profile
@@ -239,7 +236,7 @@ impl MultiProvider {
         };
 
         let copilot_premium_zero = matches!(
-            std::env::var("ALPHACODE_COPILOT_PREMIUM").ok().as_deref(),
+            std::env::var("MEGACODE_COPILOT_PREMIUM").ok().as_deref(),
             Some("0")
         );
         let availability = ProviderAvailability {
@@ -590,7 +587,7 @@ impl MultiProvider {
 
             match provider {
                 ActiveProvider::Claude => {
-                    crate::alphacode_base::auth::claude::set_active_account_override(Some(
+                    crate::megacode_base::auth::claude::set_active_account_override(Some(
                         alternative.label.clone(),
                     ));
                     clear_all_provider_unavailability_for_account();
@@ -603,7 +600,7 @@ impl MultiProvider {
                     }
                 }
                 ActiveProvider::OpenAI => {
-                    crate::alphacode_base::auth::codex::set_active_account_override(Some(
+                    crate::megacode_base::auth::codex::set_active_account_override(Some(
                         alternative.label.clone(),
                     ));
                     clear_all_provider_unavailability_for_account();

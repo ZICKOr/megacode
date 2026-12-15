@@ -6,7 +6,7 @@ fn terminal_provider_error_preserves_partial_output_without_replaying_turn() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.last_submitted_input = Some("retry me".to_string());
     app.rate_limit_pending_message = Some(PendingRemoteMessage {
@@ -40,7 +40,7 @@ fn terminal_provider_error_preserves_partial_output_without_replaying_turn() {
     let backend = ratatui::backend::TestBackend::new(120, 35);
     let mut terminal = ratatui::Terminal::new(backend).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .unwrap();
     let buffer = terminal.backend().buffer();
     let rendered = (0..35)
@@ -61,7 +61,7 @@ fn alphax_free_400_restores_input_without_model_mismatch_or_resend() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.is_remote = true;
     app.auto_poke_incomplete_todos = true;
     app.last_submitted_input = Some("Keep working on this task".to_string());
@@ -92,7 +92,7 @@ fn alphax_free_400_restores_input_without_model_mismatch_or_resend() {
     assert!(!app.auto_poke_incomplete_todos);
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(140, 35)).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .unwrap();
     let buffer = terminal.backend().buffer();
     let rendered = (0..35)
@@ -116,7 +116,7 @@ fn test_remote_fatal_model_endpoint_error_fails_fast_without_retry_budget() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.auto_poke_incomplete_todos = true;
     app.queued_messages
@@ -170,7 +170,7 @@ fn provider_busy_does_not_restart_retry_cycle_or_claim_network_is_offline() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.rate_limit_pending_message = Some(PendingRemoteMessage {
         content: "continue".to_string(),
         images: vec![],
@@ -207,7 +207,7 @@ fn provider_busy_does_not_restart_retry_cycle_or_claim_network_is_offline() {
     let backend = ratatui::backend::TestBackend::new(120, 35);
     let mut terminal = ratatui::Terminal::new(backend).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .unwrap();
     let buffer = terminal.backend().buffer();
     let rendered = (0..35)
@@ -234,7 +234,7 @@ fn provider_busy_does_not_restart_retry_cycle_or_claim_network_is_offline() {
         &mut remote,
     );
     let local_deferral = &app.display_messages().last().unwrap().content;
-    assert!(local_deferral.contains("Alphacode deferred this request locally"));
+    assert!(local_deferral.contains("Megacode deferred this request locally"));
     assert!(local_deferral.contains("Retry in 12s"));
     assert!(!local_deferral.contains("returned HTTP 429"));
 }
@@ -247,7 +247,7 @@ fn test_provider_guardrail_event_offers_opus_reroute_with_resend_payload() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_name = Some("OpenAI".to_string());
@@ -308,7 +308,7 @@ fn test_guardrail_reroute_prefers_native_anthropic_route() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_name = Some("OpenAI".to_string());
@@ -349,7 +349,7 @@ fn test_guardrail_reroute_not_offered_when_already_on_opus() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_name = Some("Anthropic".to_string());
@@ -385,7 +385,7 @@ fn test_guardrail_reroute_not_offered_without_opus_route() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_name = Some("OpenAI".to_string());
@@ -407,8 +407,8 @@ fn test_guardrail_reroute_not_offered_without_opus_route() {
 fn test_remote_tui_state_prefers_cached_model_during_brief_connecting_phase() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_otter_123";
     let mut session = crate::session::Session::create_with_id(
@@ -422,22 +422,22 @@ fn test_remote_tui_state_prefers_cached_model_during_brief_connecting_phase() {
     let app = App::new_for_remote(Some(session_id.to_string()));
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "gpt-5.4"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_name(&app),
+        crate::megacode_tui::tui::TuiState::provider_name(&app),
         "openai"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::session_display_name(&app).as_deref(),
+        crate::megacode_tui::tui::TuiState::session_display_name(&app).as_deref(),
         Some("otter")
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -445,8 +445,8 @@ fn test_remote_tui_state_prefers_cached_model_during_brief_connecting_phase() {
 fn test_remote_tui_state_falls_back_to_cached_model_after_startup_phase_clears() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_otter_124";
     let mut session = crate::session::Session::create_with_id(
@@ -461,18 +461,18 @@ fn test_remote_tui_state_falls_back_to_cached_model_after_startup_phase_clears()
     app.clear_remote_startup_phase();
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "gpt-5.4"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_name(&app),
+        crate::megacode_tui::tui::TuiState::provider_name(&app),
         "openai"
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -484,69 +484,69 @@ fn test_remote_tui_state_shows_connected_after_startup_phase_clears_without_mode
         app.clear_remote_startup_phase();
 
         assert_eq!(
-            crate::alphacode_tui::tui::TuiState::provider_model(&app),
+            crate::megacode_tui::tui::TuiState::provider_model(&app),
             "connected"
         );
-        assert_eq!(crate::alphacode_tui::tui::TuiState::provider_name(&app), "");
+        assert_eq!(crate::megacode_tui::tui::TuiState::provider_name(&app), "");
     });
 }
 
 #[test]
 fn test_remote_tui_state_hides_brief_connecting_phase_without_cached_model() {
     let _guard = crate::storage::lock_test_env();
-    let prev_model = std::env::var_os("ALPHACODE_MODEL");
-    let prev_provider = std::env::var_os("ALPHACODE_PROVIDER");
-    crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "unknown");
-    crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+    let prev_model = std::env::var_os("MEGACODE_MODEL");
+    let prev_provider = std::env::var_os("MEGACODE_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_MODEL", "unknown");
+    crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
 
     let app = App::new_for_remote(None);
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "connecting to server…"
     );
-    assert_eq!(crate::alphacode_tui::tui::TuiState::provider_name(&app), "");
+    assert_eq!(crate::megacode_tui::tui::TuiState::provider_name(&app), "");
 
     if let Some(prev_model) = prev_model {
-        crate::alphacode_core::env::set_var("ALPHACODE_MODEL", prev_model);
+        crate::megacode_core::env::set_var("MEGACODE_MODEL", prev_model);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
     }
     if let Some(prev_provider) = prev_provider {
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", prev_provider);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER", prev_provider);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
     }
 }
 
 #[test]
 fn test_remote_tui_state_prefers_configured_model_during_brief_connecting_phase() {
     let _guard = crate::storage::lock_test_env();
-    let prev_model = std::env::var_os("ALPHACODE_MODEL");
-    let prev_provider = std::env::var_os("ALPHACODE_PROVIDER");
-    crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "gpt-5.4");
-    crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", "openai");
+    let prev_model = std::env::var_os("MEGACODE_MODEL");
+    let prev_provider = std::env::var_os("MEGACODE_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_MODEL", "gpt-5.4");
+    crate::megacode_core::env::set_var("MEGACODE_PROVIDER", "openai");
 
     let app = App::new_for_remote(None);
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "gpt-5.4"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_name(&app),
+        crate::megacode_tui::tui::TuiState::provider_name(&app),
         "openai"
     );
 
     if let Some(prev_model) = prev_model {
-        crate::alphacode_core::env::set_var("ALPHACODE_MODEL", prev_model);
+        crate::megacode_core::env::set_var("MEGACODE_MODEL", prev_model);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
     }
     if let Some(prev_provider) = prev_provider {
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", prev_provider);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER", prev_provider);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
     }
 }
 
@@ -558,11 +558,11 @@ fn test_remote_header_keeps_known_model_during_brief_loading_session_phase() {
     let mut app = App::new_for_remote(None);
     app.session.model = Some("claude-fable-5".to_string());
     app.set_remote_startup_phase(
-        crate::alphacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
+        crate::megacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
     );
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "claude-fable-5"
     );
 
@@ -571,7 +571,7 @@ fn test_remote_header_keeps_known_model_during_brief_loading_session_phase() {
     app.remote_startup_phase_started =
         Some(std::time::Instant::now() - std::time::Duration::from_secs(5));
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "loading session… 5s"
     );
 }
@@ -588,7 +588,7 @@ fn test_remote_effort_identity_falls_back_to_session_model_before_history() {
 
     let (provider, model) = app.remote_effort_identity();
     assert_eq!(model.as_deref(), Some("claude-fable-5"));
-    let efforts = crate::alphacode_tui::tui::app::inferred_reasoning_efforts(
+    let efforts = crate::megacode_tui::tui::app::inferred_reasoning_efforts(
         provider.as_deref(),
         model.as_deref(),
     );
@@ -613,21 +613,21 @@ fn test_info_widget_remote_openai_uses_remote_provider_for_usage_and_context() {
     app.remote_provider_name = Some("OpenAI".to_string());
     app.remote_provider_model = Some("gpt-5.4".to_string());
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::Oauth);
+        Some(crate::megacode_provider_core::ResolvedCredential::Oauth);
     app.update_context_limit_for_model("gpt-5.4");
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
 
     assert_eq!(data.provider_name.as_deref(), Some("OpenAI"));
     assert_eq!(data.model.as_deref(), Some("gpt-5.4"));
     assert_eq!(data.context_limit, Some(1_000_000));
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
+        crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
     );
     assert_eq!(
         data.usage_info.as_ref().map(|info| info.provider),
-        Some(crate::alphacode_tui::tui::info_widget::UsageProvider::OpenAI)
+        Some(crate::megacode_tui::tui::info_widget::UsageProvider::OpenAI)
     );
 }
 
@@ -638,12 +638,12 @@ fn test_info_widget_remote_model_falls_back_to_model_provider_detection() {
     app.remote_provider_model = Some("gpt-5.4".to_string());
     app.update_context_limit_for_model("gpt-5.4");
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
 
     assert_eq!(data.context_limit, Some(1_000_000));
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+        crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
     );
     assert!(
         data.usage_info.is_none(),
@@ -666,7 +666,7 @@ fn test_info_widget_dark_provider_falls_back_to_accrued_cost() {
 
     // No accrued spend and a non-pool model: there is genuinely nothing to
     // show, so the widget stays dark (same contract as before the fallback).
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert!(
         data.usage_info.is_none(),
         "unbilled unknown provider must stay dark"
@@ -674,11 +674,11 @@ fn test_info_widget_dark_provider_falls_back_to_accrued_cost() {
 
     // Once dollars were accrued for the session, the widget exposes them.
     app.cost.total_cost = 0.37;
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     let usage = data.usage_info.as_ref().expect("accrued cost must surface");
     assert_eq!(
         usage.provider,
-        crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+        crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
     );
     assert!(usage.available);
     assert!((usage.total_cost - 0.37f32).abs() < f32::EPSILON);
@@ -687,7 +687,7 @@ fn test_info_widget_dark_provider_falls_back_to_accrued_cost() {
 
 #[test]
 fn test_remote_super_space_routes_next_prompt_to_new_session() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.input = "hello from split".to_string();
@@ -695,7 +695,7 @@ fn test_remote_super_space_routes_next_prompt_to_new_session() {
 
         let rt = tokio::runtime::Runtime::new().expect("runtime");
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         rt.block_on(app.handle_remote_key(KeyCode::Char(' '), KeyModifiers::SUPER, &mut remote))
             .expect("Super+Space should arm routing");
@@ -746,7 +746,7 @@ fn effort_acknowledgments_preserve_confirmed_state_and_ignore_older_requests() {
     app.note_remote_effort_request(20, "xhigh".into());
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     assert!(app.handle_server_event(
         crate::protocol::ServerEvent::ReasoningEffortChanged {
             id: 19,
@@ -824,7 +824,7 @@ fn effort_controls_use_remote_capabilities_and_do_not_mutate_the_local_stand_in(
 
 #[test]
 fn saving_local_effort_replaces_stale_session_effort_with_the_effective_value() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.session.reasoning_effort = Some("swarm-deep".into());
         app.persist_local_reasoning_effort();
@@ -833,20 +833,20 @@ fn saving_local_effort_replaces_stale_session_effort_with_the_effective_value() 
         let persisted =
             crate::session::Session::load(&app.session.id).expect("reload saved session");
         assert_eq!(persisted.reasoning_effort, effective);
-        crate::alphacode_app_core::session_effort::forget_session_effort(&app.session.id);
+        crate::megacode_app_core::session_effort::forget_session_effort(&app.session.id);
     });
 }
 
 #[test]
 fn effort_requests_survive_initial_history_but_not_a_session_switch() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.remote_session_id = None;
         app.note_remote_effort_request(5, "high".into());
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         let history = |id, session: &str| {
             serde_json::from_value::<crate::protocol::ServerEvent>(
                 serde_json::json!({"type":"history", "id":id, "session_id":session, "messages":[]}),

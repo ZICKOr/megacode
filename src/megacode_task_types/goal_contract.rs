@@ -304,7 +304,7 @@ impl GoalContract {
         // effects, so conservatively require fresh verification. Shell/MCP
         // mutations are not classified here and still require explicit review.
         if matches!(
-            crate::alphacode_tool_types::resolve_tool_name(observation.tool_name),
+            crate::megacode_tool_types::resolve_tool_name(observation.tool_name),
             "write" | "edit" | "multiedit" | "apply_patch"
         ) {
             self.criterion_evidence.clear();

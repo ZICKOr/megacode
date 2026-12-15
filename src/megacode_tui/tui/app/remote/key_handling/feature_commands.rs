@@ -47,7 +47,7 @@ pub(super) async fn handle(
             label,
             pending,
             list.join(" · "),
-            crate::alphacode_tui::tui::keybind::effort_switch_keys_label()
+            crate::megacode_tui::tui::keybind::effort_switch_keys_label()
         )));
         return Ok(true);
     }
@@ -202,7 +202,7 @@ pub(super) async fn handle(
         return Ok(true);
     }
 
-    if crate::alphacode_tui::tui::app::auth::handle_account_command_remote(app, trimmed, remote)
+    if crate::megacode_tui::tui::app::auth::handle_account_command_remote(app, trimmed, remote)
         .await?
     {
         return Ok(true);
@@ -512,7 +512,7 @@ pub(super) async fn handle(
         // Full transcript discard: diagrams and side panel pages
         // are both orphaned (same rationale as
         // reset_current_session; side panel is #605).
-        crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+        crate::megacode_tui::tui::mermaid::clear_active_diagrams();
         super::super::super::commands_review::clear_side_panel_for_new_session(app);
         app.is_processing = false;
         app.status = ProcessingStatus::Idle;

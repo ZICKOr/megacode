@@ -49,9 +49,9 @@ impl App {
     /// Called from the periodic tick loops (local and remote). Trims retained
     /// heap once per idle period, going quiet until the next busy->idle edge.
     pub(super) fn maybe_release_idle_heap(&mut self) {
-        let idle = !crate::alphacode_tui::tui::TuiState::is_processing(self)
+        let idle = !crate::megacode_tui::tui::TuiState::is_processing(self)
             && self.streaming.streaming_text.is_empty()
-            && crate::alphacode_tui::tui::TuiState::time_since_activity(self)
+            && crate::megacode_tui::tui::TuiState::time_since_activity(self)
                 .is_none_or(|since| since >= IDLE_TRIM_AFTER);
 
         let now = std::time::Instant::now();

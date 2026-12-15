@@ -2,14 +2,14 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 /// Map provider-side tool names to the canonical lowercase name used across
-/// the TUI. This mirrors `alphacode_tool_types::resolve_tool_name` (plus the
+/// the TUI. This mirrors `megacode_tool_types::resolve_tool_name` (plus the
 /// Anthropic OAuth PascalCase aliases) so surfaces show one friendly name even
 /// for nested `batch` subcalls that bypass the provider-side reverse map.
 ///
 /// One intentional divergence: the core registry maps `grep`/`file_grep`/`Grep`
-/// to `alphagrep` (the runtime replacement), but the display layer keeps them
+/// to `megagrep` (the runtime replacement), but the display layer keeps them
 /// as `grep` so summary arms for both the legacy `grep` schema (`pattern`/`path`)
-/// and `alphagrep` (query/mode) stay distinguishable.
+/// and `megagrep` (query/mode) stay distinguishable.
 pub fn canonical_tool_name(name: &str) -> &str {
     match name {
         "communicate" => "swarm",

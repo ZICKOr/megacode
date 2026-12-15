@@ -68,7 +68,7 @@ impl std::fmt::Debug for ClaudeCredentials {
     }
 }
 
-/// Represents a named Anthropic OAuth account stored in alphacode's auth.json.
+/// Represents a named Anthropic OAuth account stored in megacode's auth.json.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct AnthropicAccount {
     pub label: String,
@@ -108,10 +108,10 @@ fn redact_token(token: &str) -> String {
     format!("{head}...{tail}")
 }
 
-/// Multi-account alphacode auth.json format.
+/// Multi-account megacode auth.json format.
 /// Backwards-compatible: also reads the old single-account `{"anthropic": {...}}` layout.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct AlphacodeAuthFile {
+pub struct MegacodeAuthFile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub anthropic_accounts: Vec<AnthropicAccount>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -137,24 +137,24 @@ const ACCOUNT_LABEL_PREFIX: &str = "claude";
 /// Set the runtime override for the active account label.
 /// This allows `/account switch <label>` to take effect without rewriting the file.
 pub fn set_active_account_override(label: Option<String>) {
-    crate::alphacode_base::auth::account_store::set_runtime_active_override(
+    crate::megacode_base::auth::account_store::set_runtime_active_override(
         ACCOUNT_LABEL_PREFIX,
         label,
     );
 }
 
 pub fn get_active_account_override() -> Option<String> {
-    crate::alphacode_base::auth::account_store::runtime_active_override(ACCOUNT_LABEL_PREFIX)
+    crate::megacode_base::auth::account_store::runtime_active_override(ACCOUNT_LABEL_PREFIX)
 }
 
 pub fn primary_account_label() -> String {
-    crate::alphacode_base::auth::account_store::canonical_account_label(ACCOUNT_LABEL_PREFIX, 1)
+    crate::megacode_base::auth::account_store::canonical_account_label(ACCOUNT_LABEL_PREFIX, 1)
 }
 
 pub fn next_account_label() -> Result<String> {
     let auth = load_auth_file()?;
     Ok(
-        crate::alphacode_base::auth::account_store::next_account_label(
+        crate::megacode_base::auth::account_store::next_account_label(
             ACCOUNT_LABEL_PREFIX,
             auth.anthropic_accounts.len(),
         ),
@@ -164,7 +164,7 @@ pub fn next_account_label() -> Result<String> {
 pub fn login_target_label(requested: Option<&str>) -> Result<String> {
     let auth = load_auth_file()?;
     Ok(
-        crate::alphacode_base::auth::account_store::login_target_label(
+        crate::megacode_base::auth::account_store::login_target_label(
             ACCOUNT_LABEL_PREFIX,
             requested,
             auth.active_anthropic_account,
@@ -174,8 +174,8 @@ pub fn login_target_label(requested: Option<&str>) -> Result<String> {
     )
 }
 
-fn relabel_accounts(auth: &mut AlphacodeAuthFile) -> bool {
-    let outcome = crate::alphacode_base::auth::account_store::relabel_accounts(
+fn relabel_accounts(auth: &mut MegacodeAuthFile) -> bool {
+    let outcome = crate::megacode_base::auth::account_store::relabel_accounts(
         ACCOUNT_LABEL_PREFIX,
         &mut auth.anthropic_accounts,
         &mut auth.active_anthropic_account,
@@ -332,23 +332,23 @@ fn opencode_path() -> Result<PathBuf> {
     crate::storage::user_home_path(".local/share/opencode/auth.json")
 }
 
-pub fn alphacode_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("auth.json"))
+pub fn megacode_path() -> Result<PathBuf> {
+    Ok(crate::storage::megacode_dir()?.join("auth.json"))
 }
 
 // ---- Multi-account helpers ----
 
-/// Read the alphacode auth file, auto-migrating from legacy format if needed.
-pub fn load_auth_file() -> Result<AlphacodeAuthFile> {
-    let path = alphacode_path()?;
+/// Read the megacode auth file, auto-migrating from legacy format if needed.
+pub fn load_auth_file() -> Result<MegacodeAuthFile> {
+    let path = megacode_path()?;
     if !path.exists() {
-        return Ok(AlphacodeAuthFile::default());
+        return Ok(MegacodeAuthFile::default());
     }
 
     crate::storage::harden_secret_file_permissions(&path);
 
-    let mut auth: AlphacodeAuthFile = crate::storage::read_json(&path)
-        .with_context(|| format!("Could not read alphacode credentials from {:?}", path))?;
+    let mut auth: MegacodeAuthFile = crate::storage::read_json(&path)
+        .with_context(|| format!("Could not read megacode credentials from {:?}", path))?;
 
     if auth.anthropic_accounts.is_empty()
         && let Some(legacy) = auth.anthropic.take()
@@ -378,11 +378,11 @@ pub fn load_auth_file() -> Result<AlphacodeAuthFile> {
     Ok(auth)
 }
 
-/// Write the alphacode auth file (multi-account format).
-pub fn save_auth_file(auth: &AlphacodeAuthFile) -> Result<()> {
-    let auth_path = alphacode_path()?;
+/// Write the megacode auth file (multi-account format).
+pub fn save_auth_file(auth: &MegacodeAuthFile) -> Result<()> {
+    let auth_path = megacode_path()?;
 
-    let clean = AlphacodeAuthFile {
+    let clean = MegacodeAuthFile {
         anthropic_accounts: auth.anthropic_accounts.clone(),
         active_anthropic_account: auth.active_anthropic_account.clone(),
         anthropic: None,
@@ -401,7 +401,7 @@ pub fn list_accounts() -> Result<Vec<AnthropicAccount>> {
 /// Get the label of the currently active account (runtime override > file > first account).
 pub fn active_account_label() -> Option<String> {
     let auth = load_auth_file().ok()?;
-    crate::alphacode_base::auth::account_store::active_account_label(
+    crate::megacode_base::auth::account_store::active_account_label(
         get_active_account_override(),
         auth.active_anthropic_account,
         &auth.anthropic_accounts,
@@ -412,7 +412,7 @@ pub fn active_account_label() -> Option<String> {
 /// Persist the active account choice to disk (and set the runtime override).
 pub fn set_active_account(label: &str) -> Result<()> {
     let mut auth = load_auth_file()?;
-    crate::alphacode_base::auth::account_store::set_active_account(
+    crate::megacode_base::auth::account_store::set_active_account(
         label,
         &auth.anthropic_accounts,
         &mut auth.active_anthropic_account,
@@ -427,7 +427,7 @@ pub fn set_active_account(label: &str) -> Result<()> {
 /// Add or update an account. Returns the label used.
 pub fn upsert_account(account: AnthropicAccount) -> Result<String> {
     let mut auth = load_auth_file()?;
-    let label = crate::alphacode_base::auth::account_store::upsert_account(
+    let label = crate::megacode_base::auth::account_store::upsert_account(
         ACCOUNT_LABEL_PREFIX,
         &mut auth.anthropic_accounts,
         &mut auth.active_anthropic_account,
@@ -533,7 +533,7 @@ pub fn has_unconsented_external_auth() -> Option<ExternalClaudeAuthSource> {
                     source.source_id(),
                     &path,
                 ) || crate::config::Config::external_auth_source_allowed_for_path(
-                    crate::alphacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
+                    crate::megacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
                     &path,
                 )
             }
@@ -553,7 +553,7 @@ pub fn trust_external_auth_source(source: ExternalClaudeAuthSource) -> Result<()
     crate::config::Config::allow_external_auth_source_for_path(source.source_id(), &path)?;
     if matches!(source, ExternalClaudeAuthSource::OpenCode) {
         crate::config::Config::allow_external_auth_source_for_path(
-            crate::alphacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
+            crate::megacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
             &path,
         )?;
     }
@@ -576,7 +576,7 @@ pub fn is_max_subscription() -> bool {
 }
 
 /// Load credentials for the active Anthropic account.
-/// Falls through Claude Code -> alphacode accounts -> OpenCode, preferring non-expired tokens.
+/// Falls through Claude Code -> megacode accounts -> OpenCode, preferring non-expired tokens.
 pub fn load_credentials() -> Result<ClaudeCredentials> {
     let now_ms = chrono::Utc::now().timestamp_millis();
 
@@ -606,7 +606,7 @@ pub fn load_credentials() -> Result<ClaudeCredentials> {
     // cheap and never prompts, so it is consulted live on the hot path (after
     // the user has approved importing Claude Code native credentials). The
     // macOS Keychain is NOT read here: it can trigger an interactive unlock
-    // prompt, so it is read once at import time and copied into alphacode's own
+    // prompt, so it is read once at import time and copied into megacode's own
     // auth.json (see `import_native_credentials_into_account`).
     if native_source_allowed()
         && let Some(creds) = load_claude_code_env_credentials()
@@ -617,11 +617,11 @@ pub fn load_credentials() -> Result<ClaudeCredentials> {
         expired_candidates.push(("claude-native", creds));
     }
 
-    if let Ok(creds) = load_alphacode_credentials() {
+    if let Ok(creds) = load_megacode_credentials() {
         if creds.expires_at > now_ms {
             return Ok(creds);
         }
-        expired_candidates.push(("alphacode", creds));
+        expired_candidates.push(("megacode", creds));
     }
 
     if opencode_path()
@@ -631,7 +631,7 @@ pub fn load_credentials() -> Result<ClaudeCredentials> {
                 OPENCODE_AUTH_SOURCE_ID,
                 &path,
             ) || crate::config::Config::external_auth_source_allowed_for_path_cached(
-                crate::alphacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
+                crate::megacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID,
                 &path,
             )
         })
@@ -648,10 +648,10 @@ pub fn load_credentials() -> Result<ClaudeCredentials> {
         return Ok(creds);
     }
 
-    anyhow::bail!("No Claude OAuth credentials found (checked Claude Code, alphacode, OpenCode)")
+    anyhow::bail!("No Claude OAuth credentials found (checked Claude Code, megacode, OpenCode)")
 }
 
-/// Load credentials for a specific alphacode account by label.
+/// Load credentials for a specific megacode account by label.
 pub fn load_credentials_for_account(label: &str) -> Result<ClaudeCredentials> {
     let auth = load_auth_file()?;
     let account = auth
@@ -669,11 +669,11 @@ pub fn load_credentials_for_account(label: &str) -> Result<ClaudeCredentials> {
     })
 }
 
-/// Load credentials from the active alphacode account (multi-account aware).
-fn load_alphacode_credentials() -> Result<ClaudeCredentials> {
+/// Load credentials from the active megacode account (multi-account aware).
+fn load_megacode_credentials() -> Result<ClaudeCredentials> {
     let auth = load_auth_file()?;
     if auth.anthropic_accounts.is_empty() {
-        anyhow::bail!("No anthropic accounts configured in alphacode auth.json");
+        anyhow::bail!("No anthropic accounts configured in megacode auth.json");
     }
 
     let active_label = get_active_account_override()
@@ -685,7 +685,7 @@ fn load_alphacode_credentials() -> Result<ClaudeCredentials> {
         .iter()
         .find(|a| a.label == active_label)
         .or_else(|| auth.anthropic_accounts.first())
-        .context("No anthropic accounts in alphacode auth.json")?;
+        .context("No anthropic accounts in megacode auth.json")?;
 
     Ok(ClaudeCredentials {
         access_token: account.access.clone(),
@@ -914,13 +914,13 @@ pub fn trust_native_source() -> Result<()> {
 }
 
 /// Read Claude Code's native credentials once (Keychain or env token) and copy
-/// them into a alphacode-managed Anthropic account so future loads and token
-/// refreshes are served from alphacode's own `auth.json`.
+/// them into a megacode-managed Anthropic account so future loads and token
+/// refreshes are served from megacode's own `auth.json`.
 ///
 /// This is the durable import path for the macOS Keychain: we do not want to
 /// hit the Keychain on every request (it can prompt to unlock), so we snapshot
 /// the credentials at import time. The OAuth refresh token is long-lived and
-/// rotates into alphacode's store on refresh, so the copy stays usable after the
+/// rotates into megacode's store on refresh, so the copy stays usable after the
 /// original Claude Code token expires.
 ///
 /// Returns the label of the account the credentials were stored under.
@@ -965,7 +965,7 @@ pub fn load_opencode_credentials() -> Result<ClaudeCredentials> {
             subscription_type: Some("max".to_string()),
         })
         .or_else(|| {
-            crate::alphacode_base::auth::external::load_anthropic_oauth_tokens().map(|tokens| {
+            crate::megacode_base::auth::external::load_anthropic_oauth_tokens().map(|tokens| {
                 ClaudeCredentials {
                     access_token: tokens.access_token,
                     refresh_token: tokens.refresh_token,

@@ -1,12 +1,12 @@
 #![cfg_attr(test, allow(clippy::items_after_test_module))]
 
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::auth::lifecycle::{AuthActivationRequest, AuthActivationResult};
-use crate::alphacode_app_core::protocol::{AuthChanged, NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::auth::lifecycle::{AuthActivationRequest, AuthActivationResult};
+use crate::megacode_app_core::protocol::{AuthChanged, NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::{
     ModelCatalogRefreshSummary, ModelRoute, Provider, RouteSelection,
 };
-use crate::alphacode_provider_core::ModelCatalogSnapshot;
+use crate::megacode_provider_core::ModelCatalogSnapshot;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
@@ -499,7 +499,7 @@ pub(super) async fn handle_cycle_model(
 }
 
 fn premium_mode_label(mode: crate::provider::copilot::PremiumMode) -> &'static str {
-    use crate::alphacode_app_core::provider::copilot::PremiumMode;
+    use crate::megacode_app_core::provider::copilot::PremiumMode;
     match mode {
         PremiumMode::Zero => "zero premium requests",
         PremiumMode::OnePerSession => "one premium per session",
@@ -529,7 +529,7 @@ pub(super) async fn handle_set_premium_mode(
     agent: &Arc<Mutex<Agent>>,
     client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
 ) {
-    use crate::alphacode_app_core::provider::copilot::PremiumMode;
+    use crate::megacode_app_core::provider::copilot::PremiumMode;
 
     let premium_mode = match mode {
         2 => PremiumMode::Zero,
@@ -768,8 +768,8 @@ pub(super) async fn handle_refresh_models(
 
 fn send_catalog_activity(client_event_tx: &mpsc::UnboundedSender<ServerEvent>, message: &str) {
     let _ = client_event_tx.send(ServerEvent::Notification {
-        from_session: "alphacode".to_string(),
-        from_name: Some("Alphacode".to_string()),
+        from_session: "megacode".to_string(),
+        from_name: Some("Megacode".to_string()),
         notification_type: NotificationType::Message {
             scope: Some("catalog_activity".to_string()),
             channel: None,
@@ -1003,7 +1003,7 @@ pub(super) async fn handle_notify_auth_changed(
     client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
 ) {
     let refresh_started = Instant::now();
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     let (session_id, before_snapshot) = if let Ok(agent_guard) = agent.try_lock() {
         (
             agent_guard.session_id().to_string(),
@@ -1042,14 +1042,14 @@ pub(super) async fn handle_notify_auth_changed(
             return;
         }
         let activation =
-            crate::alphacode_base::auth::lifecycle::activate_auth_change(&activation_request);
-        // Snapshot which providers alphacode now believes are configured right after
+            crate::megacode_base::auth::lifecycle::activate_auth_change(&activation_request);
+        // Snapshot which providers megacode now believes are configured right after
         // an auth change activates. This is the cornerstone for diagnosing
         // "logged in but model picker still empty / only OpenAI+Anthropic" and
         // "paste key silently returns to menu" reports (#312, #292, #304): if a
         // provider the user just configured is not Available here, the failure is
         // upstream of the picker.
-        crate::alphacode_base::auth::AuthStatus::check_fast().log_snapshot("auth_changed");
+        crate::megacode_base::auth::AuthStatus::check_fast().log_snapshot("auth_changed");
         let mut bus_rx = crate::bus::Bus::global().subscribe();
         let AuthRefreshTargets {
             providers,
@@ -1175,7 +1175,7 @@ pub(super) async fn handle_notify_auth_changed(
         } else {
             if prefer_strongest {
                 if let Some(route) =
-                    crate::alphacode_base::auth::lifecycle::globally_preferred_default_route(
+                    crate::megacode_base::auth::lifecycle::globally_preferred_default_route(
                         &latest_snapshot.model_routes,
                     )
                 {
@@ -1187,7 +1187,7 @@ pub(super) async fn handle_notify_auth_changed(
                     .await;
                 }
             } else if let Some(model_to_select) =
-                crate::alphacode_base::auth::lifecycle::provider_model_to_select_after_auth(
+                crate::megacode_base::auth::lifecycle::provider_model_to_select_after_auth(
                     &activation,
                     latest_snapshot.provider_model.as_deref(),
                     &latest_snapshot.model_routes,
@@ -1213,12 +1213,11 @@ pub(super) async fn handle_notify_auth_changed(
             before_snapshot.model_routes,
             latest_snapshot.model_routes.clone(),
         );
-        let catalog_invariants =
-            crate::alphacode_base::auth::lifecycle::validate_catalog_invariants(
-                &activation,
-                latest_snapshot.provider_model.as_deref(),
-                &latest_snapshot.model_routes,
-            );
+        let catalog_invariants = crate::megacode_base::auth::lifecycle::validate_catalog_invariants(
+            &activation,
+            latest_snapshot.provider_model.as_deref(),
+            &latest_snapshot.model_routes,
+        );
         let catalog_warning = catalog_invariants.warning_message();
         let catalog_message = format_auth_catalog_refresh_complete(
             activation
@@ -1259,9 +1258,9 @@ pub(super) async fn handle_switch_anthropic_account(
     agent: &Arc<Mutex<Agent>>,
     client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
 ) {
-    match crate::alphacode_base::auth::claude::set_active_account(&label) {
+    match crate::megacode_base::auth::claude::set_active_account(&label) {
         Ok(()) => {
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             spawn_account_switch_refresh(
                 id,
                 "anthropic",
@@ -1285,9 +1284,9 @@ pub(super) async fn handle_switch_openai_account(
     agent: &Arc<Mutex<Agent>>,
     client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
 ) {
-    match crate::alphacode_base::auth::codex::set_active_account(&label) {
+    match crate::megacode_base::auth::codex::set_active_account(&label) {
         Ok(()) => {
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             spawn_account_switch_refresh(id, "openai", Arc::clone(agent), client_event_tx.clone());
         }
         Err(e) => {

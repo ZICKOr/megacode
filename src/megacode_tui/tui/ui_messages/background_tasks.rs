@@ -56,7 +56,7 @@ pub(crate) fn render_background_task_message(
             } else {
                 format!("✗ bg {} failed · {}", task_label, parsed.task_id)
             },
-            crate::alphacode_tui_style::theme::error_color(),
+            crate::megacode_tui_style::theme::error_color(),
             rgb(255, 150, 150),
             rgb(255, 225, 225),
         )

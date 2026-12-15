@@ -1,7 +1,7 @@
 //! Per-platform keybinding default registry, provenance metadata, and a
 //! validation/"check" layer.
 //!
-//! Historically alphacode used a single shared list of default keybindings for
+//! Historically megacode used a single shared list of default keybindings for
 //! every platform, and macOS support was implemented purely as a runtime
 //! translation layer (mapping Option-inserted Unicode characters and `Cmd`
 //! fallbacks back onto the shared `Alt`/`Ctrl` defaults).
@@ -316,9 +316,9 @@ pub const KEYBINDING_DEFAULTS: &[KeybindingDefault] = &[
     },
     KeybindingDefault {
         id: "new_terminal",
-        description: "Spawn a fresh alphacode session in a new terminal window",
+        description: "Spawn a fresh megacode session in a new terminal window",
         // Companion to the system-wide launch hotkey (Cmd+; / Alt+;): the
-        // shifted variant spawns a new session from inside alphacode, reusing the
+        // shifted variant spawns a new session from inside megacode, reusing the
         // current session's working directory. Note: many macOS terminals
         // intercept Cmd combos, so this only fires when the terminal forwards
         // the key to the TUI.
@@ -328,7 +328,7 @@ pub const KEYBINDING_DEFAULTS: &[KeybindingDefault] = &[
     KeybindingDefault {
         id: "open_resume",
         description: "Open the /resume session picker",
-        // Cmd+B is free in alphacode on macOS. On Windows/Linux, Ctrl+R is already
+        // Cmd+B is free in megacode on macOS. On Windows/Linux, Ctrl+R is already
         // taken by session recovery, so use Alt+R there.
         macos: PlatformDefault::dev("cmd+b"),
         other: PlatformDefault::dev("alt+r"),

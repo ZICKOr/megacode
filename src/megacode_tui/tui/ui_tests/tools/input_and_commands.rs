@@ -437,7 +437,7 @@ fn test_tool_summary_bash_truncation_keeps_start_and_end() {
         id: "call_bash_middle".to_string(),
         name: "bash".to_string(),
         input: serde_json::json!({
-            "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_flat_subcall_params_include_read_details -- --nocapture"
+            "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_flat_subcall_params_include_read_details -- --nocapture"
         }),
         intent: None,
         thought_signature: None,
@@ -460,7 +460,7 @@ fn test_tool_summary_bash_keeps_full_command_when_width_fits() {
         id: "call_bash_full".to_string(),
         name: "bash".to_string(),
         input: serde_json::json!({
-            "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
+            "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
         }),
         intent: None,
         thought_signature: None,
@@ -470,16 +470,16 @@ fn test_tool_summary_bash_keeps_full_command_when_width_fits() {
 
     assert_eq!(
         summary,
-        "$ cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
+        "$ cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
     );
     assert!(!summary.contains('…'), "summary={summary:?}");
 }
 
 #[test]
-fn test_alphagrep_summary_uses_default_grep_mode_query() {
+fn test_megagrep_summary_uses_default_grep_mode_query() {
     let tool = ToolCall {
-        id: "alphagrep-default-mode".to_string(),
-        name: "alphagrep".to_string(),
+        id: "megagrep-default-mode".to_string(),
+        name: "megagrep".to_string(),
         input: serde_json::json!({
             "query": "pending_soft_interrupt",
             "path": "src/tui"
@@ -720,37 +720,37 @@ fn test_tool_summary_browser_eval_truncates_script() {
 }
 
 #[test]
-fn test_tool_summary_alphagrep_smart_uses_terms_subject_relation() {
+fn test_tool_summary_megagrep_smart_uses_terms_subject_relation() {
     let tool = ToolCall {
-        id: "alphagrep-smart-terms".to_string(),
-        name: "alphagrep".to_string(),
+        id: "megagrep-smart-terms".to_string(),
+        name: "megagrep".to_string(),
         input: serde_json::json!({
             "mode": "smart",
-            "terms": ["subject:alphagrep", "relation:build_args", "path:src/tool"]
+            "terms": ["subject:megagrep", "relation:build_args", "path:src/tool"]
         }),
         intent: None,
         thought_signature: None,
     };
 
     let summary = tools_ui::get_tool_summary_with_budget(&tool, 50, Some(200));
-    assert_eq!(summary, "smart alphagrep:build_args");
+    assert_eq!(summary, "smart megagrep:build_args");
 }
 
 #[test]
-fn test_tool_summary_alphagrep_smart_uses_query_subject_relation() {
+fn test_tool_summary_megagrep_smart_uses_query_subject_relation() {
     let tool = ToolCall {
-        id: "alphagrep-smart-query".to_string(),
-        name: "alphagrep".to_string(),
+        id: "megagrep-smart-query".to_string(),
+        name: "megagrep".to_string(),
         input: serde_json::json!({
             "mode": "smart",
-            "query": "subject:alphagrep relation:build_args path:src/tool"
+            "query": "subject:megagrep relation:build_args path:src/tool"
         }),
         intent: None,
         thought_signature: None,
     };
 
     let summary = tools_ui::get_tool_summary_with_budget(&tool, 50, Some(200));
-    assert_eq!(summary, "smart alphagrep:build_args");
+    assert_eq!(summary, "smart megagrep:build_args");
 }
 
 #[test]

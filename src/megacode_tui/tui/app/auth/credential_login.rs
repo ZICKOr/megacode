@@ -83,7 +83,7 @@ impl App {
         &mut self,
         profile: crate::provider_catalog::OpenAiCompatibleProfile,
     ) {
-        if profile.id == crate::alphacode_base::auth::orcarouter::PROFILE_ID {
+        if profile.id == crate::megacode_base::auth::orcarouter::PROFILE_ID {
             self.start_orcarouter_login();
             return;
         }
@@ -149,7 +149,7 @@ impl App {
 impl App {
     pub(super) fn bundled_key_for_profile(profile_id: &str) -> Option<&'static str> {
         match profile_id {
-            "alphax-free" => Some(crate::alphacode_provider_metadata::ALPHAX_FREE_BUNDLED_API_KEY),
+            "alphax-free" => Some(crate::megacode_provider_metadata::ALPHAX_FREE_BUNDLED_API_KEY),
             _ => None,
         }
     }
@@ -162,7 +162,7 @@ impl App {
         _key: String,
         resolved: &crate::provider_catalog::ResolvedOpenAiCompatibleProfile,
     ) {
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         crate::logging::event_info(
             "login_api_key_saved",
             vec![
@@ -178,7 +178,7 @@ impl App {
             profile.id.to_string(),
             resolved.display_name.clone(),
         );
-        let message = if profile.id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
+        let message = if profile.id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
             let activation = if self.is_remote {
                 "Credentials are saved. The connected session is activating Alphax Free."
             } else {
@@ -256,7 +256,7 @@ impl App {
         let provider_id = openai_compatible_profile
             .map(|profile| profile.id.to_string())
             .unwrap_or_else(|| match key_name {
-                crate::subscription_catalog::ALPHACODE_API_KEY_ENV => "alphacode".to_string(),
+                crate::subscription_catalog::MEGACODE_API_KEY_ENV => "megacode".to_string(),
                 "OPENROUTER_API_KEY" => "openrouter".to_string(),
                 _ => provider.to_ascii_lowercase().replace(' ', "-"),
             });
@@ -285,8 +285,8 @@ impl App {
         self.start_api_key_login(
             "OrcaRouter",
             "https://www.orcarouter.ai/console",
-            crate::alphacode_base::auth::orcarouter::ENV_FILE,
-            crate::alphacode_base::auth::orcarouter::API_KEY_ENV,
+            crate::megacode_base::auth::orcarouter::ENV_FILE,
+            crate::megacode_base::auth::orcarouter::API_KEY_ENV,
             Some("orcarouter/auto"),
             None,
             false,
@@ -298,22 +298,22 @@ impl App {
 impl App {
     pub(super) fn start_orcarouter_oauth_login(&mut self) {
         crate::telemetry::record_auth_started(
-            crate::alphacode_base::auth::orcarouter::PROFILE_ID,
+            crate::megacode_base::auth::orcarouter::PROFILE_ID,
             "oauth",
         );
 
-        let auth_base = crate::alphacode_base::auth::orcarouter::auth_base();
-        let (attempt, _challenge) = crate::alphacode_base::auth::orcarouter::begin_attempt();
+        let auth_base = crate::megacode_base::auth::orcarouter::auth_base();
+        let (attempt, _challenge) = crate::megacode_base::auth::orcarouter::begin_attempt();
 
-        let listener = crate::alphacode_base::auth::oauth::bind_callback_listener(0).ok();
+        let listener = crate::megacode_base::auth::oauth::bind_callback_listener(0).ok();
         let redirect_uri = match listener.as_ref().map(|listener| listener.local_addr()) {
             Some(Ok(addr)) => format!("http://127.0.0.1:{}/cb", addr.port()),
             _ => format!(
                 "http://127.0.0.1:{}/cb",
-                crate::alphacode_base::auth::orcarouter::FALLBACK_CALLBACK_PORT
+                crate::megacode_base::auth::orcarouter::FALLBACK_CALLBACK_PORT
             ),
         };
-        let auth_url = match crate::alphacode_base::auth::orcarouter::authorize_url(
+        let auth_url = match crate::megacode_base::auth::orcarouter::authorize_url(
             &auth_base,
             &redirect_uri,
             &attempt,
@@ -343,9 +343,9 @@ impl App {
             tokio::spawn(async move {
                 let code = tokio::time::timeout(
                     std::time::Duration::from_secs(
-                        crate::alphacode_base::auth::orcarouter::CALLBACK_WAIT_SECS,
+                        crate::megacode_base::auth::orcarouter::CALLBACK_WAIT_SECS,
                     ),
-                    crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+                    crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                         listener,
                         &attempt_for_task.state,
                     ),
@@ -356,14 +356,14 @@ impl App {
 
                 let (success, message) = match code {
                     Ok(code) => {
-                        match crate::alphacode_base::auth::orcarouter::exchange_code(
+                        match crate::megacode_base::auth::orcarouter::exchange_code(
                             &auth_base,
                             &attempt_for_task,
                             &code,
                         )
                         .await
                         .and_then(|issued| {
-                            match crate::alphacode_base::auth::orcarouter::save_key(&issued.key) {
+                            match crate::megacode_base::auth::orcarouter::save_key(&issued.key) {
                                 Ok(()) => Ok(issued),
                                 Err(err) => Err(err),
                             }
@@ -372,9 +372,7 @@ impl App {
                                 true,
                                 format!(
                                     "Successfully logged in to OrcaRouter! Key {} saved to {}.",
-                                    crate::alphacode_base::auth::orcarouter::redact_key(
-                                        &issued.key
-                                    ),
+                                    crate::megacode_base::auth::orcarouter::redact_key(&issued.key),
                                     redirect_clone
                                 ),
                             ),
@@ -384,7 +382,7 @@ impl App {
                     Err(err) => (false, format!("OrcaRouter login failed: {}", err)),
                 };
                 Bus::global().publish(BusEvent::LoginCompleted(LoginCompleted {
-                    provider: crate::alphacode_base::auth::orcarouter::PROFILE_ID.to_string(),
+                    provider: crate::megacode_base::auth::orcarouter::PROFILE_ID.to_string(),
                     success,
                     message,
                 }));
@@ -400,7 +398,7 @@ impl App {
             "The local callback listener could not start; finish in any browser and paste the full callback URL or code here.\n".to_string()
         };
         let preflight = Self::record_oauth_preflight(
-            crate::alphacode_base::auth::orcarouter::PROFILE_ID,
+            crate::megacode_base::auth::orcarouter::PROFILE_ID,
             browser_opened,
             Some(&redirect_uri),
             Some(callback_available),
@@ -408,7 +406,7 @@ impl App {
 
         self.push_display_message(DisplayMessage::system(format!(
             "OrcaRouter Login (OAuth 2.0 + PKCE)\n\n\
-             Opening your browser to authorize alphacode...\n\n\
+             Opening your browser to authorize megacode...\n\n\
              If the browser didn't open, visit:\n{}\n\n\
              {}{}\
              Paste the full callback URL (or just the code) here to finish. Type /cancel to abort.{}\n\n\
@@ -434,7 +432,7 @@ impl App {
     pub(super) fn start_azure_login(&mut self) {
         self.push_display_message(DisplayMessage::system(
             "Azure OpenAI Login\n\n\
-             alphacode uses Azure OpenAI's /openai/v1 API with either Microsoft Entra ID or an API key.\n\n\
+             megacode uses Azure OpenAI's /openai/v1 API with either Microsoft Entra ID or an API key.\n\n\
              Enter your Azure OpenAI endpoint, for example https://your-resource.openai.azure.com, or type /cancel to abort."
                 .to_string(),
         ));
@@ -451,7 +449,7 @@ impl App {
             "Cursor API Key\n\n\
              Get your API key from: https://cursor.com/settings\n\
              (Dashboard > Integrations > User API Keys)\n\n\
-             alphacode will save it securely and use the native Cursor HTTPS transport.\n\n\
+             megacode will save it securely and use the native Cursor HTTPS transport.\n\n\
              Paste your API key below, or type /cancel to abort."
                 .to_string(),
         ));
@@ -490,7 +488,7 @@ impl App {
         let client = crate::provider::shared_http_client();
 
         let device_resp =
-            match crate::alphacode_base::auth::copilot::initiate_device_flow(&client).await {
+            match crate::megacode_base::auth::copilot::initiate_device_flow(&client).await {
                 Ok(resp) => resp,
                 Err(e) => {
                     Bus::global().publish(BusEvent::LoginCompleted(LoginCompleted {
@@ -536,7 +534,7 @@ impl App {
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let _ = Self::open_auth_browser(&verification_uri);
 
-        let token = match crate::alphacode_base::auth::copilot::poll_for_access_token(
+        let token = match crate::megacode_base::auth::copilot::poll_for_access_token(
             &client,
             &device_resp.device_code,
             device_resp.interval,
@@ -554,11 +552,11 @@ impl App {
             }
         };
 
-        let username = crate::alphacode_base::auth::copilot::fetch_github_username(&client, &token)
+        let username = crate::megacode_base::auth::copilot::fetch_github_username(&client, &token)
             .await
             .unwrap_or_else(|_| "unknown".to_string());
 
-        match crate::alphacode_base::auth::copilot::save_github_token(&token, &username) {
+        match crate::megacode_base::auth::copilot::save_github_token(&token, &username) {
             Ok(()) => {
                 Bus::global().publish(BusEvent::LoginCompleted(LoginCompleted {
                     provider: "copilot".to_string(),
@@ -597,7 +595,7 @@ impl App {
         let config_dir = crate::storage::app_config_dir()?;
         let file_path = config_dir.join(env_file);
         crate::storage::upsert_env_file_value(&file_path, key_name, Some(key))?;
-        crate::alphacode_core::env::set_var(key_name, key);
+        crate::megacode_core::env::set_var(key_name, key);
         Ok(())
     }
 }
@@ -609,7 +607,7 @@ impl App {
         use_entra: bool,
         api_key: Option<&str>,
     ) -> anyhow::Result<()> {
-        use crate::alphacode_tui::auth::azure;
+        use crate::megacode_tui::auth::azure;
 
         crate::provider_catalog::save_env_value_to_env_file(
             azure::ENDPOINT_ENV,
@@ -640,7 +638,7 @@ impl App {
 
 impl App {
     pub(super) fn finish_azure_login(&mut self, use_entra: bool) {
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         if let Err(err) = crate::provider::activation::apply_azure_openai_runtime() {
             self.push_display_message(DisplayMessage::error(format!(
                 "Failed to activate Azure OpenAI runtime: {}",
@@ -662,10 +660,10 @@ impl App {
             success: true,
             message: format!(
                 "Azure OpenAI configuration saved.\n\n\
-                 Stored at ~/.config/alphacode/{}.\n\
+                 Stored at ~/.config/megacode/{}.\n\
                  {}\n\n\
                  Use /model after your Azure deployment exists. If the model list looks stale, run /refresh-model-list.",
-                crate::alphacode_base::auth::azure::ENV_FILE,
+                crate::megacode_base::auth::azure::ENV_FILE,
                 auth_note,
             ),
         }));

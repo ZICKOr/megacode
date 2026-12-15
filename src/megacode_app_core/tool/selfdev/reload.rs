@@ -1,14 +1,14 @@
 use super::*;
-pub use crate::alphacode_selfdev_types::ReloadRecoveryDirective;
+pub use crate::megacode_selfdev_types::ReloadRecoveryDirective;
 
 impl ReloadContext {
     pub fn path_for_session(session_id: &str) -> Result<std::path::PathBuf> {
         crate::todo::validate_session_id(session_id)?;
-        Ok(storage::alphacode_dir()?.join(format!("reload-context-{session_id}.json")))
+        Ok(storage::megacode_dir()?.join(format!("reload-context-{session_id}.json")))
     }
 
     fn legacy_path() -> Result<std::path::PathBuf> {
-        Ok(storage::alphacode_dir()?.join("reload-context.json"))
+        Ok(storage::megacode_dir()?.join("reload-context.json"))
     }
 
     pub fn save(&self) -> Result<()> {
@@ -179,7 +179,7 @@ pub fn persisted_background_tasks_note(session_id: &str) -> String {
     // notify/wake, so they need no agent action. Only blocking awaits, whose
     // socket waiter dies with the old process, must be rerun by the agent.
     let pending_awaits: Vec<_> =
-        crate::alphacode_app_core::server::pending_await_members_for_session(session_id)
+        crate::megacode_app_core::server::pending_await_members_for_session(session_id)
             .into_iter()
             .filter(|state| !state.background)
             .collect();
@@ -234,21 +234,21 @@ impl SelfDevTool {
         working_dir: Option<&std::path::Path>,
     ) -> Result<ToolOutput> {
         let repo_dir = resolve_selfdev_reload_repo_dir(working_dir)
-            .ok_or_else(|| anyhow::anyhow!("Could not find alphacode repository directory"))?;
+            .ok_or_else(|| anyhow::anyhow!("Could not find megacode repository directory"))?;
 
         let target_binary = build::find_dev_binary(&repo_dir)
             .unwrap_or_else(|| build::release_binary_path(&repo_dir));
         // In a test session the rest of this method fakes the build source,
         // hash and published state, so the real on-disk binary check is both
         // inconsistent and environment-dependent (CI builds a release binary;
-        // a local debug/selfdev checkout may not have target/release/alphacode).
+        // a local debug/selfdev checkout may not have target/release/megacode).
         // Skipping it lets the reload-signal/ack contract be exercised
         // deterministically regardless of which profile was built locally.
         if !SelfDevTool::is_test_session() && !target_binary.exists() {
             return Ok(ToolOutput::new(
                 format!(
                     "No binary found at {}.\n\
-                     Run 'alphacode self-dev --build' first, or build with 'scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode' and then try reload again.",
+                     Run 'megacode self-dev --build' first, or build with 'scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode' and then try reload again.",
                     target_binary.display()
                 )
                 .to_string(),
@@ -270,7 +270,7 @@ impl SelfDevTool {
             build::current_source_state(&repo_dir)?
         };
         let hash = source.version_label.clone();
-        let version_before = crate::alphacode_build_meta::version().to_string();
+        let version_before = crate::megacode_build_meta::version().to_string();
         let published = if SelfDevTool::is_test_session() {
             None
         } else {

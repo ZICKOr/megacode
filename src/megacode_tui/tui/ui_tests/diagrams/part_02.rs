@@ -352,7 +352,7 @@ fn test_pinned_diagram_probe_reports_full_inner_usage_in_viewport_mode() {
 
 #[test]
 fn test_query_font_size_returns_valid_dimensions() {
-    let font = crate::alphacode_tui::tui::mermaid::get_font_size();
+    let font = crate::megacode_tui::tui::mermaid::get_font_size();
     if let Some((w, h)) = font {
         assert!(w > 0, "font width should be positive, got {}", w);
         assert!(h > 0, "font height should be positive, got {}", h);

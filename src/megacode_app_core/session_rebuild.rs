@@ -2,21 +2,21 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::process::{Command as ProcessCommand, ExitStatus};
 
-use crate::alphacode_app_core::bus::{Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus};
-use crate::alphacode_app_core::{build, update};
+use crate::megacode_app_core::bus::{Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus};
+use crate::megacode_app_core::{build, update};
 
 pub fn hot_rebuild(session_id: &str) -> Result<()> {
     let cwd = std::env::current_dir()?;
     let repo_dir = build::get_repo_dir()
-        .ok_or_else(|| anyhow::anyhow!("Could not find alphacode repository"))?;
+        .ok_or_else(|| anyhow::anyhow!("Could not find megacode repository"))?;
 
-    eprintln!("Rebuilding alphacode with session {}...", session_id);
+    eprintln!("Rebuilding megacode with session {}...", session_id);
     pull_latest_changes_for_rebuild(&repo_dir);
     run_release_build(&repo_dir)?;
     run_release_tests(&repo_dir)?;
     install_local_release_with_warning(&repo_dir);
 
-    let is_selfdev = crate::alphacode_selfdev_types::client_selfdev_requested();
+    let is_selfdev = crate::megacode_selfdev_types::client_selfdev_requested();
     let exe = rebuild_reload_candidate(&repo_dir, is_selfdev);
     if !exe.exists() {
         anyhow::bail!("Binary not found at {:?}", exe);
@@ -60,7 +60,7 @@ fn run_release_tests(repo_dir: &Path) -> Result<()> {
 }
 
 fn run_cargo_release_step(repo_dir: &Path, args: &[&str]) -> Result<ExitStatus> {
-    Ok(crate::alphacode_base::platform::helper_command("cargo")
+    Ok(crate::megacode_base::platform::helper_command("cargo")
         .args(args)
         .current_dir(repo_dir)
         .status()?)
@@ -79,7 +79,7 @@ fn rebuild_reload_candidate(repo_dir: &Path, is_selfdev: bool) -> PathBuf {
 }
 
 fn exec_rebuilt_session(exe: &Path, session_id: &str, cwd: &Path, is_selfdev: bool) -> Result<()> {
-    crate::alphacode_core::env::set_var("ALPHACODE_RESUMING", "1");
+    crate::megacode_core::env::set_var("MEGACODE_RESUMING", "1");
 
     let mut cmd = ProcessCommand::new(exe);
     if is_selfdev {
@@ -94,7 +94,7 @@ fn exec_rebuilt_session(exe: &Path, session_id: &str, cwd: &Path, is_selfdev: bo
 fn run_background_session_rebuild(session_id: String) {
     let publisher = BackgroundRebuildPublisher::new(session_id);
     let Some(repo_dir) = build::get_repo_dir() else {
-        publisher.error("Rebuild failed: could not find the alphacode repository.");
+        publisher.error("Rebuild failed: could not find the megacode repository.");
         return;
     };
 
@@ -214,7 +214,7 @@ fn background_install_local_release(publisher: &BackgroundRebuildPublisher, repo
 }
 
 fn publish_rebuild_ready_or_error(publisher: BackgroundRebuildPublisher, repo_dir: &Path) {
-    let is_selfdev = crate::alphacode_selfdev_types::client_selfdev_requested();
+    let is_selfdev = crate::megacode_selfdev_types::client_selfdev_requested();
     let exe = build::preferred_reload_candidate(is_selfdev)
         .map(|(path, _)| path)
         .unwrap_or_else(|| build::release_binary_path(repo_dir));

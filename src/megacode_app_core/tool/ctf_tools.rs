@@ -49,7 +49,7 @@ async fn run_python_script(
     let timeout = timeout.unwrap_or(CTF_TOOL_TIMEOUT);
 
     let dir = tempfile::Builder::new()
-        .prefix(&format!("alphacode_{label}_"))
+        .prefix(&format!("megacode_{label}_"))
         .tempdir()?;
     let script_path = dir.path().join(format!("{label}.py"));
     std::fs::write(&script_path, script)?;
@@ -568,7 +568,7 @@ impl Tool for Z3Tool {
         // Pass a unique file instead of piping stdin so execution can share
         // the bounded process runner used by the other CTF tools. Solver output
         // can be enormous for a broad model, so `Command::output()` is unsafe.
-        let dir = tempfile::Builder::new().prefix("alphacode_z3_").tempdir()?;
+        let dir = tempfile::Builder::new().prefix("megacode_z3_").tempdir()?;
         let script_path = dir.path().join("query.smt2");
         std::fs::write(&script_path, &params.script)?;
 
@@ -935,7 +935,7 @@ impl Tool for GhidraTool {
 
         let headless = find_ghidra_headless()?;
         let project_dir = tempfile::Builder::new()
-            .prefix("alphacode_ghidra_")
+            .prefix("megacode_ghidra_")
             .tempdir()?;
 
         let mut args = vec![
@@ -1473,12 +1473,12 @@ impl Tool for FlagScannerTool {
             for mat in regex.find_iter(haystack.as_ref()) {
                 total_flags_found = total_flags_found.saturating_add(1);
                 if results.len() < FLAG_SCANNER_MAX_RESULTS {
-                    let matched = crate::alphacode_core::util::truncate_str(
+                    let matched = crate::megacode_core::util::truncate_str(
                         mat.as_str(),
                         FLAG_SCANNER_MAX_RESULT_CHARS,
                     );
                     let full_path = file_path.display().to_string();
-                    let path_label = crate::alphacode_core::util::truncate_str(&full_path, 500);
+                    let path_label = crate::megacode_core::util::truncate_str(&full_path, 500);
                     results.push(format!("{path_label}: {matched}"));
                 } else {
                     scan_truncated = true;
@@ -1815,10 +1815,7 @@ impl Tool for CtfAutoSolverTool {
                 continue;
             };
             files_searched += 1;
-            loop {
-                let Ok(n) = std::io::Read::read(&mut f, &mut buf) else {
-                    break;
-                };
+            while let Ok(n) = std::io::Read::read(&mut f, &mut buf) {
                 if n == 0 {
                     break;
                 }

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
 
-const ALLOW_LEGACY_AUTH_ENV: &str = "ALPHACODE_ALLOW_CODEX_LEGACY_AUTH";
+const ALLOW_LEGACY_AUTH_ENV: &str = "MEGACODE_ALLOW_CODEX_LEGACY_AUTH";
 pub const LEGACY_CODEX_AUTH_SOURCE_ID: &str = "openai_codex_auth_json";
 
 pub struct CodexCredentials {
@@ -68,7 +68,7 @@ fn redact_token(token: &str) -> String {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct AlphacodeOpenAiAuthFile {
+pub struct MegacodeOpenAiAuthFile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub openai_accounts: Vec<OpenAiAccount>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -96,24 +96,24 @@ const ACCOUNT_LABEL_PREFIX: &str = "openai";
 /// Set the runtime override for the active account label.
 /// This allows `/account switch <label>` to take effect without rewriting the file.
 pub fn set_active_account_override(label: Option<String>) {
-    crate::alphacode_base::auth::account_store::set_runtime_active_override(
+    crate::megacode_base::auth::account_store::set_runtime_active_override(
         ACCOUNT_LABEL_PREFIX,
         label,
     );
 }
 
 pub fn get_active_account_override() -> Option<String> {
-    crate::alphacode_base::auth::account_store::runtime_active_override(ACCOUNT_LABEL_PREFIX)
+    crate::megacode_base::auth::account_store::runtime_active_override(ACCOUNT_LABEL_PREFIX)
 }
 
 pub fn primary_account_label() -> String {
-    crate::alphacode_base::auth::account_store::canonical_account_label(ACCOUNT_LABEL_PREFIX, 1)
+    crate::megacode_base::auth::account_store::canonical_account_label(ACCOUNT_LABEL_PREFIX, 1)
 }
 
 pub fn next_account_label() -> Result<String> {
     let auth = load_auth_file()?;
     Ok(
-        crate::alphacode_base::auth::account_store::next_account_label(
+        crate::megacode_base::auth::account_store::next_account_label(
             ACCOUNT_LABEL_PREFIX,
             auth.openai_accounts.len(),
         ),
@@ -123,7 +123,7 @@ pub fn next_account_label() -> Result<String> {
 pub fn login_target_label(requested: Option<&str>) -> Result<String> {
     let auth = load_auth_file()?;
     Ok(
-        crate::alphacode_base::auth::account_store::login_target_label(
+        crate::megacode_base::auth::account_store::login_target_label(
             ACCOUNT_LABEL_PREFIX,
             requested,
             auth.active_openai_account,
@@ -133,8 +133,8 @@ pub fn login_target_label(requested: Option<&str>) -> Result<String> {
     )
 }
 
-fn relabel_accounts(auth: &mut AlphacodeOpenAiAuthFile) -> bool {
-    let outcome = crate::alphacode_base::auth::account_store::relabel_accounts(
+fn relabel_accounts(auth: &mut MegacodeOpenAiAuthFile) -> bool {
+    let outcome = crate::megacode_base::auth::account_store::relabel_accounts(
         ACCOUNT_LABEL_PREFIX,
         &mut auth.openai_accounts,
         &mut auth.active_openai_account,
@@ -148,8 +148,8 @@ fn relabel_accounts(auth: &mut AlphacodeOpenAiAuthFile) -> bool {
     outcome.changed
 }
 
-fn alphacode_auth_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("openai-auth.json"))
+fn megacode_auth_path() -> Result<PathBuf> {
+    Ok(crate::storage::megacode_dir()?.join("openai-auth.json"))
 }
 
 fn legacy_auth_path() -> Result<PathBuf> {
@@ -200,14 +200,14 @@ pub fn has_unconsented_legacy_credentials() -> bool {
     legacy_auth_source_exists() && !legacy_auth_allowed()
 }
 
-pub fn load_auth_file() -> Result<AlphacodeOpenAiAuthFile> {
-    let path = alphacode_auth_path()?;
+pub fn load_auth_file() -> Result<MegacodeOpenAiAuthFile> {
+    let path = megacode_auth_path()?;
     let mut auth = if path.exists() {
         crate::storage::harden_secret_file_permissions(&path);
         crate::storage::read_json(&path)
             .with_context(|| format!("Could not read OpenAI credentials from {:?}", path))?
     } else {
-        AlphacodeOpenAiAuthFile::default()
+        MegacodeOpenAiAuthFile::default()
     };
 
     if relabel_accounts(&mut auth) {
@@ -220,9 +220,9 @@ pub fn load_auth_file() -> Result<AlphacodeOpenAiAuthFile> {
     Ok(auth)
 }
 
-pub fn save_auth_file(auth: &AlphacodeOpenAiAuthFile) -> Result<()> {
-    let auth_path = alphacode_auth_path()?;
-    let clean = AlphacodeOpenAiAuthFile {
+pub fn save_auth_file(auth: &MegacodeOpenAiAuthFile) -> Result<()> {
+    let auth_path = megacode_auth_path()?;
+    let clean = MegacodeOpenAiAuthFile {
         openai_accounts: auth.openai_accounts.clone(),
         active_openai_account: auth.active_openai_account.clone(),
     };
@@ -238,7 +238,7 @@ pub fn list_accounts() -> Result<Vec<OpenAiAccount>> {
 
 pub fn active_account_label() -> Option<String> {
     let auth = load_auth_file().ok()?;
-    crate::alphacode_base::auth::account_store::active_account_label(
+    crate::megacode_base::auth::account_store::active_account_label(
         get_active_account_override(),
         auth.active_openai_account,
         &auth.openai_accounts,
@@ -248,7 +248,7 @@ pub fn active_account_label() -> Option<String> {
 
 pub fn set_active_account(label: &str) -> Result<()> {
     let mut auth = load_auth_file()?;
-    crate::alphacode_base::auth::account_store::set_active_account(
+    crate::megacode_base::auth::account_store::set_active_account(
         label,
         &auth.openai_accounts,
         &mut auth.active_openai_account,
@@ -262,7 +262,7 @@ pub fn set_active_account(label: &str) -> Result<()> {
 
 pub fn upsert_account(account: OpenAiAccount) -> Result<String> {
     let mut auth = load_auth_file()?;
-    let label = crate::alphacode_base::auth::account_store::upsert_account(
+    let label = crate::megacode_base::auth::account_store::upsert_account(
         ACCOUNT_LABEL_PREFIX,
         &mut auth.openai_accounts,
         &mut auth.active_openai_account,
@@ -380,7 +380,7 @@ fn load_oauth_credentials_internal(return_expired: bool) -> Result<CodexCredenti
     let mut expired_candidates: Vec<(&str, CodexCredentials)> = Vec::new();
     let legacy_allowed = legacy_auth_allowed();
 
-    if let Ok(creds) = load_alphacode_credentials() {
+    if let Ok(creds) = load_megacode_credentials() {
         if creds
             .expires_at
             .map(|expires_at| expires_at > now_ms)
@@ -388,7 +388,7 @@ fn load_oauth_credentials_internal(return_expired: bool) -> Result<CodexCredenti
         {
             return Ok(creds);
         }
-        expired_candidates.push(("alphacode", creds));
+        expired_candidates.push(("megacode", creds));
     }
 
     if legacy_allowed && let Ok(creds) = load_legacy_oauth_credentials() {
@@ -402,7 +402,7 @@ fn load_oauth_credentials_internal(return_expired: bool) -> Result<CodexCredenti
         expired_candidates.push(("legacy", creds));
     }
 
-    if let Some(tokens) = crate::alphacode_base::auth::external::load_openai_oauth_tokens() {
+    if let Some(tokens) = crate::megacode_base::auth::external::load_openai_oauth_tokens() {
         let creds = CodexCredentials {
             access_token: tokens.access_token,
             refresh_token: tokens.refresh_token,
@@ -475,10 +475,10 @@ pub fn upsert_account_from_tokens(
     upsert_account(account_from_credentials(label, &creds, email))
 }
 
-fn load_alphacode_credentials() -> Result<CodexCredentials> {
+fn load_megacode_credentials() -> Result<CodexCredentials> {
     let auth = load_auth_file()?;
     if auth.openai_accounts.is_empty() {
-        anyhow::bail!("No OpenAI accounts configured in alphacode auth file")
+        anyhow::bail!("No OpenAI accounts configured in megacode auth file")
     }
 
     let active_label = get_active_account_override()
@@ -490,7 +490,7 @@ fn load_alphacode_credentials() -> Result<CodexCredentials> {
         .iter()
         .find(|account| account.label == active_label)
         .or_else(|| auth.openai_accounts.first())
-        .context("No OpenAI accounts in alphacode auth file")?;
+        .context("No OpenAI accounts in megacode auth file")?;
 
     Ok(credentials_from_account(account))
 }
@@ -606,7 +606,7 @@ fn decode_jwt_payload(token: &str) -> Option<Value> {
 /// Derive an access-token expiry (epoch millis) from the JWT `exp` claim.
 ///
 /// The Codex CLI's `auth.json` does not persist an `expires_at`; it only stores
-/// the raw tokens plus a `last_refresh` timestamp. Without an expiry, alphacode
+/// the raw tokens plus a `last_refresh` timestamp. Without an expiry, megacode
 /// would never *proactively* refresh an imported token and would send a stale
 /// (often already-expired) access token on the first request, triggering a 401
 /// and an unnecessary "token refresh needed" / re-login. The OpenAI access
@@ -615,7 +615,7 @@ fn decode_jwt_payload(token: &str) -> Option<Value> {
 pub(crate) fn expires_at_from_access_token(access_token: &str) -> Option<i64> {
     let payload = decode_jwt_payload(access_token)?;
     let exp = payload.get("exp")?.as_i64()?;
-    // `exp` is in seconds since epoch; the rest of alphacode tracks expiry in millis.
+    // `exp` is in seconds since epoch; the rest of megacode tracks expiry in millis.
     exp.checked_mul(1000)
 }
 

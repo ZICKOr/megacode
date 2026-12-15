@@ -56,14 +56,14 @@ interface ConversationViewProps {
 
 function dispatchPrefillPrompt(prompt: string, images?: string[]) {
   window.dispatchEvent(
-    new CustomEvent('alphacode:prefill-prompt', {
+    new CustomEvent('megacode:prefill-prompt', {
       detail: { prompt, focus: true, images },
     })
   );
 }
 
 function dispatchOpenModelPicker() {
-  window.dispatchEvent(new CustomEvent('alphacode:open-model-picker'));
+  window.dispatchEvent(new CustomEvent('megacode:open-model-picker'));
 }
 
 export function ConversationView({
@@ -1445,7 +1445,7 @@ function MarkdownHtml({ html, highlightQuery }: { html: string; highlightQuery?:
         event.preventDefault();
         const href = link.getAttribute('href') || '';
         if (href.startsWith('#workspace-file:')) {
-          window.dispatchEvent(new CustomEvent('alphacode:open-workspace-file', {
+          window.dispatchEvent(new CustomEvent('megacode:open-workspace-file', {
             detail: { path: decodeURIComponent(href.slice('#workspace-file:'.length)) },
           }));
         } else openExternalLink(href);

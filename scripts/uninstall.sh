@@ -3,19 +3,19 @@
 set -euo pipefail
 
 # --- Determine paths (mirrors install.sh and launcher_dir() in Rust) ---
-PREFIX="${MEGACODE_PREFIX:-${ALPHACODE_PREFIX:-$HOME/.local}}"
-BIN_DIR="${MEGACODE_BIN_DIR:-${ALPHACODE_BIN_DIR:-$PREFIX/bin}}"
+PREFIX="${MEGACODE_PREFIX:-${MEGACODE_PREFIX:-$HOME/.local}}"
+BIN_DIR="${MEGACODE_BIN_DIR:-${MEGACODE_BIN_DIR:-$PREFIX/bin}}"
 TARGET="$BIN_DIR/megacode"
 
 # Custom install dir overrides everything.
-INSTALL_OVERRIDE="${MEGACODE_INSTALL_DIR:-${ALPHACODE_INSTALL_DIR:-}}"
+INSTALL_OVERRIDE="${MEGACODE_INSTALL_DIR:-${MEGACODE_INSTALL_DIR:-}}"
 if [ -n "$INSTALL_OVERRIDE" ]; then
   BIN_DIR="$INSTALL_OVERRIDE"
   TARGET="$BIN_DIR/megacode"
 fi
 
-# MEGACODE_HOME / ALPHACODE_HOME sandboxed layout.
-HOME_OVERRIDE="${MEGACODE_HOME:-${ALPHACODE_HOME:-}}"
+# MEGACODE_HOME / MEGACODE_HOME sandboxed layout.
+HOME_OVERRIDE="${MEGACODE_HOME:-${MEGACODE_HOME:-}}"
 if [ -n "$HOME_OVERRIDE" ]; then
   BIN_DIR="$HOME_OVERRIDE/bin"
   TARGET="$BIN_DIR/megacode"
@@ -28,11 +28,11 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/megacode"
 found_any=false
 for candidate in \
   "$TARGET" \
-  "$BIN_DIR/alphacode" \
+  "$BIN_DIR/megacode" \
   "$HOME/.local/bin/megacode" \
   "$HOME/.local/bin/megacode.exe" \
-  "$HOME/.local/bin/alphacode" \
-  "$HOME/.local/bin/alphacode.exe" \
+  "$HOME/.local/bin/megacode" \
+  "$HOME/.local/bin/megacode.exe" \
 ; do
   if [ -e "$candidate" ] || [ -L "$candidate" ]; then
     rm -f "$candidate"
@@ -50,8 +50,8 @@ fi
 for dir_path in \
   "$HOME_DIR" \
   "$CONFIG_DIR" \
-  "$HOME/.alphacode" \
-  "${XDG_CONFIG_HOME:-$HOME/.config}/alphacode" \
+  "$HOME/.megacode" \
+  "${XDG_CONFIG_HOME:-$HOME/.config}/megacode" \
 ; do
   if [ -d "$dir_path" ]; then
     rm -rf "$dir_path"
@@ -60,7 +60,7 @@ for dir_path in \
 done
 
 # --- macOS hotkey LaunchAgent ---
-for plist_name in com.megacode.hotkey.plist com.alphacode.hotkey.plist; do
+for plist_name in com.megacode.hotkey.plist com.megacode.hotkey.plist; do
   PLIST="$HOME/Library/LaunchAgents/$plist_name"
   if [ -f "$PLIST" ]; then
     launchctl unload "$PLIST" 2>/dev/null || true

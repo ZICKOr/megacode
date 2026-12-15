@@ -1,9 +1,9 @@
 //! OpenRouter / OpenAI-compatible provider runtime (aggregator with
 //! provider-routing features, plus direct profile endpoints like DeepSeek and
-//! NVIDIA NIM), moved out of `alphacode-base` so provider edits compile only this
+//! NVIDIA NIM), moved out of `megacode-base` so provider edits compile only this
 //! crate plus a binary relink instead of rebuilding the base -> app-core ->
 //! tui spine. The binary's composition root registers a parameterized factory
-//! with `crate::alphacode_base::provider::external::register_openrouter_factory`.
+//! with `crate::megacode_base::provider::external::register_openrouter_factory`.
 
 //! OpenRouter API provider
 //!
@@ -14,9 +14,9 @@
 //! - Provider routing: Ranks providers using OpenRouter's endpoint API data (throughput, uptime, cost, cache support)
 //! - Provider pinning: Pins to a provider per-session for cache locality; refreshes pin on cache hits
 //! - Cache support: Automatically injects cache breakpoints when provider supports caching
-//! - Manual pinning: Set ALPHACODE_OPENROUTER_PROVIDER or use model@Provider syntax
+//! - Manual pinning: Set MEGACODE_OPENROUTER_PROVIDER or use model@Provider syntax
 
-use crate::alphacode_base::provider_catalog::{
+use crate::megacode_base::provider_catalog::{
     OPENAI_COMPAT_PROFILE, is_safe_env_file_name, is_safe_env_key_name,
     load_api_key_from_env_or_config, load_env_value_from_env_or_config, normalize_api_base,
     openai_compat_base_is_local, openai_compat_chat_completions_url, openai_compat_models_url,
@@ -24,17 +24,17 @@ use crate::alphacode_base::provider_catalog::{
     openai_compatible_profile_static_context_limits, openai_compatible_profile_static_models,
     openai_compatible_profiles, resolve_openai_compatible_profile,
 };
-use crate::alphacode_message_types::{
+use crate::megacode_message_types::{
     CacheControl, ContentBlock, Message, Role, StreamEvent, ToolDefinition,
 };
-use crate::alphacode_provider_core::request_audit::{AuditedSend as _, BlockingAuditedSend as _};
-use crate::alphacode_provider_core::{EventStream, Provider};
-pub use crate::alphacode_provider_openrouter::{
+use crate::megacode_provider_core::request_audit::{AuditedSend as _, BlockingAuditedSend as _};
+use crate::megacode_provider_core::{EventStream, Provider};
+pub use crate::megacode_provider_openrouter::{
     EndpointInfo, ModelInfo, ModelPricing, ModelTimestampIndex, ProviderRouting,
     all_model_timestamps, load_endpoints_disk_cache_public, load_model_pricing_disk_cache_public,
     load_model_timestamp_index, model_created_timestamp, model_created_timestamp_from_index,
 };
-use crate::alphacode_provider_openrouter::{
+use crate::megacode_provider_openrouter::{
     KIMI_FALLBACK_PROVIDERS, ModelCatalogRefreshState, ModelsCache, ParsedProvider, PinSource,
     ProviderPin, current_unix_secs, known_providers, load_endpoints_disk_cache, parse_model_spec,
     save_disk_cache_with_source, save_disk_cache_with_source_for_namespace,
@@ -62,7 +62,7 @@ const RETRY_BASE_DELAY_MS: u64 = 1000;
 const DEFAULT_API_BASE: &str = "https://openrouter.ai/api/v1";
 const DEFAULT_API_KEY_NAME: &str = "OPENROUTER_API_KEY";
 const DEFAULT_ENV_FILE: &str = "openrouter.env";
-const OPENROUTER_TRANSPORT_STATE_ENV: &str = "ALPHACODE_OPENROUTER_TRANSPORT_STATE";
+const OPENROUTER_TRANSPORT_STATE_ENV: &str = "MEGACODE_OPENROUTER_TRANSPORT_STATE";
 const KIMI_CODING_USER_AGENT: &str = "claude-cli/1.0.0";
 const KIMI_CODING_X_APP: &str = "cli";
 
@@ -70,11 +70,11 @@ const KIMI_CODING_X_APP: &str = "cli";
 // requests whose User-Agent is not one of the agent clients the service
 // documents (Codex CLI, Claude Code, OpenCode, ...) are rejected with
 // HTTP 401 `unauthorized_client_error` ("unauthorized client detected")
-// before the bearer key is even evaluated. A plain alphacode UA is not on
+// before the bearer key is even evaluated. A plain megacode UA is not on
 // that list, so for this gateway we send the Codex CLI identity (verified
-// accepted) with alphacode's brand suffix appended. Overrideable for
+// accepted) with megacode's brand suffix appended. Overrideable for
 // service-side changes.
-const AGENTROUTER_USER_AGENT_ENV: &str = "ALPHACODE_AGENTROUTER_USER_AGENT";
+const AGENTROUTER_USER_AGENT_ENV: &str = "MEGACODE_AGENTROUTER_USER_AGENT";
 const AGENTROUTER_CLIENT_USER_AGENT: &str = "codex_cli_rs/0.44.0";
 
 // Opencode free-tier gateway headers: the opencode client sends these on
@@ -155,11 +155,11 @@ enum AuthHeaderMode {
 /// loopback endpoints so valid local requests are not prematurely cancelled,
 /// while cloud endpoints keep the globally configured budget.
 pub(crate) fn effective_stream_idle_timeout(api_base: &str) -> std::time::Duration {
-    let base = crate::alphacode_base::provider::stream_idle_timeout();
+    let base = crate::megacode_base::provider::stream_idle_timeout();
     if openai_compat_base_is_local(api_base) {
         let local_min = std::time::Duration::from_secs(600);
         // Allow explicit override for very slow hardware.
-        if let Ok(raw) = std::env::var("ALPHACODE_LOCAL_STREAM_IDLE_TIMEOUT_SECS")
+        if let Ok(raw) = std::env::var("MEGACODE_LOCAL_STREAM_IDLE_TIMEOUT_SECS")
             && let Ok(secs) = raw.trim().parse::<u64>()
             && secs >= 1
         {
@@ -185,7 +185,7 @@ fn estimated_prompt_bytes(value: &Value) -> usize {
                 Some("image_url" | "input_image")
             ) =>
         {
-            crate::alphacode_compaction_core::IMAGE_TOKEN_COST * 4
+            crate::megacode_compaction_core::IMAGE_TOKEN_COST * 4
         }
         Value::Object(fields) => fields
             .iter()
@@ -261,7 +261,7 @@ pub(crate) fn estimate_chat_request_breakdown(
 /// Require an input-overflow signal before learning a smaller context window.
 /// An ordinary HTTP 400 or diagnostic `n_ctx` field is not such a signal.
 pub(crate) fn response_body_reports_context_overflow(body: &str) -> bool {
-    crate::alphacode_provider_core::error_classification::is_context_limit_error(body)
+    crate::megacode_provider_core::error_classification::is_context_limit_error(body)
 }
 
 /// Process-wide map of server-reported context windows, keyed by
@@ -356,7 +356,7 @@ pub(crate) fn learned_context_limit(api_base: &str, model: &str) -> Option<usize
 
 /// How to raise the context window on a local server, phrased for the
 /// server actually in use. A local model started with Ollama's default
-/// (2048/4096) cannot fit alphacode's system prompt plus tool schemas, so
+/// (2048/4096) cannot fit megacode's system prompt plus tool schemas, so
 /// the fix has to name the right knob.
 pub(crate) fn local_endpoint_context_hint(api_base: &str) -> String {
     if !openai_compat_base_is_local(api_base) {
@@ -367,9 +367,9 @@ pub(crate) fn local_endpoint_context_hint(api_base: &str) -> String {
     let port = parsed.as_ref().and_then(|url| url.port());
     let is_ollama = port == Some(11434);
     if is_ollama {
-        return "Hint: Ollama's served window is set by `num_ctx` / `OLLAMA_CONTEXT_LENGTH`. Increase it enough to fit the estimated prompt plus reserved output, then reload the model. If the API does not report that configured value, set `ALPHACODE_OPENROUTER_CONTEXT_WINDOW` to the same value; this only adjusts Alphacode's guard and does not enlarge the server. Keep both values within your available memory. You can also compact with /compact.".to_string();
+        return "Hint: Ollama's served window is set by `num_ctx` / `OLLAMA_CONTEXT_LENGTH`. Increase it enough to fit the estimated prompt plus reserved output, then reload the model. If the API does not report that configured value, set `MEGACODE_OPENROUTER_CONTEXT_WINDOW` to the same value; this only adjusts Megacode's guard and does not enlarge the server. Keep both values within your available memory. You can also compact with /compact.".to_string();
     }
-    "Hint: compact the session (/compact), or increase the endpoint context (llama.cpp `-c <context>`; LM Studio sets Context Length in the model loader). If the API does not report that configured value, set `ALPHACODE_OPENROUTER_CONTEXT_WINDOW` to match it; this only adjusts Alphacode's guard and does not enlarge the server. Keep it within available memory and leave room for output.".to_string()
+    "Hint: compact the session (/compact), or increase the endpoint context (llama.cpp `-c <context>`; LM Studio sets Context Length in the model loader). If the API does not report that configured value, set `MEGACODE_OPENROUTER_CONTEXT_WINDOW` to match it; this only adjusts Megacode's guard and does not enlarge the server. Keep it within available memory and leave room for output.".to_string()
 }
 
 /// Conservative context fallback for direct local endpoints when no live
@@ -377,10 +377,10 @@ pub(crate) fn local_endpoint_context_hint(api_base: &str) -> String {
 ///
 /// Cloud unknown models fall back to the global 2B default elsewhere; local
 /// llama.cpp servers are typically 4K-32K, so returning 2B would let doomed
-/// oversized prompts through. Honors `ALPHACODE_OPENROUTER_CONTEXT_WINDOW`
+/// oversized prompts through. Honors `MEGACODE_OPENROUTER_CONTEXT_WINDOW`
 /// when set, else 16_384 (matches the recommended `llama-server -c 16384`).
 pub(crate) fn local_direct_context_fallback() -> usize {
-    if let Ok(raw) = std::env::var("ALPHACODE_OPENROUTER_CONTEXT_WINDOW")
+    if let Ok(raw) = std::env::var("MEGACODE_OPENROUTER_CONTEXT_WINDOW")
         && let Ok(value) = raw.trim().parse::<usize>()
         && value >= 1024
     {
@@ -405,9 +405,9 @@ pub enum OpenRouterTransportState {
     /// Real OpenRouter BYOK. The provider implementation is both the runtime identity
     /// and the HTTP transport.
     OpenRouterApiKey,
-    /// Alphacode subscription access currently reuses the OpenRouter HTTP slot, but is
+    /// Megacode subscription access currently reuses the OpenRouter HTTP slot, but is
     /// not user BYOK/OpenRouter billing.
-    AlphacodeSubscription,
+    MegacodeSubscription,
     /// A direct OpenAI-compatible endpoint that needs a user key, Azure credential,
     /// or provider-profile secret while reusing the OpenRouter-compatible transport.
     DirectApiKey,
@@ -425,8 +425,8 @@ impl OpenRouterTransportState {
             .map(|value| value.trim().to_ascii_lowercase())
             .filter(|value| !value.is_empty());
 
-        if matches!(runtime_provider.as_deref(), Some("alphacode")) {
-            return Self::AlphacodeSubscription;
+        if matches!(runtime_provider.as_deref(), Some("megacode")) {
+            return Self::MegacodeSubscription;
         }
 
         if matches!(runtime_provider.as_deref(), Some("openrouter")) {
@@ -438,7 +438,7 @@ impl OpenRouterTransportState {
         }
 
         if Self::runtime_provider_is_direct_compatible(runtime_provider.as_deref())
-            || std::env::var_os("ALPHACODE_NAMED_PROVIDER_PROFILE").is_some()
+            || std::env::var_os("MEGACODE_NAMED_PROVIDER_PROFILE").is_some()
         {
             return Self::DirectApiKey;
         }
@@ -462,16 +462,16 @@ impl OpenRouterTransportState {
             "openrouter" | "openrouter-api-key" | "openrouter_byok" | "openrouter-byok" => {
                 Some(Self::OpenRouterApiKey)
             }
-            "alphacode" | "alphacode-subscription" | "subscription" => {
-                Some(Self::AlphacodeSubscription)
+            "megacode" | "megacode-subscription" | "subscription" => {
+                Some(Self::MegacodeSubscription)
             }
             "direct" | "direct-api-key" | "openai-compatible" | "compatible-api-key" => {
                 Some(Self::DirectApiKey)
             }
             "direct-no-auth" | "no-auth" | "local" => Some(Self::DirectNoAuth),
             other => {
-                crate::alphacode_base::logging::warn(&format!(
-                    "Ignoring invalid {} '{}'; expected openrouter-api-key, alphacode-subscription, direct-api-key, or direct-no-auth",
+                crate::megacode_base::logging::warn(&format!(
+                    "Ignoring invalid {} '{}'; expected openrouter-api-key, megacode-subscription, direct-api-key, or direct-no-auth",
                     OPENROUTER_TRANSPORT_STATE_ENV, other
                 ));
                 None
@@ -482,7 +482,7 @@ impl OpenRouterTransportState {
     fn runtime_provider_is_direct_compatible(runtime_provider: Option<&str>) -> bool {
         matches!(runtime_provider, Some("openai-compatible" | "azure-openai"))
             || runtime_provider
-                .and_then(crate::alphacode_base::provider_catalog::openai_compatible_profile_by_id)
+                .and_then(crate::megacode_base::provider_catalog::openai_compatible_profile_by_id)
                 .is_some()
     }
 
@@ -531,7 +531,7 @@ fn apply_kimi_coding_agent_headers(
     if should_send_kimi_coding_agent_headers(api_base, model) {
         req.header(
             "User-Agent",
-            crate::alphacode_provider_core::with_alphacode_brand(KIMI_CODING_USER_AGENT),
+            crate::megacode_provider_core::with_megacode_brand(KIMI_CODING_USER_AGENT),
         )
         .header("x-app", KIMI_CODING_X_APP)
     } else {
@@ -565,7 +565,7 @@ pub fn apply_opencode_provider_headers(
     if let Some(version) = opencode_version() {
         builder = builder.header(
             "User-Agent",
-            crate::alphacode_provider_core::with_alphacode_brand(&format!("{OPENCODE_USER_AGENT_PREFIX}/{version} ai-sdk/provider-utils/4.0.23 runtime/bun/1.3.14")),
+            crate::megacode_provider_core::with_megacode_brand(&format!("{OPENCODE_USER_AGENT_PREFIX}/{version} ai-sdk/provider-utils/4.0.23 runtime/bun/1.3.14")),
         );
     }
     builder
@@ -598,7 +598,7 @@ impl ProviderAuth {
                 header_name, value, ..
             } => Ok(req.header(header_name, value)),
             Self::AzureEntra { .. } => {
-                let token = crate::alphacode_base::auth::azure::get_bearer_token().await?;
+                let token = crate::megacode_base::auth::azure::get_bearer_token().await?;
                 Ok(req.bearer_auth(token))
             }
             Self::None { .. } => Ok(req),
@@ -672,7 +672,7 @@ pub struct OpenRouterProvider {
     /// Extra top-level JSON object fields merged into every chat/completions
     /// request body (e.g. NVIDIA NIM DeepSeek-V4 `chat_template_kwargs`).
     /// Resolved once at construction from named-profile config or the
-    /// `ALPHACODE_OPENAI_EXTRA_BODY` env/env-file value.
+    /// `MEGACODE_OPENAI_EXTRA_BODY` env/env-file value.
     extra_body: Option<serde_json::Map<String, Value>>,
     static_models: Vec<String>,
     static_context_limits: HashMap<String, usize>,

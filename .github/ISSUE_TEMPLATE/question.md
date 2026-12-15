@@ -1,6 +1,6 @@
 ---
 name: Question
-about: Ask a question about using Alphacode
+about: Ask a question about using Megacode
 title: "[QUESTION] "
 labels: ["question"]
 assignees: []
@@ -18,7 +18,7 @@ assignees: []
 
 ## Environment
 
-- `alphacode --version`:
+- `megacode --version`:
 - OS:
 - Source build or prebuilt binary?
 

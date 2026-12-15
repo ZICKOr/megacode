@@ -1,4 +1,4 @@
-use crate::alphacode_message_types::{
+use crate::megacode_message_types::{
     ContentBlock, Message as ChatMessage, Role, TOOL_OUTPUT_MISSING_TEXT, ToolDefinition,
     sanitize_tool_id,
 };
@@ -59,7 +59,7 @@ pub fn add_max_token_parameter(body: &mut Value, model: &str, max_tokens: u32) {
     body[max_token_parameter_for_model(model)] = json!(max_tokens);
 }
 
-/// Build OpenAI-compatible messages array from alphacode's message format.
+/// Build OpenAI-compatible messages array from megacode's message format.
 ///
 /// Properly pairs tool_use blocks (in assistant messages) with their
 /// corresponding tool_result blocks (in user messages), handling out-of-order

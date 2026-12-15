@@ -1,8 +1,8 @@
-use crate::alphacode_tui::auth::AuthState;
-use crate::alphacode_tui::provider_catalog::LoginProviderDescriptor;
-use crate::alphacode_tui::tui::query_highlight;
-use crate::alphacode_tui_style::palette::{Role, role_color};
-use crate::alphacode_tui_style::rgb;
+use crate::megacode_tui::auth::AuthState;
+use crate::megacode_tui::provider_catalog::LoginProviderDescriptor;
+use crate::megacode_tui::tui::query_highlight;
+use crate::megacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_style::rgb;
 use crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{
     prelude::*,
@@ -791,7 +791,7 @@ fn provider_style(provider_id: &str) -> Style {
         | "cerebras"
         | "alibaba-coding-plan"
         | "antigravity"
-        | "alphacode" => Color::Rgb(189, 200, 255),
+        | "megacode" => Color::Rgb(189, 200, 255),
         _ => Color::Rgb(180, 190, 220),
     };
     Style::default().fg(color).bold()
@@ -818,7 +818,7 @@ fn provider_supports_named_accounts(provider: LoginProviderDescriptor) -> bool {
 }
 
 fn single_oauth_account_lines(provider_id: &str, empty_hint: &str) -> Vec<Line<'static>> {
-    let accounts: Vec<_> = crate::alphacode_base::auth::connected_oauth_accounts()
+    let accounts: Vec<_> = crate::megacode_base::auth::connected_oauth_accounts()
         .into_iter()
         .filter(|acc| acc.provider_id == provider_id)
         .collect();
@@ -901,8 +901,8 @@ fn account_detail_lines(provider: LoginProviderDescriptor) -> Vec<Line<'static>>
 }
 
 fn claude_account_lines() -> Vec<Line<'static>> {
-    let accounts = crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
-    let active_label = crate::alphacode_base::auth::claude::active_account_label();
+    let accounts = crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
+    let active_label = crate::megacode_base::auth::claude::active_account_label();
     let now_ms = chrono::Utc::now().timestamp_millis();
 
     let mut lines = vec![Line::from(vec![Span::styled(
@@ -923,7 +923,7 @@ fn claude_account_lines() -> Vec<Line<'static>> {
     }
 
     let active =
-        active_label.unwrap_or_else(crate::alphacode_base::auth::claude::primary_account_label);
+        active_label.unwrap_or_else(crate::megacode_base::auth::claude::primary_account_label);
     lines.push(Line::from(vec![Span::styled(
         format!("{} saved · active: {}", accounts.len(), active),
         Style::default().fg(muted_text()),
@@ -977,8 +977,8 @@ fn claude_account_lines() -> Vec<Line<'static>> {
 }
 
 fn openai_account_lines() -> Vec<Line<'static>> {
-    let accounts = crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
-    let active_label = crate::alphacode_base::auth::codex::active_account_label();
+    let accounts = crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
+    let active_label = crate::megacode_base::auth::codex::active_account_label();
     let now_ms = chrono::Utc::now().timestamp_millis();
 
     let mut lines = vec![Line::from(vec![Span::styled(
@@ -999,7 +999,7 @@ fn openai_account_lines() -> Vec<Line<'static>> {
     }
 
     let active =
-        active_label.unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
+        active_label.unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
     lines.push(Line::from(vec![Span::styled(
         format!("{} saved · active: {}", accounts.len(), active),
         Style::default().fg(muted_text()),
@@ -1298,7 +1298,7 @@ mod tests {
         let list_area = picker
             .last_provider_list_area
             .expect("render should record provider list area");
-        picker.handle_overlay_mouse(crate::alphacode_tui::tui::mouse_event(
+        picker.handle_overlay_mouse(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             list_area.x + 1,
             list_area.y + 1,

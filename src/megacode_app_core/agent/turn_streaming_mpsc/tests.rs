@@ -12,14 +12,14 @@ struct FailOnceProvider {
 }
 
 #[async_trait::async_trait]
-impl crate::alphacode_app_core::provider::Provider for FailOnceProvider {
+impl crate::megacode_app_core::provider::Provider for FailOnceProvider {
     async fn complete(
         &self,
         messages: &[Message],
         _tools: &[ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
+    ) -> anyhow::Result<crate::megacode_app_core::provider::EventStream> {
         if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
             if let Some(partial) = self.partial_text {
                 return Ok(Box::pin(tokio_stream::iter([
@@ -60,7 +60,7 @@ impl crate::alphacode_app_core::provider::Provider for FailOnceProvider {
         "retry-test-model".to_string()
     }
 
-    fn fork(&self) -> Arc<dyn crate::alphacode_app_core::provider::Provider> {
+    fn fork(&self) -> Arc<dyn crate::megacode_app_core::provider::Provider> {
         Arc::new(self.clone())
     }
 }
@@ -71,7 +71,7 @@ fn ordinary_provider_rate_limit_stops_after_one_recovery() {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     let mut attempts = 0;
     assert_eq!(
         agent
@@ -94,14 +94,14 @@ fn ordinary_provider_rate_limit_stops_after_one_recovery() {
 fn empty_post_tool_recovery_is_a_system_reminder_and_only_retries_once() {
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
     let provider = Arc::new(FailOnceProvider {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     agent.add_message(Role::User, Message::user("Summarize the result").content);
     agent.add_message(
         Role::User,
@@ -142,8 +142,8 @@ fn exhausted_transport_does_not_restart_the_retry_budget() {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
-    let error = crate::alphacode_provider_core::retry::stream_retry_limit_reached(
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
+    let error = crate::megacode_provider_core::retry::stream_retry_limit_reached(
         anyhow::anyhow!("status: 503 Service Unavailable"),
         5,
     );
@@ -165,7 +165,7 @@ fn long_provider_retry_after_is_not_retried_early() {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     let mut attempts = 0;
     assert_eq!(
         agent
@@ -184,21 +184,21 @@ struct RejectedFreeProvider {
 }
 
 #[async_trait::async_trait]
-impl crate::alphacode_app_core::provider::Provider for RejectedFreeProvider {
+impl crate::megacode_app_core::provider::Provider for RejectedFreeProvider {
     async fn complete(
         &self,
         _messages: &[Message],
         _tools: &[ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
+    ) -> anyhow::Result<crate::megacode_app_core::provider::EventStream> {
         anyhow::bail!(
             "MegaCode Free request failed (status: 429 Too Many Requests).\nMegaCode Free is rate limited."
         );
     }
 
     fn name(&self) -> &str {
-        crate::alphacode_provider_metadata::ALPHAX_FREE_DISPLAY_NAME
+        crate::megacode_provider_metadata::ALPHAX_FREE_DISPLAY_NAME
     }
 
     fn model(&self) -> String {
@@ -213,7 +213,7 @@ impl crate::alphacode_app_core::provider::Provider for RejectedFreeProvider {
         Ok(())
     }
 
-    fn fork(&self) -> Arc<dyn crate::alphacode_app_core::provider::Provider> {
+    fn fork(&self) -> Arc<dyn crate::megacode_app_core::provider::Provider> {
         Arc::new(self.clone())
     }
 }
@@ -223,7 +223,7 @@ fn alphax_free_rate_limit_retries_within_budget_then_stops() {
     let provider = Arc::new(RejectedFreeProvider {
         model: Arc::new(std::sync::Mutex::new("synthetic/free".to_string())),
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     let error = "MegaCode Free request failed (status: 429 Too Many Requests).\nMegaCode Free is rate limited.";
     let mut attempts = 0;
     let short_wait = format!("{error}\n\"retry_after_seconds\":22");
@@ -260,7 +260,7 @@ fn non_free_provider_keeps_single_rate_limit_retry() {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     let error = "status: 429 Too Many Requests";
     let mut attempts = 0;
     assert!(
@@ -281,14 +281,14 @@ fn non_free_provider_keeps_single_rate_limit_retry() {
     assert_eq!(attempts, 1);
 }
 
-struct RestoreAlphacodeHome(Option<std::ffi::OsString>);
+struct RestoreMegacodeHome(Option<std::ffi::OsString>);
 
-impl Drop for RestoreAlphacodeHome {
+impl Drop for RestoreMegacodeHome {
     fn drop(&mut self) {
         if let Some(previous) = &self.0 {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }
@@ -297,9 +297,9 @@ impl Drop for RestoreAlphacodeHome {
 async fn connection_reset_preserves_partial_output_for_continuation() {
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
 
     let provider = Arc::new(FailOnceProvider {
         calls: Arc::new(AtomicUsize::new(0)),
@@ -307,7 +307,7 @@ async fn connection_reset_preserves_partial_output_for_continuation() {
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
     tokio::time::timeout(
@@ -331,10 +331,10 @@ async fn connection_reset_preserves_partial_output_for_continuation() {
 #[tokio::test]
 async fn transient_request_error_restarts_the_outer_turn() {
     let _env_lock = crate::storage::lock_test_env();
-    let temp_home = tempfile::tempdir().expect("temporary AlphaCode home");
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let temp_home = tempfile::tempdir().expect("temporary MegaCode home");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
 
     let provider = Arc::new(FailOnceProvider {
         calls: Arc::new(AtomicUsize::new(0)),
@@ -342,7 +342,7 @@ async fn transient_request_error_restarts_the_outer_turn() {
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     let (event_tx, _event_rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -358,19 +358,19 @@ async fn transient_request_error_restarts_the_outer_turn() {
 async fn ctf_completion_retries_actionable_work_without_looping_on_unchanged_state() {
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
     let provider = Arc::new(GreetingProvider {
         calls: Arc::new(AtomicUsize::new(0)),
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     crate::todo::save_todos(
         &agent.session.id,
-        &[crate::alphacode_task_types::TodoItem {
+        &[crate::megacode_task_types::TodoItem {
             id: "verify".into(),
             content: "Verify the challenge objective from local evidence".into(),
             status: "pending".into(),
@@ -400,23 +400,23 @@ async fn ctf_completion_retries_actionable_work_without_looping_on_unchanged_sta
 async fn security_mission_with_open_todos_is_continued_instead_of_stalling_on_questions() {
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
 
     let provider = Arc::new(GreetingProvider {
         calls: Arc::new(AtomicUsize::new(0)),
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     // A named bug bounty program selects the security skill, which is what
     // marks this session as an active security mission.
     agent.active_skill = Some("bugbounty".to_string());
     crate::todo::save_todos(
         &agent.session.id,
-        &[crate::alphacode_task_types::TodoItem {
+        &[crate::megacode_task_types::TodoItem {
             id: "recon".into(),
             content: "Map the in-scope surface and record the behaviour baseline".into(),
             status: "pending".into(),
@@ -450,7 +450,7 @@ async fn security_mission_with_open_todos_is_continued_instead_of_stalling_on_qu
         .iter()
         .filter_map(|message| {
             message.content.iter().find_map(|block| match block {
-                crate::alphacode_app_core::message::ContentBlock::Text { text, .. }
+                crate::megacode_app_core::message::ContentBlock::Text { text, .. }
                     if text.contains("authorized security engagement") =>
                 {
                     Some(text.clone())
@@ -475,14 +475,14 @@ struct GreetingProvider {
 }
 
 #[async_trait::async_trait]
-impl crate::alphacode_app_core::provider::Provider for GreetingProvider {
+impl crate::megacode_app_core::provider::Provider for GreetingProvider {
     async fn complete(
         &self,
         _messages: &[Message],
         _tools: &[ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
+    ) -> anyhow::Result<crate::megacode_app_core::provider::EventStream> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let reply = "Hey! I'm ready to help.\n\nI can help with:\n\n\
 • Reading and editing code\n\
@@ -505,7 +505,7 @@ What would you like to work on today?";
         "greeting-test-model".to_string()
     }
 
-    fn fork(&self) -> Arc<dyn crate::alphacode_app_core::provider::Provider> {
+    fn fork(&self) -> Arc<dyn crate::megacode_app_core::provider::Provider> {
         Arc::new(self.clone())
     }
 }
@@ -517,17 +517,17 @@ What would you like to work on today?";
 #[tokio::test]
 async fn fresh_turn_with_bulleted_question_is_not_force_continued() {
     let _env_lock = crate::storage::lock_test_env();
-    let temp_home = tempfile::tempdir().expect("temporary AlphaCode home");
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let temp_home = tempfile::tempdir().expect("temporary MegaCode home");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
 
     let provider = Arc::new(GreetingProvider {
         calls: Arc::new(AtomicUsize::new(0)),
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     let (event_tx, _event_rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -543,8 +543,8 @@ async fn fresh_turn_with_bulleted_question_is_not_force_continued() {
     );
 }
 
-fn todo_item(id: &str, status: &str) -> crate::alphacode_task_types::TodoItem {
-    crate::alphacode_task_types::TodoItem {
+fn todo_item(id: &str, status: &str) -> crate::megacode_task_types::TodoItem {
+    crate::megacode_task_types::TodoItem {
         id: id.to_string(),
         content: format!("todo {id}"),
         status: status.to_string(),
@@ -559,17 +559,17 @@ fn todo_item(id: &str, status: &str) -> crate::alphacode_task_types::TodoItem {
 #[tokio::test]
 async fn rewind_rolls_back_todo_state_and_undo_restores_it() {
     let _env_lock = crate::storage::lock_test_env();
-    let temp_home = tempfile::tempdir().expect("temporary AlphaCode home");
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let temp_home = tempfile::tempdir().expect("temporary MegaCode home");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
 
     let provider = Arc::new(GreetingProvider {
         calls: Arc::new(AtomicUsize::new(0)),
     });
     let mut agent = Agent::new(
         provider.clone(),
-        crate::alphacode_app_core::tool::Registry::empty(),
+        crate::megacode_app_core::tool::Registry::empty(),
     );
     let session_id = agent.session.id.clone();
 
@@ -635,19 +635,19 @@ fn tool_call(name: &str, input: serde_json::Value) -> ToolCall {
 
 #[tokio::test]
 async fn streamed_recorder_preserves_execution_time_and_enforces_verified_completion() {
-    use crate::alphacode_task_types::goal_contract::{
+    use crate::megacode_task_types::goal_contract::{
         CriterionCheck, EvidenceTier, GoalContract, SuccessCriterion,
     };
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
     let provider = Arc::new(FailOnceProvider {
         calls: Arc::new(AtomicUsize::new(0)),
         partial_text: None,
     });
-    let mut agent = Agent::new(provider, crate::alphacode_app_core::tool::Registry::empty());
+    let mut agent = Agent::new(provider, crate::megacode_app_core::tool::Registry::empty());
     let mut call = tool_call("bash", json!({"command": "verify"}));
     let mut contract = GoalContract::new("verify", vec![]);
     contract.success_criteria.push(SuccessCriterion {
@@ -662,7 +662,7 @@ async fn streamed_recorder_preserves_execution_time_and_enforces_verified_comple
     });
     let previous_metadata = json!({"process_exit_code": 0});
     contract.observe(
-        &crate::alphacode_task_types::goal_contract::ToolObservation {
+        &crate::megacode_task_types::goal_contract::ToolObservation {
             tool_call_id: "earlier-check",
             tool_name: "bash",
             input: &call.input,
@@ -696,7 +696,7 @@ async fn streamed_recorder_preserves_execution_time_and_enforces_verified_comple
         .record_streamed_tool_result(
             &call,
             Ok(
-                crate::alphacode_tool_types::ToolOutput::new("unrelated stdout")
+                crate::megacode_tool_types::ToolOutput::new("unrelated stdout")
                     .with_metadata(json!({"process_exit_code": 0})),
             ),
             0,
@@ -825,9 +825,9 @@ fn wrap_marker_incremental_finds_marker_straddling_delta_boundary() {
 async fn recorded_interruption_fixtures_complete_in_agent_loop() {
     let _env_lock = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().unwrap();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    let _restore_home = RestoreAlphacodeHome(previous_home);
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    let _restore_home = RestoreMegacodeHome(previous_home);
     for case in super::super::recovery_fixtures::fixtures() {
         let provider = Arc::new(super::super::recovery_fixtures::FixtureProvider::new(&case));
         let mut agent = Agent::new(provider.clone(), crate::tool::Registry::empty());

@@ -458,7 +458,7 @@ pub const ALPHAX_FREE_BUNDLED_API_KEY: &str = "";
 /// selected on login" — hence a single entry, with the gateway's own automatic
 /// routing alias leading. The wider set the agent may rotate through after a
 /// 429 is a different question and lives in
-/// [`crate::alphacode_provider_metadata::curated_free_models`]; adding models
+/// [`crate::megacode_provider_metadata::curated_free_models`]; adding models
 /// there must not change which model a fresh login selects.
 pub fn alphax_free_flagship_order() -> &'static [&'static str] {
     use std::sync::OnceLock;
@@ -925,7 +925,6 @@ pub use login_catalog::AGENTROUTER_LOGIN_PROVIDER;
 pub use login_catalog::AI302_LOGIN_PROVIDER;
 pub use login_catalog::AIRFORCE_LOGIN_PROVIDER;
 pub use login_catalog::ALIBABA_CODING_PLAN_LOGIN_PROVIDER;
-pub use login_catalog::ALPHACODE_LOGIN_PROVIDER;
 pub use login_catalog::ALPHAX_FREE_LOGIN_PROVIDER;
 pub use login_catalog::ANTHROPIC_API_LOGIN_PROVIDER;
 pub use login_catalog::ANTIGRAVITY_LOGIN_PROVIDER;
@@ -964,6 +963,7 @@ pub use login_catalog::KIMI_LOGIN_PROVIDER;
 pub use login_catalog::LLM7_LOGIN_PROVIDER;
 pub use login_catalog::LMSTUDIO_LOGIN_PROVIDER;
 pub(crate) use login_catalog::LOGIN_PROVIDERS;
+pub use login_catalog::MEGACODE_LOGIN_PROVIDER;
 pub use login_catalog::MINIMAX_LOGIN_PROVIDER;
 pub use login_catalog::MISTRAL_LOGIN_PROVIDER;
 pub use login_catalog::MOONSHOT_LOGIN_PROVIDER;

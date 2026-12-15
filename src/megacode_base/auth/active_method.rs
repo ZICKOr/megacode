@@ -4,7 +4,7 @@
 //! Several UI surfaces need to answer the same question -- the header provider
 //! tag (`(oauth:claude) ...`), the info widget auth badge, and the model-switch
 //! confirmation line. Historically each surface re-derived the answer from
-//! [`AuthStatus`] plus the `ALPHACODE_RUNTIME_PROVIDER` override on its own, keyed on
+//! [`AuthStatus`] plus the `MEGACODE_RUNTIME_PROVIDER` override on its own, keyed on
 //! free-form provider strings (`"anthropic"` vs `"claude"`). That duplication is
 //! exactly how the surfaces silently drifted apart and how the header tag
 //! vanished entirely when one path matched `"claude"` and another `"anthropic"`.
@@ -13,8 +13,8 @@
 //! Presentation (a `&str` tag, an enum badge) is intentionally left to each
 //! caller; only the *decision* lives here.
 
-use crate::alphacode_base::auth::AuthStatus;
-use crate::alphacode_provider_core::ActiveProvider;
+use crate::megacode_base::auth::AuthStatus;
+use crate::megacode_provider_core::ActiveProvider;
 
 /// The credential a request will actually be sent with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,11 +25,11 @@ pub enum ActiveCredential {
     ApiKey,
 }
 
-impl From<crate::alphacode_provider_core::ResolvedCredential> for ActiveCredential {
-    fn from(value: crate::alphacode_provider_core::ResolvedCredential) -> Self {
+impl From<crate::megacode_provider_core::ResolvedCredential> for ActiveCredential {
+    fn from(value: crate::megacode_provider_core::ResolvedCredential) -> Self {
         match value {
-            crate::alphacode_provider_core::ResolvedCredential::Oauth => Self::OAuth,
-            crate::alphacode_provider_core::ResolvedCredential::ApiKey => Self::ApiKey,
+            crate::megacode_provider_core::ResolvedCredential::Oauth => Self::OAuth,
+            crate::megacode_provider_core::ResolvedCredential::ApiKey => Self::ApiKey,
         }
     }
 }
@@ -44,7 +44,7 @@ pub struct ResolvedProviderAuth {
     pub has_oauth: bool,
     /// Whether an API key is configured at all.
     pub has_api_key: bool,
-    /// True when the active credential was pinned via `ALPHACODE_RUNTIME_PROVIDER`
+    /// True when the active credential was pinned via `MEGACODE_RUNTIME_PROVIDER`
     /// rather than chosen by the auto heuristic. Lets surfaces distinguish a
     /// deliberate "use OAuth" from "auto happened to pick OAuth".
     pub explicit: bool,
@@ -60,7 +60,7 @@ impl ResolvedProviderAuth {
 
 /// Resolve the credential a dual-auth provider (Anthropic / OpenAI) will use.
 ///
-/// `runtime_provider` is the raw `ALPHACODE_RUNTIME_PROVIDER` value (if any); it
+/// `runtime_provider` is the raw `MEGACODE_RUNTIME_PROVIDER` value (if any); it
 /// lets the user pin OAuth-vs-key explicitly and always wins over the auto
 /// heuristic. In "auto" mode we prefer OAuth (subscription) and fall back to the
 /// API key, matching the credential the provider layer actually selects.
@@ -74,21 +74,20 @@ pub fn resolve_dual_credential_auth(
 ) -> Option<ResolvedProviderAuth> {
     // Map the execution slot onto the canonical dual-auth provider. Anything
     // without an OAuth-vs-API decision (Copilot, Gemini, ...) returns None.
-    let dual = crate::alphacode_provider_core::DualAuthProvider::from_active_provider(provider)?;
+    let dual = crate::megacode_provider_core::DualAuthProvider::from_active_provider(provider)?;
 
     // A single canonical parser decides whether `runtime_provider` explicitly
     // pins OAuth or API key for *this* provider. This replaces the per-provider
     // hand-written alias matches that used to drift apart.
-    let forced =
-        crate::alphacode_provider_core::pinned_mode_for(dual, runtime_provider).map(|mode| {
-            match mode {
-                crate::alphacode_provider_core::AuthMode::Oauth => ActiveCredential::OAuth,
-                crate::alphacode_provider_core::AuthMode::ApiKey => ActiveCredential::ApiKey,
-            }
-        });
+    let forced = crate::megacode_provider_core::pinned_mode_for(dual, runtime_provider).map(
+        |mode| match mode {
+            crate::megacode_provider_core::AuthMode::Oauth => ActiveCredential::OAuth,
+            crate::megacode_provider_core::AuthMode::ApiKey => ActiveCredential::ApiKey,
+        },
+    );
 
     let (has_oauth, has_api_key) = match dual {
-        crate::alphacode_provider_core::DualAuthProvider::Anthropic => {
+        crate::megacode_provider_core::DualAuthProvider::Anthropic => {
             let has_oauth = auth.anthropic.has_oauth;
             // `has_api_key` already folds in the ANTHROPIC_API_KEY env var via the
             // auth probe, but re-check defensively so an env-only key set after the
@@ -97,7 +96,7 @@ pub fn resolve_dual_credential_auth(
                 auth.anthropic.has_api_key || std::env::var("ANTHROPIC_API_KEY").is_ok();
             (has_oauth, has_api_key)
         }
-        crate::alphacode_provider_core::DualAuthProvider::OpenAI => {
+        crate::megacode_provider_core::DualAuthProvider::OpenAI => {
             (auth.openai_has_oauth, auth.openai_has_api_key)
         }
     };
@@ -122,7 +121,7 @@ pub fn resolve_dual_credential_auth(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_base::auth::ProviderAuth;
+    use crate::megacode_base::auth::ProviderAuth;
 
     fn anthropic(has_oauth: bool, has_api_key: bool) -> AuthStatus {
         AuthStatus {
@@ -175,7 +174,7 @@ mod tests {
     #[test]
     fn anthropic_none_when_unconfigured() {
         let _lock = crate::storage::lock_test_env();
-        crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
+        crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
         let auth = anthropic(false, false);
         assert!(resolve_dual_credential_auth(ActiveProvider::Claude, &auth, None).is_none());
     }

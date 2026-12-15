@@ -72,7 +72,7 @@ fn completed_todo_write_refreshes_the_session_widget_and_card() {
     let session_id = app.session.id.clone();
     app.session.title = Some("Earlier request".into());
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::info_widget_data(&app).session_title.as_deref(),
+        crate::megacode_tui::tui::TuiState::info_widget_data(&app).session_title.as_deref(),
         Some("Earlier request")
     );
     app.todo_card_probed_at = Some(std::time::Instant::now());
@@ -90,7 +90,7 @@ fn completed_todo_write_refreshes_the_session_widget_and_card() {
         false,
     );
 
-    let widget = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let widget = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(widget.todos[0].content, "Verify the build");
     assert_eq!(widget.session_title.as_deref(), Some("Verify the build"));
     assert!(app.display_messages.iter().any(|message| {
@@ -99,13 +99,13 @@ fn completed_todo_write_refreshes_the_session_widget_and_card() {
 
     app.session.custom_title = Some("My session".into());
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::info_widget_data(&app).session_title.as_deref(),
+        crate::megacode_tui::tui::TuiState::info_widget_data(&app).session_title.as_deref(),
         Some("My session")
     );
 
     crate::todo::save_todos(&session_id, &[]).unwrap();
     app.refresh_after_todo_write(&session_id);
-    assert!(crate::alphacode_tui::tui::TuiState::info_widget_data(&app).todos.is_empty());
+    assert!(crate::megacode_tui::tui::TuiState::info_widget_data(&app).todos.is_empty());
 }
 
 #[test]
@@ -226,16 +226,16 @@ fn pinned_band_todo(id: &str, content: &str, status: &str) -> crate::todo::TodoI
     }
 }
 
-/// RAII guard for the ALPHACODE_PIN_TODOS env override used by the band tests.
+/// RAII guard for the MEGACODE_PIN_TODOS env override used by the band tests.
 struct PinTodosEnvGuard;
 
 impl PinTodosEnvGuard {
     fn enable() -> Self {
-        crate::alphacode_core::env::set_var("ALPHACODE_PIN_TODOS", "1");
-        // alphacode-base's config cache throttles env re-checks (the zero
-        // interval under cfg!(test) applies only when alphacode-base itself is
+        crate::megacode_core::env::set_var("MEGACODE_PIN_TODOS", "1");
+        // megacode-base's config cache throttles env re-checks (the zero
+        // interval under cfg!(test) applies only when megacode-base itself is
         // the crate under test), so force a reload or a sibling test's
-        // ALPHACODE_PIN_TODOS state leaks into this one for up to 500ms.
+        // MEGACODE_PIN_TODOS state leaks into this one for up to 500ms.
         crate::config::invalidate_config_cache();
         Self
     }
@@ -243,7 +243,7 @@ impl PinTodosEnvGuard {
 
 impl Drop for PinTodosEnvGuard {
     fn drop(&mut self) {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PIN_TODOS");
+        crate::megacode_core::env::remove_var("MEGACODE_PIN_TODOS");
         // See enable(): flush the removal too, so later tests that expect
         // pin_todos off do not observe this test's stale cached config.
         crate::config::invalidate_config_cache();
@@ -307,7 +307,7 @@ fn pinned_todos_payload_refreshes_and_clears_with_config_and_todos() {
 #[test]
 fn pinned_todo_band_renders_at_top_when_scrolled() {
     let _env_lock = crate::storage::lock_test_env();
-    let _render_lock = crate::alphacode_tui::tui::ui::render_state_test_lock();
+    let _render_lock = crate::megacode_tui::tui::ui::render_state_test_lock();
     let _pin = PinTodosEnvGuard::enable();
     let mut app = create_test_app();
     let session_id = app.session.id.clone();
@@ -349,7 +349,7 @@ fn pinned_todo_band_renders_at_top_when_scrolled() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    let viewport = crate::alphacode_tui::tui::ui::last_layout_snapshot().unwrap().messages_area;
+    let viewport = crate::megacode_tui::tui::ui::last_layout_snapshot().unwrap().messages_area;
     let first_rows = text.lines().skip(usize::from(viewport.y)).take(4).collect::<Vec<_>>().join(" ");
     assert!(
         first_rows.contains("pinned band item"),
@@ -366,7 +366,7 @@ fn pinned_todo_band_renders_at_top_when_scrolled() {
 /// present. The auto-open path must create it exactly once.
 #[test]
 fn todo_card_auto_opens_once_when_the_session_has_todos() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = app.session.id.clone();
 
@@ -420,7 +420,7 @@ fn todo_card_auto_opens_once_when_the_session_has_todos() {
 /// purpose, and a background update should not re-open it mid-read.
 #[test]
 fn dismissed_todo_card_does_not_reopen_on_the_next_write() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = app.session.id.clone();
 
@@ -484,7 +484,7 @@ fn dismissed_todo_card_does_not_reopen_on_the_next_write() {
 /// reported "new session shows old todo and plan data".
 #[test]
 fn new_session_does_not_show_the_previous_sessions_todos_or_plan() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let _pin = PinTodosEnvGuard::enable();
         let mut app = create_test_app();
         app.todos_view_enabled = true;
@@ -532,7 +532,7 @@ fn new_session_does_not_show_the_previous_sessions_todos_or_plan() {
         app.todo_card_dismissed = true;
 
         // Same path `/clear` uses to start a fresh session.
-        crate::alphacode_tui::tui::app::commands_review::reset_current_session(&mut app);
+        crate::megacode_tui::tui::app::commands_review::reset_current_session(&mut app);
         assert_ne!(app.session.id, old_session_id, "a new session was created");
 
         // Nothing about the old session may survive into the new one.

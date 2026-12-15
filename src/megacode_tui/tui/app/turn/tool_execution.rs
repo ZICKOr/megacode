@@ -29,7 +29,7 @@ impl App {
             self.observe_tool_call(tc);
             if matches!(tc.name.as_str(), "memory") {
                 crate::memory::set_state(
-                    crate::alphacode_tui::tui::info_widget::MemoryState::Embedding,
+                    crate::megacode_tui::tui::info_widget::MemoryState::Embedding,
                 );
             }
             status_spinner_renderer.draw_full(self, terminal)?;

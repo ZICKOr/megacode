@@ -83,7 +83,7 @@ fn prepare_body_preserves_multiline_user_prompt_lines() {
 /// the whole transcript per chunk.
 #[test]
 fn matching_suffix_len_detects_prepended_history() {
-    use crate::alphacode_tui_messages::MessageBoundary;
+    use crate::megacode_tui_messages::MessageBoundary;
 
     let old: Vec<DisplayMessage> = (0..4)
         .map(|i| DisplayMessage::system(format!("msg {i}")))
@@ -140,9 +140,9 @@ fn matching_suffix_len_detects_prepended_history() {
 /// the signature so `/login` repaints on the next frame.
 #[test]
 fn auth_generation_change_invalidates_the_header_signature() {
-    let before = crate::alphacode_base::auth::auth_status_generation();
-    crate::alphacode_base::auth::bump_auth_status_generation_for_tests();
-    let after = crate::alphacode_base::auth::auth_status_generation();
+    let before = crate::megacode_base::auth::auth_status_generation();
+    crate::megacode_base::auth::bump_auth_status_generation_for_tests();
+    let after = crate::megacode_base::auth::auth_status_generation();
 
     assert_ne!(
         before, after,

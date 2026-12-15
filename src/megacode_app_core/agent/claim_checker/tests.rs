@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_message_types::ContentBlock;
-use crate::alphacode_session_types::StoredMessage;
+use crate::megacode_message_types::ContentBlock;
+use crate::megacode_session_types::StoredMessage;
 use chrono::Utc;
 
 fn claim(claim_type: ClaimType) -> Claim {
@@ -16,7 +16,7 @@ fn transcript(url: &str, method: &str, output: &str) -> Vec<StoredMessage> {
     vec![
         StoredMessage {
             id: "m1".into(),
-            role: crate::alphacode_message_types::Role::Assistant,
+            role: crate::megacode_message_types::Role::Assistant,
             content: vec![ContentBlock::ToolUse {
                 id: "t1".into(),
                 name: "httpflow".into(),
@@ -30,7 +30,7 @@ fn transcript(url: &str, method: &str, output: &str) -> Vec<StoredMessage> {
         },
         StoredMessage {
             id: "m2".into(),
-            role: crate::alphacode_message_types::Role::User,
+            role: crate::megacode_message_types::Role::User,
             content: vec![ContentBlock::ToolResult {
                 tool_use_id: "t1".into(),
                 content: output.into(),
@@ -48,7 +48,7 @@ fn transcript_of_tool(tool: &str, input: serde_json::Value, output: &str) -> Vec
     vec![
         StoredMessage {
             id: "m1".into(),
-            role: crate::alphacode_message_types::Role::Assistant,
+            role: crate::megacode_message_types::Role::Assistant,
             content: vec![ContentBlock::ToolUse {
                 id: "t1".into(),
                 name: tool.into(),
@@ -62,7 +62,7 @@ fn transcript_of_tool(tool: &str, input: serde_json::Value, output: &str) -> Vec
         },
         StoredMessage {
             id: "m2".into(),
-            role: crate::alphacode_message_types::Role::User,
+            role: crate::megacode_message_types::Role::User,
             content: vec![ContentBlock::ToolResult {
                 tool_use_id: "t1".into(),
                 content: output.into(),

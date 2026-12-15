@@ -1,7 +1,7 @@
 //! Progressive disclosure: return full specs for advanced actions on demand,
 //! so the always-on tool schema stays small.
 
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 
 const MOUSE: &str = "\

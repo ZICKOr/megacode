@@ -3,7 +3,7 @@ use super::diff_utils::{
     file_within_diff_size_limit, generate_diff_summary,
 };
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
+use crate::megacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -35,7 +35,7 @@ struct WriteInput {
 /// otherwise a smaller retry can silently duplicate an already-written prefix.
 fn input_was_truncated(input: &Value) -> bool {
     input
-        .get(crate::alphacode_message_types::TRUNCATED_INPUT_MARKER)
+        .get(crate::megacode_message_types::TRUNCATED_INPUT_MARKER)
         .and_then(Value::as_bool)
         .unwrap_or(false)
 }
@@ -240,7 +240,7 @@ impl Tool for WriteTool {
         }
         let existed = path.exists();
         if existed && !params.append {
-            crate::alphacode_token_saver::read_cache::verify_not_stale_for_edit(
+            crate::megacode_token_saver::read_cache::verify_not_stale_for_edit(
                 &ctx.session_id,
                 &path,
             )?;
@@ -391,7 +391,7 @@ mod tests {
         let tool = WriteTool::new();
         for append in [false, true] {
             let input = json!({"file_path":"new/file.txt","content":"partial", "append":append,
-                crate::alphacode_message_types::TRUNCATED_INPUT_MARKER:true});
+                crate::megacode_message_types::TRUNCATED_INPUT_MARKER:true});
             assert!(tool.execute(input, context.clone()).await.is_err());
             assert!(!dir.path().join("new").exists());
         }
@@ -403,7 +403,7 @@ mod tests {
         .unwrap();
         for append in [false, true] {
             let input = json!({"file_path":"file.txt","content":"partial", "append":append,
-                crate::alphacode_message_types::TRUNCATED_INPUT_MARKER:true});
+                crate::megacode_message_types::TRUNCATED_INPUT_MARKER:true});
             assert!(tool.execute(input, context.clone()).await.is_err());
             assert_eq!(
                 std::fs::read_to_string(dir.path().join("file.txt")).unwrap(),
@@ -586,7 +586,7 @@ mod tests {
     #[test]
     fn recovers_the_path_from_the_shapes_models_emit() {
         let path_of = |input: &Value| {
-            crate::alphacode_app_core::tool::coerce_text_arg(
+            crate::megacode_app_core::tool::coerce_text_arg(
                 input,
                 "write",
                 "file_path",
@@ -664,12 +664,12 @@ mod tests {
         assert!(input_was_truncated(&json!({
             "file_path": "a.rs",
             "content": "prefix",
-            crate::alphacode_message_types::TRUNCATED_INPUT_MARKER: true
+            crate::megacode_message_types::TRUNCATED_INPUT_MARKER: true
         })));
         // A marker that is present but false is not a truncation.
         assert!(!input_was_truncated(&json!({
             "file_path": "a.rs",
-            crate::alphacode_message_types::TRUNCATED_INPUT_MARKER: false
+            crate::megacode_message_types::TRUNCATED_INPUT_MARKER: false
         })));
     }
 
@@ -682,7 +682,7 @@ mod tests {
     /// stops `{"file_path": "a.rs"}` from becoming a file containing `"a.rs"`.
     #[test]
     fn a_truncated_payload_reports_the_file_it_could_not_finish_writing() {
-        let recovered = crate::alphacode_message_types::ToolCall::parse_streamed_input_to_object(
+        let recovered = crate::megacode_message_types::ToolCall::parse_streamed_input_to_object(
             r#"{"file_path": "src/lib.rs", "content": "pub fn truncated"#,
         );
         assert!(input_was_truncated(&recovered), "marker not stamped");
@@ -708,7 +708,7 @@ mod tests {
         // keys, which would invite it to start supplying it.
         let described = super::super::describe_received_arguments(&recovered);
         assert!(
-            !described.contains(crate::alphacode_message_types::TRUNCATED_INPUT_MARKER),
+            !described.contains(crate::megacode_message_types::TRUNCATED_INPUT_MARKER),
             "the truncation marker leaked into the error: {described}"
         );
     }

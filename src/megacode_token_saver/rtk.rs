@@ -197,14 +197,8 @@ pub fn filter_git_diff(input: &str) -> String {
             || line.starts_with("index ")
             || line.starts_with("--- ")
             || line.starts_with("+++ ")
+            || line.starts_with("@@")
         {
-            if hunk_omitted > 0 {
-                out.push(format!("... ({hunk_omitted} diff lines omitted in hunk)"));
-                hunk_omitted = 0;
-            }
-            hunk_lines = 0;
-            out.push(line.to_string());
-        } else if line.starts_with("@@") {
             if hunk_omitted > 0 {
                 out.push(format!("... ({hunk_omitted} diff lines omitted in hunk)"));
                 hunk_omitted = 0;
@@ -483,7 +477,7 @@ pub fn compress_tool_output(
         (filter_git_diff(&stripped), "git-diff")
     } else if tool_name == "bash" && command_lower.contains("git log") {
         (filter_git_log(&stripped), "git-log")
-    } else if matches!(tool_name, "grep" | "alphagrep" | "file_grep")
+    } else if matches!(tool_name, "grep" | "megagrep" | "file_grep")
         || (tool_name == "bash"
             && (command_lower.starts_with("rg ") || command_lower.starts_with("grep ")))
     {

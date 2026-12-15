@@ -10,7 +10,7 @@
 //! # Usage
 //!
 //! ```ignore
-//! use crate::alphacode_tui_style::transition::{Transition, TransitionState};
+//! use crate::megacode_tui_style::transition::{Transition, TransitionState};
 //!
 //! // Create a transition for a panel sliding open
 //! let mut slide = Transition::new(0.0, 1.0, Duration::from_millis(300));

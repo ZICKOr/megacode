@@ -137,7 +137,7 @@ impl App {
             );
             self.session.save()?;
         }
-        crate::alphacode_app_core::agent::note_provider_error_auto_recovered();
+        crate::megacode_app_core::agent::note_provider_error_auto_recovered();
         self.status = ProcessingStatus::WaitingForNetwork {
             listener: format!(
                 "resuming partial response - attempt {attempt}, expected wait {delay}s; session saved; Esc to stop"

@@ -4,11 +4,11 @@
 //!
 //! Three competing paths existed for picking a color in a widget:
 //!
-//! 1. `crate::alphacode_tui_style::palette::role_color(Role::Foo)` — the
+//! 1. `crate::megacode_tui_style::palette::role_color(Role::Foo)` — the
 //!    ground-truth semantic lookup. Resolves against the active palette.
-//! 2. `crate::alphacode_tui_style::theme::foo_color()` — per-role helper
+//! 2. `crate::megacode_tui_style::theme::foo_color()` — per-role helper
 //!    functions with shorter call sites. Functionally identical to (1).
-//! 3. `crate::alphacode_tui_style::color::rgb(r, g, b)` — a literal that
+//! 3. `crate::megacode_tui_style::color::rgb(r, g, b)` — a literal that
 //!    ignores the palette until `adapt_buffer_for_palette` rewrites the cell.
 //!
 //! Path (1) and (2) reach the same color. Path (3) is correct for "I want
@@ -17,14 +17,14 @@
 //!
 //! This module is the single import a widget should need to make a
 //! themability-correct choice. New widget code should `use
-//! crate::alphacode_tui_style::role;` and never touch `palette::role_color`
+//! crate::megacode_tui_style::role;` and never touch `palette::role_color`
 //! or `color::rgb` directly. The full API is intentionally tiny so the
 //! choice is obvious at the call site.
 //!
 //! # Usage
 //!
 //! ```ignore
-//! use crate::alphacode_tui_style::role::{Role, role_color};
+//! use crate::megacode_tui_style::role::{Role, role_color};
 //!
 //! let c = role_color(Role::Accent);          // thematic color
 //! let dim = role_color(Role::Dim);            // themed dim
@@ -41,12 +41,12 @@
 
 use ratatui::style::Color;
 
-pub use crate::alphacode_tui_style::palette::{ALL_ROLES, Palette, Role, palette, role_color};
+pub use crate::megacode_tui_style::palette::{ALL_ROLES, Palette, Role, palette, role_color};
 
 /// Look up the current palette's color for `role`.
 ///
 /// Identical to `palette::role_color`; re-exported so widgets have one import
-/// (`crate::alphacode_tui_style::role`) instead of two.
+/// (`crate::megacode_tui_style::role`) instead of two.
 ///
 /// # Why this looks trivial
 ///
@@ -76,7 +76,7 @@ pub fn themed(role: Role) -> Color {
 /// # When NOT to use this
 ///
 /// - If the color is fully off-palette (e.g. an image preview background),
-///   use `crate::alphacode_tui_style::color::rgb` directly. The signature
+///   use `crate::megacode_tui_style::color::rgb` directly. The signature
 ///   makes it obvious at the call site that the color is *not* themed.
 /// - If the color is exactly the role default, use [`themed`] instead —
 ///   going through `offset_rgb` would skip the palette substitution for no
@@ -86,7 +86,7 @@ pub fn themed_rgb(role: Role, offset: (i16, i16, i16)) -> Color {
     let r = (r as i16 + offset.0).clamp(0, 255) as u8;
     let g = (g as i16 + offset.1).clamp(0, 255) as u8;
     let b = (b as i16 + offset.2).clamp(0, 255) as u8;
-    crate::alphacode_tui_style::color::rgb(r, g, b)
+    crate::megacode_tui_style::color::rgb(r, g, b)
 }
 
 /// Whether `role` has been overridden in the active palette.

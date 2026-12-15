@@ -1,7 +1,7 @@
-//! Command-line surface for the `alphagrep` binary.
+//! Command-line surface for the `megagrep` binary.
 //!
 //! The same four modes are reachable through the library entry points used by
-//! the alphacode agent tool ([`crate::search::run_grep`],
+//! the megacode agent tool ([`crate::search::run_grep`],
 //! [`crate::find::run_find`], [`crate::outline::run_outline`], and
 //! [`crate::smart_engine::run_smart`]), so the argument structs in this module
 //! double as the public request type for in-process callers.
@@ -177,10 +177,10 @@ pub struct SmartArgs {
     pub context_json: Option<String>,
 }
 
-/// Top-level command line for the `alphagrep` binary.
+/// Top-level command line for the `megagrep` binary.
 #[derive(Debug, Parser)]
 #[command(
-    name = "alphagrep",
+    name = "megagrep",
     version,
     about = "Code search and retrieval for coding agents",
     arg_required_else_help = true

@@ -134,7 +134,7 @@ pub(super) async fn handle(
                 app.remote_session_id
                     .clone()
                     .or_else(|| Some(app.session.id.clone())),
-                "Model List Refresh Started\n\nAsked the remote server to refresh the provider model catalog. Alphacode will show the discovered model and route changes when the server responds.",
+                "Model List Refresh Started\n\nAsked the remote server to refresh the provider model catalog. Megacode will show the discovered model and route changes when the server responds.",
                 Some("Refreshing model list..."),
             ),
         );

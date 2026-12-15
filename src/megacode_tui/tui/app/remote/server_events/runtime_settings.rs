@@ -79,7 +79,7 @@ pub(super) fn apply(
                     app.sync_model_picker_preview_from_input();
                 }
                 app.push_display_message(DisplayMessage::error(
-                    crate::alphacode_tui::tui::app::model_context::model_switch_failure_message(
+                    crate::megacode_tui::tui::app::model_context::model_switch_failure_message(
                         &err, true,
                     ),
                 ));
@@ -93,7 +93,7 @@ pub(super) fn apply(
                 app.update_context_limit_for_model(&model);
                 app.invalidate_model_picker_cache();
                 let pretty_model =
-                    crate::alphacode_provider_metadata::internal_model_display_name(&model)
+                    crate::megacode_provider_metadata::internal_model_display_name(&model)
                         .unwrap_or(&model)
                         .to_string();
                 if !app.auth_catalog_refresh_pending {
@@ -112,7 +112,7 @@ pub(super) fn apply(
             available_models,
             available_model_routes,
         } => {
-            let model_catalog_snapshot = crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+            let model_catalog_snapshot = crate::megacode_provider_core::ModelCatalogSnapshot::new(
                 provider_name,
                 provider_model,
                 available_models,
@@ -405,7 +405,7 @@ pub(super) fn apply(
                 .filter(|path| path.is_dir())
                 .or_else(|| std::env::current_dir().ok())
                 .unwrap_or_else(|| std::path::PathBuf::from("."));
-            let socket = std::env::var("ALPHACODE_SOCKET").ok();
+            let socket = std::env::var("MEGACODE_SOCKET").ok();
             match spawn_in_new_terminal(&exe, &new_session_id, &cwd, socket.as_deref()) {
                 Ok(true) => {
                     if let Some(label) = split_label.as_deref() {
@@ -425,13 +425,13 @@ pub(super) fn apply(
                 Ok(false) => {
                     if let Some(label) = split_label.as_deref() {
                         app.push_display_message(DisplayMessage::system(format!(
-                            "🔍 {} session {} created.\n\nNo terminal found. Resume manually:\n  alphacode --resume {}",
+                            "🔍 {} session {} created.\n\nNo terminal found. Resume manually:\n  megacode --resume {}",
                             label, new_session_name, new_session_id,
                         )));
                         app.set_status_notice(format!("{} session created", label));
                     } else {
                         app.push_display_message(DisplayMessage::system(format!(
-                            "✂ Split → {}\n\nNo terminal found. Resume manually:\n  alphacode --resume {}",
+                            "✂ Split → {}\n\nNo terminal found. Resume manually:\n  megacode --resume {}",
                             new_session_name, new_session_id,
                         )));
                     }
@@ -439,13 +439,13 @@ pub(super) fn apply(
                 Err(e) => {
                     if let Some(label) = split_label.as_deref() {
                         app.push_display_message(DisplayMessage::error(format!(
-                            "{} session {} was created but failed to open a window: {}\n\nResume manually: alphacode --resume {}",
+                            "{} session {} was created but failed to open a window: {}\n\nResume manually: megacode --resume {}",
                             label, new_session_name, e, new_session_id,
                         )));
                         app.set_status_notice(format!("{} open failed", label));
                     } else {
                         app.push_display_message(DisplayMessage::error(format!(
-                            "Split created {} but failed to open window: {}\n\nResume manually: alphacode --resume {}",
+                            "Split created {} but failed to open window: {}\n\nResume manually: megacode --resume {}",
                             new_session_name, e, new_session_id,
                         )));
                     }

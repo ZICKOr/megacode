@@ -62,7 +62,7 @@ fn test_handle_background_task_completed_with_wake_starts_pending_turn() {
     assert!(app.pending_turn);
     assert!(app.is_processing());
     assert!(matches!(
-        crate::alphacode_tui::tui::TuiState::status(&app),
+        crate::megacode_tui::tui::TuiState::status(&app),
         ProcessingStatus::Sending
     ));
 }
@@ -205,7 +205,7 @@ fn test_handle_server_event_input_shell_result_renders_markdown_blocks() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::InputShellResult {

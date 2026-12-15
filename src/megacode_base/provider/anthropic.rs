@@ -1,7 +1,7 @@
 //! Anthropic provider shared helpers (compatibility shim).
 //!
 //! The direct Anthropic Messages API *runtime* (`AnthropicProvider`) now lives
-//! in the downstream `alphacode-provider-anthropic-runtime` crate so provider
+//! in the downstream `megacode-provider-anthropic-runtime` crate so provider
 //! edits do not rebuild the base -> app-core -> tui spine. The binary's
 //! composition root registers it via [`crate::provider::external`].
 //!
@@ -17,8 +17,8 @@ use anyhow::{Context, Result};
 use std::sync::atomic::{AtomicBool, Ordering};
 use uuid::Uuid;
 
-pub use crate::alphacode_provider_core::CredentialMode as AnthropicCredentialMode;
-use crate::alphacode_provider_core::{
+pub use crate::megacode_provider_core::CredentialMode as AnthropicCredentialMode;
+use crate::megacode_provider_core::{
     ANTHROPIC_OAUTH_BETA_HEADERS, anthropic_effectively_1m,
     anthropic_stainless_arch as stainless_arch, anthropic_stainless_os as stainless_os,
 };
@@ -36,7 +36,7 @@ pub fn is_cache_ttl_1h() -> bool {
 }
 
 /// User-Agent for OAuth requests, retaining the Claude CLI-compatible prefix
-/// while identifying Alphacode and its public homepage.
+/// while identifying Megacode and its public homepage.
 pub const CLAUDE_CLI_USER_AGENT: &str = concat!(
     "claude-cli/2.1.123 (external, sdk-cli) MegaCode/",
     env!("CARGO_PKG_VERSION"),
@@ -96,7 +96,7 @@ pub fn load_anthropic_api_key() -> Result<String> {
         "anthropic.env",
     )
     .context("No Anthropic API key found")?;
-    if std::env::var("ALPHACODE_LOG_SERVICE_TIER").is_ok() {
+    if std::env::var("MEGACODE_LOG_SERVICE_TIER").is_ok() {
         let prefix: String = key.chars().take(14).collect();
         eprintln!(
             "[anthropic] resolved API key prefix={prefix}... (len={})",

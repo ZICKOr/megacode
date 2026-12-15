@@ -1,16 +1,16 @@
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
-//! Self-development tool - manage canary builds when working on alphacode itself
+//! Self-development tool - manage canary builds when working on megacode itself
 
-use crate::alphacode_app_core::background::{self, TaskResult};
-use crate::alphacode_app_core::build;
-use crate::alphacode_app_core::bus::BackgroundTaskStatus;
-use crate::alphacode_app_core::protocol::{ServerEvent, TranscriptMode};
-use crate::alphacode_app_core::server;
-use crate::alphacode_app_core::session;
-use crate::alphacode_app_core::session_launch;
-use crate::alphacode_app_core::storage;
-use crate::alphacode_app_core::tool::{Tool, ToolContext, ToolExecutionMode, ToolOutput};
+use crate::megacode_app_core::background::{self, TaskResult};
+use crate::megacode_app_core::build;
+use crate::megacode_app_core::bus::BackgroundTaskStatus;
+use crate::megacode_app_core::protocol::{ServerEvent, TranscriptMode};
+use crate::megacode_app_core::server;
+use crate::megacode_app_core::session;
+use crate::megacode_app_core::session_launch;
+use crate::megacode_app_core::storage;
+use crate::megacode_app_core::tool::{Tool, ToolContext, ToolExecutionMode, ToolOutput};
 use anyhow::Result;
 use async_trait::async_trait;
 use chrono::Utc;
@@ -33,7 +33,7 @@ pub use reload::{ReloadRecoveryDirective, persisted_background_tasks_note};
 pub use status::selfdev_status_output;
 
 /// Public GitHub source used when cloning the MegaCode repository for self-dev.
-pub const ALPHACODE_REPO_URL: &str = "https://github.com/ZICKOr/megacode.git";
+pub const MEGACODE_REPO_URL: &str = "https://github.com/ZICKOr/megacode.git";
 
 #[derive(Debug, Deserialize)]
 struct SelfDevInput {
@@ -153,7 +153,7 @@ impl BuildRequest {
     const DEFAULT_TERMINAL_HISTORY_LIMIT: usize = 256;
 
     fn requests_dir() -> Result<PathBuf> {
-        let dir = storage::alphacode_dir()?.join("selfdev-build-requests");
+        let dir = storage::megacode_dir()?.join("selfdev-build-requests");
         storage::ensure_dir(&dir)?;
         Ok(dir)
     }
@@ -186,7 +186,7 @@ impl BuildRequest {
     }
 
     fn terminal_history_limit() -> usize {
-        std::env::var("ALPHACODE_SELFDEV_REQUEST_HISTORY_LIMIT")
+        std::env::var("MEGACODE_SELFDEV_REQUEST_HISTORY_LIMIT")
             .ok()
             .and_then(|value| value.trim().parse::<usize>().ok())
             .filter(|limit| *limit > 0)
@@ -343,7 +343,7 @@ impl BuildRequest {
                 // Private runtime dir (0700), matching background::task_dir —
                 // not the predictable shared temp dir (review item 16).
                 crate::storage::runtime_dir()
-                    .join("alphacode-bg-tasks")
+                    .join("megacode-bg-tasks")
                     .join(format!("{}.status.json", task_id))
             })
         })
@@ -484,9 +484,9 @@ impl SelfDevTool {
     /// reload/find-config); inside self-dev it manages builds and reloads.
     pub fn description_for(is_selfdev: bool) -> &'static str {
         if is_selfdev {
-            "Manage self-dev builds, tests, and reloads while working on alphacode itself."
+            "Manage self-dev builds, tests, and reloads while working on megacode itself."
         } else {
-            "Enter self-dev mode to work on alphacode itself: setup, reload, find config/paths."
+            "Enter self-dev mode to work on megacode itself: setup, reload, find config/paths."
         }
     }
 
@@ -524,7 +524,7 @@ impl SelfDevTool {
                     "target": {
                         "type": "string",
                         "enum": ["auto", "tui", "desktop2", "all"],
-                        "description": "Build target for action=build. auto chooses from changed paths; tui builds alphacode; desktop2 builds alphacode-desktop2; all builds every binary."
+                        "description": "Build target for action=build. auto chooses from changed paths; tui builds megacode; desktop2 builds megacode-desktop2; all builds every binary."
                     },
                     "command": {
                         "type": "string",
@@ -549,7 +549,7 @@ impl SelfDevTool {
                             "status",
                             "find-config"
                         ],
-                        "description": "Action. `enter` starts a self-dev session; `setup` installs prerequisites; `reload` restarts alphacode."
+                        "description": "Action. `enter` starts a self-dev session; `setup` installs prerequisites; `reload` restarts megacode."
                     },
                     "prompt": {
                         "type": "string",
@@ -610,7 +610,7 @@ impl Tool for SelfDevTool {
             }
 
             // Self-dev-only actions: building, testing, and low-level socket
-            // access only make sense once you are working on alphacode itself.
+            // access only make sense once you are working on megacode itself.
             "build" => {
                 self.do_build(
                     params.reason,
@@ -678,7 +678,7 @@ impl Tool for SelfDevTool {
 
 impl SelfDevTool {
     fn is_test_session() -> bool {
-        std::env::var("ALPHACODE_TEST_SESSION")
+        std::env::var("MEGACODE_TEST_SESSION")
             .map(|value| {
                 let trimmed = value.trim();
                 !trimmed.is_empty() && trimmed != "0" && !trimmed.eq_ignore_ascii_case("false")
@@ -687,7 +687,7 @@ impl SelfDevTool {
     }
 
     fn reload_timeout_secs() -> u64 {
-        std::env::var("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS")
+        std::env::var("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS")
             .ok()
             .and_then(|raw| raw.trim().parse::<u64>().ok())
             .filter(|secs| *secs > 0)
@@ -698,7 +698,7 @@ impl SelfDevTool {
     /// builds ahead of it in the queue) to finish before giving up and telling
     /// the agent to reload manually.
     fn build_reload_wait_secs() -> u64 {
-        std::env::var("ALPHACODE_SELFDEV_BUILD_WAIT_SECS")
+        std::env::var("MEGACODE_SELFDEV_BUILD_WAIT_SECS")
             .ok()
             .and_then(|raw| raw.trim().parse::<u64>().ok())
             .filter(|secs| *secs > 0)
@@ -725,7 +725,7 @@ impl SelfDevTool {
     fn resolve_repo_dir(working_dir: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
         if let Some(dir) = working_dir {
             for ancestor in dir.ancestors() {
-                if build::is_alphacode_repo(ancestor) {
+                if build::is_megacode_repo(ancestor) {
                     return Some(ancestor.to_path_buf());
                 }
             }
@@ -738,7 +738,7 @@ impl SelfDevTool {
         build::client_update_candidate(true)
             .map(|(path, _label)| path)
             .or_else(|| std::env::current_exe().ok())
-            .ok_or_else(|| anyhow::anyhow!("Could not resolve alphacode executable to launch"))
+            .ok_or_else(|| anyhow::anyhow!("Could not resolve megacode executable to launch"))
     }
 
     fn build_command(repo_dir: &Path, target: build::SelfDevBuildTarget) -> SelfDevBuildCommand {
@@ -746,7 +746,7 @@ impl SelfDevTool {
     }
 
     fn build_lock_path(worktree_scope: &str) -> Result<PathBuf> {
-        let dir = storage::alphacode_dir()?.join("selfdev-build-locks");
+        let dir = storage::megacode_dir()?.join("selfdev-build-locks");
         storage::ensure_dir(&dir)?;
         Ok(dir.join(format!("{}.lock", worktree_scope)))
     }

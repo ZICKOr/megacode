@@ -29,7 +29,7 @@ const MAX_REDIRECTS: usize = 5;
 /// infostealer toolkits rotate to blend in), and this program never needs a
 /// non-Windows client identity for a Cloudflare retry.
 const USER_AGENTS: &[&str] = &[
-    "Mozilla/5.0 (compatible; AlphacodeBot)",
+    "Mozilla/5.0 (compatible; MegacodeBot)",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0",
 ];
@@ -553,7 +553,7 @@ fn fetch_client() -> Result<reqwest::Client> {
         return Ok(client.clone());
     }
     let client = reqwest::Client::builder()
-        .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+        .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(20))
         .tcp_keepalive(Some(Duration::from_secs(30)))
@@ -888,18 +888,18 @@ impl WebFetchTool {
                     .map(|(_, value)| value.clone())
             });
             let user_agent = custom_user_agent
-                .unwrap_or_else(|| crate::alphacode_provider_core::with_alphacode_brand(ua));
+                .unwrap_or_else(|| crate::megacode_provider_core::with_megacode_brand(ua));
             let request = self
                 .build_request(url, params, method, drop_body, &user_agent, timeout)
                 .context("failed to build webfetch request")?;
 
             let response = if attempt == 0 {
                 // First attempt uses the standard retry policy (handles transient HTTP errors).
-                crate::alphacode_provider_core::retry::send_webfetch_with_retry(
+                crate::megacode_provider_core::retry::send_webfetch_with_retry(
                     &client,
                     request,
-                    &crate::alphacode_provider_core::retry::policy_with_tui_toast(
-                        crate::alphacode_provider_core::retry::RetryPolicy::for_http_tools(),
+                    &crate::megacode_provider_core::retry::policy_with_tui_toast(
+                        crate::megacode_provider_core::retry::RetryPolicy::for_http_tools(),
                     ),
                 )
                 .await
@@ -914,7 +914,7 @@ impl WebFetchTool {
                     Ok(r) => r,
                     Err(e) => {
                         let status = e.downcast_ref::<reqwest::StatusCode>().copied().or_else(|| {
-                        e.downcast_ref::<crate::alphacode_provider_core::retry::RetryExhausted>()
+                        e.downcast_ref::<crate::megacode_provider_core::retry::RetryExhausted>()
                             .and_then(|error| error.last_status)
                             .and_then(|status| reqwest::StatusCode::from_u16(status).ok())
                     });
@@ -1543,7 +1543,7 @@ pub(crate) fn html_to_markdown(html: &str) -> String {
 ///
 /// Chosen from characters that no tag-stripping or emphasis rule rewrites, and
 /// that cannot appear in a URL or attribute value left in the working text.
-const CODE_PLACEHOLDER: &str = "\u{0}alphacode-code-\u{0}";
+const CODE_PLACEHOLDER: &str = "\u{0}megacode-code-\u{0}";
 
 /// Lift every `<pre>` block out of the document, leaving a placeholder.
 ///

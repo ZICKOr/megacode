@@ -2,14 +2,14 @@ use super::*;
 
 impl App {
     pub(crate) fn open_account_center(&mut self, provider_filter: Option<&str>) {
-        use crate::alphacode_tui::tui::account_picker::{
+        use crate::megacode_tui::tui::account_picker::{
             AccountPicker, AccountPickerCommand, AccountPickerItem,
         };
 
         crate::telemetry::record_setup_step_once("account_center_opened");
 
-        let status = crate::alphacode_base::auth::AuthStatus::check_fast();
-        let validation = crate::alphacode_base::auth::validation::load_all();
+        let status = crate::megacode_base::auth::AuthStatus::check_fast();
+        let validation = crate::megacode_base::auth::validation::load_all();
         let cfg = crate::config::Config::load();
         let providers: Vec<_> = match provider_filter {
             Some(provider_id) => match resolve_account_provider_descriptor(provider_id) {
@@ -27,7 +27,7 @@ impl App {
         };
 
         let mut items = Vec::new();
-        let mut summary = crate::alphacode_tui::tui::account_picker::AccountPickerSummary {
+        let mut summary = crate::megacode_tui::tui::account_picker::AccountPickerSummary {
             provider_count: providers.len(),
             default_provider: cfg.provider.default_provider.clone(),
             default_model: cfg.provider.default_model.clone(),
@@ -36,9 +36,9 @@ impl App {
 
         let provider_scope = provider_filter.map(|value| value.to_string());
         let claude_accounts =
-            crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
+            crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
         let openai_accounts =
-            crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
+            crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
         let add_replace_scope_supports_multi_account = match provider_scope.as_deref() {
             None => true,
             Some("claude" | "anthropic" | "openai") => true,
@@ -95,12 +95,12 @@ impl App {
             let method_detail = assessment.method_detail.as_str();
             let validation_detail = validation
                 .get(provider.id)
-                .map(crate::alphacode_base::auth::validation::format_record_label)
+                .map(crate::megacode_base::auth::validation::format_record_label)
                 .unwrap_or_else(|| "not validated".to_string());
             match auth_state {
-                crate::alphacode_base::auth::AuthState::Available => summary.ready_count += 1,
-                crate::alphacode_base::auth::AuthState::Expired => summary.attention_count += 1,
-                crate::alphacode_base::auth::AuthState::NotConfigured => summary.setup_count += 1,
+                crate::megacode_base::auth::AuthState::Available => summary.ready_count += 1,
+                crate::megacode_base::auth::AuthState::Expired => summary.attention_count += 1,
+                crate::megacode_base::auth::AuthState::NotConfigured => summary.setup_count += 1,
             }
 
             match provider.id {
@@ -108,7 +108,7 @@ impl App {
                 "openai" => summary.named_account_count += openai_accounts.len(),
                 _ if !matches!(
                     auth_state,
-                    crate::alphacode_base::auth::AuthState::NotConfigured
+                    crate::megacode_base::auth::AuthState::NotConfigured
                 ) =>
                 {
                     summary.named_account_count += 1;
@@ -117,14 +117,14 @@ impl App {
             }
 
             let state_label = match auth_state {
-                crate::alphacode_base::auth::AuthState::Available => "ready",
-                crate::alphacode_base::auth::AuthState::Expired => "needs attention",
-                crate::alphacode_base::auth::AuthState::NotConfigured => "setup needed",
+                crate::megacode_base::auth::AuthState::Available => "ready",
+                crate::megacode_base::auth::AuthState::Expired => "needs attention",
+                crate::megacode_base::auth::AuthState::NotConfigured => "setup needed",
             };
 
             if !matches!(
                 auth_state,
-                crate::alphacode_base::auth::AuthState::NotConfigured
+                crate::megacode_base::auth::AuthState::NotConfigured
             ) {
                 let entry_title = match assessment.account_summary.as_deref() {
                     Some(acct) => format!("Signed in: {acct}"),
@@ -311,7 +311,7 @@ impl App {
                 .default_model
                 .as_deref()
                 .map(|model| {
-                    crate::alphacode_provider_metadata::internal_model_display_name(model)
+                    crate::megacode_provider_metadata::internal_model_display_name(model)
                         .unwrap_or(model)
                 })
                 .unwrap_or("(provider default)"),
@@ -337,7 +337,7 @@ impl App {
     }
 
     pub(crate) fn open_account_add_replace_flow(&mut self, provider_filter: Option<&str>) {
-        use crate::alphacode_tui::tui::account_picker::{
+        use crate::megacode_tui::tui::account_picker::{
             AccountPicker, AccountPickerCommand, AccountPickerItem,
         };
 
@@ -363,8 +363,7 @@ impl App {
                 "Create the next numbered Claude account",
                 AccountPickerCommand::SubmitInput("/account claude add".to_string()),
             ));
-            for account in crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default()
-            {
+            for account in crate::megacode_base::auth::claude::list_accounts().unwrap_or_default() {
                 let label = account.label.clone();
                 items.push(AccountPickerItem::action(
                     "claude",
@@ -384,7 +383,7 @@ impl App {
                 "Create the next numbered OpenAI account",
                 AccountPickerCommand::SubmitInput("/account openai add".to_string()),
             ));
-            for account in crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default() {
+            for account in crate::megacode_base::auth::codex::list_accounts().unwrap_or_default() {
                 let label = account.label.clone();
                 items.push(AccountPickerItem::action(
                     "openai",
@@ -437,8 +436,8 @@ impl App {
         };
 
         self.inline_view_state = None;
-        self.inline_interactive_state = Some(crate::alphacode_tui::tui::InlineInteractiveState {
-            kind: crate::alphacode_tui::tui::PickerKind::Account,
+        self.inline_interactive_state = Some(crate::megacode_tui::tui::InlineInteractiveState {
+            kind: crate::megacode_tui::tui::PickerKind::Account,
             filtered: (0..models.len()).collect(),
             entries: models,
             selected,
@@ -494,19 +493,19 @@ impl App {
 
     fn build_all_inline_account_picker(
         &self,
-    ) -> (Vec<crate::alphacode_tui::tui::PickerEntry>, usize) {
+    ) -> (Vec<crate::megacode_tui::tui::PickerEntry>, usize) {
         let claude_accounts =
-            crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
+            crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
         let openai_accounts =
-            crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
-        let claude_active = crate::alphacode_base::auth::claude::active_account_label()
-            .unwrap_or_else(crate::alphacode_base::auth::claude::primary_account_label);
-        let openai_active = crate::alphacode_base::auth::codex::active_account_label()
-            .unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
-        let next_claude = crate::alphacode_base::auth::claude::next_account_label()
-            .unwrap_or_else(|_| crate::alphacode_base::auth::claude::primary_account_label());
-        let next_openai = crate::alphacode_base::auth::codex::next_account_label()
-            .unwrap_or_else(|_| crate::alphacode_base::auth::codex::primary_account_label());
+            crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
+        let claude_active = crate::megacode_base::auth::claude::active_account_label()
+            .unwrap_or_else(crate::megacode_base::auth::claude::primary_account_label);
+        let openai_active = crate::megacode_base::auth::codex::active_account_label()
+            .unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
+        let next_claude = crate::megacode_base::auth::claude::next_account_label()
+            .unwrap_or_else(|_| crate::megacode_base::auth::claude::primary_account_label());
+        let next_openai = crate::megacode_base::auth::codex::next_account_label()
+            .unwrap_or_else(|_| crate::megacode_base::auth::codex::primary_account_label());
         let now_ms = chrono::Utc::now().timestamp_millis();
         let current_provider = if self.is_remote {
             self.remote_provider_name.clone()
@@ -538,9 +537,9 @@ impl App {
             {
                 selected = idx;
             }
-            models.push(crate::alphacode_tui::tui::PickerEntry {
+            models.push(crate::megacode_tui::tui::PickerEntry {
                 name: account.label.clone(),
-                options: vec![crate::alphacode_tui::tui::PickerOption {
+                options: vec![crate::megacode_tui::tui::PickerOption {
                     provider: "Claude".to_string(),
                     api_method: if is_active {
                         "active".to_string()
@@ -550,10 +549,10 @@ impl App {
                     available: true,
                     detail: format!("{} - {} - plan {}", email, status, plan),
                     estimated_reference_cost_micros: None,
-                    ..crate::alphacode_tui::tui::PickerOption::default()
+                    ..crate::megacode_tui::tui::PickerOption::default()
                 }],
-                action: crate::alphacode_tui::tui::PickerAction::Account(
-                    crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                action: crate::megacode_tui::tui::PickerAction::Account(
+                    crate::megacode_tui::tui::AccountPickerAction::Switch {
                         provider_id: "claude".to_string(),
                         label: account.label.clone(),
                     },
@@ -588,9 +587,9 @@ impl App {
             if is_active && current_provider.contains("openai") {
                 selected = idx;
             }
-            models.push(crate::alphacode_tui::tui::PickerEntry {
+            models.push(crate::megacode_tui::tui::PickerEntry {
                 name: account.label.clone(),
-                options: vec![crate::alphacode_tui::tui::PickerOption {
+                options: vec![crate::megacode_tui::tui::PickerOption {
                     provider: "OpenAI".to_string(),
                     api_method: if is_active {
                         "active".to_string()
@@ -600,10 +599,10 @@ impl App {
                     available: true,
                     detail: format!("{} - {} - acct {}", email, status, account_id),
                     estimated_reference_cost_micros: None,
-                    ..crate::alphacode_tui::tui::PickerOption::default()
+                    ..crate::megacode_tui::tui::PickerOption::default()
                 }],
-                action: crate::alphacode_tui::tui::PickerAction::Account(
-                    crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                action: crate::megacode_tui::tui::PickerAction::Account(
+                    crate::megacode_tui::tui::AccountPickerAction::Switch {
                         provider_id: "openai".to_string(),
                         label: account.label.clone(),
                     },
@@ -621,18 +620,18 @@ impl App {
             });
         }
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "new Claude account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Claude".to_string(),
                 api_method: "new".to_string(),
                 available: true,
                 detail: format!("create {}", next_claude),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Add {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Add {
                     provider_id: "claude".to_string(),
                 },
             ),
@@ -648,18 +647,18 @@ impl App {
             effort: None,
         });
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "new OpenAI account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "new".to_string(),
                 available: true,
                 detail: format!("create {}", next_openai),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Add {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Add {
                     provider_id: "openai".to_string(),
                 },
             ),
@@ -680,10 +679,10 @@ impl App {
             .find(|account| account.label == claude_active)
             .map(|account| account.label.clone())
             .or_else(|| claude_accounts.first().map(|account| account.label.clone()))
-            .unwrap_or_else(crate::alphacode_base::auth::claude::primary_account_label);
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+            .unwrap_or_else(crate::megacode_base::auth::claude::primary_account_label);
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "replace Claude account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Claude".to_string(),
                 api_method: "replace".to_string(),
                 available: !claude_accounts.is_empty(),
@@ -693,10 +692,10 @@ impl App {
                     format!("refresh {}", replace_claude)
                 },
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Replace {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Replace {
                     provider_id: "claude".to_string(),
                     label: replace_claude,
                 },
@@ -718,10 +717,10 @@ impl App {
             .find(|account| account.label == openai_active)
             .map(|account| account.label.clone())
             .or_else(|| openai_accounts.first().map(|account| account.label.clone()))
-            .unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+            .unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "replace OpenAI account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "replace".to_string(),
                 available: !openai_accounts.is_empty(),
@@ -731,10 +730,10 @@ impl App {
                     format!("refresh {}", replace_openai)
                 },
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Replace {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Replace {
                     provider_id: "openai".to_string(),
                     label: replace_openai,
                 },
@@ -751,18 +750,18 @@ impl App {
             effort: None,
         });
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "account center".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Accounts".to_string(),
                 api_method: "manage".to_string(),
                 available: true,
                 detail: "settings, defaults, and other providers".to_string(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::OpenCenter {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::OpenCenter {
                     provider_filter: None,
                 },
             ),
@@ -786,12 +785,12 @@ impl App {
 
     fn build_claude_inline_account_picker(
         &self,
-    ) -> (Vec<crate::alphacode_tui::tui::PickerEntry>, usize) {
-        let accounts = crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
-        let active_label = crate::alphacode_base::auth::claude::active_account_label()
-            .unwrap_or_else(crate::alphacode_base::auth::claude::primary_account_label);
-        let next_label = crate::alphacode_base::auth::claude::next_account_label()
-            .unwrap_or_else(|_| crate::alphacode_base::auth::claude::primary_account_label());
+    ) -> (Vec<crate::megacode_tui::tui::PickerEntry>, usize) {
+        let accounts = crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
+        let active_label = crate::megacode_base::auth::claude::active_account_label()
+            .unwrap_or_else(crate::megacode_base::auth::claude::primary_account_label);
+        let next_label = crate::megacode_base::auth::claude::next_account_label()
+            .unwrap_or_else(|_| crate::megacode_base::auth::claude::primary_account_label());
         let now_ms = chrono::Utc::now().timestamp_millis();
 
         let mut models = Vec::with_capacity(accounts.len() + 2);
@@ -813,9 +812,9 @@ impl App {
                 .map(mask_email)
                 .unwrap_or_else(|| "unknown".to_string());
             let plan = account.subscription_type.as_deref().unwrap_or("unknown");
-            models.push(crate::alphacode_tui::tui::PickerEntry {
+            models.push(crate::megacode_tui::tui::PickerEntry {
                 name: account.label.clone(),
-                options: vec![crate::alphacode_tui::tui::PickerOption {
+                options: vec![crate::megacode_tui::tui::PickerOption {
                     provider: "Claude".to_string(),
                     api_method: if is_active {
                         "active".to_string()
@@ -825,10 +824,10 @@ impl App {
                     available: true,
                     detail: format!("{} - {} - plan {}", email, status, plan),
                     estimated_reference_cost_micros: None,
-                    ..crate::alphacode_tui::tui::PickerOption::default()
+                    ..crate::megacode_tui::tui::PickerOption::default()
                 }],
-                action: crate::alphacode_tui::tui::PickerAction::Account(
-                    crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                action: crate::megacode_tui::tui::PickerAction::Account(
+                    crate::megacode_tui::tui::AccountPickerAction::Switch {
                         provider_id: "claude".to_string(),
                         label: account.label.clone(),
                     },
@@ -846,18 +845,18 @@ impl App {
             });
         }
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "new account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Claude".to_string(),
                 api_method: "new".to_string(),
                 available: true,
                 detail: format!("create {}", next_label),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Add {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Add {
                     provider_id: "claude".to_string(),
                 },
             ),
@@ -878,10 +877,10 @@ impl App {
             .find(|account| account.label == active_label)
             .map(|account| account.label.clone())
             .or_else(|| accounts.first().map(|account| account.label.clone()))
-            .unwrap_or_else(crate::alphacode_base::auth::claude::primary_account_label);
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+            .unwrap_or_else(crate::megacode_base::auth::claude::primary_account_label);
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "replace account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Claude".to_string(),
                 api_method: "replace".to_string(),
                 available: !accounts.is_empty(),
@@ -891,10 +890,10 @@ impl App {
                     format!("refresh {}", replace_target)
                 },
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Replace {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Replace {
                     provider_id: "claude".to_string(),
                     label: replace_target,
                 },
@@ -911,18 +910,18 @@ impl App {
             effort: None,
         });
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "account center".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "Claude".to_string(),
                 api_method: "manage".to_string(),
                 available: true,
                 detail: "full Claude account center and settings".to_string(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::OpenCenter {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::OpenCenter {
                     provider_filter: Some("claude".to_string()),
                 },
             ),
@@ -946,12 +945,12 @@ impl App {
 
     fn build_openai_inline_account_picker(
         &self,
-    ) -> (Vec<crate::alphacode_tui::tui::PickerEntry>, usize) {
-        let accounts = crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
-        let active_label = crate::alphacode_base::auth::codex::active_account_label()
-            .unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
-        let next_label = crate::alphacode_base::auth::codex::next_account_label()
-            .unwrap_or_else(|_| crate::alphacode_base::auth::codex::primary_account_label());
+    ) -> (Vec<crate::megacode_tui::tui::PickerEntry>, usize) {
+        let accounts = crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
+        let active_label = crate::megacode_base::auth::codex::active_account_label()
+            .unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
+        let next_label = crate::megacode_base::auth::codex::next_account_label()
+            .unwrap_or_else(|_| crate::megacode_base::auth::codex::primary_account_label());
         let now_ms = chrono::Utc::now().timestamp_millis();
 
         let mut models = Vec::with_capacity(accounts.len() + 2);
@@ -973,9 +972,9 @@ impl App {
                 .map(mask_email)
                 .unwrap_or_else(|| "unknown".to_string());
             let account_id = account.account_id.as_deref().unwrap_or("unknown");
-            models.push(crate::alphacode_tui::tui::PickerEntry {
+            models.push(crate::megacode_tui::tui::PickerEntry {
                 name: account.label.clone(),
-                options: vec![crate::alphacode_tui::tui::PickerOption {
+                options: vec![crate::megacode_tui::tui::PickerOption {
                     provider: "OpenAI".to_string(),
                     api_method: if is_active {
                         "active".to_string()
@@ -985,10 +984,10 @@ impl App {
                     available: true,
                     detail: format!("{} - {} - acct {}", email, status, account_id),
                     estimated_reference_cost_micros: None,
-                    ..crate::alphacode_tui::tui::PickerOption::default()
+                    ..crate::megacode_tui::tui::PickerOption::default()
                 }],
-                action: crate::alphacode_tui::tui::PickerAction::Account(
-                    crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                action: crate::megacode_tui::tui::PickerAction::Account(
+                    crate::megacode_tui::tui::AccountPickerAction::Switch {
                         provider_id: "openai".to_string(),
                         label: account.label.clone(),
                     },
@@ -1006,18 +1005,18 @@ impl App {
             });
         }
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "new account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "new".to_string(),
                 available: true,
                 detail: format!("create {}", next_label),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Add {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Add {
                     provider_id: "openai".to_string(),
                 },
             ),
@@ -1038,10 +1037,10 @@ impl App {
             .find(|account| account.label == active_label)
             .map(|account| account.label.clone())
             .or_else(|| accounts.first().map(|account| account.label.clone()))
-            .unwrap_or_else(crate::alphacode_base::auth::codex::primary_account_label);
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+            .unwrap_or_else(crate::megacode_base::auth::codex::primary_account_label);
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "replace account".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "replace".to_string(),
                 available: !accounts.is_empty(),
@@ -1051,10 +1050,10 @@ impl App {
                     format!("refresh {}", replace_target)
                 },
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Replace {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Replace {
                     provider_id: "openai".to_string(),
                     label: replace_target,
                 },
@@ -1071,18 +1070,18 @@ impl App {
             effort: None,
         });
 
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "account center".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "manage".to_string(),
                 available: true,
                 detail: "full OpenAI account center and settings".to_string(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::OpenCenter {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::OpenCenter {
                     provider_filter: Some("openai".to_string()),
                 },
             ),
@@ -1106,16 +1105,16 @@ impl App {
 
     pub(crate) fn handle_account_picker_command(
         &mut self,
-        command: crate::alphacode_tui::tui::account_picker::AccountPickerCommand,
+        command: crate::megacode_tui::tui::account_picker::AccountPickerCommand,
     ) {
         match command {
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::OpenAccountCenter {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::OpenAccountCenter {
                 provider_filter,
             } => self.open_account_center(provider_filter.as_deref()),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::OpenAddReplaceFlow {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::OpenAddReplaceFlow {
                 provider_filter,
             } => self.open_account_add_replace_flow(provider_filter.as_deref()),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(input) => {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(input) => {
                 if super::commands_add::handle_add_command(self, input.trim()) {
                     return;
                 }
@@ -1123,20 +1122,20 @@ impl App {
                 self.cursor_pos = self.input.len();
                 self.submit_input();
             }
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::PromptValue {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::PromptValue {
                 prompt,
                 command_prefix,
                 empty_value,
                 status_notice,
             } => self.prompt_account_value(prompt, command_prefix, empty_value, status_notice),
-            crate::alphacode_tui::tui::account_picker::AccountPickerCommand::PromptNew { provider } => {
+            crate::megacode_tui::tui::account_picker::AccountPickerCommand::PromptNew { provider } => {
                 match provider {
-                    crate::alphacode_tui::tui::account_picker::AccountProviderKind::Anthropic => {
+                    crate::megacode_tui::tui::account_picker::AccountProviderKind::Anthropic => {
                         self.input = "/account claude add".to_string();
                         self.cursor_pos = self.input.len();
                         self.submit_input();
                     }
-                    crate::alphacode_tui::tui::account_picker::AccountProviderKind::OpenAi => {
+                    crate::megacode_tui::tui::account_picker::AccountProviderKind::OpenAi => {
                         self.input = "/account openai add".to_string();
                         self.cursor_pos = self.input.len();
                         self.submit_input();
@@ -1144,8 +1143,8 @@ impl App {
                 }
             }
             other => {
-                if let Some(command) = crate::alphacode_tui::tui::app::auth::account_command_from_picker(&other) {
-                    crate::alphacode_tui::tui::app::auth::execute_account_command_local(self, command);
+                if let Some(command) = crate::megacode_tui::tui::app::auth::account_command_from_picker(&other) {
+                    crate::megacode_tui::tui::app::auth::execute_account_command_local(self, command);
                 }
             }
         }
@@ -1153,13 +1152,13 @@ impl App {
 
     pub(crate) fn prompt_new_account_label(
         &mut self,
-        provider: crate::alphacode_tui::tui::account_picker::AccountProviderKind,
+        provider: crate::megacode_tui::tui::account_picker::AccountProviderKind,
     ) {
         let (provider_id, display_name) = match provider {
-            crate::alphacode_tui::tui::account_picker::AccountProviderKind::Anthropic => {
+            crate::megacode_tui::tui::account_picker::AccountProviderKind::Anthropic => {
                 ("claude", "Anthropic/Claude")
             }
-            crate::alphacode_tui::tui::account_picker::AccountProviderKind::OpenAi => {
+            crate::megacode_tui::tui::account_picker::AccountProviderKind::OpenAi => {
                 ("openai", "OpenAI")
             }
         };
@@ -1262,9 +1261,9 @@ impl App {
         &mut self,
         code: KeyCode,
         modifiers: KeyModifiers,
-    ) -> anyhow::Result<Option<crate::alphacode_tui::tui::account_picker::AccountPickerCommand>>
+    ) -> anyhow::Result<Option<crate::megacode_tui::tui::account_picker::AccountPickerCommand>>
     {
-        use crate::alphacode_tui::tui::account_picker::OverlayAction;
+        use crate::megacode_tui::tui::account_picker::OverlayAction;
 
         let action = {
             let Some(picker_cell) = self.account_picker_overlay.as_ref() else {

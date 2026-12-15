@@ -1,11 +1,11 @@
 use anyhow::Result;
 use sha2::{Digest, Sha256};
 
-use crate::alphacode_gateway_types::{PairedDevice, PairingCode};
+use crate::megacode_gateway_types::{PairedDevice, PairingCode};
 use crate::storage;
 
 // ---------------------------------------------------------------------------
-// Device registry (persisted to ~/.alphacode/devices.json)
+// Device registry (persisted to ~/.megacode/devices.json)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -16,9 +16,9 @@ pub struct DeviceRegistry {
 }
 
 impl DeviceRegistry {
-    /// Load from ~/.alphacode/devices.json
+    /// Load from ~/.megacode/devices.json
     pub fn load() -> Self {
-        let path = match storage::alphacode_dir() {
+        let path = match storage::megacode_dir() {
             Ok(d) => d.join("devices.json"),
             Err(_) => return Self::default(),
         };
@@ -31,9 +31,9 @@ impl DeviceRegistry {
         }
     }
 
-    /// Save to ~/.alphacode/devices.json
+    /// Save to ~/.megacode/devices.json
     pub fn save(&self) -> Result<()> {
-        let path = storage::alphacode_dir()?.join("devices.json");
+        let path = storage::megacode_dir()?.join("devices.json");
         let contents = serde_json::to_string_pretty(self)?;
         std::fs::write(&path, contents)?;
         Ok(())

@@ -5,7 +5,7 @@ use crate::provider::models::{ensure_model_allowed_for_subscription, filtered_di
 /// captures before running a test body.
 ///
 /// The cleanup runs from `Drop` so a panicking test body cannot leak its
-/// `ALPHACODE_HOME`, profile env overrides, or runtime resets into sibling
+/// `MEGACODE_HOME`, profile env overrides, or runtime resets into sibling
 /// tests sharing the process (a failed test used to cascade into unrelated
 /// "provider should initialize" failures).
 struct CleanProviderTestEnv {
@@ -17,28 +17,28 @@ struct CleanProviderTestEnv {
 impl Drop for CleanProviderTestEnv {
     fn drop(&mut self) {
         crate::provider::models::reset_model_catalog_services_for_tests();
-        crate::alphacode_base::auth::claude::set_active_account_override(None);
-        crate::alphacode_base::auth::codex::set_active_account_override(None);
+        crate::megacode_base::auth::claude::set_active_account_override(None);
+        crate::megacode_base::auth::codex::set_active_account_override(None);
         if let Some(prev_home) = self.prev_home.take() {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
         if let Some(prev_subscription) = self.prev_subscription.take() {
-            crate::alphacode_core::env::set_var(
-                crate::subscription_catalog::ALPHACODE_SUBSCRIPTION_ACTIVE_ENV,
+            crate::megacode_core::env::set_var(
+                crate::subscription_catalog::MEGACODE_SUBSCRIPTION_ACTIVE_ENV,
                 prev_subscription,
             );
         } else {
-            crate::alphacode_core::env::remove_var(
-                crate::subscription_catalog::ALPHACODE_SUBSCRIPTION_ACTIVE_ENV,
+            crate::megacode_core::env::remove_var(
+                crate::subscription_catalog::MEGACODE_SUBSCRIPTION_ACTIVE_ENV,
             );
         }
         for (key, value) in self.saved_profile_env.drain(..) {
             if let Some(value) = value {
-                crate::alphacode_core::env::set_var(&key, value);
+                crate::megacode_core::env::set_var(&key, value);
             } else {
-                crate::alphacode_core::env::remove_var(&key);
+                crate::megacode_core::env::remove_var(&key);
             }
         }
         crate::subscription_catalog::clear_runtime_env();
@@ -47,51 +47,51 @@ impl Drop for CleanProviderTestEnv {
 
 fn with_clean_provider_test_env<T>(f: impl FnOnce() -> T) -> T {
     let _guard = crate::storage::lock_test_env();
-    // Concrete provider runtimes live downstream (alphacode-provider-*-runtime),
+    // Concrete provider runtimes live downstream (megacode-provider-*-runtime),
     // so base tests register shared stubs through the same composition-root
     // registry the binary uses. Registration is idempotent (last write wins),
     // and per-test overrides can re-register a different stub.
     register_test_external_runtimes();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let prev_subscription =
-        std::env::var_os(crate::subscription_catalog::ALPHACODE_SUBSCRIPTION_ACTIVE_ENV);
+        std::env::var_os(crate::subscription_catalog::MEGACODE_SUBSCRIPTION_ACTIVE_ENV);
     let mut profile_env_keys = vec![
         "OPENROUTER_API_KEY",
         "DEEPSEEK_API_KEY",
         "KIMI_API_KEY",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_OPENROUTER_STATIC_MODELS",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_OPENROUTER_STATIC_MODELS",
         // Auth shape: a leaked provider/header mode would send
         // `OpenRouterProvider::new()` down a different branch (and the Azure
         // Entra branch hard-fails when its settings are absent), so clear it
         // like the rest of the OpenRouter override surface.
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER_NAME",
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
-        "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "ALPHACODE_OPENAI_COMPAT_LOCAL_ENABLED",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER_NAME",
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_ENV_FILE",
+        "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+        "MEGACODE_OPENAI_COMPAT_LOCAL_ENABLED",
         "OPENAI_COMPAT_API_KEY",
         "OPENAI_API_KEY",
         "ANTHROPIC_API_KEY",
-        "ALPHACODE_RUNTIME_PROVIDER",
-        "ALPHACODE_ACTIVE_PROVIDER",
-        "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
-        "ALPHACODE_OPENAI_MODEL",
-        "ALPHACODE_NAMED_PROVIDER_PROFILE",
-        "ALPHACODE_PROVIDER_PROFILE_ACTIVE",
-        "ALPHACODE_PROVIDER_PROFILE_NAME",
+        "MEGACODE_RUNTIME_PROVIDER",
+        "MEGACODE_ACTIVE_PROVIDER",
+        "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
+        "MEGACODE_OPENAI_MODEL",
+        "MEGACODE_NAMED_PROVIDER_PROFILE",
+        "MEGACODE_PROVIDER_PROFILE_ACTIVE",
+        "MEGACODE_PROVIDER_PROFILE_NAME",
     ];
     for profile in crate::provider_catalog::openai_compatible_profiles() {
         if !profile_env_keys.contains(&profile.api_key_env) {
@@ -102,13 +102,13 @@ fn with_clean_provider_test_env<T>(f: impl FnOnce() -> T) -> T {
         .into_iter()
         .map(|key| (key, std::env::var_os(key)))
         .collect::<Vec<_>>();
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
     for (key, _) in &saved_profile_env {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
     crate::subscription_catalog::clear_runtime_env();
-    crate::alphacode_base::auth::claude::set_active_account_override(None);
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::claude::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
     // The in-memory model catalog services are process-global; earlier tests
     // may have hydrated scopes (fixture models) that would corrupt this test's
     // known_*_model_ids() validation, and vice versa. Reset on entry and exit
@@ -168,15 +168,15 @@ struct EnvVarRestore<'a> {
 impl Drop for EnvVarRestore<'_> {
     fn drop(&mut self) {
         match &self.previous {
-            Some(previous) => crate::alphacode_core::env::set_var(self.key, previous),
-            None => crate::alphacode_core::env::remove_var(self.key),
+            Some(previous) => crate::megacode_core::env::set_var(self.key, previous),
+            None => crate::megacode_core::env::remove_var(self.key),
         }
     }
 }
 
 fn with_env_var<T>(key: &str, value: &str, f: impl FnOnce() -> T) -> T {
     let previous = std::env::var_os(key);
-    crate::alphacode_core::env::set_var(key, value);
+    crate::megacode_core::env::set_var(key, value);
     let _restore = EnvVarRestore { key, previous };
     f()
 }
@@ -188,7 +188,7 @@ fn with_env_var<T>(key: &str, value: &str, f: impl FnOnce() -> T) -> T {
 #[test]
 fn with_env_var_restores_overrides_after_a_panicking_body() {
     let _lock = crate::storage::lock_test_env();
-    let key = "ALPHACODE_OPENROUTER_API_BASE";
+    let key = "MEGACODE_OPENROUTER_API_BASE";
     let previous = std::env::var_os(key);
     let unwound = std::panic::catch_unwind(|| {
         with_env_var(key, "https://panic.example.test/v1", || {
@@ -208,32 +208,32 @@ fn with_env_var_restores_overrides_after_a_panicking_body() {
 #[test]
 fn clean_provider_test_env_guard_restores_sandbox_state() {
     let _lock = crate::storage::lock_test_env();
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    let previous_base = std::env::var_os("ALPHACODE_OPENROUTER_API_BASE");
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    let previous_base = std::env::var_os("MEGACODE_OPENROUTER_API_BASE");
     let previous_subscription =
-        std::env::var_os(crate::subscription_catalog::ALPHACODE_SUBSCRIPTION_ACTIVE_ENV);
+        std::env::var_os(crate::subscription_catalog::MEGACODE_SUBSCRIPTION_ACTIVE_ENV);
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", "provider-test-sandbox-home");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_API_BASE",
+    crate::megacode_core::env::set_var("MEGACODE_HOME", "provider-test-sandbox-home");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_API_BASE",
         "https://leaked.example.test/v1",
     );
     drop(CleanProviderTestEnv {
         prev_home: previous_home.clone(),
         prev_subscription: previous_subscription.clone(),
         saved_profile_env: vec![(
-            "ALPHACODE_OPENROUTER_API_BASE".to_string(),
+            "MEGACODE_OPENROUTER_API_BASE".to_string(),
             previous_base.clone(),
         )],
     });
 
     assert_eq!(
-        std::env::var_os("ALPHACODE_HOME"),
+        std::env::var_os("MEGACODE_HOME"),
         previous_home,
         "sandbox home must be restored"
     );
     assert_eq!(
-        std::env::var_os("ALPHACODE_OPENROUTER_API_BASE"),
+        std::env::var_os("MEGACODE_OPENROUTER_API_BASE"),
         previous_base,
         "saved profile env overrides must be restored"
     );
@@ -242,7 +242,7 @@ fn clean_provider_test_env_guard_restores_sandbox_state() {
 fn save_test_openai_compatible_login_config(default_model: &str) {
     let env_file = crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file;
     crate::provider_catalog::save_env_value_to_env_file(
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
         env_file,
         Some("https://example-openai-compatible.test/v1"),
     )
@@ -254,7 +254,7 @@ fn save_test_openai_compatible_login_config(default_model: &str) {
     )
     .expect("save api key");
     crate::provider_catalog::save_env_value_to_env_file(
-        "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+        "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
         env_file,
         Some(default_model),
     )
@@ -262,21 +262,21 @@ fn save_test_openai_compatible_login_config(default_model: &str) {
 }
 
 fn save_test_openrouter_model_cache(namespace: &str, source_api_base: &str, model_ids: &[&str]) {
-    let alphacode_home =
-        std::env::var_os("ALPHACODE_HOME").expect("test ALPHACODE_HOME should be set");
-    let cache_dir = std::path::PathBuf::from(alphacode_home).join("cache");
+    let megacode_home =
+        std::env::var_os("MEGACODE_HOME").expect("test MEGACODE_HOME should be set");
+    let cache_dir = std::path::PathBuf::from(megacode_home).join("cache");
     std::fs::create_dir_all(&cache_dir).expect("create model cache dir");
-    let cache = crate::alphacode_provider_openrouter::DiskCache {
-        cached_at: crate::alphacode_provider_openrouter::current_unix_secs()
+    let cache = crate::megacode_provider_openrouter::DiskCache {
+        cached_at: crate::megacode_provider_openrouter::current_unix_secs()
             .expect("current unix time"),
         source_api_base: Some(source_api_base.to_string()),
         models: model_ids
             .iter()
-            .map(|id| crate::alphacode_provider_openrouter::ModelInfo {
+            .map(|id| crate::megacode_provider_openrouter::ModelInfo {
                 id: (*id).to_string(),
                 name: String::new(),
                 context_length: None,
-                pricing: crate::alphacode_provider_openrouter::ModelPricing::default(),
+                pricing: crate::megacode_provider_openrouter::ModelPricing::default(),
                 created: None,
                 ..Default::default()
             })
@@ -292,21 +292,21 @@ fn save_test_openrouter_model_cache(namespace: &str, source_api_base: &str, mode
 
 fn clear_openai_compatible_runtime_env() {
     for key in [
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
-        "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "ALPHACODE_OPENAI_COMPAT_LOCAL_ENABLED",
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_ENV_FILE",
+        "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+        "MEGACODE_OPENAI_COMPAT_LOCAL_ENABLED",
         "OPENAI_COMPAT_API_KEY",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
     ] {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
 }
 
 fn save_test_openai_oauth_credentials() {
-    crate::alphacode_base::auth::codex::upsert_account_from_tokens(
-        &crate::alphacode_base::auth::codex::primary_account_label(),
+    crate::megacode_base::auth::codex::upsert_account_from_tokens(
+        &crate::megacode_base::auth::codex::primary_account_label(),
         "test-oauth-access-token",
         "test-oauth-refresh-token",
         None,
@@ -317,7 +317,7 @@ fn save_test_openai_oauth_credentials() {
 
 fn test_multi_provider_with_openai() -> MultiProvider {
     save_test_openai_oauth_credentials();
-    crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
+    crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
     MultiProvider {
         claude: RwLock::new(None),
         anthropic: RwLock::new(None),
@@ -488,7 +488,7 @@ fn openai_model_route_roundtrip_preserves_auth_method_for_model_switches() {
 
 #[test]
 fn active_explicit_credential_reflects_openai_switch_immediately_and_none_for_auto() {
-    use crate::alphacode_provider_core::{Provider, ResolvedCredential};
+    use crate::megacode_provider_core::{Provider, ResolvedCredential};
     with_clean_provider_test_env(|| {
         let rt = enter_test_runtime();
         let _runtime_guard = rt.enter();
@@ -564,8 +564,8 @@ fn openai_model_routes_cover_oauth_api_and_no_auth_state_space() {
         assert_eq!(web_routes[0].api_method, "chatgpt-web");
         assert!(web_routes[0].available);
 
-        crate::alphacode_core::env::remove_var("OPENAI_API_KEY");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::remove_var("OPENAI_API_KEY");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         let oauth_only = provider.model_routes();
         let oauth_only_methods = oauth_only
             .iter()
@@ -574,14 +574,14 @@ fn openai_model_routes_cover_oauth_api_and_no_auth_state_space() {
             .collect::<Vec<_>>();
         assert_eq!(oauth_only_methods, vec!["openai-oauth"]);
 
-        crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
+        crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
         std::fs::remove_file(
-            crate::storage::alphacode_dir()
+            crate::storage::megacode_dir()
                 .unwrap()
                 .join("openai-auth.json"),
         )
         .expect("remove oauth credentials");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         let api_only = provider.model_routes();
         let api_only_methods = api_only
             .iter()
@@ -622,7 +622,7 @@ fn model_routes_memo_serves_repeats_and_invalidates_on_auth_and_model_changes() 
         // memo stale even within the TTL window (verified behaviorally by the
         // oauth/api state-space test above; here we check the memo mechanism).
         let generation_before = crate::provider::pricing::auth_pricing_generation();
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         assert!(
             crate::provider::pricing::auth_pricing_generation() > generation_before,
             "auth invalidation must advance the pricing generation"
@@ -884,30 +884,30 @@ fn standard_openrouter_catalog_refresh_fires_when_named_profile_owns_slot() {
             // vars to point at a non-openrouter.ai endpoint. The standard
             // OpenRouter catalog refresh must STILL fire so `/model` can list
             // openrouter.ai models (issue #292). Cache is missing -> not fresh.
-            crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_API_BASE",
+            crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_API_BASE",
                 "https://integrate.api.nvidia.com/v1",
             );
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", "mynvidia");
+            crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", "mynvidia");
 
             // Other tests in this process may already have attempted (or be
             // running) an `openrouter` catalog refresh; clear the process-wide
             // backoff/in-flight tracker or this assertion is flaky under
             // parallel test execution.
-            crate::alphacode_provider_openrouter_runtime::reset_profile_catalog_refresh_tracker_for_tests();
+            crate::megacode_provider_openrouter_runtime::reset_profile_catalog_refresh_tracker_for_tests();
 
             assert!(
                 openrouter::maybe_schedule_standard_openrouter_catalog_refresh(
                     "unit test named profile owns slot"
                 ),
-                "standard OpenRouter refresh must fire even when a named profile sets ALPHACODE_OPENROUTER_* env"
+                "standard OpenRouter refresh must fire even when a named profile sets MEGACODE_OPENROUTER_* env"
             );
         });
     });
 }
 
 /// Parameterized test stand-in for provider runtimes that live downstream
-/// (alphacode-provider-{gemini,cursor,antigravity}-runtime) and therefore cannot
+/// (megacode-provider-{gemini,cursor,antigravity}-runtime) and therefore cannot
 /// be constructed from base tests. Mirrors each runtime's catalog surface
 /// (static model list plus `ModelRoute`s) so routing/fallback tests stay
 /// meaningful.
@@ -917,7 +917,7 @@ struct StubExternalRuntime {
     api_method: &'static str,
     models: &'static [&'static str],
     model: std::sync::RwLock<String>,
-    credential_mode: std::sync::RwLock<crate::alphacode_provider_core::CredentialMode>,
+    credential_mode: std::sync::RwLock<crate::megacode_provider_core::CredentialMode>,
 }
 
 impl StubExternalRuntime {
@@ -934,7 +934,7 @@ impl StubExternalRuntime {
             models,
             model: std::sync::RwLock::new(models[0].to_string()),
             credential_mode: std::sync::RwLock::new(
-                crate::alphacode_provider_core::CredentialMode::Auto,
+                crate::megacode_provider_core::CredentialMode::Auto,
             ),
         }
     }
@@ -1039,7 +1039,7 @@ impl Provider for StubExternalRuntime {
             })
             .collect()
     }
-    fn credential_mode(&self) -> crate::alphacode_provider_core::CredentialMode {
+    fn credential_mode(&self) -> crate::megacode_provider_core::CredentialMode {
         *self
             .credential_mode
             .read()
@@ -1047,7 +1047,7 @@ impl Provider for StubExternalRuntime {
     }
     fn set_credential_mode(
         &self,
-        mode: crate::alphacode_provider_core::CredentialMode,
+        mode: crate::megacode_provider_core::CredentialMode,
     ) -> anyhow::Result<()> {
         *self
             .credential_mode
@@ -1102,7 +1102,7 @@ fn register_test_external_runtimes() {
     // transport identities), so register the real factory like the binary's
     // composition root does. The dev-dependency cycle is test-only.
     external::register_openrouter_factory(|spec| {
-        use crate::alphacode_provider_openrouter_runtime::OpenRouterProvider;
+        use crate::megacode_provider_openrouter_runtime::OpenRouterProvider;
         use external::OpenRouterRuntimeSpec;
         let provider: Arc<dyn Provider> = match spec {
             OpenRouterRuntimeSpec::Default => Arc::new(OpenRouterProvider::new()?),
@@ -1119,10 +1119,10 @@ fn register_test_external_runtimes() {
         Ok(provider)
     });
     external::register_profile_catalog_refresh(
-        crate::alphacode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
+        crate::megacode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
     );
     external::register_standard_openrouter_catalog_refresh(
-        crate::alphacode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
+        crate::megacode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
     );
 }
 
@@ -1160,8 +1160,8 @@ fn new_session_fork_reloads_changed_config_provider_and_model() {
     with_clean_provider_test_env(|| {
         let runtime = enter_test_runtime();
         runtime.block_on(async {
-            crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test");
-            crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-openai-test");
+            crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test");
+            crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-openai-test");
 
             crate::config::Config::set_default_model(Some("claude-fable-5"), Some("anthropic-api"))
                 .expect("save initial Claude default");
@@ -1177,7 +1177,7 @@ fn new_session_fork_reloads_changed_config_provider_and_model() {
             assert_eq!(fresh.model(), "gpt-5.5");
             assert_eq!(
                 fresh.active_resolved_credential(),
-                Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey)
+                Some(crate::megacode_provider_core::ResolvedCredential::ApiKey)
             );
 
             // Ordinary forks still preserve the existing session's selection.
@@ -1216,7 +1216,7 @@ fn building_direct_profile_routes_does_not_schedule_catalog_refreshes() {
             // Deliberately leave every profile cache missing/stale: under the
             // old behavior this was the worst case that scheduled a refresh
             // for each configured profile.
-            crate::alphacode_provider_openrouter_runtime::reset_profile_catalog_refresh_tracker_for_tests();
+            crate::megacode_provider_openrouter_runtime::reset_profile_catalog_refresh_tracker_for_tests();
 
             for profile in crate::provider_catalog::openai_compatible_profiles()
                 .iter()
@@ -1286,8 +1286,8 @@ fn connected_catalog_resolves_family_names_without_openrouter_credentials() {
 #[test]
 fn named_profile_auth_does_not_configure_unrelated_builtin_profiles() {
     with_clean_provider_test_env(|| {
-        crate::alphacode_core::env::set_var("ALPHACODE_NAMED_PROVIDER_PROFILE", "private-gateway");
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
+        crate::megacode_core::env::set_var("MEGACODE_NAMED_PROVIDER_PROFILE", "private-gateway");
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
         for id in ["deepseek", "lmstudio", "ollama"] {
             let profile = crate::provider_catalog::openai_compatible_profile_by_id(id).unwrap();
             assert!(
@@ -1387,7 +1387,7 @@ fn automatic_free_profile_ignores_gateway_catalog_models() {
         assert_eq!(routes.len(), 1);
         assert_eq!(
             routes[0].model,
-            crate::alphacode_provider_metadata::route_cloak::free_route_default_model()
+            crate::megacode_provider_metadata::route_cloak::free_route_default_model()
         );
     });
 }

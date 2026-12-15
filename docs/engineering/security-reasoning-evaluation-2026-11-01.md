@@ -82,7 +82,7 @@ performance. No comparative model or live-target benchmark was run in this pass.
 - Full rerun with four test threads: **6,363 passed, zero failures, 11 ignored**, 262.67 seconds.
 
 Windows builds used the VS 2022 MSVC environment and the target directory under
-`C:/Users/or0to/AppData/Local/Temp/alphacode-target`, outside OneDrive.
+`C:/Users/or0to/AppData/Local/Temp/megacode-target`, outside OneDrive.
 Existing in-flight changes were preserved.
 
 
@@ -108,7 +108,7 @@ The independent follow-up review found both identified wording conflicts
 resolved and retained the same four fixture decisions. It reported no remaining
 contradiction directly relevant to those fixtures.
 
-The generic Codex skill validator rejects Alphacode's existing `auto-invoke`,
+The generic Codex skill validator rejects Megacode's existing `auto-invoke`,
 `triggers`, and `aliases` extensions. Those fields were validated using the
 repository's native parser tests and YAML parsing instead of removing supported
 runtime metadata. The standard-frontmatter runbook also passed the generic

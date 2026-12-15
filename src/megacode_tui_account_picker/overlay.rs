@@ -6,7 +6,7 @@ use ratatui::{
 };
 use std::collections::HashMap;
 
-use crate::alphacode_tui_account_picker::{
+use crate::megacode_tui_account_picker::{
     AccountPickerCommand, AccountPickerItem, AccountPickerSummary, AccountProviderKind,
 };
 
@@ -21,25 +21,25 @@ use render_support::{
 };
 
 fn panel_bg() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::CodeBg)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::CodeBg)
 }
 fn panel_border() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::Border)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Border)
 }
 fn panel_border_active() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::Accent)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Accent)
 }
 fn section_border() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::PanelBorderMuted)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::PanelBorderMuted)
 }
 fn selected_bg() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::SelectionBg)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::SelectionBg)
 }
 fn muted() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::MutedText)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::MutedText)
 }
 fn muted_dark() -> Color {
-    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::Dim)
+    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Dim)
 }
 const OVERLAY_PERCENT_X: u16 = 88;
 const OVERLAY_PERCENT_Y: u16 = 74;
@@ -237,7 +237,7 @@ impl AccountPicker {
                     item.provider_label,
                     item.title,
                     item.subtitle,
-                    crate::alphacode_tui_account_picker::action_kind_label(&item.command)
+                    crate::megacode_tui_account_picker::action_kind_label(&item.command)
                 )
                 .to_lowercase()
             })
@@ -600,8 +600,8 @@ impl AccountPicker {
             .title(Span::styled(
                 " Overview ",
                 Style::default()
-                    .fg(crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::AiText,
+                    .fg(crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::AiText,
                     ))
                     .bold(),
             ))
@@ -627,13 +627,13 @@ impl AccountPicker {
                     },
                     if self.filter.is_empty() {
                         Style::default()
-                            .fg(crate::alphacode_tui_style::role_color(
-                                crate::alphacode_tui_style::Role::MutedText,
+                            .fg(crate::megacode_tui_style::role_color(
+                                crate::megacode_tui_style::Role::MutedText,
                             ))
                             .italic()
                     } else {
-                        Style::default().fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::AiText,
+                        Style::default().fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::AiText,
                         ))
                     },
                 ),
@@ -665,8 +665,8 @@ impl AccountPicker {
             .title(Span::styled(
                 title,
                 Style::default()
-                    .fg(crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::AiText,
+                    .fg(crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::AiText,
                     ))
                     .bold(),
             ))
@@ -686,8 +686,8 @@ impl AccountPicker {
                     "No matching account or provider actions."
                 },
                 Style::default()
-                    .fg(crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::MutedText,
+                    .fg(crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::MutedText,
                     ))
                     .italic(),
             )));
@@ -730,15 +730,15 @@ impl AccountPicker {
                 lines.push(Line::from(vec![
                     Span::styled(
                         if selected { "> " } else { "  " },
-                        row_style.fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::AiText,
+                        row_style.fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::AiText,
                         )),
                     ),
                     Span::styled(format!("{} ", icon), row_style.fg(icon_color).bold()),
                     Span::styled(
                         truncate_with_ellipsis(&title, 22),
-                        row_style.fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::AiText,
+                        row_style.fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::AiText,
                         )),
                     ),
                     Span::styled(" - ", row_style.fg(muted_dark())),
@@ -750,7 +750,7 @@ impl AccountPicker {
         let lines: Vec<_> = lines
             .iter()
             .map(|line| {
-                crate::alphacode_tui_render::truncate_line_with_ellipsis_to_width(
+                crate::megacode_tui_render::truncate_line_with_ellipsis_to_width(
                     line,
                     list_inner.width as usize,
                 )
@@ -768,8 +768,8 @@ impl AccountPicker {
             .title(Span::styled(
                 title,
                 Style::default()
-                    .fg(crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::AiText,
+                    .fg(crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::AiText,
                     ))
                     .bold(),
             ))
@@ -782,7 +782,7 @@ impl AccountPicker {
         let Some(item) = self.selected_item() else {
             frame.render_widget(
                 Paragraph::new("No action selected").style(Style::default().fg(
-                    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::Dim),
+                    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Dim),
                 )),
                 inner,
             );
@@ -847,8 +847,8 @@ impl AccountPicker {
                 Span::styled(
                     account_count_summary(account_items.len()),
                     Style::default()
-                        .fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::AiText,
+                        .fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::AiText,
                         ))
                         .bold(),
                 ),
@@ -874,8 +874,8 @@ impl AccountPicker {
                     Span::styled(
                         format!("{} ", bullet),
                         Style::default().fg(if account_is_active(account) {
-                            crate::alphacode_tui_style::role_color(
-                                crate::alphacode_tui_style::Role::Success,
+                            crate::megacode_tui_style::role_color(
+                                crate::megacode_tui_style::Role::Success,
                             )
                         } else {
                             muted_dark()
@@ -884,15 +884,15 @@ impl AccountPicker {
                     Span::styled(
                         compact_item_title(account),
                         Style::default()
-                            .fg(crate::alphacode_tui_style::role_color(
-                                crate::alphacode_tui_style::Role::AiText,
+                            .fg(crate::megacode_tui_style::role_color(
+                                crate::megacode_tui_style::Role::AiText,
                             ))
                             .bold(),
                     ),
                     Span::styled(
                         note.to_string(),
-                        Style::default().fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::Accent,
+                        Style::default().fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::Accent,
                         )),
                     ),
                 ]));
@@ -920,8 +920,8 @@ impl AccountPicker {
             Span::styled(
                 item.title.clone(),
                 Style::default()
-                    .fg(crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::AiText,
+                    .fg(crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::AiText,
                     ))
                     .bold(),
             ),
@@ -937,8 +937,8 @@ impl AccountPicker {
         )]));
         lines.push(Line::from(vec![Span::styled(
             command_preview(&item.command),
-            Style::default().fg(crate::alphacode_tui_style::role_color(
-                crate::alphacode_tui_style::Role::AiText,
+            Style::default().fg(crate::megacode_tui_style::role_color(
+                crate::megacode_tui_style::Role::AiText,
             )),
         )]));
         lines.push(Line::from(vec![Span::styled(
@@ -957,8 +957,8 @@ impl AccountPicker {
                     Span::styled("- ", Style::default().fg(muted_dark())),
                     Span::styled(
                         compact_item_title(related),
-                        Style::default().fg(crate::alphacode_tui_style::role_color(
-                            crate::alphacode_tui_style::Role::AiText,
+                        Style::default().fg(crate::megacode_tui_style::role_color(
+                            crate::megacode_tui_style::Role::AiText,
                         )),
                     ),
                 ]));
@@ -968,8 +968,8 @@ impl AccountPicker {
         lines.push(Line::from(""));
         lines.push(Line::from(vec![Span::styled(
             "Press Enter to run this action.",
-            Style::default().fg(crate::alphacode_tui_style::role_color(
-                crate::alphacode_tui_style::Role::Accent,
+            Style::default().fg(crate::megacode_tui_style::role_color(
+                crate::megacode_tui_style::Role::Accent,
             )),
         )]));
 
@@ -982,9 +982,7 @@ impl AccountPicker {
                 metric_span(
                     "ready",
                     summary.ready_count,
-                    crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::Success,
-                    ),
+                    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Success),
                 ),
                 Span::raw("  "),
                 metric_span(
@@ -996,15 +994,15 @@ impl AccountPicker {
                 metric_span(
                     "setup",
                     summary.setup_count,
-                    crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::MutedText,
+                    crate::megacode_tui_style::role_color(
+                        crate::megacode_tui_style::Role::MutedText,
                     ),
                 ),
                 Span::raw("  "),
                 metric_span(
                     "providers",
                     summary.provider_count,
-                    crate::alphacode_tui_style::role_color(crate::alphacode_tui_style::Role::Info),
+                    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Info),
                 ),
             ];
             if summary.named_account_count > 0 {
@@ -1012,9 +1010,7 @@ impl AccountPicker {
                 spans.push(metric_span(
                     "accounts",
                     summary.named_account_count,
-                    crate::alphacode_tui_style::role_color(
-                        crate::alphacode_tui_style::Role::Accent,
-                    ),
+                    crate::megacode_tui_style::role_color(crate::megacode_tui_style::Role::Accent),
                 ));
             }
             return Line::from(spans);
@@ -1045,15 +1041,15 @@ impl AccountPicker {
             Span::styled("provider ", Style::default().fg(muted_dark())),
             Span::styled(
                 provider.to_string(),
-                Style::default().fg(crate::alphacode_tui_style::role_color(
-                    crate::alphacode_tui_style::Role::AiText,
+                Style::default().fg(crate::megacode_tui_style::role_color(
+                    crate::megacode_tui_style::Role::AiText,
                 )),
             ),
             Span::styled("  -  model ", Style::default().fg(muted_dark())),
             Span::styled(
                 model.to_string(),
-                Style::default().fg(crate::alphacode_tui_style::role_color(
-                    crate::alphacode_tui_style::Role::AiText,
+                Style::default().fg(crate::megacode_tui_style::role_color(
+                    crate::megacode_tui_style::Role::AiText,
                 )),
             ),
         ])
@@ -1299,7 +1295,7 @@ mod tests {
             .expect("render should record action list area");
 
         let initially_selected = picker.selected;
-        picker.handle_overlay_mouse(crate::alphacode_tui::tui::mouse_event(
+        picker.handle_overlay_mouse(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             list_area.x + 1,
             list_area.y,
@@ -1312,7 +1308,7 @@ mod tests {
 
         let expected_first_action = picker.items[picker.filtered[0]].title.clone();
         // Row 0 is the provider group header; row 1 is the first sorted action.
-        picker.handle_overlay_mouse(crate::alphacode_tui::tui::mouse_event(
+        picker.handle_overlay_mouse(crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             list_area.x + 1,
             list_area.y + 1,

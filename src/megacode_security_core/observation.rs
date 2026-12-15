@@ -400,7 +400,7 @@ fn stable_hash(s: &str) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::state::Provenance;
+    use crate::megacode_security_core::state::Provenance;
 
     /// `security_score` divided by a `factors` counter that was incremented
     /// unconditionally, capping the result at 0.2. That made

@@ -27,7 +27,7 @@ pub fn helper_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Com
 /// Resolve Git for Windows' real Bash executable without ever selecting the
 /// WindowsApps/System32 WSL compatibility shim. The latter prints an encoded
 /// "no distributions installed" message (or opens setup) on machines without
-/// WSL, which is never a valid shell for Alphacode's POSIX command contract.
+/// WSL, which is never a valid shell for Megacode's POSIX command contract.
 #[cfg(windows)]
 pub fn git_bash_path() -> Option<std::path::PathBuf> {
     let mut candidates = vec![
@@ -231,7 +231,7 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub use crate::alphacode_core::fs::{
+pub use crate::megacode_core::fs::{
     set_directory_permissions_owner_only, set_permissions_owner_only,
 };
 
@@ -253,7 +253,7 @@ pub fn set_permissions_executable(path: &Path) -> std::io::Result<()> {
 
 /// Best-effort increase of the current process soft `RLIMIT_NOFILE` on Unix.
 ///
-/// This helps alphacode survive short-lived reload/connect spikes even when it was
+/// This helps megacode survive short-lived reload/connect spikes even when it was
 /// launched from a shell with a conservative `ulimit -n` like 1024.
 pub fn raise_nofile_limit_best_effort(minimum_soft_limit: u64) {
     #[cfg(unix)]
@@ -581,7 +581,7 @@ pub fn atomic_symlink_swap(src: &Path, dst: &Path, temp: &Path) -> std::io::Resu
 /// Spawn a process detached from the current client session.
 ///
 /// This is used for launching new terminal windows (for `/resume`, `/split`,
-/// crash restore, etc.) so the new client survives if the invoking alphacode
+/// crash restore, etc.) so the new client survives if the invoking megacode
 /// process exits or its terminal closes.
 pub fn spawn_detached(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
     #[cfg(unix)]
@@ -655,7 +655,7 @@ pub fn replace_process(cmd: &mut std::process::Command) -> std::io::Error {
 /// On Unix this is [`replace_process`] (exec never returns).
 ///
 /// On Windows the first process waits on behalf of the shell. Successive
-/// AlphaCode replacements transfer the wait handle back to that process so
+/// MegaCode replacements transfer the wait handle back to that process so
 /// the shell stays blocked and intermediate clients can exit.
 pub fn replace_process_wait(cmd: &mut std::process::Command) -> std::io::Error {
     #[cfg(unix)]
@@ -668,14 +668,14 @@ pub fn replace_process_wait(cmd: &mut std::process::Command) -> std::io::Error {
     }
 }
 
-/// Whether the process `pid` is an AlphaCode image.
+/// Whether the process `pid` is an MegaCode image.
 ///
 /// Liveness alone is not enough before force-killing a pid that came out of
 /// the session registry: Windows recycles process ids, and a recycled id
 /// belongs to whatever the system started next — an innocent program, or in
 /// the original report a *protected* one, which turned the kill into an
 /// "Access is denied" error and terminated unrelated work.
-pub fn process_looks_like_alphacode(pid: u32) -> bool {
+pub fn process_looks_like_megacode(pid: u32) -> bool {
     if pid == 0 {
         return false;
     }
@@ -687,7 +687,7 @@ pub fn process_looks_like_alphacode(pid: u32) -> bool {
         // Linux exposes the image name here; where it cannot be read
         // (macOS, exotic /proc) fall back to trusting the caller.
         match std::fs::read_to_string(format!("/proc/{pid}/comm")) {
-            Ok(comm) => comm.trim().to_ascii_lowercase().starts_with("alphacode"),
+            Ok(comm) => comm.trim().to_ascii_lowercase().starts_with("megacode"),
             Err(_) => true,
         }
     }
@@ -711,7 +711,7 @@ pub fn process_looks_like_alphacode(pid: u32) -> bool {
         let path = String::from_utf16_lossy(&buffer[..size as usize]);
         let name = path.rsplit(['\\', '/']).next().unwrap_or_default();
         let lower = name.to_ascii_lowercase();
-        lower == "alphacode" || lower == "alphacode.exe" || lower.starts_with("alphacode-")
+        lower == "megacode" || lower == "megacode.exe" || lower.starts_with("megacode-")
     }
 }
 
@@ -829,7 +829,7 @@ mod process_id_tests {
 mod hidden_helper_tests {
     #[test]
     fn captured_helper_has_no_console_window() {
-        const CHILD: &str = "ALPHACODE_HIDDEN_HELPER_TEST_CHILD";
+        const CHILD: &str = "MEGACODE_HIDDEN_HELPER_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
             assert!(unsafe { windows_sys::Win32::System::Console::GetConsoleWindow() }.is_null());
             return;

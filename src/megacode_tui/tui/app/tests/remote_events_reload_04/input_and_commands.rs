@@ -5,31 +5,31 @@ use super::*;
 fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
     let _guard = crate::storage::lock_test_env();
     let mut tracked_env: Vec<String> = [
-        "ALPHACODE_RUNTIME_PROVIDER",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER_NAME",
+        "MEGACODE_RUNTIME_PROVIDER",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER_NAME",
         "OPENROUTER_API_KEY",
         "OPENAI_COMPAT_API_KEY",
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
-        "ALPHACODE_NAMED_PROVIDER_PROFILE",
-        "ALPHACODE_PROVIDER_PROFILE_ACTIVE",
-        "ALPHACODE_PROVIDER_PROFILE_NAME",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_ENV_FILE",
+        "MEGACODE_NAMED_PROVIDER_PROFILE",
+        "MEGACODE_PROVIDER_PROFILE_ACTIVE",
+        "MEGACODE_PROVIDER_PROFILE_NAME",
     ]
     .iter()
     .map(|key| (*key).to_string())
     .collect();
     // The transport state falls back to autodetection, and autodetection reads
     // every OpenAI-compatible profile's own API-key variable. Clearing only the
-    // `ALPHACODE_*` names left a key published by an unrelated test (or by the
+    // `MEGACODE_*` names left a key published by an unrelated test (or by the
     // developer's own shell) deciding whether this transport is billed per
     // token, which is what made the cost assertions flip between runs.
     for profile in crate::provider_catalog::openai_compatible_profiles() {
@@ -42,7 +42,7 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
         .map(|key| (key, std::env::var_os(key)))
         .collect::<Vec<_>>();
     for key in &tracked_env {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
 
     let cases = [
@@ -50,50 +50,50 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
             "claude-api",
             "anthropic",
             "claude-sonnet-4-6",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey,
         ),
         (
             "openai-api",
             "openai",
             "gpt-5.4",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey,
         ),
         (
             "openrouter",
             "openrouter",
             "anthropic/claude-sonnet-4",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::OpenRouterApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::OpenRouterApiKey,
         ),
         (
             "openai-compatible",
             "openrouter",
             "direct-compatible-model",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::ApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::ApiKey,
         ),
         (
             "openai-compatible",
             "cerebras",
             "gpt-oss-120b",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::ApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::ApiKey,
         ),
         (
             "bedrock",
             "bedrock",
             "anthropic.claude-3-5-sonnet-20241022-v2:0",
-            crate::alphacode_tui::tui::info_widget::AuthMethod::ApiKey,
+            crate::megacode_tui::tui::info_widget::AuthMethod::ApiKey,
         ),
     ];
 
     for (runtime_provider, provider_name, model, expected_auth) in cases {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", runtime_provider);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", runtime_provider);
         // Pin the no-auth gate *off* rather than clearing it. Leaving it unset
         // re-enables the autodetection fallback, and autodetection resolves the
         // generic keyless OpenAI-compatible profile (it declares
         // `requires_api_key: false`), so a direct API-key transport was reported
         // as `DirectNoAuth` - unbilled - whenever no key happened to be in the
         // environment. Same pin the onboarding test uses for the same reason.
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let mut app = create_named_provider_test_app(provider_name, model);
         app.streaming.streaming_input_tokens = 1_000;
@@ -107,7 +107,7 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
             "{runtime_provider} should accrue token cost"
         );
 
-        let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+        let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
         assert_eq!(data.auth_method, expected_auth);
         let usage = data
             .usage_info
@@ -115,15 +115,15 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
             .expect("direct API runtime usage info");
         assert_eq!(
             usage.provider,
-            crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+            crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
         );
         assert_eq!(usage.input_tokens, 12_000);
         assert_eq!(usage.output_tokens, 3_400);
         assert!(usage.total_cost > 0.0);
     }
 
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "alphacode");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "megacode");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH");
     let mut app = create_named_provider_test_app("openrouter", "subscription-model");
     app.streaming.streaming_input_tokens = 1_000;
     app.streaming.streaming_output_tokens = 1_000;
@@ -132,15 +132,15 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
     app.update_cost_impl();
     assert_eq!(app.cost.total_cost, 0.0);
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+        crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
     );
     assert!(data.usage_info.is_none());
 
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "openai-compatible");
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "openai-compatible");
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
     let mut app = create_named_provider_test_app("openrouter", "local-model");
     app.streaming.streaming_input_tokens = 1_000;
     app.streaming.streaming_output_tokens = 1_000;
@@ -149,21 +149,21 @@ fn test_info_widget_local_direct_api_runtime_shows_cost_based_usage() {
     app.update_cost_impl();
     assert_eq!(app.cost.total_cost, 0.0);
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+        crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
     );
     assert!(data.usage_info.is_none());
 
     for (key, value) in saved_env {
         if let Some(value) = value {
-            crate::alphacode_core::env::set_var(key.as_str(), value);
+            crate::megacode_core::env::set_var(key.as_str(), value);
         } else {
-            crate::alphacode_core::env::remove_var(key.as_str());
+            crate::megacode_core::env::remove_var(key.as_str());
         }
     }
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 }
 
 #[test]
@@ -281,7 +281,7 @@ fn test_externally_started_turn_adopts_processing_state_and_settles_on_done() {
     app.is_remote = true;
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     assert!(!app.is_processing);
@@ -343,7 +343,7 @@ fn test_externally_started_tool_turn_shows_running_tool_status() {
     app.is_remote = true;
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.handle_server_event(

@@ -23,7 +23,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
     let has_math_marker =
         text.contains('$') || text.contains('\\') || text.contains('`') || text.contains('~');
     let normalized_math =
-        has_math_marker.then(|| crate::alphacode_render_core::normalize_latex_math(text));
+        has_math_marker.then(|| crate::megacode_render_core::normalize_latex_math(text));
     let text = normalized_math.as_deref().unwrap_or(text);
     let escaped_currency = text.contains('$').then(|| escape_currency_dollars(text));
     let text = preserve_line_oriented_softbreaks(escaped_currency.as_deref().unwrap_or(text));
@@ -75,7 +75,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
     let mut table_rows: Vec<Vec<String>> = Vec::new();
     // Per-column alignment from the delimiter row. Carried so a numeric column
     // the author right-aligned is not silently re-read as left-aligned.
-    let mut table_alignments: Vec<crate::alphacode_render_core::Alignment> = Vec::new();
+    let mut table_alignments: Vec<crate::megacode_render_core::Alignment> = Vec::new();
     let mut current_cell = String::new();
     let mut _is_header_row = false;
 
@@ -241,7 +241,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     && !url.is_empty()
                 {
                     // Gradient-colored URL display for links
-                    let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+                    let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
                     let url_color = gradient.get(3).copied().unwrap_or_else(|| {
                         rgb(129, 199, 132) // fallback green
                     });
@@ -486,7 +486,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
 
                     let lang_label = code_block_lang.as_deref().unwrap_or("");
                     // Gradient-colored code block frame
-                    let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+                    let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
                     let frame_color = if lang_label.is_empty() {
                         md_dim_color()
                     } else {
@@ -587,9 +587,8 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     match latex_mode {
                         LatexRenderingMode::None => current_cell.push_str(&format!("${math}$")),
                         LatexRenderingMode::Unicode | LatexRenderingMode::Image => {
-                            current_cell.push_str(
-                                &crate::alphacode_render_core::render_inline_latex(&math),
-                            );
+                            current_cell
+                                .push_str(&crate::megacode_render_core::render_inline_latex(&math));
                         }
                     }
                 } else {
@@ -629,9 +628,8 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     match latex_mode {
                         LatexRenderingMode::None => current_cell.push_str(&format!("$${math}$$")),
                         LatexRenderingMode::Unicode | LatexRenderingMode::Image => {
-                            current_cell.push_str(
-                                &crate::alphacode_render_core::render_inline_latex(&math),
-                            );
+                            current_cell
+                                .push_str(&crate::megacode_render_core::render_inline_latex(&math));
                         }
                     }
                 } else {
@@ -688,7 +686,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     // (and smart-punctuation may split it across events), so latch
                     // on its presence anywhere and strip every occurrence.
                     let has_sentinel =
-                        text.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL);
+                        text.contains(crate::megacode_tui_markdown::REASONING_SENTINEL);
                     if has_sentinel {
                         // Latch for the rest of this emphasis span so smart-
                         // punctuation splits keep the dim/italic styling.
@@ -698,7 +696,7 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     let stripped;
                     let text: &str = if has_sentinel {
                         stripped =
-                            text.replace(crate::alphacode_tui_markdown::REASONING_SENTINEL, "");
+                            text.replace(crate::megacode_tui_markdown::REASONING_SENTINEL, "");
                         &stripped
                     } else {
                         &text
@@ -931,12 +929,12 @@ pub fn render_markdown_with_width(text: &str, max_width: Option<usize>) -> Vec<L
                     .iter()
                     .map(|align| match align {
                         pulldown_cmark::Alignment::Right => {
-                            crate::alphacode_render_core::Alignment::Right
+                            crate::megacode_render_core::Alignment::Right
                         }
                         pulldown_cmark::Alignment::Center => {
-                            crate::alphacode_render_core::Alignment::Center
+                            crate::megacode_render_core::Alignment::Center
                         }
-                        _ => crate::alphacode_render_core::Alignment::Left,
+                        _ => crate::megacode_render_core::Alignment::Left,
                     })
                     .collect();
                 dbg_tables += 1;

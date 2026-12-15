@@ -1,9 +1,9 @@
-//! Detect conflicts between alphacode's own key bindings and the bindings
+//! Detect conflicts between megacode's own key bindings and the bindings
 //! discovered on the machine (terminal emulator + macOS system shortcuts).
 //!
 //! The flow is:
-//!   1. enumerate alphacode's configured bindings as `(field, label, KeyChord)`
-//!      from [`crate::alphacode_config_types::KeybindingsConfig`] ([`alphacode_bindings`]),
+//!   1. enumerate megacode's configured bindings as `(field, label, KeyChord)`
+//!      from [`crate::megacode_config_types::KeybindingsConfig`] ([`megacode_bindings`]),
 //!   2. index the discovered machine bindings from a [`KeymapSnapshot`],
 //!   3. report every overlap as a [`Conflict`] that names the exact config
 //!      field so a warning can point the user at the right line.
@@ -13,15 +13,15 @@
 
 use std::collections::HashMap;
 
-use crate::alphacode_config_types::KeybindingsConfig;
+use crate::megacode_config_types::KeybindingsConfig;
 
 use super::KeymapSnapshot;
 use super::chord::KeyChord;
 use super::source::{DiscoveredBinding, KeySource};
 
-/// One configured alphacode binding, tied back to its config field.
+/// One configured megacode binding, tied back to its config field.
 #[derive(Debug, Clone)]
-pub struct AlphacodeBinding {
+pub struct MegacodeBinding {
     /// The dotted config path, e.g. `keybindings.model_switch_next`.
     pub field: String,
     /// Human-friendly description of what the binding does.
@@ -32,11 +32,11 @@ pub struct AlphacodeBinding {
     pub chord: KeyChord,
 }
 
-/// A detected conflict between a alphacode binding and something on the machine.
+/// A detected conflict between a megacode binding and something on the machine.
 #[derive(Debug, Clone)]
 pub struct Conflict {
-    /// The alphacode binding that may not reach the app.
-    pub alphacode: AlphacodeBinding,
+    /// The megacode binding that may not reach the app.
+    pub megacode: MegacodeBinding,
     /// The machine binding that intercepts it.
     pub interceptor: DiscoveredBinding,
 }
@@ -46,9 +46,9 @@ impl Conflict {
     pub fn summary(&self) -> String {
         format!(
             "{} (`{}` = \"{}\") is also bound by your {} to {}",
-            self.alphacode.action,
-            self.alphacode.field,
-            self.alphacode.raw,
+            self.megacode.action,
+            self.megacode.field,
+            self.megacode.raw,
             self.interceptor_label(),
             describe_action(&self.interceptor),
         )
@@ -86,11 +86,11 @@ fn describe_action(b: &DiscoveredBinding) -> String {
     }
 }
 
-/// Enumerate alphacode's configured bindings as comparable chords. Bindings that are
+/// Enumerate megacode's configured bindings as comparable chords. Bindings that are
 /// disabled or fail to parse are skipped. Multi-binding fields (the workspace
 /// navigation keys accept a comma-separated list) expand into one entry per
 /// chord.
-pub fn alphacode_bindings(cfg: &KeybindingsConfig) -> Vec<AlphacodeBinding> {
+pub fn megacode_bindings(cfg: &KeybindingsConfig) -> Vec<MegacodeBinding> {
     // (field, action, raw-value) for single-chord fields.
     let single: &[(&str, &str, &str)] = &[
         ("scroll_up", "Scroll up", cfg.scroll_up.as_str()),
@@ -191,7 +191,7 @@ pub fn alphacode_bindings(cfg: &KeybindingsConfig) -> Vec<AlphacodeBinding> {
     let mut out = Vec::new();
     for (field, action, raw) in single {
         if let Some(chord) = KeyChord::parse(raw) {
-            out.push(AlphacodeBinding {
+            out.push(MegacodeBinding {
                 field: format!("keybindings.{field}"),
                 action: action.to_string(),
                 raw: raw.to_string(),
@@ -227,7 +227,7 @@ pub fn alphacode_bindings(cfg: &KeybindingsConfig) -> Vec<AlphacodeBinding> {
         for piece in raw.split(',') {
             let piece = piece.trim();
             if let Some(chord) = KeyChord::parse(piece) {
-                out.push(AlphacodeBinding {
+                out.push(MegacodeBinding {
                     field: format!("keybindings.{field}"),
                     action: action.to_string(),
                     raw: piece.to_string(),
@@ -262,7 +262,7 @@ pub fn alphacode_bindings(cfg: &KeybindingsConfig) -> Vec<AlphacodeBinding> {
             } else {
                 "Jump to next prompt (built-in)"
             };
-            out.push(AlphacodeBinding {
+            out.push(MegacodeBinding {
                 field: format!("keybindings.{field} (built-in fallback)"),
                 action: action.to_string(),
                 raw: (*raw).to_string(),
@@ -274,10 +274,10 @@ pub fn alphacode_bindings(cfg: &KeybindingsConfig) -> Vec<AlphacodeBinding> {
     out
 }
 
-/// Find conflicts between alphacode's configured bindings and the discovered
+/// Find conflicts between megacode's configured bindings and the discovered
 /// machine bindings in `snapshot`.
 ///
-/// Conflicts are deduplicated per `(alphacode field, interceptor chord, source)` so
+/// Conflicts are deduplicated per `(megacode field, interceptor chord, source)` so
 /// a single overlap is reported once even if the snapshot lists the same chord
 /// multiple times (Ghostty, for example, lists `super+1` and `super+digit_1`).
 pub fn detect_conflicts(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> Vec<Conflict> {
@@ -291,13 +291,13 @@ pub fn detect_conflicts(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> V
         std::collections::HashSet::new();
     let mut conflicts = Vec::new();
 
-    for alphacode in alphacode_bindings(cfg) {
-        let Some(interceptors) = by_chord.get(&alphacode.chord) else {
+    for megacode in megacode_bindings(cfg) {
+        let Some(interceptors) = by_chord.get(&megacode.chord) else {
             continue;
         };
         for interceptor in interceptors {
             let dedup_key = (
-                alphacode.field.clone(),
+                megacode.field.clone(),
                 interceptor.chord.canonical(),
                 interceptor.source,
             );
@@ -305,7 +305,7 @@ pub fn detect_conflicts(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> V
                 continue;
             }
             conflicts.push(Conflict {
-                alphacode: alphacode.clone(),
+                megacode: megacode.clone(),
                 interceptor: (*interceptor).clone(),
             });
         }
@@ -324,8 +324,8 @@ pub fn conflict_signature(conflicts: &[Conflict]) -> String {
         .map(|c| {
             format!(
                 "{}|{}|{}",
-                c.alphacode.field,
-                c.alphacode.chord.canonical(),
+                c.megacode.field,
+                c.megacode.chord.canonical(),
                 c.interceptor.chord.canonical()
             )
         })
@@ -338,7 +338,7 @@ pub fn conflict_signature(conflicts: &[Conflict]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_setup_hints::keymap::source::KeySource;
+    use crate::megacode_setup_hints::keymap::source::KeySource;
 
     fn term_binding(canonical_keys: &str, action: &str) -> DiscoveredBinding {
         DiscoveredBinding {
@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn enumerates_default_bindings() {
         let cfg = KeybindingsConfig::default();
-        let binds = alphacode_bindings(&cfg);
+        let binds = megacode_bindings(&cfg);
         // The defaults include model_switch_next = ctrl+tab.
         assert!(
             binds
@@ -401,7 +401,7 @@ mod tests {
         let conflicts = detect_conflicts(&cfg, &snapshot);
         let fields: Vec<&str> = conflicts
             .iter()
-            .map(|c| c.alphacode.field.as_str())
+            .map(|c| c.megacode.field.as_str())
             .collect();
         assert!(fields.contains(&"keybindings.model_switch_next"));
         assert!(fields.contains(&"keybindings.model_switch_prev"));
@@ -413,7 +413,7 @@ mod tests {
     #[test]
     fn detects_window_manager_prompt_jump_conflict() {
         // The motivating case: a tiling WM (OmniWM) binds Cmd+J / Cmd+K to window
-        // focus, shadowing alphacode's built-in prompt navigation fallback.
+        // focus, shadowing megacode's built-in prompt navigation fallback.
         let cfg = KeybindingsConfig::default();
         let snapshot = snapshot_with(vec![
             app_binding("cmd+j", "focus.down", "OmniWM"),
@@ -428,7 +428,7 @@ mod tests {
         assert!(
             conflicts
                 .iter()
-                .all(|c| c.alphacode.field.contains("built-in fallback")),
+                .all(|c| c.megacode.field.contains("built-in fallback")),
             "prompt-jump fallback fields should be flagged"
         );
     }
@@ -437,7 +437,7 @@ mod tests {
     fn no_conflict_when_chords_differ() {
         let cfg = KeybindingsConfig::default();
         let snapshot = snapshot_with(vec![term_binding("cmd+t", "new_tab")]);
-        // alphacode has no cmd+t binding by default.
+        // megacode has no cmd+t binding by default.
         assert!(detect_conflicts(&cfg, &snapshot).is_empty());
     }
 
@@ -467,7 +467,7 @@ mod tests {
         assert!(
             !conflicts
                 .iter()
-                .any(|c| c.alphacode.field == "keybindings.model_switch_next")
+                .any(|c| c.megacode.field == "keybindings.model_switch_next")
         );
     }
 

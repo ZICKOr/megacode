@@ -6,10 +6,10 @@ use tokio::sync::RwLock;
 
 /// Env marker that turns the raw serve loop into a client-spawned daemon with
 /// an owner and a bounded lifetime. Set by the spawning client.
-pub const TEMPORARY_SERVER_ENV_KEY: &str = "ALPHACODE_TEMP_SERVER";
-const SERVER_SCOPE_ENV: &str = "ALPHACODE_SERVER_SCOPE";
-const OWNER_PID_ENV: &str = "ALPHACODE_SERVER_OWNER_PID";
-const TEMP_IDLE_SECS_ENV: &str = "ALPHACODE_TEMP_SERVER_IDLE_SECS";
+pub const TEMPORARY_SERVER_ENV_KEY: &str = "MEGACODE_TEMP_SERVER";
+const SERVER_SCOPE_ENV: &str = "MEGACODE_SERVER_SCOPE";
+const OWNER_PID_ENV: &str = "MEGACODE_SERVER_OWNER_PID";
+const TEMP_IDLE_SECS_ENV: &str = "MEGACODE_TEMP_SERVER_IDLE_SECS";
 const DEFAULT_TEMP_IDLE_SECS: u64 = 30 * 60;
 const TEMP_SERVER_EXIT_CODE: i32 = super::EXIT_IDLE_TIMEOUT;
 
@@ -54,19 +54,19 @@ struct TemporaryServerMetadata {
 }
 
 pub fn configure_temporary_server(owner_pid: Option<u32>, idle_timeout_secs: Option<u64>) {
-    crate::alphacode_core::env::set_var(TEMPORARY_SERVER_ENV_KEY, "1");
-    crate::alphacode_core::env::set_var(SERVER_SCOPE_ENV, "temporary");
+    crate::megacode_core::env::set_var(TEMPORARY_SERVER_ENV_KEY, "1");
+    crate::megacode_core::env::set_var(SERVER_SCOPE_ENV, "temporary");
     if let Some(owner_pid) = owner_pid {
-        crate::alphacode_core::env::set_var(OWNER_PID_ENV, owner_pid.to_string());
+        crate::megacode_core::env::set_var(OWNER_PID_ENV, owner_pid.to_string());
     }
     if let Some(idle_timeout_secs) = idle_timeout_secs {
-        crate::alphacode_core::env::set_var(TEMP_IDLE_SECS_ENV, idle_timeout_secs.to_string());
+        crate::megacode_core::env::set_var(TEMP_IDLE_SECS_ENV, idle_timeout_secs.to_string());
     }
 }
 
 pub(crate) fn temporary_server_policy_from_env() -> Option<TemporaryServerPolicy> {
     // Only a client-spawned daemon passes the marker (see `spawn_server`).
-    // `alphacode serve` typed by hand stays a plain server with the normal
+    // `megacode serve` typed by hand stays a plain server with the normal
     // idle monitor: its lifetime is the user's business.
     if !temporary_server_env_enabled() {
         return None;
@@ -110,7 +110,7 @@ pub(crate) fn metadata_path(socket_path: &Path) -> PathBuf {
     let filename = socket_path
         .file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or("alphacode.sock");
+        .unwrap_or("megacode.sock");
     socket_path.with_file_name(format!("{filename}.server.json"))
 }
 
@@ -310,9 +310,9 @@ mod tests {
         fn drop(&mut self) {
             for (name, value) in &self.entries {
                 if let Some(value) = value {
-                    crate::alphacode_core::env::set_var(name, value);
+                    crate::megacode_core::env::set_var(name, value);
                 } else {
-                    crate::alphacode_core::env::remove_var(name);
+                    crate::megacode_core::env::remove_var(name);
                 }
             }
         }
@@ -322,9 +322,9 @@ mod tests {
     fn temporary_policy_requires_explicit_marker() {
         let _guard =
             EnvGuard::capture(&[TEMPORARY_SERVER_ENV_KEY, SERVER_SCOPE_ENV, OWNER_PID_ENV]);
-        crate::alphacode_core::env::remove_var(TEMPORARY_SERVER_ENV_KEY);
-        crate::alphacode_core::env::remove_var(SERVER_SCOPE_ENV);
-        crate::alphacode_core::env::set_var(OWNER_PID_ENV, "123");
+        crate::megacode_core::env::remove_var(TEMPORARY_SERVER_ENV_KEY);
+        crate::megacode_core::env::remove_var(SERVER_SCOPE_ENV);
+        crate::megacode_core::env::set_var(OWNER_PID_ENV, "123");
 
         assert_eq!(temporary_server_policy_from_env(), None);
     }
@@ -337,9 +337,9 @@ mod tests {
             OWNER_PID_ENV,
             TEMP_IDLE_SECS_ENV,
         ]);
-        crate::alphacode_core::env::set_var(SERVER_SCOPE_ENV, "temporary");
-        crate::alphacode_core::env::set_var(OWNER_PID_ENV, "123");
-        crate::alphacode_core::env::set_var(TEMP_IDLE_SECS_ENV, "42");
+        crate::megacode_core::env::set_var(SERVER_SCOPE_ENV, "temporary");
+        crate::megacode_core::env::set_var(OWNER_PID_ENV, "123");
+        crate::megacode_core::env::set_var(TEMP_IDLE_SECS_ENV, "42");
 
         assert_eq!(
             temporary_server_policy_from_env(),
@@ -384,8 +384,8 @@ mod tests {
     #[test]
     fn temporary_metadata_path_is_socket_scoped() {
         assert_eq!(
-            metadata_path(Path::new("/tmp/example/alphacode.sock")),
-            PathBuf::from("/tmp/example/alphacode.sock.server.json")
+            metadata_path(Path::new("/tmp/example/megacode.sock")),
+            PathBuf::from("/tmp/example/megacode.sock.server.json")
         );
     }
 

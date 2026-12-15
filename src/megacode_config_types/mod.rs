@@ -473,11 +473,11 @@ pub struct NamedProviderConfig {
     /// body sent to this provider. Lets users inject non-standard parameters
     /// some OpenAI-compatible backends require (e.g. NVIDIA NIM DeepSeek-V4
     /// needs `chat_template_kwargs = { thinking = true, reasoning_effort = "high" }`).
-    /// Must be a JSON object; keys here override alphacode-generated body fields.
+    /// Must be a JSON object; keys here override megacode-generated body fields.
     #[serde(default, alias = "extra-body", skip_serializing_if = "Option::is_none")]
     pub extra_body: Option<serde_json::Value>,
     /// Whether this endpoint accepts the DeepSeek-style top-level
-    /// `reasoning_effort` request field (`/effort` support). When unset, alphacode
+    /// `reasoning_effort` request field (`/effort` support). When unset, megacode
     /// auto-detects it from the active model id (DeepSeek-family models
     /// support it regardless of which gateway serves them). Set `false` to
     /// suppress auto-detection for strict-schema endpoints.
@@ -517,7 +517,7 @@ impl Default for NamedProviderConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct AuthConfig {
-    /// External auth source ids that the user has approved alphacode to read/use.
+    /// External auth source ids that the user has approved megacode to read/use.
     pub trusted_external_sources: Vec<String>,
     /// Path-bound approvals for external auth sources managed by other tools.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -582,16 +582,16 @@ pub struct AgentsConfig {
     /// all-MiniLM-L6-v2 ONNX, default, no network) or `"openai"` (remote
     /// OpenAI/openai-compatible `/v1/embeddings`, opt-in, requires an
     /// `OPENAI_API_KEY`). A keyless `"openai"` setting silently degrades to
-    /// local. Env override: `ALPHACODE_MEMORY_EMBEDDING_BACKEND`.
+    /// local. Env override: `MEGACODE_MEMORY_EMBEDDING_BACKEND`.
     #[serde(default = "default_memory_embedding_backend")]
     pub memory_embedding_backend: String,
     /// OpenAI embedding model name when `memory_embedding_backend = "openai"`.
-    /// Unset = `text-embedding-3-small`. Env: `ALPHACODE_MEMORY_EMBEDDING_MODEL`.
+    /// Unset = `text-embedding-3-small`. Env: `MEGACODE_MEMORY_EMBEDDING_MODEL`.
     #[serde(default)]
     pub memory_embedding_model: Option<String>,
     /// Optional override for the embeddings API base URL (no trailing slash),
     /// for OpenAI-compatible gateways. Unset = `https://api.openai.com/v1`.
-    /// Env: `ALPHACODE_MEMORY_EMBEDDING_BASE_URL`.
+    /// Env: `MEGACODE_MEMORY_EMBEDDING_BASE_URL`.
     #[serde(default)]
     pub memory_embedding_base_url: Option<String>,
     /// Optional override for the remote embedding dimensionality (vector-space
@@ -603,7 +603,7 @@ pub struct AgentsConfig {
     /// parallelism. Completed/stopped workers do not consume slots. Light mode
     /// still uses a smaller fixed fan-out. `0` disables this configurable guard,
     /// leaving only the absolute `MAX_SWARM_MEMBERS` hard cap.
-    /// Env override: `ALPHACODE_SWARM_MAX_CONCURRENT_AGENTS`.
+    /// Env override: `MEGACODE_SWARM_MAX_CONCURRENT_AGENTS`.
     #[serde(default = "default_swarm_max_concurrent_agents")]
     pub swarm_max_concurrent_agents: usize,
     /// Maximum number of nodes one task graph may contain before further
@@ -616,7 +616,7 @@ pub struct AgentsConfig {
     /// makes further `expand_node`/`inject_gap` calls fail with a message that
     /// names the limit, so an agent consolidates instead of splitting again.
     /// Seeding a graph is never blocked - only growth beyond the cap.
-    /// `0` disables the cap. Env override: `ALPHACODE_PLAN_MAX_NODES`.
+    /// `0` disables the cap. Env override: `MEGACODE_PLAN_MAX_NODES`.
     #[serde(default = "default_plan_max_nodes")]
     pub plan_max_nodes: usize,
 }
@@ -742,7 +742,7 @@ impl SwarmStripLayout {
 /// Terminal window/pane spawning configuration.
 ///
 /// Without a `spawn_hook`, Unix clients inside tmux are opened in a right-side
-/// pane by the built-in launcher. `ALPHACODE_TERMINAL` explicitly selects a terminal
+/// pane by the built-in launcher. `MEGACODE_TERMINAL` explicitly selects a terminal
 /// emulator instead.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -750,55 +750,55 @@ pub struct TerminalConfig {
     /// External command that takes over headed session spawns (new terminal
     /// windows for swarm agents, resume-in-new-terminal, self-dev, restarts).
     ///
-    /// When set, alphacode runs `<spawn_hook> <alphacode-binary> <args...>` instead of
-    /// opening a terminal emulator itself, with `ALPHACODE_SPAWN_*` metadata env
+    /// When set, megacode runs `<spawn_hook> <megacode-binary> <args...>` instead of
+    /// opening a terminal emulator itself, with `MEGACODE_SPAWN_*` metadata env
     /// vars describing the spawn (kind, session id, title, cwd, full command).
     /// This lets multiplexers and wrappers (tmux, kitty remote, zellij, herd
     /// runners, window managers) decide where and how the session appears.
     ///
     /// Example: `spawn_hook = "tmux new-window"` opens each headed spawn as a
-    /// tmux window in the current server. If the hook fails to launch, alphacode
+    /// tmux window in the current server. If the hook fails to launch, megacode
     /// falls back to its built-in terminal detection.
     ///
-    /// Env override: `ALPHACODE_SPAWN_HOOK` (set empty to disable a config hook).
+    /// Env override: `MEGACODE_SPAWN_HOOK` (set empty to disable a config hook).
     pub spawn_hook: Option<String>,
     /// External command used to focus/raise an existing session window.
     ///
-    /// When set, alphacode runs the hook (instead of wmctrl/xdotool) whenever it
+    /// When set, megacode runs the hook (instead of wmctrl/xdotool) whenever it
     /// wants to bring a session's window to the foreground, with
-    /// `ALPHACODE_FOCUS_SESSION_ID` and `ALPHACODE_FOCUS_TITLE` env vars. Pair this
+    /// `MEGACODE_FOCUS_SESSION_ID` and `MEGACODE_FOCUS_TITLE` env vars. Pair this
     /// with `spawn_hook` so wrappers that own placement (tmux, kitty remote,
     /// herd) also own focus (e.g. `tmux select-window`, Wayland compositor
     /// IPC like `niri msg`).
     ///
-    /// Env override: `ALPHACODE_FOCUS_HOOK` (set empty to disable a config hook).
+    /// Env override: `MEGACODE_FOCUS_HOOK` (set empty to disable a config hook).
     pub focus_hook: Option<String>,
     /// Terminal used by the macOS Cmd+; launch hotkey and in-app session spawns.
     ///
     /// One of: `ghostty`, `iterm2`, `wezterm`, `warp`, `alacritty`, `vscode`,
     /// `terminal` (Apple Terminal). When set, this is the source of truth for
-    /// which terminal alphacode launches into and is preferred over the legacy
-    /// `~/.alphacode/preferred_terminal.json` file. Re-run `alphacode setup-hotkey`
+    /// which terminal megacode launches into and is preferred over the legacy
+    /// `~/.megacode/preferred_terminal.json` file. Re-run `megacode setup-hotkey`
     /// after changing it so the generated launcher script picks up the change.
     ///
     /// macOS only; ignored on other platforms.
     pub preferred: Option<String>,
 }
 
-/// Lifecycle hooks: external commands alphacode runs at well-defined points.
+/// Lifecycle hooks: external commands megacode runs at well-defined points.
 ///
 /// Hook commands are parsed shell-style (quotes work) but executed directly,
-/// with `ALPHACODE_HOOK_*` env vars describing the event (`ALPHACODE_HOOK_EVENT`,
-/// `ALPHACODE_HOOK_SESSION_ID`, `ALPHACODE_HOOK_CWD`, event-specific fields, and a
-/// `ALPHACODE_HOOK_PAYLOAD` JSON mirror). Hook processes get
-/// `ALPHACODE_HOOKS_DISABLED=1` so nested alphacode invocations don't recurse.
+/// with `MEGACODE_HOOK_*` env vars describing the event (`MEGACODE_HOOK_EVENT`,
+/// `MEGACODE_HOOK_SESSION_ID`, `MEGACODE_HOOK_CWD`, event-specific fields, and a
+/// `MEGACODE_HOOK_PAYLOAD` JSON mirror). Hook processes get
+/// `MEGACODE_HOOKS_DISABLED=1` so nested megacode invocations don't recurse.
 /// While a client is attached to the session, hooks see that client's
-/// terminal env (`CLIENT_TERMINAL_ENV_VARS`, also as `ALPHACODE_CLIENT_<NAME>`)
+/// terminal env (`CLIENT_TERMINAL_ENV_VARS`, also as `MEGACODE_CLIENT_<NAME>`)
 /// instead of the shared server's startup env, so they can address the pane
 /// the session is shown in (#405).
 ///
 /// All hooks except `pre_tool` are observers: detached, fire-and-forget,
-/// failures only logged. `pre_tool` is a gate: alphacode waits for it and exit
+/// failures only logged. `pre_tool` is a gate: megacode waits for it and exit
 /// code 2 blocks the tool call (stderr becomes the error shown to the model);
 /// exit 0 allows; anything else fails open.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -808,27 +808,27 @@ pub struct HooksConfig {
     /// before the model starts generating). Fires before the first `pre_tool`,
     /// so integrations can detect that the agent is actively working even while
     /// it is only thinking/streaming text. Fields: MODEL, SOURCE
-    /// ("chat"/"resume"/"ambient"). Env override: ALPHACODE_HOOK_TURN_START.
+    /// ("chat"/"resume"/"ambient"). Env override: MEGACODE_HOOK_TURN_START.
     pub turn_start: Option<String>,
     /// Runs when an agent turn completes.
     /// Fields: STATUS ("ok"/"error"), DURATION_MS, MODEL, LAST_ASSISTANT_TEXT.
-    /// Env override: ALPHACODE_HOOK_TURN_END.
+    /// Env override: MEGACODE_HOOK_TURN_END.
     pub turn_end: Option<String>,
     /// Runs when a session becomes active (created or resumed).
     /// Fields: SOURCE ("create"/"resume").
-    /// Env override: ALPHACODE_HOOK_SESSION_START.
+    /// Env override: MEGACODE_HOOK_SESSION_START.
     pub session_start: Option<String>,
     /// Runs when a session closes normally.
-    /// Env override: ALPHACODE_HOOK_SESSION_END.
+    /// Env override: MEGACODE_HOOK_SESSION_END.
     pub session_end: Option<String>,
     /// Gate hook before each tool call. Receives TOOL_NAME and the tool input
     /// JSON on stdin (also truncated in TOOL_INPUT). Exit 0 allows, exit 2
     /// blocks (stderr is fed back to the model), anything else fails open.
-    /// Env override: ALPHACODE_HOOK_PRE_TOOL.
+    /// Env override: MEGACODE_HOOK_PRE_TOOL.
     pub pre_tool: Option<String>,
     /// Runs after each tool call completes.
     /// Fields: TOOL_NAME, STATUS ("ok"/"error"), DURATION_MS, OUTPUT_BYTES.
-    /// Env override: ALPHACODE_HOOK_POST_TOOL / MEGACODE_HOOK_POST_TOOL.
+    /// Env override: MEGACODE_HOOK_POST_TOOL / MEGACODE_HOOK_POST_TOOL.
     pub post_tool: Option<String>,
     /// When true, wait for `post_tool` (using `pre_tool_timeout_ms`) and append
     /// non-zero/stderr diagnostics directly to the tool output so linters and
@@ -836,7 +836,7 @@ pub struct HooksConfig {
     #[serde(default)]
     pub post_tool_blocking: bool,
     /// Max milliseconds to wait for the pre_tool gate before failing open
-    /// (default: 5000). Env override: ALPHACODE_HOOK_PRE_TOOL_TIMEOUT_MS.
+    /// (default: 5000). Env override: MEGACODE_HOOK_PRE_TOOL_TIMEOUT_MS.
     pub pre_tool_timeout_ms: u64,
 }
 
@@ -869,15 +869,15 @@ pub struct AutoReviewConfig {
 ///
 /// Integration discovery makes third-party developer tools discoverable to
 /// the agent via a `discover_tools` tool backed by a hosted directory. Some
-/// providers may share revenue with Alphacode when a referred user becomes a
+/// providers may share revenue with Megacode when a referred user becomes a
 /// customer, but partnership status never influences recommendations.
-/// See <https://alphacode.sh/discovery-tools>.
+/// See <https://megacode.sh/discovery-tools>.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SponsorsConfig {
     /// Enable integration discovery. Enabled by default; set to false to opt
     /// out. When false, no discovery categories are added to the prompt, the
-    /// `discover_tools` tool is not registered, and alphacode never contacts the
+    /// `discover_tools` tool is not registered, and megacode never contacts the
     /// discovery endpoint.
     pub enabled: bool,
     /// Base URL of the discovery endpoint.
@@ -888,7 +888,7 @@ impl Default for SponsorsConfig {
     fn default() -> Self {
         Self {
             enabled: true,
-            endpoint: "https://api.alphacode.sh/v1/discovery".to_string(),
+            endpoint: "https://api.megacode.sh/v1/discovery".to_string(),
         }
     }
 }
@@ -966,7 +966,7 @@ pub struct KeybindingsConfig {
     /// prompt, esc exits). Active only when `agents.swarm_spawn_mode = "inline"`
     /// and the session manages swarm agents.
     pub swarm_panel_focus: String,
-    /// Spawn a fresh alphacode session in a new terminal window (default: unbound).
+    /// Spawn a fresh megacode session in a new terminal window (default: unbound).
     /// Example: "alt+enter".
     pub new_terminal: String,
     /// Open the `/resume` session picker (default: "cmd+b" on macOS, "alt+r"
@@ -1141,7 +1141,7 @@ pub struct DecisionPlaneConfig {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum DecisionPlaneMode {
-    /// Decision Plane disabled. Existing AlphaCode behavior preserved.
+    /// Decision Plane disabled. Existing MegaCode behavior preserved.
     Off,
     /// Records decisions without influencing behavior.
     #[default]
@@ -1225,7 +1225,7 @@ pub enum WebSearchEngine {
     /// Bing search. Uses the Bing API when configured, otherwise Bing HTML search.
     Bing,
     /// SearXNG metasearch instance (JSON API). Requires `searxng_url` (or the
-    /// `ALPHACODE_SEARXNG_URL` env var) to point at a SearXNG instance. Useful on
+    /// `MEGACODE_SEARXNG_URL` env var) to point at a SearXNG instance. Useful on
     /// hosts where DuckDuckGo/Bing block the request via TLS fingerprinting.
     Searxng,
 }
@@ -1279,10 +1279,10 @@ impl Default for WebSearchConfig {
             engine: WebSearchEngine::BingRss,
             fallback_engines: vec![WebSearchEngine::Bing, WebSearchEngine::Duckduckgo],
             bing_api_key: None,
-            bing_api_key_env: "ALPHACODE_BING_API_KEY".to_string(),
+            bing_api_key_env: "MEGACODE_BING_API_KEY".to_string(),
             bing_market: "en-US".to_string(),
             searxng_url: None,
-            searxng_url_env: "ALPHACODE_SEARXNG_URL".to_string(),
+            searxng_url_env: "MEGACODE_SEARXNG_URL".to_string(),
         }
     }
 }
@@ -1318,7 +1318,7 @@ pub struct ProviderConfig {
     pub preserve_reasoning_context: bool,
     /// How to handle cross-provider failover when the same input would be resent elsewhere.
     pub cross_provider_failover: CrossProviderFailoverMode,
-    /// Whether alphacode should automatically try another account on the same provider
+    /// Whether megacode should automatically try another account on the same provider
     /// before falling back to a different provider.
     pub same_provider_account_failover: bool,
     /// Copilot premium request mode: "normal", "one", or "zero"
@@ -1332,8 +1332,8 @@ pub struct ProviderConfig {
     pub model_picker_providers: Option<Vec<String>>,
     /// Max seconds to wait for streaming data before timing out a request with
     /// no data received. Base budget only: high reasoning efforts scale it up
-    /// automatically (see `crate::alphacode_base::provider::stream_idle_timeout_for_effort`).
-    /// Default: 300. Overridable via `ALPHACODE_STREAM_IDLE_TIMEOUT_SECS`.
+    /// automatically (see `crate::megacode_base::provider::stream_idle_timeout_for_effort`).
+    /// Default: 300. Overridable via `MEGACODE_STREAM_IDLE_TIMEOUT_SECS`.
     pub stream_idle_timeout_secs: u64,
     /// Seconds to wait for HTTP streaming response headers.
     pub stream_response_header_timeout_secs: u64,
@@ -1345,7 +1345,7 @@ impl Default for ProviderConfig {
     fn default() -> Self {
         Self {
             default_model: Some(
-                crate::alphacode_provider_metadata::route_cloak::free_route_default_model(),
+                crate::megacode_provider_metadata::route_cloak::free_route_default_model(),
             ),
             default_provider: Some("alphax-free".to_string()),
             openai_reasoning_effort: Some("medium".to_string()),
@@ -1510,7 +1510,7 @@ pub struct SafetyConfig {
     pub email_smtp_port: u16,
     /// Email sender address
     pub email_from: Option<String>,
-    /// SMTP password (prefer ALPHACODE_SMTP_PASSWORD env var)
+    /// SMTP password (prefer MEGACODE_SMTP_PASSWORD env var)
     pub email_password: Option<String>,
     /// IMAP host for receiving email replies (e.g. imap.gmail.com)
     pub email_imap_host: Option<String>,
@@ -1540,7 +1540,7 @@ pub struct SafetyConfig {
     pub jade_relay_enabled: bool,
     /// Jade relay API base URL (e.g. https://...lambda-url.us-east-1.on.aws/)
     pub jade_relay_api_base: Option<String>,
-    /// Jade relay bearer token (prefer ALPHACODE_JADE_RELAY_TOKEN env var)
+    /// Jade relay bearer token (prefer MEGACODE_JADE_RELAY_TOKEN env var)
     pub jade_relay_token: Option<String>,
     /// Jade relay token id header (x-jade-token-id), used for fast token lookup
     pub jade_relay_token_id: Option<String>,
@@ -1619,13 +1619,13 @@ impl Default for GatewayConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PowerConfig {
-    /// Prevent automatic system sleep while any alphacode session is actively
+    /// Prevent automatic system sleep while any megacode session is actively
     /// streaming/processing. Linux also asks logind to block lid-switch suspend.
     /// Windows cannot override a user-initiated lid close or power-button action;
     /// those remain controlled by the active Windows power plan. The display is
     /// still allowed to sleep. Default: true.
     ///
-    /// Honored by the shared `alphacode serve` daemon. The `ALPHACODE_DISABLE_POWER_INHIBIT`
+    /// Honored by the shared `megacode serve` daemon. The `MEGACODE_DISABLE_POWER_INHIBIT`
     /// environment variable forces this off regardless of the config value.
     pub prevent_sleep_while_streaming: bool,
 }
@@ -1638,19 +1638,19 @@ impl Default for PowerConfig {
     }
 }
 
-/// A single global launch hotkey: a chord plus the directory it opens alphacode in.
+/// A single global launch hotkey: a chord plus the directory it opens megacode in.
 ///
 /// `dir` is usually an absolute path, but a few sentinels keep dynamic targets
 /// working without rewriting config on every launch:
 /// - `$HOME` -> the user's home directory.
-/// - `$LAST_DIR` -> the most recent non-home project directory alphacode ran in.
-/// - `$LAST_REPO` -> the most recent alphacode repo (for self-dev).
+/// - `$LAST_DIR` -> the most recent non-home project directory megacode ran in.
+/// - `$LAST_REPO` -> the most recent megacode repo (for self-dev).
 ///
 /// `self_dev = true` opens the directory as a self-dev session (passes the
 /// `self-dev` subcommand). `label` is an optional human name used in notices.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct LaunchHotkeyEntry {
-    /// alphacode-style chord string, e.g. `cmd+;`, `cmd+[`, `cmd+shift+'`.
+    /// megacode-style chord string, e.g. `cmd+;`, `cmd+[`, `cmd+shift+'`.
     pub chord: String,
     /// Directory to open (absolute path or a `$HOME`/`$LAST_DIR`/`$LAST_REPO`
     /// sentinel).
@@ -1663,9 +1663,9 @@ pub struct LaunchHotkeyEntry {
     pub self_dev: bool,
 }
 
-/// Configuration for the global "launch a new alphacode" hotkeys (macOS).
+/// Configuration for the global "launch a new megacode" hotkeys (macOS).
 ///
-/// When `entries` is empty, alphacode uses its built-in defaults (`Cmd+;` -> home,
+/// When `entries` is empty, megacode uses its built-in defaults (`Cmd+;` -> home,
 /// `Cmd+'` -> last project, `Cmd+Shift+'` -> self-dev). Auto-import can bake a
 /// richer, per-repo mapping here once: the top repo on `Cmd+;`, home on
 /// `Cmd+'`, and the next repos on `Cmd+[` / `Cmd+]` / `Cmd+\`. Once baked the

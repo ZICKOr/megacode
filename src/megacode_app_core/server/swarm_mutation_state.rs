@@ -1,5 +1,5 @@
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::server::durable_state::{
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::server::durable_state::{
     elapsed_exceeds, hashed_request_key, load_json_state, now_unix_ms, save_json_state,
 };
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{RwLock, mpsc};
 
-const SWARM_MUTATION_DIR: &str = "alphacode-swarm-mutations";
+const SWARM_MUTATION_DIR: &str = "megacode-swarm-mutations";
 const FINAL_STATE_TTL: Duration = Duration::from_secs(30);
 const PENDING_STATE_TTL: Duration = Duration::from_secs(30 * 60);
 

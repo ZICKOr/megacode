@@ -160,14 +160,14 @@ impl App {
                 }
             }
             AccountPickerAction::Add { provider_id } => match provider_id.as_str() {
-                "claude" => match crate::alphacode_base::auth::claude::next_account_label() {
+                "claude" => match crate::megacode_base::auth::claude::next_account_label() {
                     Ok(label) => self.start_claude_login_for_account(&label),
                     Err(e) => self.push_display_message(DisplayMessage::error(format!(
                         "Failed to prepare Claude account: {}",
                         e
                     ))),
                 },
-                "openai" => match crate::alphacode_base::auth::codex::next_account_label() {
+                "openai" => match crate::megacode_base::auth::codex::next_account_label() {
                     Ok(label) => self.start_openai_login_for_account(&label),
                     Err(e) => self.push_display_message(DisplayMessage::error(format!(
                         "Failed to prepare OpenAI account: {}",
@@ -634,7 +634,7 @@ impl App {
                     PickerAction::Model => {
                         if !route.available {
                             self.push_display_message(DisplayMessage::error(
-                                crate::alphacode_tui::tui::app::model_context::unavailable_model_route_message(
+                                crate::megacode_tui::tui::app::model_context::unavailable_model_route_message(
                                     &entry.name,
                                     &route.provider,
                                     &route.detail,
@@ -659,7 +659,7 @@ impl App {
                         let is_alphax = route.api_method
                             == format!(
                                 "openai-compatible:{}",
-                                crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
+                                crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
                             );
                         let effort = if is_alphax {
                             None
@@ -679,11 +679,11 @@ impl App {
                         let placeholder_route =
                             placeholder_routes::is_placeholder_route_method(&route.api_method);
                         let pretty_entry_name = if is_alphax {
-                            crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE
+                            crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE
                                 .display_name
                                 .to_string()
                         } else {
-                            crate::alphacode_provider_metadata::internal_model_display_name(
+                            crate::megacode_provider_metadata::internal_model_display_name(
                                 &bare_name,
                             )
                             .unwrap_or(&entry.name)
@@ -786,7 +786,7 @@ impl App {
                                         ],
                                     );
                                     self.push_display_message(DisplayMessage::error(
-                                        crate::alphacode_tui::tui::app::model_context::model_switch_failure_message(
+                                        crate::megacode_tui::tui::app::model_context::model_switch_failure_message(
                                             &error.to_string(),
                                             self.is_remote,
                                         ),
@@ -841,7 +841,7 @@ impl App {
                 if let Some(ref mut picker) = self.inline_interactive_state
                     && !picker.filter.is_empty()
                 {
-                    let end = crate::alphacode_tui::tui::core::prev_grapheme_boundary(
+                    let end = crate::megacode_tui::tui::core::prev_grapheme_boundary(
                         &picker.filter,
                         picker.filter.len(),
                     );
@@ -868,7 +868,7 @@ impl App {
         pattern: &str,
         text: &str,
     ) -> Option<i32> {
-        crate::alphacode_fuzzy::fuzzy_score_tokens(pattern, text)
+        crate::megacode_fuzzy::fuzzy_score_tokens(pattern, text)
     }
 }
 
@@ -887,7 +887,7 @@ impl App {
             let query = picker.filter.trim();
             // Prepare the query once per keystroke instead of re-parsing and
             // re-lowercasing it for every entry.
-            let prepared = crate::alphacode_fuzzy::PreparedTokenQuery::new(&picker.filter);
+            let prepared = crate::megacode_fuzzy::PreparedTokenQuery::new(&picker.filter);
             let mut scored: Vec<(usize, bool, i32, Option<usize>)> = picker
                 .entries
                 .iter()
@@ -903,7 +903,7 @@ impl App {
                         && matches!(m.action, PickerAction::Model)
                         && m.options.len() > 1
                     {
-                        let pretty = crate::alphacode_tui::tui::app::helpers::model_names::pretty_known_model_family(&m.name)
+                        let pretty = crate::megacode_tui::tui::app::helpers::model_names::pretty_known_model_family(&m.name)
                             .unwrap_or_default();
                         for (option_index, route) in m.options.iter().enumerate() {
                             if option_index == m.selected_option {

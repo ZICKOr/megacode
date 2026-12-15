@@ -58,7 +58,7 @@ fn composer_review_matrix_keeps_caret_and_chrome_inside_the_frame() {
                     .map(|x| terminal.backend().buffer()[(x, 0)].symbol())
                     .collect();
                 assert!(
-                    !title.contains(&crate::alphacode_brand::widget_title()),
+                    !title.contains(&crate::megacode_brand::widget_title()),
                     "composer repeats the workspace brand: {title}"
                 );
                 if name == "streaming" {
@@ -255,19 +255,19 @@ fn pinned_banner_stays_in_place_through_the_first_prompt() {
             let rendered = banner.join("\n");
             assert!(rendered.contains("GPT-5.2"), "{rendered}");
             if height >= 24 {
-                assert!(rendered.contains("◆ AlphaCode"), "{rendered}");
+                assert!(rendered.contains("◆ MegaCode"), "{rendered}");
                 assert!(rendered.contains("Test Provider"), "{rendered}");
                 assert!(rendered.contains("-workspace"), "{rendered}");
                 // The pinned band is the wordmark (block art plus its
                 // separator row) over the three identity rows, and it must
                 // not move when the first prompt lands.
-                let wordmark_rows = crate::alphacode_brand::WORDMARK_BLOCK.len() + 1;
+                let wordmark_rows = crate::megacode_brand::WORDMARK_BLOCK.len() + 1;
                 assert_eq!(banner.len(), wordmark_rows + 3);
-                assert!(banner[0].contains(crate::alphacode_brand::WORDMARK_BLOCK[0].trim()));
-                assert!(banner[wordmark_rows].contains("AlphaCode"));
+                assert!(banner[0].contains(crate::megacode_brand::WORDMARK_BLOCK[0].trim()));
+                assert!(banner[wordmark_rows].contains("MegaCode"));
                 assert!(banner[wordmark_rows + 2].starts_with('─'));
             } else {
-                assert!(rendered.contains("AlphaCode"), "{rendered}");
+                assert!(rendered.contains("MegaCode"), "{rendered}");
                 assert!(rendered.contains("Test Provid…"), "{rendered}");
             }
             if let Some(first) = &first_banner {
@@ -322,7 +322,7 @@ fn long_transcripts_do_not_wrap_terminal_coordinate_limits() {
 // Optional review artifacts contain actual TestBackend cells and styles. No
 // files are written during ordinary test runs.
 fn export_composer_review_frame(buffer: &ratatui::buffer::Buffer, name: &str) {
-    let Some(directory) = std::env::var_os("ALPHACODE_UI_REVIEW_DIR") else {
+    let Some(directory) = std::env::var_os("MEGACODE_UI_REVIEW_DIR") else {
         return;
     };
     let path = std::path::PathBuf::from(directory);

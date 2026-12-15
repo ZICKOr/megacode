@@ -3,7 +3,7 @@ fn test_handle_server_event_service_tier_changed_mentions_next_request_when_stre
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
 
@@ -33,8 +33,8 @@ fn test_handle_server_event_service_tier_changed_mentions_next_request_when_stre
 fn test_reload_handoff_active_when_server_reload_flag_set() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
     let state = remote::RemoteRunState {
         server_reload_in_progress: true,
@@ -44,9 +44,9 @@ fn test_reload_handoff_active_when_server_reload_flag_set() {
     assert!(remote::reload_handoff_active(&state));
 
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }
 
@@ -54,17 +54,17 @@ fn test_reload_handoff_active_when_server_reload_flag_set() {
 fn test_reload_handoff_inactive_without_flag_or_marker() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
     let state = remote::RemoteRunState::default();
 
     assert!(!remote::reload_handoff_active(&state));
 
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }
 
@@ -72,13 +72,13 @@ fn test_reload_handoff_inactive_without_flag_or_marker() {
 fn test_reload_handoff_active_when_reload_marker_present() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
-    crate::alphacode_app_core::server::write_reload_state(
+    crate::megacode_app_core::server::write_reload_state(
         "reload-marker-test",
         "test-hash",
-        crate::alphacode_app_core::server::ReloadPhase::Starting,
+        crate::megacode_app_core::server::ReloadPhase::Starting,
         None,
     );
 
@@ -88,11 +88,11 @@ fn test_reload_handoff_active_when_reload_marker_present() {
 
     assert!(remote::reload_handoff_active(&state));
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }
 
@@ -100,13 +100,13 @@ fn test_reload_handoff_active_when_reload_marker_present() {
 fn test_reload_handoff_active_when_socket_ready_marker_present() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
-    crate::alphacode_app_core::server::write_reload_state(
+    crate::megacode_app_core::server::write_reload_state(
         "reload-marker-test",
         "test-hash",
-        crate::alphacode_app_core::server::ReloadPhase::SocketReady,
+        crate::megacode_app_core::server::ReloadPhase::SocketReady,
         None,
     );
 
@@ -114,11 +114,11 @@ fn test_reload_handoff_active_when_socket_ready_marker_present() {
 
     assert!(remote::reload_handoff_active(&state));
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 }
 
@@ -127,7 +127,7 @@ fn test_handle_server_event_history_with_interruption_queues_continuation() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::History {
@@ -201,7 +201,7 @@ fn test_handle_server_event_history_uses_server_owned_reload_recovery_directive(
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let event = crate::protocol::ServerEvent::History {
         id: 1,
@@ -281,7 +281,7 @@ fn test_handle_server_event_history_without_interruption_does_not_queue() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::History {
@@ -341,7 +341,7 @@ fn test_handle_server_event_history_after_reload_reports_no_continuation_needed(
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.pending_reload_reconnect_status = Some(PendingReloadReconnectStatus::AwaitingHistory {
         session_id: Some("ses_reload_done".to_string()),
     });
@@ -637,7 +637,7 @@ fn test_handle_server_event_history_restores_side_panel_snapshot() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let side_panel = crate::side_panel::SidePanelSnapshot {
         focused_page_id: Some("plan".to_string()),
@@ -707,7 +707,7 @@ fn test_handle_server_event_history_restores_active_resume_processing_state() {
     let mut app = App::new_for_remote(Some("ses_resume_active".to_string()));
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let needs_redraw = app.handle_server_event(
         crate::protocol::ServerEvent::History {
@@ -763,7 +763,7 @@ fn test_handle_server_event_side_panel_state_updates_snapshot() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.side_panel = crate::side_panel::SidePanelSnapshot {
         focused_page_id: Some("old".to_string()),
@@ -806,8 +806,8 @@ fn test_handle_server_event_side_panel_state_updates_snapshot() {
 fn test_remote_swarm_status_does_not_clobber_newer_session_history_on_disk() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_remote_preserve_history";
     let mut session = crate::session::Session::create_with_id(
@@ -842,7 +842,7 @@ fn test_remote_swarm_status_does_not_clobber_newer_session_history_on_disk() {
 
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::SwarmStatus { members: vec![] },
@@ -868,9 +868,9 @@ fn test_remote_swarm_status_does_not_clobber_newer_session_history_on_disk() {
     assert_eq!(last_text, "newer server-side message");
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 

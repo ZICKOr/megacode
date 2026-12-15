@@ -104,7 +104,7 @@ Get-Process -ErrorAction SilentlyContinue | Where-Object {
 Start-Sleep -Milliseconds 300
 
 # Remove legacy stale binaries/assets from earlier prototype layouts
-foreach ($stale in @('AlphaCode-Desktop.exe', 'alphacode-desktop.exe', 'AlphaCode.exe', 'AlphaCode.Legacy.exe')) {
+foreach ($stale in @('MegaCode-Desktop.exe', 'megacode-desktop.exe', 'MegaCode.exe', 'MegaCode.Legacy.exe')) {
     $stalePath = Join-Path $releaseDir $stale
     if (Test-Path $stalePath) {
         Remove-Item -Force $stalePath

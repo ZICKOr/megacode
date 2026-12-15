@@ -251,7 +251,7 @@ pub(in crate::megacode_tui::tui::app) fn clipboard_image() -> Option<(String, St
             if let Some(url) = extract_image_url(&html) {
                 crate::logging::info(&format!(
                     "clipboard_image: found image URL in HTML: {}",
-                    crate::alphacode_core::util::truncate_str(&url, 80)
+                    crate::megacode_core::util::truncate_str(&url, 80)
                 ));
                 if let Some(result) = download_image_url(&url) {
                     return Some(result);
@@ -263,7 +263,7 @@ pub(in crate::megacode_tui::tui::app) fn clipboard_image() -> Option<(String, St
     // macOS: use osascript to check clipboard for images and save as PNG via temp file
     #[cfg(target_os = "macos")]
     {
-        let temp_path = std::env::temp_dir().join("alphacode_clipboard.png");
+        let temp_path = std::env::temp_dir().join("megacode_clipboard.png");
         let script = format!(
             r#"use framework \"AppKit\"
             set pb to current application's NSPasteboard's generalPasteboard()

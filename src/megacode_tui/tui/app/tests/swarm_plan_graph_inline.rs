@@ -2,10 +2,10 @@
 // plan-scope notification quieting (status line only, no chat card).
 //
 // Mermaid enablement is consulted through
-// `crate::alphacode_tui::tui::markdown::mermaid_rendering_enabled()`, which supports a
+// `crate::megacode_tui::tui::markdown::mermaid_rendering_enabled()`, which supports a
 // scoped thread-local test override
 // (`with_mermaid_rendering_override`). Tests here must NOT mutate the
-// process-global ALPHACODE_ENABLE_MERMAID env var: doing so races every other
+// process-global MEGACODE_ENABLE_MERMAID env var: doing so races every other
 // test thread that consults the same gate (e.g. the side-panel
 // placeholder-mode tests in ui_pinned_tests.rs).
 
@@ -16,7 +16,7 @@
 fn create_plan_graph_app() -> App {
     // Pin per-thread: `force_test_kitty_picker` is a no-op once the global
     // picker has been initialized by an earlier test.
-    crate::alphacode_tui::tui::mermaid::pin_test_image_protocol(true);
+    crate::megacode_tui::tui::mermaid::pin_test_image_protocol(true);
     create_test_app()
 }
 
@@ -80,16 +80,16 @@ struct DiagramModeOverrideGuard {
 
 impl DiagramModeOverrideGuard {
     fn pinned() -> Self {
-        let prev = crate::alphacode_tui::tui::markdown::get_diagram_mode_override();
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(Some(
+        let prev = crate::megacode_tui::tui::markdown::get_diagram_mode_override();
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(Some(
             crate::config::DiagramDisplayMode::Pinned,
         ));
         Self { prev }
     }
 
     fn margin() -> Self {
-        let prev = crate::alphacode_tui::tui::markdown::get_diagram_mode_override();
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(Some(
+        let prev = crate::megacode_tui::tui::markdown::get_diagram_mode_override();
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(Some(
             crate::config::DiagramDisplayMode::Margin,
         ));
         Self { prev }
@@ -98,7 +98,7 @@ impl DiagramModeOverrideGuard {
 
 impl Drop for DiagramModeOverrideGuard {
     fn drop(&mut self) {
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(self.prev);
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(self.prev);
     }
 }
 
@@ -206,10 +206,10 @@ fn history_event_for_session(session_id: &str) -> crate::protocol::ServerEvent {
 /// registered diagram hash.
 fn seed_rendered_plan_graph(
     app: &mut App,
-    remote: &mut crate::alphacode_tui::tui::backend::RemoteConnection,
+    remote: &mut crate::megacode_tui::tui::backend::RemoteConnection,
 ) -> u64 {
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
     app.handle_server_event(
         swarm_plan_event(1, vec![swarm_plan_graph_item("haiku-1", "write a haiku")]),
         remote,
@@ -222,9 +222,9 @@ fn seed_rendered_plan_graph(
         .expect("plan graph message")
         .clone();
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&plan_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&plan_msg, 80, crate::config::DiffDisplayMode::Inline);
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::active_diagram_count(),
+        crate::megacode_tui::tui::mermaid::active_diagram_count(),
         1,
         "seed: plan render registers exactly one active diagram"
     );
@@ -232,7 +232,7 @@ fn seed_rendered_plan_graph(
         !app.swarm_plan_items.is_empty(),
         "seed: plan snapshot applied"
     );
-    crate::alphacode_tui::tui::mermaid::get_active_diagrams()[0].hash
+    crate::megacode_tui::tui::mermaid::get_active_diagrams()[0].hash
 }
 
 /// Shared post-clear assertions: the plan-graph transcript message is gone,
@@ -248,7 +248,7 @@ fn assert_transcript_clear_leaks_diagram_and_plan_state(
         plan_graph_titles(app).is_empty(),
         "{path}: transcript wiped, no plan-graph message remains"
     );
-    let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+    let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
     assert_eq!(
         diagrams.len(),
         1,
@@ -293,7 +293,7 @@ fn assert_full_discard_clears_diagrams_but_keeps_plan_state(app: &mut App, path:
         "{path}: transcript wiped, no plan-graph message remains"
     );
     assert!(
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams().is_empty(),
+        crate::megacode_tui::tui::mermaid::get_active_diagrams().is_empty(),
         "{path}: FIX - full transcript discard re-scopes ACTIVE_DIAGRAMS \
          (no orphaned diagram survives)"
     );
@@ -328,13 +328,13 @@ fn assert_full_discard_clears_diagrams_but_keeps_plan_state(app: &mut App, path:
 /// markdown renderer would create it (markdown_render_full.rs
 /// set_streaming_preview_diagram on a complete fenced block).
 fn seed_streaming_preview(app: &mut App, hash: u64) {
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
     app.streaming.streaming_text = "```mermaid\ngraph TD; A-->B\n```".to_string();
     app.is_processing = true;
-    crate::alphacode_tui::tui::mermaid::set_streaming_preview_diagram(hash, 320, 240, Some("preview".to_string()));
+    crate::megacode_tui::tui::mermaid::set_streaming_preview_diagram(hash, 320, 240, Some("preview".to_string()));
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .first()
             .map(|d| d.hash),
         Some(hash),
@@ -344,7 +344,7 @@ fn seed_streaming_preview(app: &mut App, hash: u64) {
 
 fn assert_streaming_preview_cleared(hash: u64, path: &str) {
     assert!(
-        !crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        !crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == hash),
         "{path}: streaming preview diagram must not survive the transcript mutation"

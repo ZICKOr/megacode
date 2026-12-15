@@ -52,14 +52,14 @@ pub async fn run_claude_native_e2e(
     requested_model: Option<&str>,
     tier: DoctorTier,
 ) -> anyhow::Result<DoctorReport> {
-    use crate::alphacode_base::provider::Provider;
-    use crate::alphacode_provider_anthropic_runtime::AnthropicProvider;
+    use crate::megacode_base::provider::Provider;
+    use crate::megacode_provider_anthropic_runtime::AnthropicProvider;
 
     let normalized =
-        crate::alphacode_base::auth::lifecycle::normalized_auth_provider_id(Some(provider_id))
+        crate::megacode_base::auth::lifecycle::normalized_auth_provider_id(Some(provider_id))
             .unwrap_or("claude");
     let provider_label =
-        crate::alphacode_base::auth::lifecycle::provider_display_label(Some(normalized))
+        crate::megacode_base::auth::lifecycle::provider_display_label(Some(normalized))
             .unwrap_or_else(|| "Anthropic/Claude".to_string());
     let provider_id = normalized.to_string();
     let mut checks: Vec<DoctorCheck> = Vec::new();
@@ -69,7 +69,7 @@ pub async fn run_claude_native_e2e(
     //
     // The `claude` login provider is specifically the OAuth/subscription path,
     // so pin OAuth mode before resolving: otherwise a self-dev session with
-    // `ALPHACODE_RUNTIME_PROVIDER=claude-api` would silently test the API-key path
+    // `MEGACODE_RUNTIME_PROVIDER=claude-api` would silently test the API-key path
     // and mislabel the credential. Pinning also points any provider instances
     // the probes build afterwards at the same OAuth path.
     let provider_runtime = AnthropicProvider::new();
@@ -82,7 +82,7 @@ pub async fn run_claude_native_e2e(
             label_for(checkpoints::AUTH_CREDENTIAL_LOADED),
             format!(
                 "could not select the Claude OAuth credential path: {error}. \
-                 Run `alphacode login --provider claude` to mint a fresh OAuth token."
+                 Run `megacode login --provider claude` to mint a fresh OAuth token."
             ),
         ));
         return Ok(finish_report(
@@ -132,7 +132,7 @@ pub async fn run_claude_native_e2e(
                     label_for(checkpoints::AUTH_CREDENTIAL_LOADED),
                     format!(
                         "could not resolve a Claude credential: {error}. \
-                         Run `alphacode login --provider claude` to mint a fresh OAuth token."
+                         Run `megacode login --provider claude` to mint a fresh OAuth token."
                     ),
                 ));
                 return Ok(finish_report(
@@ -171,7 +171,7 @@ pub async fn run_claude_native_e2e(
                 // Endpoint worked but returned nothing usable; fall back to the
                 // known model ids so wiring checks can still run, and record the
                 // catalog endpoint as passed (it answered) but note the fallback.
-                let fallback = crate::alphacode_base::provider::known_anthropic_model_ids();
+                let fallback = crate::megacode_base::provider::known_anthropic_model_ids();
                 checks.push(DoctorCheck::passed(
                     checkpoints::MODEL_CATALOG_LIVE_ENDPOINT,
                     label_for(checkpoints::MODEL_CATALOG_LIVE_ENDPOINT),
@@ -205,7 +205,7 @@ pub async fn run_claude_native_e2e(
             label_for(checkpoints::MODEL_CATALOG_LIVE_ENDPOINT),
             "offline tier: using known Claude model ids (no network)".to_string(),
         ));
-        crate::alphacode_base::provider::known_anthropic_model_ids()
+        crate::megacode_base::provider::known_anthropic_model_ids()
     };
 
     // Pick the model under test. When the caller does not request a specific
@@ -351,7 +351,7 @@ pub(super) async fn run_native_claude_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::passed(
                     checkpoint,
@@ -365,7 +365,7 @@ pub(super) async fn run_native_claude_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::failed(
                     checkpoint,
@@ -402,7 +402,7 @@ pub(super) fn native_antigravity_wiring_contract() -> WiringContract {
 }
 
 /// Credential descriptor for the native Antigravity doctor. Antigravity uses
-/// Google OAuth tokens minted by `alphacode login --provider antigravity`; the
+/// Google OAuth tokens minted by `megacode login --provider antigravity`; the
 /// tokens rotate and are never persisted here, so we record only the source
 /// (and the resolved Google account email when available) without a secret.
 pub(crate) fn native_antigravity_auth(account: &str) -> LiveVerificationAuth {
@@ -417,7 +417,7 @@ pub(crate) fn native_antigravity_auth(account: &str) -> LiveVerificationAuth {
 /// Pick the cheapest sensible Antigravity model from a catalog for a smoke run.
 ///
 /// Prefers a Gemini Flash tier (cheapest, and the backend's native path that
-/// accepts every schema construct alphacode emits), then any Gemini model, then any
+/// accepts every schema construct megacode emits), then any Gemini model, then any
 /// available catalog model. Returns `None` when the catalog is empty, letting
 /// the caller fall back to the runtime default.
 pub(crate) fn cheapest_antigravity_model(catalog_models: &[String]) -> Option<String> {
@@ -454,14 +454,14 @@ pub async fn run_antigravity_native_e2e(
     requested_model: Option<&str>,
     tier: DoctorTier,
 ) -> anyhow::Result<DoctorReport> {
-    use crate::alphacode_base::provider::Provider;
-    use crate::alphacode_provider_antigravity_runtime::AntigravityProvider;
+    use crate::megacode_base::provider::Provider;
+    use crate::megacode_provider_antigravity_runtime::AntigravityProvider;
 
     // The antigravity login provider has a single fixed id; accept any alias the
     // caller passed (e.g. "antigravity") and normalize to the canonical id.
-    let _ = crate::alphacode_base::auth::lifecycle::normalized_auth_provider_id(Some(provider_id));
+    let _ = crate::megacode_base::auth::lifecycle::normalized_auth_provider_id(Some(provider_id));
     let provider_label =
-        crate::alphacode_base::auth::lifecycle::provider_display_label(Some("antigravity"))
+        crate::megacode_base::auth::lifecycle::provider_display_label(Some("antigravity"))
             .unwrap_or_else(|| "Antigravity".to_string());
     let provider_id = "antigravity".to_string();
     let mut checks: Vec<DoctorCheck> = Vec::new();
@@ -491,7 +491,7 @@ pub async fn run_antigravity_native_e2e(
                     label_for(checkpoints::AUTH_CREDENTIAL_LOADED),
                     format!(
                         "could not resolve an Antigravity credential: {error}. \
-                         Run `alphacode login --provider antigravity` to sign in."
+                         Run `megacode login --provider antigravity` to sign in."
                     ),
                 ));
                 return Ok(finish_report(
@@ -696,7 +696,7 @@ pub(super) async fn run_native_antigravity_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::passed(
                     checkpoint,
@@ -710,7 +710,7 @@ pub(super) async fn run_native_antigravity_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::failed(
                     checkpoint,

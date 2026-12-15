@@ -149,7 +149,7 @@ pub(super) fn finish_profile_catalog_refresh_with_outcome(
                     .entry(profile_id.to_string())
                     .or_insert(0);
                 *rl_entry = rl_entry.saturating_add(1);
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Profile '{}' hit rate limit during catalog refresh; backing off aggressively (consecutive_rate_limit_failures={})",
                     profile_id, rl_entry
                 ));
@@ -159,11 +159,11 @@ pub(super) fn finish_profile_catalog_refresh_with_outcome(
 }
 
 pub fn maybe_schedule_openai_compatible_profile_catalog_refresh(
-    profile: crate::alphacode_base::provider_catalog::OpenAiCompatibleProfile,
+    profile: crate::megacode_base::provider_catalog::OpenAiCompatibleProfile,
     context: &'static str,
 ) -> bool {
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     if !begin_profile_catalog_refresh(&resolved.id) {
         return false;
     }
@@ -196,13 +196,13 @@ pub fn maybe_schedule_openai_compatible_profile_catalog_refresh(
     let profile_id = resolved.id.clone();
     let display_name = resolved.display_name.clone();
     let previous_fingerprint =
-        crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(&profile_id)
+        crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(&profile_id)
             .map(|cache| models_fingerprint(&cache.models))
             .unwrap_or_default();
     handle.spawn(async move {
         let models_cache = Arc::new(RwLock::new(ModelsCache::default()));
         let result = fetch_models_from_api(
-            crate::alphacode_provider_core::shared_http_client(),
+            crate::megacode_provider_core::shared_http_client(),
             api_base,
             auth,
             models_cache,
@@ -218,15 +218,15 @@ pub fn maybe_schedule_openai_compatible_profile_catalog_refresh(
             Ok(models) => {
                 let updated = models_fingerprint(&models) != previous_fingerprint;
                 if updated {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Refreshed OpenAI-compatible profile model catalog in background ({}): {} via {} models",
                         context,
                         display_name,
                         models.len()
                     ));
-                    crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                    crate::megacode_base::bus::Bus::global().publish_models_updated();
                 } else {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "OpenAI-compatible profile model catalog refresh produced no material change ({}): {} via {} models",
                         context,
                         display_name,
@@ -234,7 +234,7 @@ pub fn maybe_schedule_openai_compatible_profile_catalog_refresh(
                     ));
                 }
             }
-            Err(error) => crate::alphacode_base::logging::info(&format!(
+            Err(error) => crate::megacode_base::logging::info(&format!(
                 "Failed to refresh OpenAI-compatible profile model catalog in background ({}): {} ({})",
                 context, display_name, error
             )),
@@ -259,9 +259,9 @@ pub fn maybe_schedule_openai_compatible_profile_catalog_refresh(
 pub fn maybe_schedule_standard_openrouter_catalog_refresh(context: &'static str) -> bool {
     // This always targets canonical openrouter.ai with OPENROUTER_API_KEY and
     // writes to the dedicated `openrouter` cache namespace. It must run even
-    // when ALPHACODE_OPENROUTER_* env vars are set by an active named profile
+    // when MEGACODE_OPENROUTER_* env vars are set by an active named profile
     // (e.g. NVIDIA NIM via `[providers.mynvidia]`, which sets
-    // ALPHACODE_OPENROUTER_API_BASE to the NVIDIA endpoint): that profile owns the
+    // MEGACODE_OPENROUTER_API_BASE to the NVIDIA endpoint): that profile owns the
     // shared slot and points the live runtime elsewhere, but standard
     // OpenRouter's catalog still needs its own refresh so `/model` can list it
     // (issue #292). Hence we deliberately ignore the shared-slot runtime env.
@@ -279,7 +279,7 @@ pub fn maybe_schedule_standard_openrouter_catalog_refresh(context: &'static str)
     // while a direct profile owns the shared slot. Reuse the shared 24h catalog
     // TTL so we self-heal on the next picker render after an upgrade.
     let cache_is_fresh = current_unix_secs()
-        .zip(crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace))
+        .zip(crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace))
         .map(|(now, cache)| {
             !cache.models.is_empty()
                 && now.saturating_sub(cache.cached_at) < STANDARD_OPENROUTER_CATALOG_TTL_SECS
@@ -308,13 +308,13 @@ pub fn maybe_schedule_standard_openrouter_catalog_refresh(context: &'static str)
         label: DEFAULT_API_KEY_NAME.to_string(),
     };
     let previous_fingerprint =
-        crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace)
+        crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace)
             .map(|cache| models_fingerprint(&cache.models))
             .unwrap_or_default();
     handle.spawn(async move {
         let models_cache = Arc::new(RwLock::new(ModelsCache::default()));
         let result = fetch_models_from_api(
-            crate::alphacode_provider_core::shared_http_client(),
+            crate::megacode_provider_core::shared_http_client(),
             api_base,
             auth,
             models_cache,
@@ -330,21 +330,21 @@ pub fn maybe_schedule_standard_openrouter_catalog_refresh(context: &'static str)
             Ok(models) => {
                 let updated = models_fingerprint(&models) != previous_fingerprint;
                 if updated {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Refreshed standard OpenRouter model catalog in background ({}): {} models",
                         context,
                         models.len()
                     ));
-                    crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                    crate::megacode_base::bus::Bus::global().publish_models_updated();
                 } else {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Standard OpenRouter model catalog refresh produced no material change ({}): {} models",
                         context,
                         models.len()
                     ));
                 }
             }
-            Err(error) => crate::alphacode_base::logging::info(&format!(
+            Err(error) => crate::megacode_base::logging::info(&format!(
                 "Failed to refresh standard OpenRouter model catalog in background ({}): {}",
                 context, error
             )),
@@ -405,7 +405,7 @@ impl OpenRouterProvider {
         models
             .into_iter()
             .filter(|model| {
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
+                crate::megacode_base::provider_catalog::openai_compatible_profile_model_supports_chat(
                     profile_id, model,
                 )
             })
@@ -416,7 +416,7 @@ impl OpenRouterProvider {
 impl OpenRouterProvider {
     pub(super) fn model_disk_cache_source_matches(
         &self,
-        cache_entry: &crate::alphacode_provider_openrouter::DiskCache,
+        cache_entry: &crate::megacode_provider_openrouter::DiskCache,
     ) -> bool {
         let Some(source_api_base) = cache_entry
             .source_api_base
@@ -597,28 +597,28 @@ impl OpenRouterProvider {
                 Ok(endpoints) => {
                     let updated = endpoints_fingerprint(&endpoints) != previous_fingerprint;
                     if notify_models_updated && updated {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Refreshed OpenRouter endpoint providers in background ({}): {} via {} providers",
                             context,
                             model_name,
                             endpoints.len()
                         ));
-                        crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                        crate::megacode_base::bus::Bus::global().publish_models_updated();
                     } else if updated {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Refreshed OpenRouter endpoint providers in background without broadcast ({}): {} via {} providers",
                             context,
                             model_name,
                             endpoints.len()
                         ));
                     } else {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "OpenRouter endpoint refresh produced no material change ({}): {}",
                             context, model_name
                         ));
                     }
                 }
-                Err(error) => crate::alphacode_base::logging::info(&format!(
+                Err(error) => crate::megacode_base::logging::info(&format!(
                     "Failed to refresh OpenRouter endpoint providers in background ({}): {} ({})",
                     context, model_name, error
                 )),
@@ -675,21 +675,21 @@ impl OpenRouterProvider {
                 Ok(models) => {
                     let updated = models_fingerprint(&models) != previous_fingerprint;
                     if updated {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Refreshed OpenRouter model catalog in background ({}): {} models",
                             context,
                             models.len()
                         ));
-                        crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                        crate::megacode_base::bus::Bus::global().publish_models_updated();
                     } else {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "OpenRouter model catalog refresh produced no material change ({}): {} models",
                             context,
                             models.len()
                         ));
                     }
                 }
-                Err(e) => crate::alphacode_base::logging::info(&format!(
+                Err(e) => crate::megacode_base::logging::info(&format!(
                     "Failed to refresh OpenRouter model catalog in background ({}): {}",
                     context, e
                 )),

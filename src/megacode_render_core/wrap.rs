@@ -5,7 +5,7 @@
 //! via font metrics. We abstract that behind [`WidthMeasure`] so the wrapping
 //! algorithm itself is shared.
 
-use crate::alphacode_render_core::model::{StyledLine, StyledSpan};
+use crate::megacode_render_core::model::{StyledLine, StyledSpan};
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Measures the display width of text in a backend's units.

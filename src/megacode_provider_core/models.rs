@@ -54,7 +54,7 @@ pub fn is_openai_api_only_pro_model(model: &str) -> bool {
 pub const ALL_OPENAI_MODELS: &[&str] = &[
     DEFAULT_OPENAI_MODEL,
     // ChatGPT web-only route. The `[web]` suffix is intentionally part of the
-    // alphacode model id so it can never be mistaken for an API/Codex model with
+    // megacode model id so it can never be mistaken for an API/Codex model with
     // the same upstream slug.
     CHATGPT_WEB_MODEL,
     "gpt-5.5-pro",
@@ -163,10 +163,10 @@ pub fn is_listable_model_name(model: &str) -> bool {
 
 fn model_id_for_capability_lookup(model: &str, provider: Option<&str>) -> (String, bool) {
     let normalized = model.trim().to_ascii_lowercase();
-    let (base, is_1m) = crate::alphacode_provider_core::model_id::split_long_context(&normalized);
+    let (base, is_1m) = crate::megacode_provider_core::model_id::split_long_context(&normalized);
 
     let lookup = if matches!(provider, Some("openrouter")) || base.contains('/') {
-        crate::alphacode_provider_core::model_id::slash_base(base).to_string()
+        crate::megacode_provider_core::model_id::slash_base(base).to_string()
     } else {
         base.to_string()
     };
@@ -229,7 +229,7 @@ pub fn provider_for_model(model: &str) -> Option<&'static str> {
 }
 
 /// Whether `model` is a Claude id whose long-context behavior
-/// [`crate::alphacode_provider_core::anthropic::anthropic_context_mode`] can classify.
+/// [`crate::megacode_provider_core::anthropic::anthropic_context_mode`] can classify.
 ///
 /// This deliberately accepts *any* versioned `claude-*` id rather than a
 /// hardcoded prefix list: the classifier itself is version-aware and defaults
@@ -241,7 +241,7 @@ fn base_is_known_claude_model(base: &str) -> bool {
     if !normalized.starts_with("claude") {
         return false;
     }
-    crate::alphacode_provider_core::anthropic::claude_id_has_parseable_version(&normalized)
+    crate::megacode_provider_core::anthropic::claude_id_has_parseable_version(&normalized)
 }
 
 /// Context limit resolution with improved precedence order and logging.
@@ -284,7 +284,7 @@ pub fn context_limit_for_model_with_provider_and_cache(
     // classification is an optimistic guess, so catalog/config data below wins
     // and the guess is only a last-resort fallback (issues #450, #577, #578).
     let claude_static_limit = base_is_known_claude_model(model).then(|| {
-        let mode = crate::alphacode_provider_core::anthropic::anthropic_context_mode(model);
+        let mode = crate::megacode_provider_core::anthropic::anthropic_context_mode(model);
         if is_1m {
             mode.long_context_window()
         } else {
@@ -296,7 +296,7 @@ pub fn context_limit_for_model_with_provider_and_cache(
     // This overrides the live catalog because Anthropic's catalog over-advertises
     // 1M for models that are actually 200K-capped.
     if let Some(limit) = claude_static_limit
-        && crate::alphacode_provider_core::anthropic::anthropic_context_mode_is_verified(model)
+        && crate::megacode_provider_core::anthropic::anthropic_context_mode_is_verified(model)
     {
         crate::logging::debug(&format!(
             "Context limit [claude-verified]: {} = {}k",
@@ -782,7 +782,7 @@ mod tests {
 
     #[test]
     fn anthropic_context_mode_classifications() {
-        use crate::alphacode_provider_core::anthropic::{
+        use crate::megacode_provider_core::anthropic::{
             AnthropicContextMode, anthropic_context_mode,
         };
         assert_eq!(

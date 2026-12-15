@@ -156,11 +156,11 @@ pub(super) struct FallbackResendPayload {
     pub(super) pastes: input::PasteBuffer,
 }
 
-/// An interactive "let a alphacode agent merge the diverged update for you" offer.
+/// An interactive "let a megacode agent merge the diverged update for you" offer.
 ///
 /// Surfaced when an update fails because the local checkout and upstream have
 /// diverged (a fast-forward pull is impossible). Accepting it spawns a fresh
-/// alphacode session, pre-loaded with a prompt to reconcile the branches, instead of
+/// megacode session, pre-loaded with a prompt to reconcile the branches, instead of
 /// silently giving up and continuing on the old version.
 #[derive(Debug, Clone)]
 pub(super) struct PendingMergeOffer {

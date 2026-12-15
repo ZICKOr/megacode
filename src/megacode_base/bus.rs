@@ -1,8 +1,8 @@
-pub use crate::alphacode_background_types::{
+pub use crate::megacode_background_types::{
     BackgroundTaskCompleted, BackgroundTaskProgress, BackgroundTaskProgressEvent,
     BackgroundTaskProgressKind, BackgroundTaskProgressSource, BackgroundTaskStatus,
 };
-pub use crate::alphacode_batch_types::{BatchProgress, BatchSubcallProgress, BatchSubcallState};
+pub use crate::megacode_batch_types::{BatchProgress, BatchSubcallProgress, BatchSubcallState};
 use crate::message::ToolCall;
 use crate::side_panel::SidePanelSnapshot;
 use crate::todo::TodoItem;
@@ -186,7 +186,7 @@ pub struct ClipboardPasteCompleted {
 pub struct ModelRefreshCompleted {
     pub session_id: String,
     pub result:
-        std::result::Result<crate::alphacode_provider_core::ModelCatalogRefreshSummary, String>,
+        std::result::Result<crate::megacode_provider_core::ModelCatalogRefreshSummary, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -277,7 +277,7 @@ pub struct GitStatusCompleted {
 ///
 /// Carries the already-rendered notification/wake payloads so the server's bus
 /// monitor can deliver completion through the same notify/wake path as
-/// background tasks, without re-coupling `alphacode-base` to swarm internals.
+/// background tasks, without re-coupling `megacode-base` to swarm internals.
 #[derive(Clone, Debug)]
 pub struct SwarmAwaitCompleted {
     /// Session that requested the await (delivery target).
@@ -298,7 +298,7 @@ pub struct SwarmAwaitCompleted {
 ///
 /// Carries already-rendered outputs (markdown + PNG bytes) so the TUI layer can
 /// display/copy them without depending on the productivity crate's types here in
-/// `alphacode-base`.
+/// `megacode-base`.
 #[derive(Clone, Debug)]
 pub struct ProductivityReportReady {
     pub session_id: String,
@@ -409,9 +409,9 @@ pub enum BusEvent {
     /// A backgrounded `swarm await_members` watcher reached a terminal result.
     SwarmAwaitCompleted(SwarmAwaitCompleted),
     /// Usage report fetched from providers
-    UsageReport(Vec<crate::alphacode_usage_types::ProviderUsage>),
+    UsageReport(Vec<crate::megacode_usage_types::ProviderUsage>),
     /// Progressive usage report update while providers are still loading
-    UsageReportProgress(crate::alphacode_usage_types::ProviderUsageProgress),
+    UsageReportProgress(crate::megacode_usage_types::ProviderUsageProgress),
     /// OAuth/login flow completed in the background
     LoginCompleted(LoginCompleted),
     /// First-run onboarding finished validating the auto-selected default model.

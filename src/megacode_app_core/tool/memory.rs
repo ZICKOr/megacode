@@ -3,7 +3,7 @@
 //! Memory tool for storing and recalling information across sessions
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::memory::{MemoryCategory, MemoryEntry, MemoryManager, MemoryScope};
+use crate::megacode_app_core::memory::{MemoryCategory, MemoryEntry, MemoryManager, MemoryScope};
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -128,8 +128,8 @@ impl Tool for MemoryTool {
     }
 
     async fn execute(&self, input: Value, ctx: ToolContext) -> Result<ToolOutput> {
-        use crate::alphacode_app_core::memory;
-        use crate::alphacode_app_core::memory_types::{MemoryEventKind, MemoryState};
+        use crate::megacode_app_core::memory;
+        use crate::megacode_app_core::memory_types::{MemoryEventKind, MemoryState};
 
         let input: MemoryInput = serde_json::from_value(input)?;
         let action_label = input.action.clone();
@@ -505,8 +505,8 @@ mod tests {
         let _guard = crate::storage::lock_test_env();
         let home = tempfile::tempdir().expect("home");
         let project = tempfile::tempdir().expect("project");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", home.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", home.path());
 
         let tool = MemoryTool::new();
         let remember = tool
@@ -536,9 +536,9 @@ mod tests {
         );
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

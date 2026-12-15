@@ -1,6 +1,6 @@
-use crate::alphacode_app_core::ambient_runner::AmbientRunnerHandle;
-use crate::alphacode_app_core::config::SafetyConfig;
-use crate::alphacode_app_core::logging;
+use crate::megacode_app_core::ambient_runner::AmbientRunnerHandle;
+use crate::megacode_app_core::config::SafetyConfig;
+use crate::megacode_app_core::logging;
 use async_trait::async_trait;
 use std::sync::Arc;
 
@@ -590,7 +590,7 @@ impl JadeRelayChannel {
             "type": "response",
             "text": text,
             "request_seq": request_seq,
-            "origin": "alphacode",
+            "origin": "megacode",
         });
         let resp = self
             .auth(
@@ -652,7 +652,7 @@ impl MessageChannel for JadeRelayChannel {
     fn is_reply_enabled(&self) -> bool {
         // Inbound Jade relay prompts are delivered by server::jade_relay so they
         // work even when ambient mode is disabled and target the configured live
-        // Alphacode session directly. Keep this channel for outbound notifications
+        // Megacode session directly. Keep this channel for outbound notifications
         // only; otherwise ambient mode would start a second poller.
         let _configured_for_server_listener = self.reply_enabled;
         false
@@ -668,7 +668,7 @@ impl MessageChannel for JadeRelayChannel {
         let host = std::env::var("HOSTNAME")
             .or_else(|_| std::env::var("COMPUTERNAME"))
             .unwrap_or_else(|_| "laptop".to_string());
-        let device_id = format!("alphacode-{}", host);
+        let device_id = format!("megacode-{}", host);
         logging::info(&format!(
             "jade relay reply loop started channel={}/{}",
             self.user_id, self.session_id
@@ -850,7 +850,7 @@ mod tests {
     /// run with the relay env vars set:
     ///   JADE_RELAY_API_BASE, JADE_RELAY_TOKEN, JADE_RELAY_TOKEN_ID,
     ///   JADE_RELAY_USER_ID, JADE_RELAY_SESSION_ID
-    ///   cargo test -p alphacode-app-core relay_live -- --ignored --nocapture
+    ///   cargo test -p megacode-app-core relay_live -- --ignored --nocapture
     #[tokio::test]
     #[ignore = "requires live Jade relay credentials"]
     async fn test_relay_live_roundtrip() {
@@ -877,7 +877,7 @@ mod tests {
         );
 
         // 1) heartbeat (device register)
-        ch.heartbeat("alphacode-test-device").await;
+        ch.heartbeat("megacode-test-device").await;
 
         // 2) baseline cursor: no prompts yet
         let (events, after) = ch.poll_prompts(0, 0).await.expect("baseline poll");

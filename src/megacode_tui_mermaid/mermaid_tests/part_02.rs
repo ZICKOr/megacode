@@ -394,7 +394,7 @@ fn png_dimension_probe_needs_only_the_header() {
         .unwrap_or("test")
         .replace(':', "_");
     let path = std::env::temp_dir().join(format!(
-        "alphacode-png-header-{}-{}.png",
+        "megacode-png-header-{}-{}.png",
         std::process::id(),
         thread
     ));

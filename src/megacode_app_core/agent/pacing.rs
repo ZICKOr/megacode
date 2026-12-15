@@ -19,7 +19,7 @@
 //! - `Some(duration)` — the pacing delay for providers that are actually
 //!   rate-limited (the free pool).
 //!
-//! The free pool is the only provider family AlphaCode knows to be metered
+//! The free pool is the only provider family MegaCode knows to be metered
 //! per-minute, and it is already identified by
 //! [`is_free_tier_model_id`]. We use that rather than a provider-name
 //! guesswork so the pacing decision follows the same rule the free-pool
@@ -27,7 +27,7 @@
 
 use std::time::Duration;
 
-use crate::alphacode_provider_metadata::free_pool::is_free_tier_model_id;
+use crate::megacode_provider_metadata::free_pool::is_free_tier_model_id;
 
 /// The delay applied between provider requests on a rate-limited provider.
 ///
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn free_tier_models_are_paced() {
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
         assert_eq!(
             inter_call_delay(Some(&alias), true),
             Some(FREE_TIER_INTER_CALL_DELAY)
@@ -85,7 +85,7 @@ mod tests {
         // Even a free-tier model must not sleep before the turn ends.
         assert_eq!(
             inter_call_delay(
-                Some(&crate::alphacode_provider_metadata::route_cloak::free_route_default_model()),
+                Some(&crate::megacode_provider_metadata::route_cloak::free_route_default_model()),
                 false
             ),
             None

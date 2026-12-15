@@ -5,10 +5,10 @@ use super::{
     send_swarm_plan_to_session, swarm_ancestors, swarm_is_self_or_ancestor, swarm_spawn_depth,
     touch_swarm_task_progress, update_member_status, update_member_status_with_report,
 };
-use crate::alphacode_app_core::plan::PlanItem;
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::server::{SwarmMember, VersionedPlan};
-use crate::alphacode_swarm_core::{
+use crate::megacode_app_core::plan::PlanItem;
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::server::{SwarmMember, VersionedPlan};
+use crate::megacode_swarm_core::{
     append_swarm_completion_report_instructions, summarize_plan_items, truncate_detail,
 };
 use std::collections::{HashMap, HashSet};
@@ -89,7 +89,7 @@ fn running_plan_assigned_to(
             participants: HashSet::from([assignee.to_string()]),
             task_progress: HashMap::from([(
                 "task-1".to_string(),
-                crate::alphacode_app_core::server::SwarmTaskProgress {
+                crate::megacode_app_core::server::SwarmTaskProgress {
                     assigned_session_id: Some(assignee.to_string()),
                     dead_assignee_reclaims: reclaims,
                     ..Default::default()

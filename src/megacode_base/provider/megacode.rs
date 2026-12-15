@@ -5,12 +5,12 @@ use anyhow::Result;
 use async_trait::async_trait;
 use std::sync::{Arc, RwLock};
 
-pub struct AlphacodeProvider {
+pub struct MegacodeProvider {
     inner: MultiProvider,
     selected_model: Arc<RwLock<String>>,
 }
 
-impl AlphacodeProvider {
+impl MegacodeProvider {
     pub fn new() -> Self {
         crate::subscription_catalog::apply_runtime_env();
         Self::apply_runtime_profile();
@@ -24,7 +24,7 @@ impl AlphacodeProvider {
     }
 
     fn apply_runtime_profile() {
-        let _ = crate::provider::activation::ProviderActivation::alphacode_subscription(
+        let _ = crate::provider::activation::ProviderActivation::megacode_subscription(
             crate::subscription_catalog::default_model().id,
         )
         .apply_env();
@@ -38,7 +38,7 @@ impl AlphacodeProvider {
     }
 
     fn entitled_models_for(
-        tier: crate::subscription_catalog::AlphacodeTier,
+        tier: crate::subscription_catalog::MegacodeTier,
     ) -> impl Iterator<Item = &'static crate::subscription_catalog::CuratedModel> {
         crate::subscription_catalog::curated_models()
             .iter()
@@ -50,12 +50,12 @@ impl AlphacodeProvider {
         Self::entitled_models_for(crate::subscription_catalog::effective_tier())
     }
 
-    fn model_routes_for(tier: crate::subscription_catalog::AlphacodeTier) -> Vec<ModelRoute> {
+    fn model_routes_for(tier: crate::subscription_catalog::MegacodeTier) -> Vec<ModelRoute> {
         Self::entitled_models_for(tier)
             .map(|model| ModelRoute {
                 model: model.id.to_string(),
-                provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-                api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+                provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+                api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
                 available: true,
                 detail: crate::subscription_catalog::routing_policy_detail(model),
                 cheapness: None,
@@ -64,14 +64,14 @@ impl AlphacodeProvider {
     }
 }
 
-impl Default for AlphacodeProvider {
+impl Default for MegacodeProvider {
     fn default() -> Self {
         Self::new()
     }
 }
 
 #[async_trait]
-impl Provider for AlphacodeProvider {
+impl Provider for MegacodeProvider {
     async fn complete(
         &self,
         messages: &[Message],
@@ -106,7 +106,7 @@ impl Provider for AlphacodeProvider {
     }
 
     fn name(&self) -> &str {
-        crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+        crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
     }
 
     fn model(&self) -> String {
@@ -232,8 +232,8 @@ impl Provider for AlphacodeProvider {
         self.inner.supports_compaction()
     }
 
-    fn uses_alphacode_compaction(&self) -> bool {
-        self.inner.uses_alphacode_compaction()
+    fn uses_megacode_compaction(&self) -> bool {
+        self.inner.uses_megacode_compaction()
     }
 
     async fn native_compact(
@@ -286,13 +286,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn alphacode_provider_enables_subscription_runtime_mode() {
+    fn megacode_provider_enables_subscription_runtime_mode() {
         let _guard = crate::storage::lock_test_env();
         crate::subscription_catalog::clear_runtime_env();
         let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
 
         runtime.block_on(async {
-            let provider = AlphacodeProvider::new();
+            let provider = MegacodeProvider::new();
             assert!(crate::subscription_catalog::is_runtime_mode_enabled());
             assert!(
                 provider
@@ -306,13 +306,13 @@ mod tests {
     }
 
     #[test]
-    fn alphacode_provider_name_and_default_model_are_curated() {
+    fn megacode_provider_name_and_default_model_are_curated() {
         let _guard = crate::storage::lock_test_env();
         crate::subscription_catalog::clear_runtime_env();
         let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
 
         runtime.block_on(async {
-            let provider = AlphacodeProvider::new();
+            let provider = MegacodeProvider::new();
             assert_eq!(provider.name(), "MegaCode Subscription");
             let model = provider.model();
             assert!(
@@ -325,17 +325,17 @@ mod tests {
     }
 
     #[test]
-    fn alphacode_provider_exposes_only_explicit_subscription_routes() {
-        use crate::subscription_catalog::AlphacodeTier;
+    fn megacode_provider_exposes_only_explicit_subscription_routes() {
+        use crate::subscription_catalog::MegacodeTier;
 
-        let plus_routes = AlphacodeProvider::model_routes_for(AlphacodeTier::Plus);
+        let plus_routes = MegacodeProvider::model_routes_for(MegacodeTier::Plus);
         let gpt_route = plus_routes
             .iter()
             .find(|route| route.model == "gpt-5.5")
             .expect("Plus tier includes GPT-5.5");
         let route_selection =
-            crate::alphacode_provider_core::RouteSelection::from_model_route(gpt_route);
-        let flagship_routes = AlphacodeProvider::model_routes_for(AlphacodeTier::Flagship);
+            crate::megacode_provider_core::RouteSelection::from_model_route(gpt_route);
+        let flagship_routes = MegacodeProvider::model_routes_for(MegacodeTier::Flagship);
         let expected_models = vec![
             "claude-opus-4-8",
             "claude-sonnet-4-6",
@@ -366,11 +366,11 @@ mod tests {
         );
         assert!(plus_routes.iter().all(|route| {
             route.provider == "MegaCode Subscription"
-                && route.api_method == "alphacode-subscription"
+                && route.api_method == "megacode-subscription"
                 && route.available
         }));
         assert_eq!(
-            AlphacodeProvider::entitled_models_for(AlphacodeTier::Plus)
+            MegacodeProvider::entitled_models_for(MegacodeTier::Plus)
                 .map(|model| model.id.to_string())
                 .collect::<Vec<_>>(),
             expected_models
@@ -381,9 +381,9 @@ mod tests {
         assert_eq!(route_selection.routed_model_spec(), "gpt-5.5");
         assert_eq!(
             route_selection.runtime_key,
-            crate::alphacode_provider_core::RuntimeKey::AlphacodeSubscription
+            crate::megacode_provider_core::RuntimeKey::MegacodeSubscription
         );
-        assert_eq!(route_selection.api_method, "alphacode-subscription");
+        assert_eq!(route_selection.api_method, "megacode-subscription");
         assert_eq!(route_selection.provider_label, "MegaCode Subscription");
         assert_eq!(flagship_routes.len(), 19);
         assert!(

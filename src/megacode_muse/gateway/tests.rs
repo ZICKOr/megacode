@@ -197,7 +197,7 @@ async fn stream_chat_submits_once_and_recovers_the_completed_reply() {
                 }
                 let response = ServiceFrame {
                     stream_id: frame.stream_id,
-                    response: Some(crate::alphacode_muse::proto::ApplicationResponse {
+                    response: Some(crate::megacode_muse::proto::ApplicationResponse {
                         status: 200,
                         body: serde_json::to_vec(&response).unwrap(),
                         end_body: true,

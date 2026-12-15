@@ -2,19 +2,19 @@
 //!
 //! All presentation logic (status colors, role glyphs, age formatting, header,
 //! sorting, layout config) lives in the shared
-//! [`crate::alphacode_tui_render::swarm_gallery`] module so the live TUI and the
+//! [`crate::megacode_tui_render::swarm_gallery`] module so the live TUI and the
 //! `swarm_gallery_live` demo render identically. This adapter only handles
 //! turning a [`SwarmMemberStatus`] into a renderer-agnostic
 //! [`GalleryMember`] (label + body lines).
 
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
-use crate::alphacode_tui_core::keybind::alt_chord_lower;
-use crate::alphacode_tui_render::swarm_gallery::{
+use crate::megacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui_core::keybind::alt_chord_lower;
+use crate::megacode_tui_render::swarm_gallery::{
     GalleryMember, SwarmStripHint, display_order, humanize_age, is_active_status, render_gallery,
     render_swarm_compact, render_swarm_dock, render_swarm_live_card, render_swarm_panel,
     render_swarm_strip, render_swarm_strip_vertical, status_accent, status_glyph,
 };
-use crate::alphacode_tui_style::theme::accent_color;
+use crate::megacode_tui_style::theme::accent_color;
 use ratatui::prelude::*;
 use std::collections::{HashMap, HashSet};
 
@@ -94,26 +94,24 @@ pub(crate) fn members_to_gallery(members: &[SwarmMemberStatus]) -> Vec<GalleryMe
             todo_items: member
                 .todo_items
                 .iter()
-                .map(
-                    |t| crate::alphacode_tui_render::swarm_gallery::GalleryTodo {
-                        content: t.content.clone(),
-                        status: t.status.clone(),
-                        tool_intents: t
-                            .tool_intents
-                            .iter()
-                            .map(|tool| {
-                                crate::alphacode_tui_render::swarm_gallery::GalleryToolIntent {
-                                    tool_name: tool.tool_name.clone(),
-                                    intent: tool.intent.clone(),
-                                    status: tool.status.clone(),
-                                    progress: tool.progress.as_ref().map(|progress| {
-                                        (progress.current, progress.total, progress.unit.clone())
-                                    }),
-                                }
-                            })
-                            .collect(),
-                    },
-                )
+                .map(|t| crate::megacode_tui_render::swarm_gallery::GalleryTodo {
+                    content: t.content.clone(),
+                    status: t.status.clone(),
+                    tool_intents: t
+                        .tool_intents
+                        .iter()
+                        .map(
+                            |tool| crate::megacode_tui_render::swarm_gallery::GalleryToolIntent {
+                                tool_name: tool.tool_name.clone(),
+                                intent: tool.intent.clone(),
+                                status: tool.status.clone(),
+                                progress: tool.progress.as_ref().map(|progress| {
+                                    (progress.current, progress.total, progress.unit.clone())
+                                }),
+                            },
+                        )
+                        .collect(),
+                })
                 .collect(),
         })
         .collect()
@@ -140,7 +138,7 @@ pub(crate) fn render_swarm_chat_card_lines(
             gallery.label = label.to_string();
         }
     }
-    crate::alphacode_tui_render::swarm_gallery::render_swarm_chat_cards(&gallery_members, width)
+    crate::megacode_tui_render::swarm_gallery::render_swarm_chat_cards(&gallery_members, width)
 }
 
 #[derive(Clone)]
@@ -633,7 +631,7 @@ pub(crate) fn members_display_order(members: &[SwarmMemberStatus]) -> Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui_render::swarm_gallery::members_to_tiles;
+    use crate::megacode_tui_render::swarm_gallery::members_to_tiles;
 
     fn member(
         id: &str,

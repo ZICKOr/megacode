@@ -12,8 +12,8 @@
 //! months-long project cannot balloon a fresh prompt.
 
 use super::AgentSpec;
-use crate::alphacode_app_core::memory_manager::MemoryManager;
-use crate::alphacode_app_core::memory_manager::ProjectIndex;
+use crate::megacode_app_core::memory_manager::MemoryManager;
+use crate::megacode_app_core::memory_manager::ProjectIndex;
 use anyhow::Result;
 
 /// Cap for the persisted project objective when injected into a prompt.

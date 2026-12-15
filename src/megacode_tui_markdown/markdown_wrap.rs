@@ -1,4 +1,4 @@
-use crate::alphacode_tui_workspace::color_support::rgb;
+use crate::megacode_tui_workspace::color_support::rgb;
 use ratatui::prelude::*;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -50,15 +50,15 @@ fn reorder_rtl_line_preserving_prefix(
     repeated_gutter_prefix: impl Fn(&Line<'static>) -> Option<(Vec<Span<'static>>, usize)>,
 ) -> Line<'static> {
     let Some((_, prefix_width)) = repeated_gutter_prefix(&line) else {
-        return crate::alphacode_render_core::reorder_rtl_line_with_base(line, base_level);
+        return crate::megacode_render_core::reorder_rtl_line_with_base(line, base_level);
     };
     if prefix_width == 0 {
-        return crate::alphacode_render_core::reorder_rtl_line_with_base(line, base_level);
+        return crate::megacode_render_core::reorder_rtl_line_with_base(line, base_level);
     }
 
     let alignment = line.alignment;
     let (mut prefix_spans, body) = split_line_at_prefix_width(&line, prefix_width);
-    let reordered_body = crate::alphacode_render_core::reorder_rtl_line_with_base(body, base_level);
+    let reordered_body = crate::megacode_render_core::reorder_rtl_line_with_base(body, base_level);
     prefix_spans.extend(reordered_body.spans);
     let mut out = Line::from(prefix_spans);
     if let Some(align) = alignment {
@@ -103,9 +103,11 @@ pub fn wrap_line(
         return vec![line];
     }
 
-    let has_rtl = crate::alphacode_render_core::line_contains_rtl(&line);
+    let has_rtl = crate::megacode_render_core::line_contains_rtl(&line);
     let base_level = if has_rtl {
-        Some(crate::alphacode_render_core::detect_line_dominant_direction(&line))
+        Some(crate::megacode_render_core::detect_line_dominant_direction(
+            &line,
+        ))
     } else {
         None
     };
@@ -114,10 +116,10 @@ pub fn wrap_line(
     // OpenType/DirectWrite shaping connects cursive glyphs naturally without Presentation Forms gaps.
     // In legacy mode, shape into Presentation Forms-B before measuring and wrapping.
     let line = if has_rtl {
-        if crate::alphacode_render_core::is_native_shaping_active() {
-            crate::alphacode_render_core::normalize_rtl_line(line)
+        if crate::megacode_render_core::is_native_shaping_active() {
+            crate::megacode_render_core::normalize_rtl_line(line)
         } else {
-            crate::alphacode_render_core::shape_rtl_line(line)
+            crate::megacode_render_core::shape_rtl_line(line)
         }
     } else {
         line
@@ -125,7 +127,7 @@ pub fn wrap_line(
 
     if width == 0 {
         if has_rtl {
-            if crate::alphacode_render_core::is_native_shaping_active() {
+            if crate::megacode_render_core::is_native_shaping_active() {
                 return vec![line];
             }
             return vec![reorder_rtl_line_preserving_prefix(
@@ -160,7 +162,7 @@ pub fn wrap_line(
 
     if let Some(balanced) = wrap_line_balanced(&line, width) {
         if has_rtl {
-            if crate::alphacode_render_core::is_native_shaping_active() {
+            if crate::megacode_render_core::is_native_shaping_active() {
                 return balanced;
             }
             return balanced
@@ -352,7 +354,7 @@ pub fn wrap_line(
     }
 
     if has_rtl {
-        if crate::alphacode_render_core::is_native_shaping_active() {
+        if crate::megacode_render_core::is_native_shaping_active() {
             result
         } else {
             result

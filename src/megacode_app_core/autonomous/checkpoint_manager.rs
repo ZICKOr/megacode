@@ -13,7 +13,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::Checkpoint;
-use crate::alphacode_app_core::memory_manager::{MemoryManager, ProjectState, atomic_write};
+use crate::megacode_app_core::memory_manager::{MemoryManager, ProjectState, atomic_write};
 
 /// Triggers for creating a checkpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,7 +108,7 @@ impl CheckpointManager {
                     state.statistics.checkpoints_created.saturating_add(1);
             }
         }) {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Checkpoint {} committed, but its index update failed: {error:#}",
                 checkpoint.id
             ));
@@ -312,8 +312,8 @@ impl ProjectStateExt for ProjectState {
             .filter(|phase| {
                 !matches!(
                     phase.status,
-                    crate::alphacode_task_types::project_plan::PhaseStatus::Complete
-                        | crate::alphacode_task_types::project_plan::PhaseStatus::Skipped
+                    crate::megacode_task_types::project_plan::PhaseStatus::Complete
+                        | crate::megacode_task_types::project_plan::PhaseStatus::Skipped
                 )
             })
             .map(|phase| phase.name.clone())
@@ -337,7 +337,7 @@ fn trigger_label(t: CheckpointTrigger) -> &'static str {
 }
 
 fn read_git_commit() -> Option<String> {
-    crate::alphacode_base::platform::helper_command("git")
+    crate::megacode_base::platform::helper_command("git")
         .args(["rev-parse", "HEAD"])
         .output()
         .ok()

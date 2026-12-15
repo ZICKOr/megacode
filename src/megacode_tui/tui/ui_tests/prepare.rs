@@ -418,7 +418,7 @@ fn test_prepare_messages_live_batch_rows_do_not_soft_wrap_on_narrow_width() {
                 id: "batch-1-bash".to_string(),
                 name: "bash".to_string(),
                 input: serde_json::json!({
-                    "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
+                    "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
                 }),
                 intent: None,
                 thought_signature: None,
@@ -429,7 +429,7 @@ fn test_prepare_messages_live_batch_rows_do_not_soft_wrap_on_narrow_width() {
                     id: "batch-1-bash".to_string(),
                     name: "bash".to_string(),
                     input: serde_json::json!({
-                        "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
+                        "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
                     }),
                     intent: None,
                     thought_signature: None,
@@ -479,7 +479,7 @@ fn test_prepare_messages_centered_live_batch_rows_keep_dedicated_padding_span() 
                 id: "batch-1-bash".to_string(),
                 name: "bash".to_string(),
                 input: serde_json::json!({
-                    "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture --exact with-extra-flags-and-output-to-stretch-the-line"
+                    "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture --exact with-extra-flags-and-output-to-stretch-the-line"
                 }),
                 intent: None,
                 thought_signature: None,
@@ -490,7 +490,7 @@ fn test_prepare_messages_centered_live_batch_rows_keep_dedicated_padding_span() 
                     id: "batch-1-bash".to_string(),
                     name: "bash".to_string(),
                     input: serde_json::json!({
-                        "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture --exact with-extra-flags-and-output-to-stretch-the-line"
+                        "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture --exact with-extra-flags-and-output-to-stretch-the-line"
                     }),
                     intent: None,
                     thought_signature: None,
@@ -1152,7 +1152,7 @@ fn test_render_tool_message_batch_subcall_lines_alignment_unset() {
     };
 
     // In non-centered mode, lines have no alignment set
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let lines = render_tool_message(&msg, 120, crate::config::DiffDisplayMode::Off);
     for line in &lines {
         assert_eq!(
@@ -1162,7 +1162,7 @@ fn test_render_tool_message_batch_subcall_lines_alignment_unset() {
     }
 
     // In centered mode, lines are left-aligned with padding prepended
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let lines = render_tool_message(&msg, 120, crate::config::DiffDisplayMode::Off);
     for line in &lines {
         assert_eq!(
@@ -1175,7 +1175,7 @@ fn test_render_tool_message_batch_subcall_lines_alignment_unset() {
             "first span should be padding spaces"
         );
     }
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
 }
 
 #[test]
@@ -1185,10 +1185,10 @@ fn test_prepare_messages_renders_reasoning_role_dim_italic_without_sentinel() {
 
     // A collapsing reasoning message carries sentinel-wrapped dim/italic markup.
     let mut content = String::new();
-    content.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup(
+    content.push_str(&crate::megacode_tui_markdown::reasoning_line_markup(
         "weighing the options",
     ));
-    content.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup(
+    content.push_str(&crate::megacode_tui_markdown::reasoning_line_markup(
         "▸ thought for 3s",
     ));
 
@@ -1213,7 +1213,7 @@ fn test_prepare_messages_renders_reasoning_role_dim_italic_without_sentinel() {
         .expect("reasoning body line present");
     let rendered: String = body.spans.iter().map(|s| s.content.as_ref()).collect();
     assert!(
-        !rendered.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+        !rendered.contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
         "sentinel must be stripped from visible reasoning: {rendered:?}"
     );
     let span = body
@@ -1247,7 +1247,7 @@ fn test_prepare_messages_renders_anchored_reasoning_message_in_flow() {
     // Anchored reasoning traces are ordinary display messages in the body:
     // they render dim+italic (sentinel stripped) between surrounding entries.
     let mut trace = String::new();
-    trace.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup(
+    trace.push_str(&crate::megacode_tui_markdown::reasoning_line_markup(
         "anchored thinking",
     ));
 
@@ -1281,7 +1281,7 @@ fn test_prepare_messages_renders_anchored_reasoning_message_in_flow() {
     );
     // Sentinel is stripped from the visible reasoning text.
     assert!(
-        !joined[reasoning_idx].contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+        !joined[reasoning_idx].contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
         "sentinel must be stripped: {:?}",
         joined[reasoning_idx]
     );

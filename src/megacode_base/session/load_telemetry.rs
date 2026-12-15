@@ -1,6 +1,6 @@
 //! Burst detection and attribution for session snapshot loads.
 //!
-//! A process with a large `~/.alphacode/sessions` directory (100k files is real)
+//! A process with a large `~/.megacode/sessions` directory (100k files is real)
 //! can be pushed into loading *every* session snapshot by a single unbounded
 //! `read_dir` + `Session::load` loop. When that happens two bad things follow:
 //!
@@ -172,7 +172,7 @@ fn compact_backtrace() -> String {
     let frames: Vec<&str> = backtrace
         .lines()
         .map(str::trim)
-        .filter(|line| line.contains("alphacode"))
+        .filter(|line| line.contains("megacode"))
         .take(12)
         .collect();
     if frames.is_empty() {

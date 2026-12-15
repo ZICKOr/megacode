@@ -1,14 +1,14 @@
-//! Professional UI components for alphacode.
+//! Professional UI components for megacode.
 //!
 //! This module used to host a large library of speculative "professional"
 //! widgets (banners, badges, cards, tip blocks, status dots). None of them
 //! were ever referenced by the live draw path, so only the pieces actually
 //! used — `section_banner` for the onboarding flow — remain. If you need a
 //! new reusable UI primitive, prefer building it on the design tokens in
-//! `crate::alphacode_tui_style` and `brand_ux::BrandTheme` where the shared
+//! `crate::megacode_tui_style` and `brand_ux::BrandTheme` where the shared
 //! theming and background-adaptation already work.
 
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
 use ratatui::layout::Alignment;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};

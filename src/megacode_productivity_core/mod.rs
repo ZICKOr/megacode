@@ -1,4 +1,4 @@
-//! Productivity report generation for alphacode.
+//! Productivity report generation for megacode.
 //!
 //! Scans local session transcripts (with an incremental cache), computes
 //! interesting + shareable usage statistics, and renders them as both Markdown
@@ -29,7 +29,7 @@ pub struct ProductivityOutput {
 }
 
 /// Scan transcripts, compute the report, render markdown + PNG, and persist the
-/// PNG to `~/.alphacode/generated-images/productivity-<timestamp>.png`.
+/// PNG to `~/.megacode/generated-images/productivity-<timestamp>.png`.
 pub fn generate() -> Result<ProductivityOutput> {
     let report = compute_report()?;
     let markdown = markdown::render_markdown(&report);
@@ -65,7 +65,7 @@ pub fn render_svg(report: &ProductivityReport) -> String {
 }
 
 fn save_png(png: &[u8]) -> Result<PathBuf> {
-    let dir = crate::alphacode_storage::alphacode_dir()?.join("generated-images");
+    let dir = crate::megacode_storage::megacode_dir()?.join("generated-images");
     std::fs::create_dir_all(&dir)?;
     let ts = chrono::Local::now().format("%Y%m%d-%H%M%S");
     let path = dir.join(format!("productivity-{ts}.png"));

@@ -1,22 +1,22 @@
 //! GitHub Copilot provider runtime (direct API with bearer-token exchange,
-//! tier detection, premium request modes), moved out of `alphacode-base` so
+//! tier detection, premium request modes), moved out of `megacode-base` so
 //! provider edits compile only this crate plus a binary relink instead of
 //! rebuilding the base -> app-core -> tui spine. The binary's composition
-//! root registers [`CopilotApiProvider`] with `crate::alphacode_base::provider::external`
+//! root registers [`CopilotApiProvider`] with `crate::megacode_base::provider::external`
 //! at startup.
 
-use crate::alphacode_base::auth::copilot as copilot_auth;
-use crate::alphacode_message_types::{
+use crate::megacode_base::auth::copilot as copilot_auth;
+use crate::megacode_message_types::{
     ContentBlock, Message as ChatMessage, Role, StreamEvent, ToolDefinition,
 };
-use crate::alphacode_provider_copilot::{
+use crate::megacode_provider_copilot::{
     COPILOT_API_VERSION, PersistedCatalog,
     add_max_token_parameter as add_copilot_max_token_parameter,
     build_messages as build_copilot_messages, build_tools as build_copilot_tools,
 };
-use crate::alphacode_provider_copilot::{DEFAULT_MODEL, FALLBACK_MODELS};
-pub use crate::alphacode_provider_core::PremiumMode;
-use crate::alphacode_provider_core::{EventStream, Provider};
+use crate::megacode_provider_copilot::{DEFAULT_MODEL, FALLBACK_MODELS};
+pub use crate::megacode_provider_core::PremiumMode;
+use crate::megacode_provider_core::{EventStream, Provider};
 use anyhow::Result;
 use async_trait::async_trait;
 use chrono::Utc;
@@ -84,12 +84,12 @@ impl CopilotApiProvider {
     }
 
     fn persisted_catalog_path() -> Result<std::path::PathBuf> {
-        Ok(crate::alphacode_base::storage::app_config_dir()?.join("copilot_models_cache.json"))
+        Ok(crate::megacode_base::storage::app_config_dir()?.join("copilot_models_cache.json"))
     }
 
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
         let path = Self::persisted_catalog_path().ok()?;
-        crate::alphacode_base::storage::read_json(&path)
+        crate::megacode_base::storage::read_json(&path)
             .ok()
             .filter(|catalog: &PersistedCatalog| !catalog.models.is_empty())
     }
@@ -105,8 +105,8 @@ impl CopilotApiProvider {
             models: models.to_vec(),
             fetched_at_rfc3339: Utc::now().to_rfc3339(),
         };
-        if let Err(error) = crate::alphacode_base::storage::write_json(&path, &payload) {
-            crate::alphacode_base::logging::warn(&format!(
+        if let Err(error) = crate::megacode_base::storage::write_json(&path, &payload) {
+            crate::megacode_base::logging::warn(&format!(
                 "Failed to persist Copilot model catalog {}: {}",
                 path.display(),
                 error
@@ -141,10 +141,10 @@ impl CopilotApiProvider {
     pub fn new() -> Result<Self> {
         let github_token = copilot_auth::load_github_token()?;
         let model =
-            std::env::var("ALPHACODE_COPILOT_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
+            std::env::var("MEGACODE_COPILOT_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
 
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             github_token,
             bearer_token: Arc::new(tokio::sync::RwLock::new(None)),
@@ -168,7 +168,7 @@ impl CopilotApiProvider {
     }
 
     fn env_premium_mode() -> u8 {
-        match std::env::var("ALPHACODE_COPILOT_PREMIUM").ok().as_deref() {
+        match std::env::var("MEGACODE_COPILOT_PREMIUM").ok().as_deref() {
             Some("0") => PremiumMode::Zero as u8,
             Some("1") => PremiumMode::OnePerSession as u8,
             _ => PremiumMode::Normal as u8,
@@ -177,10 +177,10 @@ impl CopilotApiProvider {
 
     pub fn new_with_token(github_token: String) -> Self {
         let model =
-            std::env::var("ALPHACODE_COPILOT_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
+            std::env::var("MEGACODE_COPILOT_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
 
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             github_token,
             bearer_token: Arc::new(tokio::sync::RwLock::new(None)),
@@ -200,7 +200,7 @@ impl CopilotApiProvider {
     }
 
     fn startup_prefetch_grace_ms() -> u64 {
-        std::env::var("ALPHACODE_COPILOT_PREFETCH_STARTUP_GRACE_MS")
+        std::env::var("MEGACODE_COPILOT_PREFETCH_STARTUP_GRACE_MS")
             .ok()
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(2000)
@@ -209,7 +209,7 @@ impl CopilotApiProvider {
     fn get_or_create_machine_id() -> String {
         let machine_id_path = dirs::home_dir()
             .unwrap_or_default()
-            .join(".alphacode")
+            .join(".megacode")
             .join("machine_id");
         if let Ok(id) = std::fs::read_to_string(&machine_id_path) {
             let id = id.trim().to_string();
@@ -279,10 +279,7 @@ impl CopilotApiProvider {
         self.premium_mode
             .store(mode as u8, std::sync::atomic::Ordering::Relaxed);
         if mode != PremiumMode::Normal {
-            crate::alphacode_base::logging::info(&format!(
-                "Copilot premium mode set to {:?}",
-                mode
-            ));
+            crate::megacode_base::logging::info(&format!("Copilot premium mode set to {:?}", mode));
         }
     }
 
@@ -296,12 +293,12 @@ impl CopilotApiProvider {
 
     /// Detect the user's Copilot tier and set the best default model.
     /// Call this after construction. Fetches a bearer token and queries /models.
-    /// If ALPHACODE_COPILOT_MODEL is set, this is a no-op (user override).
+    /// If MEGACODE_COPILOT_MODEL is set, this is a no-op (user override).
     pub async fn detect_tier_and_set_default(&self) {
         let detect_start = std::time::Instant::now();
-        if std::env::var("ALPHACODE_COPILOT_MODEL").is_ok() {
-            crate::alphacode_base::logging::info(
-                "Copilot model overridden via ALPHACODE_COPILOT_MODEL, skipping tier detection",
+        if std::env::var("MEGACODE_COPILOT_MODEL").is_ok() {
+            crate::megacode_base::logging::info(
+                "Copilot model overridden via MEGACODE_COPILOT_MODEL, skipping tier detection",
             );
             self.mark_init_done();
             return;
@@ -311,7 +308,7 @@ impl CopilotApiProvider {
         let bearer = match self.get_bearer_token().await {
             Ok(t) => t,
             Err(e) => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Copilot tier detection: failed to get bearer token after {}ms: {}",
                     bearer_start.elapsed().as_millis(),
                     e
@@ -331,7 +328,7 @@ impl CopilotApiProvider {
                     .collect();
                 let all_ids: Vec<String> = models.iter().map(|m| m.id.clone()).collect();
                 let default = copilot_auth::choose_default_model(&models);
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Copilot tier detection: bearer={}ms, fetch_models={}ms, total={}ms, {} total, {} picker-enabled, default -> {}. Picker: [{}]. All: [{}]",
                     bearer_start.elapsed().as_millis(),
                     fetch_start.elapsed().as_millis(),
@@ -365,7 +362,7 @@ impl CopilotApiProvider {
                 );
             }
             Err(e) => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Copilot tier detection: bearer={}ms, fetch_models={}ms, total={}ms, failed to fetch models: {}",
                     bearer_start.elapsed().as_millis(),
                     fetch_start.elapsed().as_millis(),
@@ -381,7 +378,7 @@ impl CopilotApiProvider {
         self.init_done
             .store(true, std::sync::atomic::Ordering::Release);
         self.init_ready.notify_waiters();
-        crate::alphacode_base::bus::Bus::global().publish_models_updated();
+        crate::megacode_base::bus::Bus::global().publish_models_updated();
     }
 
     pub fn complete_init_without_tier_detection(&self) {
@@ -441,7 +438,7 @@ impl CopilotApiProvider {
         is_user_initiated: bool,
         tx: mpsc::Sender<Result<StreamEvent>>,
     ) {
-        use crate::alphacode_message_types::ConnectionPhase;
+        use crate::megacode_message_types::ConnectionPhase;
 
         self.wait_for_init().await;
         let model = self
@@ -457,15 +454,15 @@ impl CopilotApiProvider {
         let mut attempted_auth_refresh = false;
         let mut next_retry_delay = None;
 
-        let max_attempts = crate::alphacode_provider_core::retry::stream_max_attempts();
+        let max_attempts = crate::megacode_provider_core::retry::stream_max_attempts();
         for attempt in 0..max_attempts {
             if attempt > 0 {
-                let delay = crate::alphacode_provider_core::retry_after::retry_delay(
+                let delay = crate::megacode_provider_core::retry_after::retry_delay(
                     attempt,
                     RETRY_BASE_DELAY_MS,
                     next_retry_delay.take(),
                 );
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Retrying Copilot API request (attempt {}/{}) after {}ms",
                     attempt + 1,
                     max_attempts,
@@ -482,7 +479,7 @@ impl CopilotApiProvider {
                 tokio::time::sleep(delay).await;
             }
 
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Copilot request: X-Initiator={} model={}",
                 initiator, model
             ));
@@ -517,7 +514,7 @@ impl CopilotApiProvider {
             let attempt_client = if attempt == 0 {
                 self.client.clone()
             } else {
-                crate::alphacode_provider_core::fresh_transport_client()
+                crate::megacode_provider_core::fresh_transport_client()
             };
 
             let request = attempt_client
@@ -541,8 +538,7 @@ impl CopilotApiProvider {
                 .header("Vscode-Sessionid", &self.session_id)
                 .header("Vscode-Machineid", &self.machine_id)
                 .json(&body);
-            let resp =
-                crate::alphacode_provider_core::transport::send_stream_request(request).await;
+            let resp = crate::megacode_provider_core::transport::send_stream_request(request).await;
 
             let resp = match resp {
                 Ok(r) => r,
@@ -552,7 +548,7 @@ impl CopilotApiProvider {
                     // retry classifier.
                     let error_str = format!("{e:#}").to_lowercase();
                     if is_retryable_error(&error_str) && attempt + 1 < max_attempts {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Transient Copilot error, will retry: {}",
                             e
                         ));
@@ -572,18 +568,18 @@ impl CopilotApiProvider {
             if Self::is_auth_error(status) && !attempted_auth_refresh {
                 attempted_auth_refresh = true;
                 *self.bearer_token.write().await = None;
-                crate::alphacode_base::logging::info("Copilot bearer token expired, refreshing...");
+                crate::megacode_base::logging::info("Copilot bearer token expired, refreshing...");
                 last_error = Some(anyhow::anyhow!("Copilot auth error (HTTP {})", status));
                 continue;
             }
 
             if !status.is_success() {
-                use crate::alphacode_provider_core::retry_after::{
+                use crate::megacode_provider_core::retry_after::{
                     error_with_retry_after, requires_manual_retry, retry_after,
                     retry_after_from_error,
                 };
                 let hint = retry_after(resp.headers());
-                let body = crate::alphacode_base::util::http_error_body(resp, "HTTP error").await;
+                let body = crate::megacode_base::util::http_error_body(resp, "HTTP error").await;
                 let error = error_with_retry_after(
                     format!("Copilot API error (HTTP {status}): {body}"),
                     hint,
@@ -595,7 +591,7 @@ impl CopilotApiProvider {
                     continue;
                 }
                 let error = if retryable && attempt + 1 == max_attempts {
-                    crate::alphacode_provider_core::retry::stream_retry_limit_reached(
+                    crate::megacode_provider_core::retry::stream_retry_limit_reached(
                         error,
                         max_attempts,
                     )
@@ -615,7 +611,7 @@ impl CopilotApiProvider {
 
             // Keep streamed output available for turn-level continuation.
             let (attempt_tx, attempt_guard) =
-                crate::alphacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
+                crate::megacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
 
             // Process SSE stream - returns Err on timeout/stream errors
             match self.process_sse_stream(resp, attempt_tx).await {
@@ -635,7 +631,7 @@ impl CopilotApiProvider {
                     // retry classifier.
                     let error_str = format!("{e:#}").to_lowercase();
                     if is_retryable_error(&error_str) && attempt + 1 < max_attempts {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Copilot stream failed (attempt {}/{}), will retry: {}",
                             attempt + 1,
                             max_attempts,
@@ -670,9 +666,9 @@ impl CopilotApiProvider {
         use futures::StreamExt;
 
         // Idle timeout between streamed chunks. Configurable via
-        // `[provider] stream_idle_timeout_secs` / `ALPHACODE_STREAM_IDLE_TIMEOUT_SECS`
+        // `[provider] stream_idle_timeout_secs` / `MEGACODE_STREAM_IDLE_TIMEOUT_SECS`
         // so slow reasoning models don't trip a premature timeout (issue #434).
-        let sse_chunk_timeout = crate::alphacode_base::provider::stream_idle_timeout();
+        let sse_chunk_timeout = crate::megacode_base::provider::stream_idle_timeout();
 
         let mut stream = resp.bytes_stream();
         let mut buffer = String::new();
@@ -680,7 +676,7 @@ impl CopilotApiProvider {
         // consumed by advancing this cursor (with periodic compaction)
         // instead of copying the remaining buffer per line (audit W-33).
         let mut buffer_start = 0usize;
-        let mut utf8 = crate::alphacode_core::util::Utf8StreamDecoder::new();
+        let mut utf8 = crate::megacode_core::util::Utf8StreamDecoder::new();
         let mut tool_calls = std::collections::BTreeMap::<u64, CopilotToolCall>::new();
         let mut stop_reason = None;
         let mut saw_done = false;
@@ -696,7 +692,7 @@ impl CopilotApiProvider {
                 }
                 Ok(None) => break,
                 Err(_) => {
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "Copilot SSE stream timed out (no data for {}s, saw_data={})",
                         sse_chunk_timeout.as_secs(),
                         saw_any_data
@@ -732,7 +728,7 @@ impl CopilotApiProvider {
                     continue;
                 }
 
-                if let Some(data) = crate::alphacode_base::util::sse_data_line(&line) {
+                if let Some(data) = crate::megacode_base::util::sse_data_line(&line) {
                     if data.trim() == "[DONE]" {
                         saw_done = true;
                         break 'stream;
@@ -814,13 +810,13 @@ impl CopilotApiProvider {
             // Whatever remains has no line delimiter yet: cap it so a
             // delimiter-free trickle cannot grow the buffer without
             // bound (audit W-01).
-            crate::alphacode_provider_core::ensure_sse_incomplete_within_cap(
+            crate::megacode_provider_core::ensure_sse_incomplete_within_cap(
                 buffer.len() - buffer_start,
             )?;
         }
 
         if !saw_done && (stop_reason.is_none() || !buffer[buffer_start..].trim().is_empty()) {
-            anyhow::bail!(crate::alphacode_provider_core::turn_stream::INCOMPLETE_STREAM);
+            anyhow::bail!(crate::megacode_provider_core::turn_stream::INCOMPLETE_STREAM);
         }
         if tool_calls
             .values()
@@ -855,7 +851,7 @@ impl CopilotApiProvider {
                 }))
                 .await;
         }
-        crate::alphacode_base::copilot_usage::record_request(input_tokens, output_tokens, true);
+        crate::megacode_base::copilot_usage::record_request(input_tokens, output_tokens, true);
         let _ = tx.send(Ok(StreamEvent::MessageEnd { stop_reason })).await;
         Ok(())
     }
@@ -902,12 +898,12 @@ impl CopilotToolCall {
 /// Check if an error is transient and should be retried.
 ///
 /// Delegates the heavy lifting to the unified
-/// [`crate::alphacode_provider_core::retry::is_retryable_message`] classifier so
+/// [`crate::megacode_provider_core::retry::is_retryable_message`] classifier so
 /// every provider agrees on what counts as transient. We keep the
 /// Copilot-specific stream-read-timeout match because it surfaces only on the
 /// streaming transport path.
 fn is_retryable_error(error_str: &str) -> bool {
-    crate::alphacode_provider_core::retry::is_retryable_message(error_str)
+    crate::megacode_provider_core::retry::is_retryable_message(error_str)
 }
 
 #[async_trait]
@@ -922,7 +918,7 @@ impl Provider for CopilotApiProvider {
         self.wait_for_init().await;
 
         self.get_bearer_token().await.map_err(|e| {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Copilot bearer token acquisition failed (will trigger fallback): {}",
                 e
             ));
@@ -937,7 +933,7 @@ impl Provider for CopilotApiProvider {
         let built_messages = Self::build_messages(system, messages);
         let built_tools = Self::build_tools(tools);
         let model_for_fingerprint = self.model();
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let mut canonical_payload = json!({
                 "model": &model_for_fingerprint,
                 "messages": &built_messages,
@@ -960,7 +956,7 @@ impl Provider for CopilotApiProvider {
             } else {
                 Some(Value::Array(built_tools.clone()))
             };
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 "copilot",
                 &model_for_fingerprint,
                 "chat_completions",
@@ -993,7 +989,7 @@ impl Provider for CopilotApiProvider {
         };
 
         let cancelled = tx.clone();
-        crate::alphacode_provider_core::request_audit::spawn_stream(cancelled, async move {
+        crate::megacode_provider_core::request_audit::spawn_stream(cancelled, async move {
             provider
                 .stream_request(built_messages, built_tools, is_user_initiated, tx)
                 .await;
@@ -1056,7 +1052,7 @@ impl Provider for CopilotApiProvider {
     async fn prefetch_models(&self) -> Result<()> {
         let grace_ms = Self::startup_prefetch_grace_ms();
         if self.created_at.elapsed().as_millis() < u128::from(grace_ms) {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Skipping Copilot model prefetch during startup grace window ({}ms)",
                 grace_ms
             ));
@@ -1083,7 +1079,7 @@ impl Provider for CopilotApiProvider {
     }
 
     fn context_window(&self) -> usize {
-        crate::alphacode_provider_core::context_limit_for_model_with_provider(
+        crate::megacode_provider_core::context_limit_for_model_with_provider(
             &self.model(),
             Some(self.name()),
         )

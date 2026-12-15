@@ -51,7 +51,7 @@ pub(super) async fn login_claude_flow(
     eprintln!(
         "Account '{}' stored at {}",
         label,
-        auth::claude::alphacode_path()?.display()
+        auth::claude::megacode_path()?.display()
     );
     if let Some(email) = profile_email {
         eprintln!("Profile email: {}", email);
@@ -103,7 +103,7 @@ pub(super) fn login_agentrouter_anthropic_flow() -> Result<()> {
 
     save_named_api_key("agentrouter.env", "AGENTROUTER_API_KEY", &key)?;
     // Also set ANTHROPIC_BASE_URL so the Anthropic runtime targets AgentRouter.
-    crate::alphacode_core::env::set_var("ANTHROPIC_BASE_URL", "https://agentrouter.org");
+    crate::megacode_core::env::set_var("ANTHROPIC_BASE_URL", "https://agentrouter.org");
     eprintln!("\nSuccessfully saved AgentRouter API key!");
     eprintln!(
         "Stored at {}",
@@ -127,7 +127,7 @@ pub(super) async fn login_openai_flow(
     eprintln!(
         "Successfully logged in to OpenAI! Account '{}' saved to {}",
         label,
-        crate::storage::alphacode_dir()?
+        crate::storage::megacode_dir()?
             .join("openai-auth.json")
             .display()
     );
@@ -213,7 +213,7 @@ pub(super) fn login_azure_flow() -> Result<()> {
 
     eprintln!("Setting up Azure OpenAI...");
     eprintln!(
-        "Reference: OpenCode supports Azure OpenAI with Entra credentials. alphacode uses Azure OpenAI's newer `/openai/v1` API with either Microsoft Entra ID or an API key.\n"
+        "Reference: OpenCode supports Azure OpenAI with Entra credentials. megacode uses Azure OpenAI's newer `/openai/v1` API with either Microsoft Entra ID or an API key.\n"
     );
 
     let endpoint_raw = read_line_trimmed(
@@ -258,7 +258,7 @@ pub(super) fn login_azure_flow() -> Result<()> {
         eprintln!();
         eprintln!("Using Microsoft Entra ID via Azure's DefaultAzureCredential chain.");
         eprintln!(
-            "That means alphacode can authenticate via `az login`, managed identity, or Azure environment credentials."
+            "That means megacode can authenticate via `az login`, managed identity, or Azure environment credentials."
         );
     } else {
         eprint!("Paste your Azure OpenAI API key: ");
@@ -331,7 +331,7 @@ pub(super) fn login_openai_compatible_flow(
                     )
                 })?;
             crate::provider_catalog::save_env_value_to_env_file(
-                "ALPHACODE_OPENAI_COMPAT_API_BASE",
+                "MEGACODE_OPENAI_COMPAT_API_BASE",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(&normalized),
             )?;
@@ -348,7 +348,7 @@ pub(super) fn login_openai_compatible_flow(
                 anyhow::bail!("Invalid API key environment variable name: {}", api_key_env);
             }
             crate::provider_catalog::save_env_value_to_env_file(
-                "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
+                "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(api_key_env),
             )?;
@@ -362,7 +362,7 @@ pub(super) fn login_openai_compatible_flow(
         };
         if !default_model_input.is_empty() {
             crate::provider_catalog::save_env_value_to_env_file(
-                "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+                "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(&default_model_input),
             )?;
@@ -400,7 +400,7 @@ pub(super) fn login_openai_compatible_flow(
         );
         eprintln!(
             "Endpoint: {}",
-            crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+            crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
                 &resolved.id,
                 &resolved.api_base
             )
@@ -420,7 +420,7 @@ pub(super) fn login_openai_compatible_flow(
     } else {
         eprintln!(
             "Endpoint: {}",
-            crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+            crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
                 &resolved.id,
                 &resolved.api_base
             )

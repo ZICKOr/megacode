@@ -120,7 +120,7 @@ jobs:
         shell: bash
         env:
           REMAP_MARKER: ${{ steps.remap.outputs.marker }}
-          ALPHACODE_REQUIRE_GUI_ASSETS: "1"
+          MEGACODE_REQUIRE_GUI_ASSETS: "1"
         run: |
           set -euo pipefail
           # `${REMAP_MARKER:-}` is empty on non-Windows runners, so the branch is
@@ -128,10 +128,10 @@ jobs:
           if [ -n "${REMAP_MARKER:-}" ]; then
             workspace="$(cygpath -m "$PWD")"
             registry="$(cygpath -m "$HOME/.cargo/registry")"
-            export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${workspace}=/alphacode --remap-path-prefix=${registry}=/cargo/registry"
+            export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${workspace}=/megacode --remap-path-prefix=${registry}=/cargo/registry"
             # Tell the guard which profile path to search for; it cannot infer
             # the CI account name otherwise and would silently skip the check.
-            export ALPHACODE_BUILD_PATH_MARKER="$REMAP_MARKER"
+            export MEGACODE_BUILD_PATH_MARKER="$REMAP_MARKER"
           fi
           cargo build --release --locked --target ${{ matrix.target }} --bin megacode
 
@@ -149,7 +149,7 @@ jobs:
           BIN="target/${{ matrix.target }}/release/megacode"
           [ -f "${BIN}.exe" ] && BIN="${BIN}.exe"
           test -f "$BIN" || { echo "::error::$BIN was not produced"; exit 1; }
-          for needle in ALPHACODE_EMBEDDED_GUI_UI_V1 index.html; do
+          for needle in MEGACODE_EMBEDDED_GUI_UI_V1 index.html; do
             if ! grep -aq -- "$needle" "$BIN"; then
               echo "::error file=build.rs::embedded GUI marker '$needle' missing from $BIN"
               exit 1
@@ -218,7 +218,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-test-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'alphagrep/Cargo.toml', '.github/workflows/ci.yml') }}
+          key: cargo-test-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'megagrep/Cargo.toml', '.github/workflows/ci.yml') }}
           restore-keys: |
             cargo-test-${{ matrix.os }}-
       - run: cargo check --workspace --all-targets --locked
@@ -228,9 +228,9 @@ jobs:
           cargo test --locked
           --test llamacpp_compat --test provider_request_audit --test render_preferences
           --test phase2_proof --test reporting_eval --test ui_consistency --test agent_eval
-      # `alphagrep` is its own workspace member, so root-package commands
+      # `megagrep` is its own workspace member, so root-package commands
       # never run its tests; gate them here.
-      - run: cargo test -p alphagrep --locked
+      - run: cargo test -p megagrep --locked
 
   perf-gates:
     name: perf gates
@@ -294,7 +294,7 @@ jobs:
       - name: Compile the optional Bedrock provider
         run: cargo check --locked --lib --features bedrock
       # Same gap as in the test job: the workspace member needs its own run.
-      - run: cargo clippy -p alphagrep --locked --all-targets -- -D warnings
+      - run: cargo clippy -p megagrep --locked --all-targets -- -D warnings
       - name: Verify Linux musl build does not pull gtk/webkit2gtk
         shell: bash
         run: |

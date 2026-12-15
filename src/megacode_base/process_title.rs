@@ -1,6 +1,6 @@
 const LINUX_PROCESS_TITLE_LIMIT: usize = 15;
 #[cfg(target_os = "linux")]
-const KILLALL_PROCESS_NAME: &str = "alphacode";
+const KILLALL_PROCESS_NAME: &str = "megacode";
 
 pub fn compact_process_title(prefix: &str, name: Option<&str>) -> String {
     let mut title = prefix.to_string();
@@ -85,7 +85,7 @@ pub fn terminal_window_title(
         .or(fallback_label)
         .and_then(normalized_display_title)
         .map(|title| truncate_chars(&title, 48));
-    let branded = crate::alphacode_brand::window_title(label.as_deref(), is_selfdev);
+    let branded = crate::megacode_brand::window_title(label.as_deref(), is_selfdev);
     let title = if icon.is_empty() {
         branded
     } else {
@@ -98,7 +98,7 @@ pub fn terminal_window_title(
 ///
 /// Deliberately **excludes** the product name. [`terminal_window_title`] already
 /// leads with the brand, and the call sites used to prepend their own lowercase
-/// copy, which produced titles like `AlphaCode · alphacode Fox` — the name
+/// copy, which produced titles like `MegaCode · megacode Fox` — the name
 /// twice, the second time misspelled. A remote server still contributes its
 /// name so the window says which server the session came from; the default
 /// server is named after the product, so repeating it would be redundant.
@@ -109,8 +109,8 @@ pub fn terminal_window_title(
 pub fn terminal_fallback_label(server_name: Option<&str>, session_label: &str) -> String {
     match server_name.map(str::trim).filter(|name| {
         !name.is_empty()
-            && !name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
-            && !name.eq_ignore_ascii_case("alphacode")
+            && !name.eq_ignore_ascii_case(crate::megacode_brand::SLUG)
+            && !name.eq_ignore_ascii_case("megacode")
     }) {
         Some(server) => format!("{}/{}", server.to_lowercase(), session_label),
         None => session_label.to_string(),
@@ -121,7 +121,7 @@ pub fn terminal_fallback_label(server_name: Option<&str>, session_label: &str) -
 /// the product name.
 ///
 /// A menubar lists sessions *under the app's own name*, so repeating
-/// `AlphaCode ·` on every row spends the row's width on information the menu
+/// `MegaCode ·` on every row spends the row's width on information the menu
 /// already shows. The standalone window title keeps the brand; the per-session
 /// rows inside a menu do not.
 pub fn terminal_session_menu_title(
@@ -172,14 +172,14 @@ fn set_killall_process_name() {
 }
 
 pub fn set_server_title(server_name: &str) {
-    set_title(compact_process_title("alphacode:s:", Some(server_name)));
+    set_title(compact_process_title("megacode:s:", Some(server_name)));
 }
 
 pub fn set_client_generic_title(is_selfdev: bool) {
     let prefix = if is_selfdev {
-        "alphacode:selfdev"
+        "megacode:selfdev"
     } else {
-        "alphacode:client"
+        "megacode:client"
     };
     set_title(compact_process_title(prefix, None));
 }
@@ -190,25 +190,25 @@ pub fn set_client_session_title(session_id: &str, is_selfdev: bool) {
 
 pub fn set_client_display_title(session_name: &str, is_selfdev: bool) {
     let prefix = if is_selfdev {
-        "alphacode:d:"
+        "megacode:d:"
     } else {
-        "alphacode:c:"
+        "megacode:c:"
     };
     set_title(compact_process_title(prefix, Some(session_name)));
 }
 
 pub fn set_client_remote_display_title(server_name: &str, session_name: &str, is_selfdev: bool) {
     if server_name.is_empty()
-        || server_name.eq_ignore_ascii_case("alphacode")
-        || server_name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
+        || server_name.eq_ignore_ascii_case("megacode")
+        || server_name.eq_ignore_ascii_case(crate::megacode_brand::SLUG)
     {
         set_client_display_title(session_name, is_selfdev);
         return;
     }
     let prefix = if is_selfdev {
-        "alphacode:d:"
+        "megacode:d:"
     } else {
-        "alphacode:c:"
+        "megacode:c:"
     };
     set_title(format!("{prefix}{server_name}/{session_name}"));
 }
@@ -234,7 +234,7 @@ mod tests {
             terminal_window_title(
                 "🐙",
                 Some("resume window title"),
-                Some("alphacode Octopus"),
+                Some("megacode Octopus"),
                 false
             ),
             "🐙 MegaCode \u{00b7} resume window title"
@@ -253,7 +253,7 @@ mod tests {
             terminal_window_title(
                 "🐙",
                 Some("resume window title"),
-                Some("alphacode Octopus"),
+                Some("megacode Octopus"),
                 true
             ),
             "🐙 MegaCode \u{00b7} resume window title [self-dev]"
@@ -264,17 +264,17 @@ mod tests {
 
     /// The fallback label must not repeat the product name.
     ///
-    /// Every caller used to build this string itself as `"alphacode {label}"`,
+    /// Every caller used to build this string itself as `"megacode {label}"`,
     /// which `terminal_window_title` then prefixed with the brand — so a real
-    /// window read `AlphaCode · alphacode Fox`: the name twice, once in the
+    /// window read `MegaCode · megacode Fox`: the name twice, once in the
     /// wrong case. The helper now returns a bare label for the default server.
     #[test]
     fn fallback_label_never_repeats_the_product_name() {
         assert_eq!(terminal_fallback_label(None, "Fox"), "Fox");
         // The default server is named after the product; repeating it would be
         // the exact duplication this helper exists to prevent.
-        assert_eq!(terminal_fallback_label(Some("alphacode"), "Fox"), "Fox");
-        assert_eq!(terminal_fallback_label(Some("AlphaCode"), "Fox"), "Fox");
+        assert_eq!(terminal_fallback_label(Some("megacode"), "Fox"), "Fox");
+        assert_eq!(terminal_fallback_label(Some("MegaCode"), "Fox"), "Fox");
         assert_eq!(terminal_fallback_label(Some("megacode"), "Fox"), "Fox");
         assert_eq!(terminal_fallback_label(Some("MegaCode"), "Fox"), "Fox");
         assert_eq!(terminal_fallback_label(Some("  "), "Fox"), "Fox");
@@ -289,12 +289,12 @@ mod tests {
     /// in the lowercase slug spelling.
     #[test]
     fn window_title_names_the_product_once_and_in_branded_case() {
-        let label = terminal_fallback_label(Some("alphacode"), "Fox");
+        let label = terminal_fallback_label(Some("megacode"), "Fox");
         let title = terminal_window_title("", None, Some(&label), false);
         assert_eq!(title, "MegaCode \u{00b7} Fox");
         assert_eq!(title.matches("MegaCode").count(), 1, "brand appears once");
         assert!(
-            !title.contains("alphacode") && !title.contains("megacode"),
+            !title.contains("megacode"),
             "window chrome must not use the slug: {title:?}"
         );
     }
@@ -302,9 +302,9 @@ mod tests {
     #[test]
     fn terminal_session_label_for_id_reads_custom_title_from_session() {
         let _guard = lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let temp = tempfile::tempdir().expect("temp dir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let mut session = crate::session::Session::create_with_id(
             "session_fox_123".to_string(),
@@ -320,18 +320,18 @@ mod tests {
         );
 
         if let Some(previous_home) = previous_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 
     #[test]
     fn terminal_session_label_for_id_prefers_todo_title_over_generated_title() {
         let _guard = lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let temp = tempfile::tempdir().expect("temp dir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let session_id = "session_fox_456";
         let mut session = crate::session::Session::create_with_id(
@@ -363,9 +363,9 @@ mod tests {
         );
 
         if let Some(previous_home) = previous_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_tool_core::ToolExecutionClass;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::ToolExecutionClass;
+use crate::megacode_tool_types::ToolOutput;
 use crate::{terminal_eprintln as eprintln, terminal_print as print, terminal_println as println};
 
 /// One spawned parallel tool execution: its original position in the batch,
@@ -67,7 +67,7 @@ impl Agent {
     pub(crate) const PROACTIVE_COMPACTION_THRESHOLD: f32 = 0.85;
 
     pub(super) async fn run_turn(&mut self, print_output: bool) -> Result<String> {
-        crate::alphacode_provider_core::request_audit::scope(
+        crate::megacode_provider_core::request_audit::scope(
             self.session.id.clone(),
             self.run_turn_audited(print_output),
         )
@@ -140,7 +140,7 @@ impl Agent {
             // If we're above the threshold, trigger early compaction to avoid
             // hitting the hard context limit mid-turn. This prevents the
             // dreaded "context limit exceeded" error during critical work.
-            if self.provider.uses_alphacode_compaction() && iteration_count > 1 {
+            if self.provider.uses_megacode_compaction() && iteration_count > 1 {
                 self.maybe_proactive_compact();
             }
             let repaired = self.repair_missing_tool_outputs();
@@ -354,7 +354,7 @@ impl Agent {
             };
 
             let provider_manages_tools = self.provider.handles_tools_internally();
-            let stream = crate::alphacode_provider_core::turn_stream::guard_stream(
+            let stream = crate::megacode_provider_core::turn_stream::guard_stream(
                 stream,
                 provider_manages_tools,
             );
@@ -738,7 +738,7 @@ impl Agent {
 
             // If provider handles tools internally (like Claude Code CLI), only run native tools locally
             if self.provider.handles_tools_internally() {
-                tool_calls.retain(|tc| ALPHACODE_NATIVE_TOOLS.contains(&tc.name.as_str()));
+                tool_calls.retain(|tc| MEGACODE_NATIVE_TOOLS.contains(&tc.name.as_str()));
                 if tool_calls.is_empty() {
                     if !generated_image_contexts.is_empty() {
                         for blocks in generated_image_contexts.drain(..) {
@@ -1031,7 +1031,7 @@ impl Agent {
             return Ok(false);
         }
 
-        let is_native_tool = ALPHACODE_NATIVE_TOOLS.contains(&tc.name.as_str());
+        let is_native_tool = MEGACODE_NATIVE_TOOLS.contains(&tc.name.as_str());
 
         // Check if SDK already executed this tool
         if let Some((sdk_content, sdk_is_error)) = sdk_tool_results.remove(&tc.id) {
@@ -1360,7 +1360,7 @@ mod tests {
         let messages = vec![
             user_text("tell me about the desktop application"),
             tool_result("functions.read:0", "desktop architecture docs"),
-            tool_result("functions.alphagrep:4", "desktop source summary"),
+            tool_result("functions.megagrep:4", "desktop source summary"),
         ];
 
         assert!(Agent::messages_end_with_tool_result(&messages));

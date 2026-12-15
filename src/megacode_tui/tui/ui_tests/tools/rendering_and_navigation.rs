@@ -164,7 +164,7 @@ fn test_render_tool_message_batch_partial_failure_shows_all_subcalls() {
         content: "--- [1] read ---
 ok
 
---- [2] alphagrep ---
+--- [2] megagrep ---
 Error: missing field `mode`
 
 --- [3] grep ---
@@ -181,7 +181,7 @@ Completed: 2 succeeded, 1 failed"
             input: serde_json::json!({
                 "tool_calls": [
                     {"tool": "read", "file_path": "src/lib.rs"},
-                    {"tool": "alphagrep"},
+                    {"tool": "megagrep"},
                     {"tool": "grep", "pattern": "TODO", "path": "src"}
                 ]
             }),
@@ -200,8 +200,8 @@ Completed: 2 succeeded, 1 failed"
     assert!(
         rendered
             .iter()
-            .any(|line| line.contains("✗ alphagrep · invalid input: missing mode")),
-        "failed subcall should be attributed to alphagrep: {rendered:?}"
+            .any(|line| line.contains("✗ megagrep · invalid input: missing mode")),
+        "failed subcall should be attributed to megagrep: {rendered:?}"
     );
     assert!(
         rendered
@@ -221,7 +221,7 @@ Completed: 2 succeeded, 1 failed"
 fn test_render_tool_message_batch_all_failed_marks_all_children_failed() {
     let msg = DisplayMessage {
         role: "tool".to_string(),
-        content: "--- [1] alphagrep ---\nError: missing field `mode`\n\n--- [2] alphagrep ---\nError: missing field `mode`\n\n--- [3] alphagrep ---\nError: missing field `mode`\n\nCompleted: 0 succeeded, 3 failed"
+        content: "--- [1] megagrep ---\nError: missing field `mode`\n\n--- [2] megagrep ---\nError: missing field `mode`\n\n--- [3] megagrep ---\nError: missing field `mode`\n\nCompleted: 0 succeeded, 3 failed"
             .to_string(),
         tool_calls: vec![],
         duration_secs: None,
@@ -231,9 +231,9 @@ fn test_render_tool_message_batch_all_failed_marks_all_children_failed() {
             name: "batch".to_string(),
             input: serde_json::json!({
                 "tool_calls": [
-                    {"tool": "alphagrep"},
-                    {"tool": "alphagrep"},
-                    {"tool": "alphagrep"}
+                    {"tool": "megagrep"},
+                    {"tool": "megagrep"},
+                    {"tool": "megagrep"}
                 ]
             }),
             intent: None, thought_signature: None, }),
@@ -248,13 +248,13 @@ fn test_render_tool_message_batch_all_failed_marks_all_children_failed() {
     );
     let failed_children = rendered
         .iter()
-        .filter(|line| line.contains("✗ alphagrep · invalid input: missing mode"))
+        .filter(|line| line.contains("✗ megagrep · invalid input: missing mode"))
         .count();
     assert_eq!(failed_children, 3, "rendered={rendered:?}");
     assert!(
         !rendered
             .iter()
-            .any(|line| line.contains("✓ alphagrep") || line.contains("alphagrep missing mode")),
+            .any(|line| line.contains("✓ megagrep") || line.contains("megagrep missing mode")),
         "rendered={rendered:?}"
     );
 }
@@ -302,7 +302,7 @@ fn test_render_batch_subcall_line_keeps_full_bash_summary_when_row_fits() {
         id: "batch-1-bash".to_string(),
         name: "bash".to_string(),
         input: serde_json::json!({
-            "command": "cargo test --package alphacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
+            "command": "cargo test --package megacode --lib tui::ui::tests::render_tool_message_batch_rows_do_not_soft_wrap_on_narrow_width -- --nocapture"
         }),
         intent: None,
         thought_signature: None,
@@ -321,7 +321,7 @@ fn test_render_batch_subcall_line_keeps_full_bash_summary_when_row_fits() {
     let rendered = extract_line_text(&lines[0]);
 
     assert!(
-        rendered.contains("bash $ cargo test --package alphacode"),
+        rendered.contains("bash $ cargo test --package megacode"),
         "rendered={rendered:?}"
     );
     assert!(rendered.contains("-- --nocapture"), "rendered={rendered:?}");
@@ -365,8 +365,8 @@ fn test_render_batch_subcall_line_hides_technical_detail_by_default() {
 #[test]
 fn test_render_batch_subcall_line_shows_first_subcall_token_badge() {
     let tool = ToolCall {
-        id: "alphagrep-default-mode".to_string(),
-        name: "alphagrep".to_string(),
+        id: "megagrep-default-mode".to_string(),
+        name: "megagrep".to_string(),
         input: serde_json::json!({
             "query": "pending_soft_interrupt",
             "path": "src/tui"
@@ -388,7 +388,7 @@ fn test_render_batch_subcall_line_shows_first_subcall_token_badge() {
     let rendered = extract_line_text(&lines[0]);
 
     assert!(
-        rendered.contains("alphagrep grep 'pending_soft_interrupt'"),
+        rendered.contains("megagrep grep 'pending_soft_interrupt'"),
         "rendered={rendered:?}"
     );
     assert!(rendered.contains("tok"), "rendered={rendered:?}");
@@ -444,7 +444,7 @@ fn test_render_tool_message_keeps_token_badge_when_intent_is_truncated() {
             id: "call_long_intent".to_string(),
             name: "bash".to_string(),
             input: serde_json::json!({
-                "command": "cargo test --package alphacode --lib tui::ui::tests::very_long_test_name -- --nocapture"
+                "command": "cargo test --package megacode --lib tui::ui::tests::very_long_test_name -- --nocapture"
             }),
             intent: Some(
                 "Inspect and validate the extremely long wrapping behavior for tool rows"
@@ -573,7 +573,7 @@ fn test_render_tool_message_preserves_exact_long_skill_name_on_narrow_rows() {
 #[test]
 fn browser_failure_copy_badge_keeps_the_suggested_action_visible() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
     let state = TestState {
         display_messages: vec![DisplayMessage::tool(
             concat!(

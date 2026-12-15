@@ -122,11 +122,11 @@ impl DaemonSession {
         let mut reader = self.reader.lock().await;
         let n = reader.read_line(&mut line).await?;
         if n == 0 {
-            anyhow::bail!("AlphaCode daemon disconnected");
+            anyhow::bail!("MegaCode daemon disconnected");
         }
         let event = serde_json::from_str(&line).with_context(|| {
             format!(
-                "failed to decode AlphaCode daemon event: {}",
+                "failed to decode MegaCode daemon event: {}",
                 line.trim_end()
             )
         })?;
@@ -224,7 +224,7 @@ impl AcpRuntime {
                     self.write_error_value(
                         id,
                         JSONRPC_METHOD_NOT_FOUND,
-                        format!("Unsupported AlphaCode ACP extension method: {method}"),
+                        format!("Unsupported MegaCode ACP extension method: {method}"),
                     )
                     .await?;
                 }
@@ -276,7 +276,7 @@ impl AcpRuntime {
                 self.write_error_value(
                     id,
                     JSONRPC_INTERNAL_ERROR,
-                    format!("Failed to create AlphaCode session: {err:#}"),
+                    format!("Failed to create MegaCode session: {err:#}"),
                 )
                 .await?;
             }
@@ -329,7 +329,7 @@ impl AcpRuntime {
                 self.write_error_value(
                     id,
                     JSONRPC_INTERNAL_ERROR,
-                    format!("Failed to attach AlphaCode session '{session_id}': {err:#}"),
+                    format!("Failed to attach MegaCode session '{session_id}': {err:#}"),
                 )
                 .await?;
             }
@@ -460,8 +460,8 @@ impl AcpRuntime {
 
     async fn connect_daemon(&self) -> Result<(ReadHalf, WriteHalf)> {
         self.ensure_daemon().await?;
-        let stream = crate::alphacode_app_core::server::connect_socket(
-            &crate::alphacode_app_core::server::socket_path(),
+        let stream = crate::megacode_app_core::server::connect_socket(
+            &crate::megacode_app_core::server::socket_path(),
         )
         .await?;
         Ok(stream.into_split())
@@ -538,7 +538,7 @@ impl AcpRuntime {
                 }
                 other => {
                     if self.profile.is_extended() {
-                        self.write_alphacode_extension_event(&attached_id, &other)
+                        self.write_megacode_extension_event(&attached_id, &other)
                             .await?;
                     }
                 }
@@ -619,7 +619,7 @@ impl AcpRuntime {
                 }
             };
             if self.profile.is_extended() {
-                self.write_alphacode_extension_event(&session.session_id, &event)
+                self.write_megacode_extension_event(&session.session_id, &event)
                     .await?;
             }
             match event {
@@ -685,13 +685,13 @@ impl AcpRuntime {
         .await
     }
 
-    async fn write_alphacode_extension_event(
+    async fn write_megacode_extension_event(
         &self,
         session_id: &str,
         event: &ServerEvent,
     ) -> Result<()> {
         self.write_notification(
-            "_alphacode/server_event",
+            "_megacode/server_event",
             json!({
                 "sessionId": session_id,
                 "event": serde_json::to_value(event).unwrap_or(Value::Null),
@@ -861,7 +861,7 @@ impl EventMapper {
                 "sessionUpdate": "agent_message_chunk",
                 "content": {
                     "type": "text",
-                    "text": format!("\n[AlphaCode compacted context: {trigger}]\n"),
+                    "text": format!("\n[MegaCode compacted context: {trigger}]\n"),
                 }
             })],
             ServerEvent::SessionRenamed { display_title, .. } => vec![json!({
@@ -872,7 +872,7 @@ impl EventMapper {
                 "sessionUpdate": "agent_message_chunk",
                 "content": {
                     "type": "text",
-                    "text": format!("\n[AlphaCode MCP status: {}]\n", servers.join(", ")),
+                    "text": format!("\n[MegaCode MCP status: {}]\n", servers.join(", ")),
                 }
             })],
             _ => {
@@ -917,7 +917,7 @@ fn initialize_result(params: &Value, profile: AcpProfile) -> Value {
         object.insert(
             "_meta".to_string(),
             json!({
-                "alphacode": {
+                "megacode": {
                     "profile": profile.as_str(),
                     "extensions": ["raw_server_event"]
                 }
@@ -929,9 +929,9 @@ fn initialize_result(params: &Value, profile: AcpProfile) -> Value {
         "protocolVersion": protocol_version,
         "agentCapabilities": agent_capabilities,
         "agentInfo": {
-            "name": "alphacode",
-            "title": "AlphaCode",
-            "version": crate::alphacode_build_meta::pkg_version(),
+            "name": "megacode",
+            "title": "MegaCode",
+            "version": crate::megacode_build_meta::pkg_version(),
         },
         "authMethods": [],
     })
@@ -963,7 +963,7 @@ fn ensure_no_acp_mcp_servers(params: &Value) -> std::result::Result<(), String> 
         None | Some(Value::Null) => Ok(()),
         Some(Value::Array(items)) if items.is_empty() => Ok(()),
         Some(_) => Err(
-            "ACP mcpServers are not supported yet; configure MCP servers in AlphaCode config.toml"
+            "ACP mcpServers are not supported yet; configure MCP servers in MegaCode config.toml"
                 .to_string(),
         ),
     }
@@ -1058,7 +1058,7 @@ fn tool_title(name: &str) -> String {
         "read" => "Reading file".to_string(),
         "write" => "Writing file".to_string(),
         "edit" | "multiedit" | "patch" | "apply_patch" => "Editing files".to_string(),
-        "alphagrep" | "grep" | "glob" | "ls" => "Searching workspace".to_string(),
+        "megagrep" | "grep" | "glob" | "ls" => "Searching workspace".to_string(),
         "webfetch" | "websearch" => "Fetching web content".to_string(),
         other => other.replace('_', " "),
     }
@@ -1069,7 +1069,7 @@ pub(crate) fn tool_kind(name: &str) -> &'static str {
         "read" => "read",
         "write" | "edit" | "multiedit" | "patch" | "apply_patch" => "edit",
         "bash" | "bg" | "selfdev" => "execute",
-        "alphagrep" | "grep" | "glob" | "ls" | "session_search" | "conversation_search" => "search",
+        "megagrep" | "grep" | "glob" | "ls" | "session_search" | "conversation_search" => "search",
         "webfetch" | "websearch" | "codesearch" => "fetch",
         _ => "other",
     }
@@ -1081,13 +1081,10 @@ pub(crate) async fn run_acp_command(
     provider_profile: Option<String>,
     explicit_tool_profile: bool,
 ) -> Result<()> {
-    crate::alphacode_core::env::set_var("ALPHACODE_NON_INTERACTIVE", "1");
+    crate::megacode_core::env::set_var("MEGACODE_NON_INTERACTIVE", "1");
     let acp_config = crate::config::config().acp.clone();
     if !explicit_tool_profile {
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_TOOL_PROFILE",
-            acp_config.tool_profile.trim(),
-        );
+        crate::megacode_core::env::set_var("MEGACODE_TOOL_PROFILE", acp_config.tool_profile.trim());
         crate::config::invalidate_config_cache();
     }
     let profile = AcpProfile::parse(&acp_config.profile);
@@ -1105,7 +1102,7 @@ mod tests {
         assert_eq!(tool_kind("read"), "read");
         assert_eq!(tool_kind("apply_patch"), "edit");
         assert_eq!(tool_kind("bash"), "execute");
-        assert_eq!(tool_kind("alphagrep"), "search");
+        assert_eq!(tool_kind("megagrep"), "search");
         assert_eq!(tool_kind("webfetch"), "fetch");
         assert_eq!(tool_kind("swarm"), "other");
     }
@@ -1139,7 +1136,7 @@ mod tests {
     }
 
     #[test]
-    fn initialize_standard_omits_alphacode_meta() {
+    fn initialize_standard_omits_megacode_meta() {
         let result = initialize_result(&json!({"protocolVersion": 1}), AcpProfile::Standard);
         assert_eq!(result["protocolVersion"], 1);
         assert!(result["agentCapabilities"].get("_meta").is_none());
@@ -1147,10 +1144,10 @@ mod tests {
     }
 
     #[test]
-    fn initialize_full_advertises_alphacode_extension_meta() {
+    fn initialize_full_advertises_megacode_extension_meta() {
         let result = initialize_result(&json!({"protocolVersion": 1}), AcpProfile::Full);
         assert_eq!(
-            result["agentCapabilities"]["_meta"]["alphacode"]["profile"],
+            result["agentCapabilities"]["_meta"]["megacode"]["profile"],
             "full"
         );
     }

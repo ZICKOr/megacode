@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -94,20 +94,20 @@ fn github_client_id() -> String {
 }
 
 pub fn github_env_path() -> Result<PathBuf> {
-    Ok(crate::alphacode_storage::app_config_dir()?.join(GITHUB_ENV_FILE))
+    Ok(crate::megacode_storage::app_config_dir()?.join(GITHUB_ENV_FILE))
 }
 
 pub fn github_models_env_path() -> Result<PathBuf> {
-    Ok(crate::alphacode_storage::app_config_dir()?.join(GITHUB_MODELS_ENV_FILE))
+    Ok(crate::megacode_storage::app_config_dir()?.join(GITHUB_MODELS_ENV_FILE))
 }
 
 pub fn github_account_path() -> Result<PathBuf> {
-    Ok(crate::alphacode_storage::app_config_dir()?.join(GITHUB_ACCOUNT_FILE))
+    Ok(crate::megacode_storage::app_config_dir()?.join(GITHUB_ACCOUNT_FILE))
 }
 
-/// Load a GitHub token from process env or `~/.alphacode/github.env` / `github-models.env`.
+/// Load a GitHub token from process env or `~/.megacode/github.env` / `github-models.env`.
 pub fn load_github_token() -> Option<String> {
-    if let Some(tok) = crate::alphacode_provider_env::load_env_value_from_env_or_config(
+    if let Some(tok) = crate::megacode_provider_env::load_env_value_from_env_or_config(
         "GITHUB_TOKEN",
         GITHUB_ENV_FILE,
     ) {
@@ -119,7 +119,7 @@ pub fn load_github_token() -> Option<String> {
             return Some(trimmed.to_string());
         }
     }
-    crate::alphacode_provider_env::load_env_value_from_env_or_config(
+    crate::megacode_provider_env::load_env_value_from_env_or_config(
         "GITHUB_TOKEN",
         GITHUB_MODELS_ENV_FILE,
     )
@@ -139,22 +139,22 @@ pub fn save_github_credentials(token: &str, account: &GithubAccount) -> Result<(
         anyhow::bail!("GitHub token cannot be empty");
     }
 
-    let config_dir = crate::alphacode_storage::app_config_dir()?;
-    crate::alphacode_storage::ensure_dir(&config_dir)?;
+    let config_dir = crate::megacode_storage::app_config_dir()?;
+    crate::megacode_storage::ensure_dir(&config_dir)?;
 
     let env_path = github_env_path()?;
     let models_path = github_models_env_path()?;
     let account_path = github_account_path()?;
 
-    crate::alphacode_storage::upsert_env_file_value(&env_path, "GITHUB_TOKEN", Some(trimmed))?;
-    crate::alphacode_storage::upsert_env_file_value(&models_path, "GITHUB_TOKEN", Some(trimmed))?;
-    crate::alphacode_storage::write_json(&account_path, account)?;
+    crate::megacode_storage::upsert_env_file_value(&env_path, "GITHUB_TOKEN", Some(trimmed))?;
+    crate::megacode_storage::upsert_env_file_value(&models_path, "GITHUB_TOKEN", Some(trimmed))?;
+    crate::megacode_storage::write_json(&account_path, account)?;
 
-    crate::alphacode_storage::harden_secret_file_permissions(&env_path);
-    crate::alphacode_storage::harden_secret_file_permissions(&models_path);
-    crate::alphacode_storage::harden_secret_file_permissions(&account_path);
+    crate::megacode_storage::harden_secret_file_permissions(&env_path);
+    crate::megacode_storage::harden_secret_file_permissions(&models_path);
+    crate::megacode_storage::harden_secret_file_permissions(&account_path);
 
-    crate::alphacode_core::env::set_var("GITHUB_TOKEN", trimmed);
+    crate::megacode_core::env::set_var("GITHUB_TOKEN", trimmed);
     Ok(())
 }
 
@@ -163,24 +163,24 @@ pub fn clear_github_credentials() -> Result<()> {
     if let Ok(env_path) = github_env_path()
         && env_path.exists()
     {
-        crate::alphacode_storage::upsert_env_file_value(&env_path, "GITHUB_TOKEN", None)?;
+        crate::megacode_storage::upsert_env_file_value(&env_path, "GITHUB_TOKEN", None)?;
     }
     if let Ok(models_path) = github_models_env_path()
         && models_path.exists()
     {
-        crate::alphacode_storage::upsert_env_file_value(&models_path, "GITHUB_TOKEN", None)?;
+        crate::megacode_storage::upsert_env_file_value(&models_path, "GITHUB_TOKEN", None)?;
     }
     if let Ok(account_path) = github_account_path()
         && account_path.exists()
     {
         let _ = std::fs::remove_file(account_path);
     }
-    crate::alphacode_core::env::remove_var("GITHUB_TOKEN");
+    crate::megacode_core::env::remove_var("GITHUB_TOKEN");
     Ok(())
 }
 
 fn github_user_agent() -> String {
-    crate::alphacode_provider_core::with_alphacode_brand("megacode-github")
+    crate::megacode_provider_core::with_megacode_brand("megacode-github")
 }
 
 fn apply_github_api_headers(
@@ -437,6 +437,7 @@ pub async fn fetch_default_branch(token: &str, owner: &str, repo: &str) -> Resul
 }
 
 /// Open a Pull Request on `owner/repo`.
+#[allow(clippy::too_many_arguments)]
 pub async fn create_pull_request(
     token: &str,
     owner: &str,

@@ -1,4 +1,4 @@
-pub use crate::alphacode_tui_visual_debug::{
+pub use crate::megacode_tui_visual_debug::{
     FrameCapture, FrameCaptureBuilder, ImageRegionCapture, InfoWidgetCapture, InfoWidgetSummary,
     LayoutCapture, MarginsCapture, MessageCapture, RectCapture, RenderTimingCapture, RenderedText,
     StateSnapshot, VisualDebugMemoryProfile, WidgetPlacementCapture, debug_memory_profile, disable,

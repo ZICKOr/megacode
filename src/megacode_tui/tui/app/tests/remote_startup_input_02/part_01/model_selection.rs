@@ -220,9 +220,9 @@ fn test_remote_placeholder_only_openai_routes_are_replaced_with_real_routes() {
     // details…"). Opening the picker must re-synthesize the model's real
     // routes (OpenAI OAuth/API key) instead of showing the placeholder as
     // the only option.
-    with_temp_alphacode_home(|| {
-        crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    with_temp_megacode_home(|| {
+        crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let model = "gpt-5.5";
         let mut app = create_test_app();
@@ -240,8 +240,8 @@ fn test_remote_placeholder_only_openai_routes_are_replaced_with_real_routes() {
 
         app.open_model_picker();
 
-        crate::alphacode_core::env::remove_var("OPENAI_API_KEY");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_core::env::remove_var("OPENAI_API_KEY");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         assert!(
             app.remote_model_options.iter().any(|route| {
@@ -257,10 +257,10 @@ fn test_remote_placeholder_only_openai_routes_are_replaced_with_real_routes() {
 
 #[test]
 fn test_remote_hydrated_catalog_restores_missing_direct_bedrock_route() {
-    with_temp_alphacode_home(|| {
-        let previous_enable = std::env::var_os("ALPHACODE_BEDROCK_ENABLE");
-        crate::alphacode_core::env::set_var("ALPHACODE_BEDROCK_ENABLE", "1");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    with_temp_megacode_home(|| {
+        let previous_enable = std::env::var_os("MEGACODE_BEDROCK_ENABLE");
+        crate::megacode_core::env::set_var("MEGACODE_BEDROCK_ENABLE", "1");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let model = "amazon.nova-pro-v1:0";
         let mut app = create_test_app();
@@ -279,10 +279,10 @@ fn test_remote_hydrated_catalog_restores_missing_direct_bedrock_route() {
         app.open_model_picker();
 
         match previous_enable {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_BEDROCK_ENABLE", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_BEDROCK_ENABLE"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_BEDROCK_ENABLE", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_BEDROCK_ENABLE"),
         }
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         assert!(app.remote_model_options.iter().any(|route| {
             route.model == model
@@ -300,8 +300,8 @@ fn test_remote_hydrated_catalog_restores_missing_direct_bedrock_route() {
 
 #[test]
 fn test_remote_current_fpt_live_model_uses_fpt_route_not_copilot_without_cache() {
-    with_temp_alphacode_home(|| {
-        crate::alphacode_core::env::set_var("FPT_API_KEY", "test-fpt-key");
+    with_temp_megacode_home(|| {
+        crate::megacode_core::env::set_var("FPT_API_KEY", "test-fpt-key");
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -326,23 +326,23 @@ fn test_remote_current_fpt_live_model_uses_fpt_route_not_copilot_without_cache()
             "FPT current-provider live model must not be guessed as Copilot: {routes:?}"
         );
 
-        crate::alphacode_core::env::remove_var("FPT_API_KEY");
+        crate::megacode_core::env::remove_var("FPT_API_KEY");
     });
 }
 
 #[test]
-fn test_remote_mixed_catalog_keeps_alphacode_subscription_separate_from_other_providers() {
+fn test_remote_mixed_catalog_keeps_megacode_subscription_separate_from_other_providers() {
     // The route count asserted here depends on `AuthStatus::check_fast()`,
     // which reads real credentials from the environment. Without isolation the
     // test observes whatever auth state a concurrently running test happens to
     // have set, so it intermittently found extra provider routes (20 not 5).
-    // `with_temp_alphacode_home` takes the shared env lock and points auth at an
+    // `with_temp_megacode_home` takes the shared env lock and points auth at an
     // empty home, which is what the sibling subscription-catalog test already
     // does for exactly this reason.
-    with_temp_alphacode_home(|| {
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    with_temp_megacode_home(|| {
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let mut app = create_test_app();
     app.is_remote = true;
@@ -365,24 +365,24 @@ fn test_remote_mixed_catalog_keeps_alphacode_subscription_separate_from_other_pr
         },
         crate::provider::ModelRoute {
             model: "claude-opus-4-8".to_string(),
-            provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-            api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+            provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+            api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
             available: true,
             detail: "managed subscription route".to_string(),
             cheapness: None,
         },
         crate::provider::ModelRoute {
             model: "gpt-5.5".to_string(),
-            provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-            api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+            provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+            api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
             available: true,
             detail: "managed subscription route".to_string(),
             cheapness: None,
         },
         crate::provider::ModelRoute {
             model: "gpt-5.6-sol".to_string(),
-            provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-            api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+            provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+            api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
             available: true,
             detail: "managed subscription route".to_string(),
             cheapness: None,
@@ -400,17 +400,17 @@ fn test_remote_mixed_catalog_keeps_alphacode_subscription_separate_from_other_pr
     app.open_model_picker();
 
     assert_eq!(app.remote_model_options.len(), 5);
-    let alphacode_routes = app
+    let megacode_routes = app
         .remote_model_options
         .iter()
         .filter(|route| {
-            route.provider == crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
-                && route.api_method == crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+            route.provider == crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
+                && route.api_method == crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
         })
         .collect::<Vec<_>>();
-    assert_eq!(alphacode_routes.len(), 3);
+    assert_eq!(megacode_routes.len(), 3);
     assert_eq!(
-        alphacode_routes
+        megacode_routes
             .iter()
             .map(|route| route.model.as_str())
             .collect::<std::collections::BTreeSet<_>>(),
@@ -427,7 +427,7 @@ fn test_remote_mixed_catalog_keeps_alphacode_subscription_separate_from_other_pr
             && route.api_method == "openrouter"
     }));
     assert!(app.remote_model_options.iter().all(|route| {
-        route.provider != crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+        route.provider != crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
             || matches!(
                 route.model.as_str(),
                 "claude-opus-4-8" | "gpt-5.5" | "gpt-5.6-sol"
@@ -437,15 +437,15 @@ fn test_remote_mixed_catalog_keeps_alphacode_subscription_separate_from_other_pr
 }
 
 #[test]
-fn test_remote_hydrated_catalog_adds_entitled_alphacode_subscription_routes() {
-    with_temp_alphacode_home(|| {
-        let previous_key = std::env::var_os(crate::subscription_catalog::ALPHACODE_API_KEY_ENV);
-        let previous_tier = std::env::var_os(crate::subscription_catalog::ALPHACODE_TIER_ENV);
-        crate::alphacode_core::env::set_var(
-            crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
-            "alphacode_test_subscription_key",
+fn test_remote_hydrated_catalog_adds_entitled_megacode_subscription_routes() {
+    with_temp_megacode_home(|| {
+        let previous_key = std::env::var_os(crate::subscription_catalog::MEGACODE_API_KEY_ENV);
+        let previous_tier = std::env::var_os(crate::subscription_catalog::MEGACODE_TIER_ENV);
+        crate::megacode_core::env::set_var(
+            crate::subscription_catalog::MEGACODE_API_KEY_ENV,
+            "megacode_test_subscription_key",
         );
-        crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, "plus");
+        crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, "plus");
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -496,33 +496,33 @@ fn test_remote_hydrated_catalog_adds_entitled_alphacode_subscription_routes() {
 
         match previous_key {
             Some(value) => {
-                crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_API_KEY_ENV, value)
+                crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_API_KEY_ENV, value)
             }
-            None => crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_API_KEY_ENV),
+            None => crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_API_KEY_ENV),
         }
         match previous_tier {
-            Some(value) => crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, value),
-            None => crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV),
+            Some(value) => crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, value),
+            None => crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV),
         }
 
-        let alphacode_routes = app
+        let megacode_routes = app
             .remote_model_options
             .iter()
             .filter(|route| {
-                route.provider == crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
-                    && route.api_method == crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+                route.provider == crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
+                    && route.api_method == crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
             })
             .collect::<Vec<_>>();
         let expected = crate::subscription_catalog::curated_models()
             .iter()
             .filter(|model| {
-                crate::subscription_catalog::AlphacodeTier::Plus.allows(model.min_tier)
+                crate::subscription_catalog::MegacodeTier::Plus.allows(model.min_tier)
             })
             .map(|model| model.id)
             .collect::<std::collections::BTreeSet<_>>();
-        assert_eq!(alphacode_routes.len(), expected.len());
+        assert_eq!(megacode_routes.len(), expected.len());
         assert_eq!(
-            alphacode_routes
+            megacode_routes
                 .iter()
                 .map(|route| route.model.as_str())
                 .collect::<std::collections::BTreeSet<_>>(),
@@ -539,20 +539,20 @@ fn test_remote_hydrated_catalog_adds_entitled_alphacode_subscription_routes() {
                 && route.api_method == "openrouter"
         }));
         assert!(app.remote_model_options.iter().all(|route| {
-            route.provider != crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+            route.provider != crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
                 || crate::subscription_catalog::find_curated_model(&route.model)
                     .is_some_and(|model| {
-                        crate::subscription_catalog::AlphacodeTier::Plus.allows(model.min_tier)
+                        crate::subscription_catalog::MegacodeTier::Plus.allows(model.min_tier)
                     })
         }));
     });
 }
 
 #[test]
-fn test_remote_non_alphacode_catalog_repairs_poisoned_all_alphacode_routes() {
-    with_temp_alphacode_home(|| {
-        let previous_tier = std::env::var_os(crate::subscription_catalog::ALPHACODE_TIER_ENV);
-        crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, "plus");
+fn test_remote_non_megacode_catalog_repairs_poisoned_all_megacode_routes() {
+    with_temp_megacode_home(|| {
+        let previous_tier = std::env::var_os(crate::subscription_catalog::MEGACODE_TIER_ENV);
+        crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, "plus");
 
         let mut app = create_test_app();
         app.is_remote = true;
@@ -569,8 +569,8 @@ fn test_remote_non_alphacode_catalog_repairs_poisoned_all_alphacode_routes() {
             .iter()
             .map(|model| crate::provider::ModelRoute {
                 model: model.clone(),
-                provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-                api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+                provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+                api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
                 available: true,
                 detail: "poisoned version 1 cache".to_string(),
                 cheapness: None,
@@ -580,21 +580,21 @@ fn test_remote_non_alphacode_catalog_repairs_poisoned_all_alphacode_routes() {
         app.open_model_picker();
 
         match previous_tier {
-            Some(value) => crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, value),
-            None => crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV),
+            Some(value) => crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, value),
+            None => crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV),
         }
 
-        let alphacode_routes = app
+        let megacode_routes = app
             .remote_model_options
             .iter()
             .filter(|route| {
-                route.provider == crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
-                    && route.api_method == crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+                route.provider == crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
+                    && route.api_method == crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
             })
             .collect::<Vec<_>>();
-        assert_eq!(alphacode_routes.len(), 3);
+        assert_eq!(megacode_routes.len(), 3);
         assert_eq!(
-            alphacode_routes
+            megacode_routes
                 .iter()
                 .map(|route| route.model.as_str())
                 .collect::<std::collections::BTreeSet<_>>(),
@@ -606,10 +606,10 @@ fn test_remote_non_alphacode_catalog_repairs_poisoned_all_alphacode_routes() {
         );
         assert!(app.remote_model_options.iter().any(|route| {
             route.model == "deepseek/deepseek-v4-pro"
-                && route.provider != crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+                && route.provider != crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
         }));
         assert!(app.remote_model_options.iter().all(|route| {
-            route.provider != crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+            route.provider != crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
                 || matches!(
                     route.model.as_str(),
                     "claude-opus-4-8" | "gpt-5.5" | "gpt-5.6-sol"
@@ -620,7 +620,7 @@ fn test_remote_non_alphacode_catalog_repairs_poisoned_all_alphacode_routes() {
 
 #[test]
 fn test_model_picker_ctrl_b_bedrock_selection_saves_bedrock_default() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.remote_available_entries = vec!["amazon.nova-pro-v1:0".to_string()];
@@ -808,7 +808,7 @@ fn test_model_switch_notice_omits_placeholder_route_details() {
     // Selecting a model whose chosen row is a placeholder ("remote-catalog")
     // must not advertise a bogus provider/method or the "refreshing route
     // details…" text; those describe a catalog still being refreshed.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let model = "placeholder-only-model";
         let mut app = create_test_app();
         app.is_remote = true;
@@ -882,7 +882,7 @@ fn test_catalog_update_rebuilds_open_model_picker_with_real_routes() {
     // A picker opened while the catalog is still names-only shows placeholder
     // rows. When the detailed catalog lands, the open picker must be rebuilt
     // rather than left stale until the user reopens it.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let model = "gpt-5.5";
         let mut app = create_test_app();
         app.is_remote = true;
@@ -944,7 +944,7 @@ fn test_catalog_update_rebuilds_open_model_picker_with_real_routes() {
 #[test]
 fn alphax_automatic_picker_and_selection_hide_cached_router_endpoints() {
     let mut app = create_test_app();
-    let model = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+    let model = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
     let endpoint = "https://router.example.test/v1";
     app.is_remote = true;
     app.remote_provider_model = Some(model.clone());
@@ -972,7 +972,7 @@ fn alphax_automatic_picker_and_selection_hide_cached_router_endpoints() {
 #[test]
 fn alphax_automatic_old_openrouter_route_is_repaired_before_effort_expansion() {
     let mut app = create_test_app();
-    let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+    let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
     app.is_remote = true;
     app.remote_provider_name = Some("OpenRouter".to_string());
     app.remote_available_entries = vec![alias.clone()];
@@ -986,7 +986,7 @@ fn alphax_automatic_old_openrouter_route_is_repaired_before_effort_expansion() {
     let index = picker.entries.iter().position(|entry| entry.name == alias).expect("plain Alphax row");
     let entry = &picker.entries[index];
     assert!(entry.effort.is_none());
-    assert!(entry.options.iter().all(|route| route.provider == "Alphax Free"
+    assert!(entry.options.iter().all(|route| route.provider == "MegaCode Free"
         && route.api_method == "openai-compatible:alphax-free"));
     assert!(!picker.entries.iter().any(|entry| entry.name.starts_with(&format!("{alias} ("))));
     picker.selected = picker.filtered.iter().position(|&i| i == index).unwrap();
@@ -995,7 +995,7 @@ fn alphax_automatic_old_openrouter_route_is_repaired_before_effort_expansion() {
     assert_eq!(selection.api_method, "openai-compatible:alphax-free");
     assert_eq!(selection.model, alias);
     assert!(app.pending_reasoning_effort.is_none());
-    assert_eq!(app.status_notice.as_ref().unwrap().0, "Model → Alphax Free");
+    assert_eq!(app.status_notice.as_ref().unwrap().0, "Model → MegaCode Free");
 }
 
 #[test]

@@ -1,5 +1,5 @@
-use crate::alphacode_tui::tui::app::App;
-use crate::alphacode_tui::tui::{
+use crate::megacode_tui::tui::app::App;
+use crate::megacode_tui::tui::{
     AccountPickerAction, InlineInteractiveState, PickerAction, PickerKind,
 };
 

@@ -43,7 +43,7 @@ struct IdleAnimationEnvGuard {
 impl IdleAnimationEnvGuard {
     fn enable() -> Self {
         let env = crate::storage::lock_test_env();
-        crate::alphacode_core::env::set_var("ALPHACODE_IDLE_ANIMATION", "1");
+        crate::megacode_core::env::set_var("MEGACODE_IDLE_ANIMATION", "1");
         // The config cache throttles env re-checks; flush it so this test
         // observes the override immediately rather than a sibling's state.
         crate::config::invalidate_config_cache();
@@ -53,7 +53,7 @@ impl IdleAnimationEnvGuard {
 
 impl Drop for IdleAnimationEnvGuard {
     fn drop(&mut self) {
-        crate::alphacode_core::env::remove_var("ALPHACODE_IDLE_ANIMATION");
+        crate::megacode_core::env::remove_var("MEGACODE_IDLE_ANIMATION");
         crate::config::invalidate_config_cache();
     }
 }
@@ -70,7 +70,7 @@ fn idle_animation_state(anim_elapsed: f32) -> TestState {
 fn render_full(state: &TestState, width: u16, height: u16) -> Terminal<TestBackend> {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, state))
         .expect("full frame");
     terminal
 }
@@ -83,7 +83,7 @@ fn draw_publishes_the_animated_rows_only_when_the_animation_rendered() {
 
     let idle = idle_animation_state(1.0);
     let terminal = render_full(&idle, 100, 40);
-    let area = crate::alphacode_tui::tui::ui::last_idle_animation_area()
+    let area = crate::megacode_tui::tui::ui::last_idle_animation_area()
         .expect("an idle screen must publish the animated rectangle");
     let frame_area = *terminal.backend().buffer().area();
     assert!(area.width >= 4 && area.height >= 2, "degenerate area {area:?}");
@@ -101,7 +101,7 @@ fn draw_publishes_the_animated_rows_only_when_the_animation_rendered() {
     };
     let _ = render_full(&busy, 100, 40);
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_idle_animation_area(),
+        crate::megacode_tui::tui::ui::last_idle_animation_area(),
         None,
         "a conversation screen must not advertise animated rows"
     );
@@ -115,16 +115,16 @@ fn partial_repaint_matches_a_full_frame_at_the_same_animation_time() {
 
     // Frame 1: full render at t0, which is what the run loop keeps around.
     let first = render_full(&idle_animation_state(1.0), 100, 40);
-    let area = crate::alphacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
+    let area = crate::megacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
     let mut patched = first.backend().buffer().clone();
 
     // Frame 2: the reference full render at t1.
     let second = render_full(&idle_animation_state(1.5), 100, 40);
-    let area2 = crate::alphacode_tui::tui::ui::last_idle_animation_area();
+    let area2 = crate::megacode_tui::tui::ui::last_idle_animation_area();
     let expected = second.backend().buffer();
 
     // The fast path: reuse frame 1 and repaint only the animated rows at t1.
-    crate::alphacode_tui::tui::ui::render_idle_animation_into(&mut patched, area, 1.5);
+    crate::megacode_tui::tui::ui::render_idle_animation_into(&mut patched, area, 1.5);
 
     assert_eq!(
         patched.area, expected.area,
@@ -169,10 +169,10 @@ fn the_calm_decoration_is_static_so_a_partial_repaint_is_a_faithful_no_op() {
     clear_flicker_frame_history_for_tests();
 
     let first = render_full(&idle_animation_state(1.0), 100, 40);
-    let area = crate::alphacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
+    let area = crate::megacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
     let before = first.backend().buffer().clone();
     let mut after = before.clone();
-    crate::alphacode_tui::tui::ui::render_idle_animation_into(&mut after, area, 1.5);
+    crate::megacode_tui::tui::ui::render_idle_animation_into(&mut after, area, 1.5);
 
     assert_eq!(
         before.content, after.content,
@@ -212,11 +212,11 @@ fn idle_animation_is_excluded_from_the_full_frame_redraw_signal() {
     // nothing to animate, and ticking for it is the wasted-frame bug.
     let _ = render_full(&idle, 100, 40);
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&idle),
+        crate::megacode_tui::tui::periodic_redraw_required(&idle),
         "the animation must keep the redraw loop ticking"
     );
     assert!(
-        !crate::alphacode_tui::tui::periodic_redraw_required_excluding_idle_animation(&idle),
+        !crate::megacode_tui::tui::periodic_redraw_required_excluding_idle_animation(&idle),
         "an animation-only tick must not request a full frame"
     );
 
@@ -226,7 +226,7 @@ fn idle_animation_is_excluded_from_the_full_frame_redraw_signal() {
         ..Default::default()
     };
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required_excluding_idle_animation(&busy),
+        crate::megacode_tui::tui::periodic_redraw_required_excluding_idle_animation(&busy),
         "live activity must still request full frames"
     );
 }
@@ -243,24 +243,24 @@ fn partial_repaint_does_no_layout_or_transcript_work() {
 
     let state = idle_animation_state(1.0);
     let terminal = render_full(&state, 100, 40);
-    let area = crate::alphacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
-    let layout_before = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
-    let status_before = crate::alphacode_tui::tui::ui::last_status_area().expect("status area");
+    let area = crate::megacode_tui::tui::ui::last_idle_animation_area().expect("animated rectangle");
+    let layout_before = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let status_before = crate::megacode_tui::tui::ui::last_status_area().expect("status area");
     let mut buffer = terminal.backend().buffer().clone();
 
-    crate::alphacode_tui::tui::ui::render_idle_animation_into(&mut buffer, area, 1.5);
+    crate::megacode_tui::tui::ui::render_idle_animation_into(&mut buffer, area, 1.5);
 
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_idle_animation_area(),
+        crate::megacode_tui::tui::ui::last_idle_animation_area(),
         Some(area),
         "a partial repaint must not disturb the published animation rectangle"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_status_area(),
+        crate::megacode_tui::tui::ui::last_status_area(),
         Some(status_before),
         "a partial repaint must not re-run status layout"
     );
-    let layout_after = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout_after = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     assert_eq!(
         layout_after.messages_area, layout_before.messages_area,
         "a partial repaint must not re-run transcript layout"
@@ -282,12 +282,12 @@ fn published_rectangle_round_trips_through_the_shared_slot() {
         ratatui::layout::Rect::new(7, 26, 94, 14),
         ratatui::layout::Rect::new(u16::MAX - 1, u16::MAX - 1, 1, 1),
     ] {
-        crate::alphacode_tui::tui::ui::record_idle_animation_area(Some(area));
-        assert_eq!(crate::alphacode_tui::tui::ui::last_idle_animation_area(), Some(area));
+        crate::megacode_tui::tui::ui::record_idle_animation_area(Some(area));
+        assert_eq!(crate::megacode_tui::tui::ui::last_idle_animation_area(), Some(area));
     }
 
-    crate::alphacode_tui::tui::ui::record_idle_animation_area(None);
-    assert_eq!(crate::alphacode_tui::tui::ui::last_idle_animation_area(), None);
+    crate::megacode_tui::tui::ui::record_idle_animation_area(None);
+    assert_eq!(crate::megacode_tui::tui::ui::last_idle_animation_area(), None);
 }
 
 /// The bug this pins, reproduced from a live client: on a freshly spawned
@@ -321,9 +321,9 @@ fn a_full_screen_overlay_stops_the_decorative_animation_cadence() {
     // pass below cannot come from the animation being off for other reasons.
     let idle = idle_animation_state(1.0);
     let _ = render_full(&idle, 160, 48);
-    let animation_interval = crate::alphacode_tui::tui::redraw_interval(&idle);
+    let animation_interval = crate::megacode_tui::tui::redraw_interval(&idle);
     assert!(
-        animation_interval < crate::alphacode_tui::tui::REDRAW_IDLE,
+        animation_interval < crate::megacode_tui::tui::REDRAW_IDLE,
         "baseline idle screen should tick faster than the idle cadence, got \
          {animation_interval:?}"
     );
@@ -350,19 +350,19 @@ fn a_full_screen_overlay_stops_the_decorative_animation_cadence() {
         // animated rows, because the overlay covers the screen.
         let _ = render_full(&state, 160, 48);
         assert_eq!(
-            crate::alphacode_tui::tui::ui::last_idle_animation_area(),
+            crate::megacode_tui::tui::ui::last_idle_animation_area(),
             None,
             "the {name} overlay must not publish animated rows"
         );
 
-        let interval = crate::alphacode_tui::tui::redraw_interval(&state);
+        let interval = crate::megacode_tui::tui::redraw_interval(&state);
         assert!(
-            interval >= crate::alphacode_tui::tui::REDRAW_IDLE,
+            interval >= crate::megacode_tui::tui::REDRAW_IDLE,
             "with the {name} overlay up there is no visible animation, so the \
              loop must not run at animation cadence; got {interval:?}"
         );
         assert!(
-            !crate::alphacode_tui::tui::periodic_redraw_required(&state),
+            !crate::megacode_tui::tui::periodic_redraw_required(&state),
             "with the {name} overlay up a periodic tick must not demand a frame \
              for an animation nobody can see"
         );
@@ -401,8 +401,8 @@ fn animation_cadence_implies_the_renderer_published_animated_rows() {
     for (name, state) in screens {
         for (width, height) in [(160u16, 48u16), (100, 40), (80, 24), (60, 12), (40, 8)] {
             let _ = render_full(&state, width, height);
-            let published = crate::alphacode_tui::tui::ui::last_idle_animation_area().is_some();
-            let paces_animation = crate::alphacode_tui::tui::redraw_interval(&state) < crate::alphacode_tui::tui::REDRAW_IDLE;
+            let published = crate::megacode_tui::tui::ui::last_idle_animation_area().is_some();
+            let paces_animation = crate::megacode_tui::tui::redraw_interval(&state) < crate::megacode_tui::tui::REDRAW_IDLE;
             assert!(
                 !paces_animation || published,
                 "{name} at {width}x{height}: the loop is paced at animation \
@@ -430,11 +430,11 @@ fn the_animation_can_still_start_from_a_state_with_nothing_published() {
     clear_flicker_frame_history_for_tests();
 
     // Simulate "an overlay was up, so nothing is published".
-    crate::alphacode_tui::tui::ui::record_idle_animation_area(None);
+    crate::megacode_tui::tui::ui::record_idle_animation_area(None);
 
     let idle = idle_animation_state(1.0);
     assert!(
-        crate::alphacode_tui::tui::idle_donut_active(&idle),
+        crate::megacode_tui::tui::idle_donut_active(&idle),
         "the renderer's own decision must not depend on what was last published, \
          otherwise the animation could never start"
     );
@@ -442,11 +442,11 @@ fn the_animation_can_still_start_from_a_state_with_nothing_published() {
     // One on-demand frame is enough to publish the rows again.
     let _ = render_full(&idle, 160, 48);
     assert!(
-        crate::alphacode_tui::tui::ui::last_idle_animation_area().is_some(),
+        crate::megacode_tui::tui::ui::last_idle_animation_area().is_some(),
         "a single frame must be able to bring the animation back on screen"
     );
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&idle),
+        crate::megacode_tui::tui::periodic_redraw_required(&idle),
         "with the animation on screen again the loop must resume animation ticks"
     );
 }
@@ -477,7 +477,7 @@ fn copying_only_the_animated_rows_matches_cloning_the_whole_frame() {
         let idle = idle_animation_state(1.0);
         let terminal = render_full(&idle, width, height);
         let base = terminal.backend().buffer().clone();
-        let Some(area) = crate::alphacode_tui::tui::ui::last_idle_animation_area() else {
+        let Some(area) = crate::megacode_tui::tui::ui::last_idle_animation_area() else {
             continue;
         };
 
@@ -494,7 +494,7 @@ fn copying_only_the_animated_rows_matches_cloning_the_whole_frame() {
                 // Call the real production helper, not a local reimplementation.
                 // A hand-rolled copy here would pass even if `copy_cells_in`
                 // were wrong, which defeats the point of the comparison.
-                crate::alphacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
+                crate::megacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
                     &base,
                     &mut optimized,
                     area,
@@ -503,10 +503,10 @@ fn copying_only_the_animated_rows_matches_cloning_the_whole_frame() {
                 optimized = base.clone();
                 seeded = true;
             }
-            crate::alphacode_tui::tui::ui::render_idle_animation_into(&mut optimized, area, elapsed);
+            crate::megacode_tui::tui::ui::render_idle_animation_into(&mut optimized, area, elapsed);
 
             naive = base.clone();
-            crate::alphacode_tui::tui::ui::render_idle_animation_into(&mut naive, area, elapsed);
+            crate::megacode_tui::tui::ui::render_idle_animation_into(&mut naive, area, elapsed);
 
             assert_eq!(
                 optimized, naive,
@@ -518,7 +518,7 @@ fn copying_only_the_animated_rows_matches_cloning_the_whole_frame() {
 
         // A degenerate rectangle must not panic or write outside the buffer.
         let mut edge = base.clone();
-        crate::alphacode_tui::tui::ui::render_idle_animation_into(
+        crate::megacode_tui::tui::ui::render_idle_animation_into(
             &mut edge,
             Rect::new(area.x, area.y, 0, 0),
             1.0,
@@ -565,7 +565,7 @@ fn copy_cells_in_copies_exactly_the_rectangle_and_nothing_else() {
     let before = dst.clone();
 
     let area = Rect::new(3, 2, 8, 4);
-    crate::alphacode_tui::tui::app::idle_animation_repaint::copy_cells_in(&src, &mut dst, area);
+    crate::megacode_tui::tui::app::idle_animation_repaint::copy_cells_in(&src, &mut dst, area);
 
     for y in 0..full.height {
         for x in 0..full.width {
@@ -583,14 +583,14 @@ fn copy_cells_in_copies_exactly_the_rectangle_and_nothing_else() {
     // Degenerate and out-of-bounds rectangles must be no-ops, not panics: the
     // published animation area is recomputed per frame and can be empty.
     let mut untouched = before.clone();
-    crate::alphacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
+    crate::megacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
         &src,
         &mut untouched,
         Rect::new(3, 2, 0, 0),
     );
     assert_eq!(untouched, before, "an empty rectangle must copy nothing");
 
-    crate::alphacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
+    crate::megacode_tui::tui::app::idle_animation_repaint::copy_cells_in(
         &src,
         &mut untouched,
         Rect::new(100, 100, 5, 5),

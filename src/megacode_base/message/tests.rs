@@ -71,14 +71,14 @@ fn generated_image_rendered_image_uses_inline_tool_anchor() {
     assert_eq!(image.label.as_deref(), image_path.to_str());
     assert_eq!(
         image.source,
-        crate::alphacode_session_types::RenderedImageSource::ToolResult {
+        crate::megacode_session_types::RenderedImageSource::ToolResult {
             tool_name: GENERATED_IMAGE_TOOL_NAME.to_string(),
         }
     );
     assert_eq!(
         image.anchor,
         Some(
-            crate::alphacode_session_types::RenderedImageAnchor::ToolCall {
+            crate::megacode_session_types::RenderedImageAnchor::ToolCall {
                 id: "image_call_123".to_string(),
             }
         )
@@ -295,18 +295,18 @@ fn redact_secrets_redacts_env_style_assignments() {
 
 #[test]
 fn redact_secrets_redacts_runtime_key_assignment() {
-    let key_var = "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME";
+    let key_var = "MEGACODE_OPENAI_COMPAT_API_KEY_NAME";
     let prev = std::env::var(key_var).ok();
-    crate::alphacode_core::env::set_var(key_var, "GROQ_API_KEY");
+    crate::megacode_core::env::set_var(key_var, "GROQ_API_KEY");
 
     let input = "GROQ_API_KEY=my_secret_token_value";
     let out = redact_secrets(input);
     assert_eq!(out, "GROQ_API_KEY=[REDACTED_SECRET]");
 
     if let Some(v) = prev {
-        crate::alphacode_core::env::set_var(key_var, v);
+        crate::megacode_core::env::set_var(key_var, v);
     } else {
-        crate::alphacode_core::env::remove_var(key_var);
+        crate::megacode_core::env::remove_var(key_var);
     }
 }
 
@@ -543,11 +543,11 @@ fn format_background_task_notification_markdown_highlights_failure_reason() -> R
     let rendered = format_background_task_notification_markdown(&BackgroundTaskCompleted {
         task_id: "build123".to_string(),
         tool_name: "selfdev-build".to_string(),
-        display_name: Some("Build alphacode".to_string()),
+        display_name: Some("Build megacode".to_string()),
         session_id: "session".to_string(),
         status: BackgroundTaskStatus::Failed,
         exit_code: Some(101),
-        output_preview: "[stderr]    Compiling alphacode\nsccache: Compile terminated by signal 15\n[stderr] error: could not compile `alphacode` (lib)".to_string(),
+        output_preview: "[stderr]    Compiling megacode\nsccache: Compile terminated by signal 15\n[stderr] error: could not compile `megacode` (lib)".to_string(),
         output_file: std::path::PathBuf::from("/tmp/output.log"),
         duration_secs: 62.5,
         notify: true,

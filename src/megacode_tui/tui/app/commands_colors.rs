@@ -1,14 +1,14 @@
 //! `/colors`: inspect, configure, and score the TUI color palette.
 //!
 //! Every color the TUI renders is configurable through `[display.colors]` in
-//! `~/.alphacode/config.toml`. This command is the interactive front end for that:
+//! `~/.megacode/config.toml`. This command is the interactive front end for that:
 //! it lists the roles with their current values, sets them, resets them, and
 //! (the part that makes tuning tractable) scores the resulting palette with
-//! [`crate::alphacode_tui_style::harmony`] so a user gets specific, actionable feedback
+//! [`crate::megacode_tui_style::harmony`] so a user gets specific, actionable feedback
 //! instead of trial and error.
 
 use super::{App, DisplayMessage};
-use crate::alphacode_tui_style::palette::{ALL_ROLES, Palette, Role, parse_hex, to_hex};
+use crate::megacode_tui_style::palette::{ALL_ROLES, Palette, Role, parse_hex, to_hex};
 
 const USAGE: &str = "Usage:\n  \
     /colors                       List every configurable color role\n  \
@@ -51,11 +51,11 @@ pub(super) fn handle_colors_command(app: &mut App, trimmed: &str) -> bool {
 /// The palette the TUI is actually rendering with, preset included.
 ///
 /// Delegates so `/colors` can never drift from what
-/// [`crate::alphacode_tui::tui::theme_detect::init_palette`] installs. Problems
+/// [`crate::megacode_tui::tui::theme_detect::init_palette`] installs. Problems
 /// are dropped here because they were already logged when the palette was
 /// installed; repeating them on every `/colors` would be noise.
 fn configured_palette() -> Palette {
-    crate::alphacode_tui::tui::theme_detect::configured_palette().0
+    crate::megacode_tui::tui::theme_detect::configured_palette().0
 }
 
 fn list_colors(app: &mut App) {
@@ -84,7 +84,7 @@ fn list_colors(app: &mut App) {
 /// Readability is only meaningful relative to the real terminal background, so
 /// follow the detected light/dark theme rather than assuming black.
 fn active_background() -> (u8, u8, u8) {
-    if crate::alphacode_tui_style::is_light_theme() {
+    if crate::megacode_tui_style::is_light_theme() {
         (255, 255, 255)
     } else {
         (18, 18, 18)
@@ -93,7 +93,7 @@ fn active_background() -> (u8, u8, u8) {
 
 fn show_harmony(app: &mut App) {
     let background = active_background();
-    let report = crate::alphacode_tui_style::analyze_harmony(&configured_palette(), background);
+    let report = crate::megacode_tui_style::analyze_harmony(&configured_palette(), background);
 
     let mut lines = vec![
         format!(
@@ -159,8 +159,8 @@ fn generate_palette(app: &mut App, seed: Option<&str>) {
     };
 
     let background = active_background();
-    let generated = crate::alphacode_tui_style::harmony::generate_from_seed(seed_rgb, background);
-    let report = crate::alphacode_tui_style::analyze_harmony(&generated, background);
+    let generated = crate::megacode_tui_style::harmony::generate_from_seed(seed_rgb, background);
+    let report = crate::megacode_tui_style::analyze_harmony(&generated, background);
 
     let result = persist(|colors| {
         colors.clear();
@@ -245,20 +245,20 @@ fn reset_colors(app: &mut App, role_key: Option<&str>) {
 /// Mutate `[display.colors]`, save, and reinstall the live palette.
 ///
 /// Reload-then-patch-then-save (rather than serializing cached state) so a
-/// concurrent config edit by another alphacode session is not clobbered.
+/// concurrent config edit by another megacode session is not clobbered.
 fn persist(
     mutate: impl FnOnce(&mut std::collections::BTreeMap<String, String>),
 ) -> anyhow::Result<()> {
     let mut config = crate::config::Config::load();
     mutate(&mut config.display.colors);
     config.save()?;
-    crate::alphacode_tui::tui::theme_detect::init_palette();
+    crate::megacode_tui::tui::theme_detect::init_palette();
     Ok(())
 }
 
 fn harmony_delta_line() -> String {
     let background = active_background();
-    let report = crate::alphacode_tui_style::analyze_harmony(&configured_palette(), background);
+    let report = crate::megacode_tui_style::analyze_harmony(&configured_palette(), background);
     format!(
         "Palette harmony is now {}/100 ({}). Run /colors harmony for details.",
         report.score,

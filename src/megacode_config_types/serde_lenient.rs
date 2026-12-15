@@ -39,7 +39,7 @@ where
 /// enum field must not discard the rest of the user's configuration.
 #[cfg(test)]
 mod tests {
-    use crate::alphacode_config_types::{
+    use crate::megacode_config_types::{
         DiagramDisplayMode, DiffDisplayMode, DisplayConfig, LatexRenderingMode,
         MarkdownSpacingMode, OverscrollStatusMode, ReasoningDisplayMode,
     };

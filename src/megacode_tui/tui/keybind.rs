@@ -1,19 +1,19 @@
-use crate::alphacode_tui::config::config;
+use crate::megacode_tui::config::config;
 use crossterm::event::{KeyCode, KeyModifiers};
 
-pub use crate::alphacode_tui_core::keybind::{
+pub use crate::megacode_tui_core::keybind::{
     CenteredToggleKeys, EffortSwitchKeys, KeyBinding, ModelSwitchKeys, OptionalBinding, ScrollKeys,
     WorkspaceNavigationDirection, WorkspaceNavigationKeys,
 };
-use crate::alphacode_tui_core::keybind::{
+use crate::megacode_tui_core::keybind::{
     format_binding, is_disabled, macos_option_char_to_ascii_key, parse_bindings_or_default,
     parse_keybinding, parse_optional, parse_or_default,
 };
 
 // Re-export the per-platform keybinding registry + provenance + validation API
-// so the rest of the TUI can reach it via `crate::alphacode_tui::tui::keybind::*`.
+// so the rest of the TUI can reach it via `crate::megacode_tui::tui::keybind::*`.
 #[allow(unused_imports)]
-pub use crate::alphacode_config_types::keybindings::{
+pub use crate::megacode_config_types::keybindings::{
     KEYBINDING_DEFAULTS, KeybindingDefault, KeybindingIssue, KeybindingIssueKind,
     KeybindingPlatform, KeybindingProvenance, PlatformDefault, default_binding,
     keybinding_defaults_report, validate_keybinding_defaults,
@@ -418,12 +418,12 @@ fn swarm_panel_focus_default() -> KeyBinding {
 }
 
 pub(crate) fn side_panel_toggle_key_label() -> String {
-    crate::alphacode_tui_core::keybind::alt_chord("M")
+    crate::megacode_tui_core::keybind::alt_chord("M")
 }
 
 /// Status-line hint shown when the inline swarm controls open.
 pub(crate) fn swarm_view_hint(next: &str) -> String {
-    use crate::alphacode_tui_core::keybind::alt_chord_lower;
+    use crate::megacode_tui_core::keybind::alt_chord_lower;
     format!(
         "Swarm: {} {next} · {} select · {} open · esc",
         alt_chord_lower("n"),
@@ -434,7 +434,7 @@ pub(crate) fn swarm_view_hint(next: &str) -> String {
 
 /// Status-line hint shown when the full swarm page opens.
 pub(crate) fn swarm_page_hint() -> String {
-    use crate::alphacode_tui_core::keybind::alt_chord_lower;
+    use crate::megacode_tui_core::keybind::alt_chord_lower;
     format!(
         "Swarm page: {} chat · {} select · {} open · esc",
         alt_chord_lower("n"),
@@ -577,7 +577,7 @@ pub fn load_dictation_key() -> OptionalBinding {
     }
 }
 
-/// Optional binding that spawns a fresh alphacode session in a new terminal window.
+/// Optional binding that spawns a fresh megacode session in a new terminal window.
 /// Unbound by default; users opt in with e.g. `new_terminal = "alt+enter"`.
 pub fn load_new_terminal_key() -> OptionalBinding {
     let cfg = config();
@@ -625,7 +625,7 @@ mod tests {
         // so assert against the platform label instead of a hardcoded one.
         assert_eq!(
             format_binding(&binding),
-            format!("{}+Enter", crate::alphacode_tui_core::keybind::alt_label())
+            format!("{}+Enter", crate::megacode_tui_core::keybind::alt_label())
         );
     }
 

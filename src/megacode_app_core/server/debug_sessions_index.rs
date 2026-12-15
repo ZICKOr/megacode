@@ -3,7 +3,7 @@
 //! The companion GUI previously listed only sessions that happened to be live
 //! on a connected daemon, so its sidebar did not match what the terminal's
 //! session picker shows. This module projects the *same* on-disk session store
-//! the TUI picker reads (`SessionInfo` from `alphacode-tui-session-picker`) into
+//! the TUI picker reads (`SessionInfo` from `megacode-tui-session-picker`) into
 //! a compact, presentation-only JSON payload.
 //!
 //! Design constraints:
@@ -15,7 +15,7 @@
 //! - Never block: the loader hits disk, so it runs in `spawn_blocking` and the
 //!   caller applies a timeout.
 
-use crate::alphacode_tui_session_picker::{SessionInfo, SessionSource};
+use crate::megacode_tui_session_picker::{SessionInfo, SessionSource};
 use serde_json::{Value, json};
 
 /// Maximum sessions included in one desktop index payload.
@@ -41,9 +41,6 @@ fn is_placeholder_title(title: &str, id: &str) -> bool {
         lower.as_str(),
         "new conversation"
             | "new chat"
-            | "alphacode"
-            | "alphacode chat"
-            | "alphacode companion"
             | "megacode"
             | "megacode chat"
             | "megacode companion"
@@ -234,7 +231,7 @@ fn session_row(info: &SessionInfo) -> Value {
             // A free-pool member is an internal gateway id; the desktop must see
             // the product label instead, matching the model picker and the TUI.
             let model =
-                crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)
+                crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)
                     .unwrap_or(model);
             parts.push(truncate(model, MAX_DETAIL_CHARS / 2));
         }
@@ -265,7 +262,7 @@ fn session_row(info: &SessionInfo) -> Value {
 
 fn source_name(source: SessionSource) -> &'static str {
     match source {
-        SessionSource::Alphacode => "alphacode",
+        SessionSource::Megacode => "megacode",
         SessionSource::ClaudeCode => "claude-code",
         SessionSource::Codex => "codex",
         SessionSource::Pi => "pi",
@@ -283,8 +280,8 @@ pub(super) fn desktop_session_index() -> String {
     // than the picker's 5s cache TTL, so a stale entry would mean the sidebar
     // kept showing a title/archive state the user just changed through the
     // terminal. The scan is already bounded, so refresh it every time.
-    crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
-    let sessions = crate::alphacode_tui::tui::session_picker::load_sessions().unwrap_or_default();
+    crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
+    let sessions = crate::megacode_tui::tui::session_picker::load_sessions().unwrap_or_default();
     let total = sessions.len();
 
     let mut rows: Vec<Value> = Vec::with_capacity(total.min(MAX_INDEX_SESSIONS));
@@ -313,7 +310,7 @@ mod tests {
 
     #[test]
     fn source_names_are_stable() {
-        assert_eq!(source_name(SessionSource::Alphacode), "alphacode");
+        assert_eq!(source_name(SessionSource::Megacode), "megacode");
         assert_eq!(source_name(SessionSource::Codex), "codex");
         assert_eq!(source_name(SessionSource::ClaudeCode), "claude-code");
     }
@@ -328,7 +325,7 @@ mod tests {
     /// gateway id; it carries the same product label the model picker shows.
     #[test]
     fn session_detail_line_uses_the_product_label_for_pool_models() {
-        use crate::alphacode_app_core::agent::free_pool_rotation::effective_free_pool;
+        use crate::megacode_app_core::agent::free_pool_rotation::effective_free_pool;
 
         let alias = effective_free_pool()
             .into_iter()
@@ -363,8 +360,8 @@ mod tests {
             search_index: String::new(),
             server_name: None,
             server_icon: None,
-            source: SessionSource::Alphacode,
-            resume_target: crate::alphacode_session_types::ResumeTarget::AlphacodeSession {
+            source: SessionSource::Megacode,
+            resume_target: crate::megacode_session_types::ResumeTarget::MegacodeSession {
                 session_id: "test".into(),
             },
             external_path: None,
@@ -381,7 +378,7 @@ mod tests {
             "the raw pool id `{alias}` reached the desktop sidebar: {detail}"
         );
         assert!(
-            detail.contains("Alphax Free"),
+            detail.contains("MegaCode Free"),
             "the product label should appear instead: {detail}"
         );
     }

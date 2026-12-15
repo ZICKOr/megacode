@@ -396,7 +396,7 @@ fn transcript_send_text(text: &str) -> String {
     if trimmed_start.is_empty()
         || trimmed_start.starts_with(TRANSCRIPTION_PREFIX)
         || (trimmed_start.starts_with('/')
-            && !crate::alphacode_tui::tui::composer_token::is_typing_path(trimmed_start))
+            && !crate::megacode_tui::tui::composer_token::is_typing_path(trimmed_start))
         || trimmed_start.starts_with('!')
     {
         return text.to_string();
@@ -427,7 +427,7 @@ async fn submit_remote_transcript_input(
     }
 
     if trimmed.starts_with('/')
-        && !crate::alphacode_tui::tui::composer_token::is_typing_path(&trimmed)
+        && !crate::megacode_tui::tui::composer_token::is_typing_path(&trimmed)
     {
         let prepared = input::take_prepared_input(app);
         submit_remote_slash_input(app, remote, prepared).await?;

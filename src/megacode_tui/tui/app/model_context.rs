@@ -56,7 +56,7 @@ fn show_expandable_error_details(summary: &str, error: &str) {
         // The transcript keeps only the summary; the toast is the only
         // in-session copy of the full error, so it must not expire on
         // the default toast clock.
-        crate::alphacode_tui::tui::ui_error_toast::push_error_with_diagnostics(
+        crate::megacode_tui::tui::ui_error_toast::push_error_with_diagnostics(
             summary.to_string(),
             error.to_string(),
         );
@@ -94,7 +94,7 @@ impl App {
                     .map(|method| format!(" (via {})", method))
                     .unwrap_or_default();
                 let pretty_next =
-                    crate::alphacode_provider_metadata::internal_model_display_name(&next_model)
+                    crate::megacode_provider_metadata::internal_model_display_name(&next_model)
                         .unwrap_or(&next_model)
                         .to_string();
                 self.push_display_message(DisplayMessage::system(format!(
@@ -126,7 +126,7 @@ impl App {
 
         let current = self.provider.reasoning_effort();
         let len = efforts.len();
-        let Some(next_index) = crate::alphacode_provider_core::reasoning::next_effort_index(
+        let Some(next_index) = crate::megacode_provider_core::reasoning::next_effort_index(
             &efforts,
             current.as_deref(),
             direction,
@@ -178,7 +178,7 @@ impl App {
 
     pub(super) fn record_local_reasoning_effort(&mut self) {
         self.session.reasoning_effort = self.provider.reasoning_effort();
-        crate::alphacode_app_core::session_effort::record_session_effort(
+        crate::megacode_app_core::session_effort::record_session_effort(
             &self.session.id,
             self.session.reasoning_effort.as_deref(),
         );
@@ -224,7 +224,7 @@ impl App {
             self.provider.name().to_string()
         };
 
-        // Shared heuristic (alphacode-compaction-core): keeps the sidebar figure
+        // Shared heuristic (megacode-compaction-core): keeps the sidebar figure
         // consistent with the compaction manager's observed-token feed.
         crate::compaction::effective_context_tokens_from_usage(
             &provider_name,
@@ -306,7 +306,7 @@ impl App {
     }
 
     pub(super) fn update_compaction_usage_from_stream(&mut self) {
-        if self.is_remote || !self.provider.uses_alphacode_compaction() {
+        if self.is_remote || !self.provider.uses_megacode_compaction() {
             return;
         }
         let Some(tokens) = self.current_stream_context_tokens() else {
@@ -385,7 +385,7 @@ impl App {
         if self
             .inline_interactive_state
             .as_ref()
-            .map(|picker| picker.kind == crate::alphacode_tui::tui::PickerKind::Usage)
+            .map(|picker| picker.kind == crate::megacode_tui::tui::PickerKind::Usage)
             .unwrap_or(false)
         {
             self.inline_interactive_state = None;

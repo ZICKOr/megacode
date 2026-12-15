@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::alphacode_base::auth::google;
+use crate::megacode_base::auth::google;
 
 const GMAIL_API_BASE: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 const COMPOSIO_DEFAULT_BASE: &str = "https://backend.composio.dev/api/v3.1";
@@ -35,10 +35,10 @@ pub struct ComposioConfig {
 impl GmailBackend {
     /// Resolve the backend from environment configuration.
     ///
-    /// Defaults to `Direct`. Set `ALPHACODE_GMAIL_BACKEND=composio` (with
+    /// Defaults to `Direct`. Set `MEGACODE_GMAIL_BACKEND=composio` (with
     /// `COMPOSIO_API_KEY` present) to broker Gmail through Composio.
     pub fn from_env() -> Self {
-        let selection = std::env::var("ALPHACODE_GMAIL_BACKEND")
+        let selection = std::env::var("MEGACODE_GMAIL_BACKEND")
             .unwrap_or_default()
             .trim()
             .to_lowercase();
@@ -47,7 +47,7 @@ impl GmailBackend {
                 return GmailBackend::Composio(cfg);
             }
             eprintln!(
-                "ALPHACODE_GMAIL_BACKEND=composio but COMPOSIO_API_KEY is not set; falling back to direct Gmail backend"
+                "MEGACODE_GMAIL_BACKEND=composio but COMPOSIO_API_KEY is not set; falling back to direct Gmail backend"
             );
         }
         GmailBackend::Direct
@@ -147,7 +147,7 @@ impl ComposioConfig {
 }
 
 /// Persisted record of a completed Composio Gmail connection, stored at
-/// `~/.alphacode/composio_gmail.json`.
+/// `~/.megacode/composio_gmail.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ComposioConnection {
     pub connected_account_id: String,
@@ -159,7 +159,7 @@ pub struct ComposioConnection {
 
 impl ComposioConnection {
     pub fn path() -> Result<std::path::PathBuf> {
-        Ok(crate::storage::alphacode_dir()?.join("composio_gmail.json"))
+        Ok(crate::storage::megacode_dir()?.join("composio_gmail.json"))
     }
 
     pub fn load() -> Result<Option<Self>> {
@@ -245,7 +245,7 @@ impl GmailClient {
     pub fn not_configured_message(&self) -> &'static str {
         match &self.backend {
             GmailBackend::Direct => {
-                "Gmail is not configured. Run `alphacode login google` to set up Gmail access."
+                "Gmail is not configured. Run `megacode login google` to set up Gmail access."
             }
             GmailBackend::Composio(_) => {
                 "Gmail (Composio backend) is not configured. Set COMPOSIO_API_KEY and connect your \
@@ -277,7 +277,7 @@ impl GmailClient {
             GmailBackend::Composio(cfg) => cfg,
             GmailBackend::Direct => {
                 anyhow::bail!(
-                    "The Composio connect flow is only available when ALPHACODE_GMAIL_BACKEND=composio."
+                    "The Composio connect flow is only available when MEGACODE_GMAIL_BACKEND=composio."
                 )
             }
         };
@@ -292,7 +292,7 @@ impl GmailClient {
         let link = self.create_link(cfg, &auth_config_id, &user_id).await?;
         // Composio handoff opens a browser only for an attached human;
         // agent-driven connects print the link instead of popping a tab.
-        if open_browser && !crate::alphacode_base::auth::browser_suppressed(false) {
+        if open_browser && !crate::megacode_base::auth::browser_suppressed(false) {
             let _ = open::that(&link.redirect_url);
         }
         eprintln!(
@@ -344,7 +344,7 @@ impl GmailClient {
             .send()
             .await?;
         let status = resp.status();
-        let text = crate::alphacode_provider_core::read_body_capped_text(resp, 1024 * 1024).await?;
+        let text = crate::megacode_provider_core::read_body_capped_text(resp, 1024 * 1024).await?;
         if !status.is_success() {
             return Err(anyhow::anyhow!(
                 "Composio connect-link error {}: {}",
@@ -392,7 +392,7 @@ impl GmailClient {
                 .await?;
             if resp.status().is_success() {
                 let body: Value = serde_json::from_slice(
-                    &crate::alphacode_provider_core::read_body_capped(resp, 1024 * 1024).await?,
+                    &crate::megacode_provider_core::read_body_capped(resp, 1024 * 1024).await?,
                 )?;
                 let status = body
                     .get("status")
@@ -448,7 +448,7 @@ impl GmailClient {
         let resp = req.send().await?;
         let status = resp.status();
         let text =
-            crate::alphacode_provider_core::read_body_capped_text(resp, 16 * 1024 * 1024).await?;
+            crate::megacode_provider_core::read_body_capped_text(resp, 16 * 1024 * 1024).await?;
         if !status.is_success() {
             return Err(anyhow::anyhow!(
                 "Gmail API error {}: {}",
@@ -480,7 +480,7 @@ impl GmailClient {
             .await?;
         let status = resp.status();
         let text =
-            crate::alphacode_provider_core::read_body_capped_text(resp, 16 * 1024 * 1024).await?;
+            crate::megacode_provider_core::read_body_capped_text(resp, 16 * 1024 * 1024).await?;
         if !status.is_success() {
             return Err(anyhow::anyhow!(
                 "Composio proxy error {}: {}",
@@ -719,7 +719,7 @@ fn build_raw_mime(
     }
 
     let boundary = format!(
-        "alphacode_boundary_{}",
+        "megacode_boundary_{}",
         chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
     );
     let mut raw = format!(

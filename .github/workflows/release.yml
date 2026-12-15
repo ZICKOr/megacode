@@ -68,7 +68,7 @@ jobs:
           RELEASE_REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          notes="$RUNNER_TEMP/alphacode-release-notes.md"
+          notes="$RUNNER_TEMP/megacode-release-notes.md"
           awk -v heading="## [${RELEASE_REF#v}]" '
             index($0, heading) == 1 { found = 1; next }
             found && /^## \[/ { exit }
@@ -181,7 +181,7 @@ jobs:
         run: npm run build
 
       # Extract the release version from the git tag and expose it as
-      # ALPHACODE_BUILD_SEMVER so the build script embeds the *exact* tag
+      # MEGACODE_BUILD_SEMVER so the build script embeds the *exact* tag
       # version (e.g. 1.0.28) into the binary instead of computing a
       # phantom patch number from commit count (the old behavior produced
       # v1.0.34 when the release tag was v1.0.27).
@@ -189,7 +189,7 @@ jobs:
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          echo "ALPHACODE_BUILD_SEMVER=$VERSION" >> "$GITHUB_ENV"
+          echo "MEGACODE_BUILD_SEMVER=$VERSION" >> "$GITHUB_ENV"
           echo "Release version: $VERSION"
 
       # Every target here now builds natively (the matrix pairs each triple
@@ -207,22 +207,22 @@ jobs:
       # Cargo.lock in CI: doing so makes source archives non-reproducible and
       # can publish dependencies that were never reviewed in CI.
       #
-      # `env: ALPHACODE_RELEASE_BUILD=1` makes the embedded version string
+      # `env: MEGACODE_RELEASE_BUILD=1` makes the embedded version string
       # the clean `v{version} ({git_hash})` form (see build.rs::emit_build_environment)
       # instead of the dev-tagged `v{version}-dev ({git_hash}, dirty)` form.
       # Without this, a tagged release still embedded `-dev` and `(dirty)` into
-      # the binary, so `alphacode --version` reported e.g.
+      # the binary, so `megacode --version` reported e.g.
       #   `v1.0.2-dev (579910d, dirty)` on a real release.
-      # `ALPHACODE_BUILD_GIT_DIRTY=0` is belt-and-suspenders: the build script
+      # `MEGACODE_BUILD_GIT_DIRTY=0` is belt-and-suspenders: the build script
       # also auto-detects dirtiness via `git status --porcelain`, and we don't
       # want a stray untracked file in the build checkout to leak into the
       # version string even after the release flag is set.
       # Windows: build a two-file archive instead of letting the generic action
-      # zip only `alphacode.exe`.
+      # zip only `megacode.exe`.
       #
       # Why this matters. The 1.0.92 Windows release shipped as a single
       # unsigned 94 MB PE, and two things made generic engines score it:
-      #   * `alphacode.exe` carried the former Windows GUI host as a *nested* PE
+      #   * `megacode.exe` carried the former Windows GUI host as a *nested* PE
       #     (`include_bytes!`) and unpacked + executed it on first run - the
       #     packer/dropper shape BitDefender reports as `Gen:Variant.Barys`
       #     (resold as ALYac/Arcibit/eScan/Emsisoft/GData/VIPRE). The host is
@@ -236,8 +236,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         env:
-          ALPHACODE_RELEASE_BUILD: "1"
-          ALPHACODE_BUILD_GIT_DIRTY: "0"
+          MEGACODE_RELEASE_BUILD: "1"
+          MEGACODE_BUILD_GIT_DIRTY: "0"
           TARGET: ${{ matrix.target }}
         # Plain cargo rather than the release action: that action exists to
         # archive and upload one binary, whereas Windows needs a two-file
@@ -258,7 +258,7 @@ jobs:
           # false-positive trigger.
           #
           # Remapping to a stable virtual prefix keeps panic messages useful
-          # (`src/alphacode_tui/ui.rs:1234`) while removing the host layout.
+          # (`src/megacode_tui/ui.rs:1234`) while removing the host layout.
           # `--remap-path-prefix` is applied to the local registry and the
           # workspace separately: the registry path is what most of the leaked
           # strings came from (`...\.cargo\registry\src\index.crates.io-...`).
@@ -301,7 +301,7 @@ jobs:
           # packages the Windows archive in Python for exactly these reasons;
           # keep the two paths identical. Writing with arcname=basename keeps
           # `zip -j` semantics, so both files land at the archive root and
-          # The desktop shortcut launcher starts its sibling alphacode.exe.
+          # The desktop shortcut launcher starts its sibling megacode.exe.
           python - "$BIN" "$HOST" "${ARCHIVE_BASE}.zip" <<'PY'
           import os, sys, zipfile
 
@@ -310,7 +310,7 @@ jobs:
               for path in (bin_path, host_path):
                   zf.write(path, arcname=os.path.basename(path))
           PY
-          unzip -l "${ARCHIVE_BASE}.zip"
+          python -m zipfile -l "${ARCHIVE_BASE}.zip"
           python - "${ARCHIVE_BASE}.zip" "${ARCHIVE_BASE}.sha256" <<'PY'
           import hashlib, os, sys
 
@@ -321,7 +321,7 @@ jobs:
           PY
           cat "${ARCHIVE_BASE}.sha256"
 
-      # Structural AV guard. `alphacode.exe` must not carry a second executable
+      # Structural AV guard. `megacode.exe` must not carry a second executable
       # in its data section; that shape (embed, drop, execute) is what generic
       # engines grade as a dropper and what produced the 1.0.92
       # `Gen:Variant.Barys` verdict. The GUI host must ship as a sibling file,
@@ -341,7 +341,7 @@ jobs:
           python scripts/verify-pe-metadata.py "target/$TARGET/release/megacode.exe"
           python scripts/verify-no-av-triggers.py "target/$TARGET/release/MegaCode.Desktop.exe"
           # The archive must carry both files at its root as siblings.
-          listing="$(unzip -Z1 "${ARCHIVE_BASE}.zip")"
+          listing="$(python -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "${ARCHIVE_BASE}.zip")"
           for required in megacode.exe MegaCode.Desktop.exe; do
             if ! grep -qx "$required" <<<"$listing"; then
               echo "::error::${ARCHIVE_BASE}.zip is missing $required at the archive root"
@@ -452,7 +452,7 @@ jobs:
           # The same structural guards the unsigned archive passed, now applied
           # to the signed bytes. verify-pe-metadata.py tolerates the Authenticode
           # certificate table while still failing a genuine packer overlay.
-          for binary in alphacode.exe AlphaCode.Desktop.exe; do
+          for binary in megacode.exe MegaCode.Desktop.exe; do
             path="signed-check/$binary"
             [ -f "$path" ] || { echo "::error::$signed is missing $binary after signing"; exit 1; }
             python scripts/verify-pe-metadata.py "$path"
@@ -465,7 +465,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('alphacode.exe', 'AlphaCode.Desktop.exe')) {
+          foreach ($name in @('megacode.exe', 'MegaCode.Desktop.exe')) {
             $sig = Get-AuthenticodeSignature -LiteralPath "signed-check/$name"
             Write-Host ("{0}: {1} signer={2}" -f $name, $sig.Status, $sig.SignerCertificate.Subject)
             if ($sig.Status -ne 'Valid') {
@@ -494,8 +494,8 @@ jobs:
         if: runner.os != 'Windows'
         uses: taiki-e/upload-rust-binary-action@v1
         env:
-          ALPHACODE_RELEASE_BUILD: "1"
-          ALPHACODE_BUILD_GIT_DIRTY: "0"
+          MEGACODE_RELEASE_BUILD: "1"
+          MEGACODE_BUILD_GIT_DIRTY: "0"
         with:
           bin: megacode
           target: ${{ matrix.target }}
@@ -516,7 +516,7 @@ jobs:
             ${{ matrix.archive }}.sha256
           if-no-files-found: ignore
 
-      # Regression guard: every published alphacode binary must contain the
+      # Regression guard: every published megacode binary must contain the
       # bundled `/bugbounty` skill (and its key subskills) embedded at
       # compile time so users on any machine/working directory can invoke it.
       # If this fails the release artifact is broken even if cargo build
@@ -532,7 +532,7 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
           if [ -f "${ARCHIVE_BASE}.zip" ]; then
-            unzip -q "${ARCHIVE_BASE}.zip" -d "$TMP_DIR"
+            python -m zipfile -e "${ARCHIVE_BASE}.zip" "$TMP_DIR"
           elif [ -f "${ARCHIVE_BASE}.tar.gz" ]; then
             tar -xzf "${ARCHIVE_BASE}.tar.gz" -C "$TMP_DIR"
           else
@@ -549,7 +549,7 @@ jobs:
           echo "Checking $BIN for bundled /bugbounty skill content ..."
           for needle in bugbounty pentest-ops knowledge-broker findings-lifecycle evidence-locker tool-doctor runbook network-cloud-triage redteam-ops advanced-techniques hunt-sqli hunt-xss hunt-ssrf hunt-idor hunt-api hunt-graphql hunt-oauth hunt-memory credential-attack client-reverse recon llm-redteam web3-audit security-arsenal report; do
             if ! grep -aq -- "$needle" "$BIN"; then
-              echo "::error file=src/alphacode_base/bundled_skills/bugbounty/SKILL.md::bundled subskill '$needle' missing from $BIN — the /bugbounty skill is incomplete in this release"
+              echo "::error file=src/megacode_base/bundled_skills/bugbounty/SKILL.md::bundled subskill '$needle' missing from $BIN — the /bugbounty skill is incomplete in this release"
               exit 1
             fi
           done
@@ -557,7 +557,7 @@ jobs:
           # Positive guard: verify the compiled React GUI frontend was actually
           # embedded (not the empty dev fallback) so released binaries never
           # open a blank desktop window.
-          for ui_needle in ALPHACODE_EMBEDDED_GUI_UI_V1 index.html; do
+          for ui_needle in MEGACODE_EMBEDDED_GUI_UI_V1 index.html; do
             if ! grep -aq -- "$ui_needle" "$BIN"; then
               echo "::error file=build.rs::embedded GUI marker '$ui_needle' missing from $BIN — GUI frontend assets were not built before cargo build"
               exit 1
@@ -587,7 +587,7 @@ jobs:
           grep -F -- "${GITHUB_SHA:0:7}" "$TMP_DIR/binary-strings.txt" > /dev/null
 
       # Verify the binary version matches the release tag. The build script
-      # derives the version from the git tag (via ALPHACODE_BUILD_SEMVER or
+      # derives the version from the git tag (via MEGACODE_BUILD_SEMVER or
       # `git tag --points-at HEAD`), but this guard catches mismatches early.
       #
       # Cross-compiled Windows and macOS ARM64 cannot run on an Intel host.
@@ -603,7 +603,7 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
           if [ -f "${ARCHIVE_BASE}.zip" ]; then
-            unzip -q "${ARCHIVE_BASE}.zip" -d "$TMP_DIR"
+            python -m zipfile -e "${ARCHIVE_BASE}.zip" "$TMP_DIR"
           elif [ -f "${ARCHIVE_BASE}.tar.gz" ]; then
             tar -xzf "${ARCHIVE_BASE}.tar.gz" -C "$TMP_DIR"
           else
@@ -626,7 +626,7 @@ jobs:
           set -e
           echo "Binary version output: $VERSION_OUTPUT"
           if [ "$VERSION_STATUS" -ne 0 ]; then
-            echo "::error::${ARCHIVE_BASE}: 'alphacode --version' exited ${VERSION_STATUS} on the build runner — the packaged binary does not run"
+            echo "::error::${ARCHIVE_BASE}: 'megacode --version' exited ${VERSION_STATUS} on the build runner — the packaged binary does not run"
             exit 1
           fi
           # Extract version: expect v{semver} ... — strip the 'v' prefix
@@ -693,7 +693,7 @@ jobs:
           ARCHIVE="$(find package -maxdepth 1 -type f \( -name '*.zip' -o -name '*.tar.gz' \) -print -quit)"
           test -n "$ARCHIVE"
           if [[ "$ARCHIVE" == *.zip ]]; then
-            unzip -q "$ARCHIVE" -d extracted
+            python -m zipfile -e "$ARCHIVE" extracted
           else
             tar -xzf "$ARCHIVE" -C extracted
           fi

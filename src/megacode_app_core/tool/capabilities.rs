@@ -21,7 +21,7 @@ pub(crate) fn family(name: &str) -> &'static str {
     }
     match name {
         "read" | "write" | "edit" | "apply_patch" | "patch" | "multiedit" | "ls" | "glob"
-        | "grep" | "file_grep" | "alphagrep" => "Workspace files and search",
+        | "grep" | "file_grep" | "megagrep" => "Workspace files and search",
         "bash" | "bg" | "batch" => "Commands and parallel execution",
         "webfetch" | "websearch" | "browser" | "scrapling" => "Web research and browser",
         "image_generation" => "Image creation",
@@ -115,7 +115,7 @@ pub(crate) fn matches_query(name: &str, description: &str, query: &str) -> bool 
         "sqlmap" => "sql injection database testing",
         "dalfox" => "cross site scripting xss scanner",
         "nmap" | "naabu" => "network port scanning service discovery",
-        "alphagrep" => "source code search patterns",
+        "megagrep" => "source code search patterns",
         "memory" | "session_search" => "prior findings investigation notes",
         "read" => "open inspect file contents",
         "edit" | "apply_patch" | "patch" | "multiedit" => "modify change update file code",
@@ -202,7 +202,7 @@ pub(crate) fn brief(names: &[String], advertised: &[ToolDefinition], compact: bo
     // deferred capabilities that the model can discover in this session.
     let mut described = visible;
     for (name, hint) in [
-        ("alphagrep", "code search, symbols, outlines and traces"),
+        ("megagrep", "code search, symbols, outlines and traces"),
         ("read", "inspect text, images and PDFs on disk"),
         ("webfetch", "retrieve and inspect a specific web page"),
         (

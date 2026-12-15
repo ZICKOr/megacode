@@ -334,11 +334,11 @@ fn test_generated_image_event_roundtrip() -> Result<()> {
 fn test_side_pane_images_event_roundtrip() -> Result<()> {
     let event = ServerEvent::SidePaneImages {
         session_id: "session_active".to_string(),
-        images: vec![crate::alphacode_session_types::RenderedImage {
+        images: vec![crate::megacode_session_types::RenderedImage {
             media_type: "image/png".to_string(),
             data: "base64-data".to_string(),
             label: Some("openclaw.png".to_string()),
-            source: crate::alphacode_session_types::RenderedImageSource::ToolResult {
+            source: crate::megacode_session_types::RenderedImageSource::ToolResult {
                 tool_name: "read".to_string(),
             },
             anchor: None,
@@ -356,7 +356,7 @@ fn test_side_pane_images_event_roundtrip() -> Result<()> {
     assert_eq!(images[0].label.as_deref(), Some("openclaw.png"));
     assert_eq!(
         images[0].source,
-        crate::alphacode_session_types::RenderedImageSource::ToolResult {
+        crate::megacode_session_types::RenderedImageSource::ToolResult {
             tool_name: "read".to_string(),
         }
     );
@@ -406,7 +406,7 @@ fn test_history_event_decodes_without_compaction_mode_for_older_servers() -> Res
     assert_eq!(connection_type.as_deref(), Some("websocket"));
     assert_eq!(
         compaction_mode,
-        crate::alphacode_config_types::CompactionMode::Reactive
+        crate::megacode_config_types::CompactionMode::Reactive
     );
     assert!(!side_panel.has_pages());
     Ok(())
@@ -457,16 +457,16 @@ fn test_history_event_roundtrip_preserves_side_panel_snapshot() -> Result<()> {
         subagent_model: None,
         autoreview_enabled: None,
         autojudge_enabled: None,
-        compaction_mode: crate::alphacode_config_types::CompactionMode::Reactive,
+        compaction_mode: crate::megacode_config_types::CompactionMode::Reactive,
         activity: None,
-        side_panel: crate::alphacode_side_panel_types::SidePanelSnapshot {
+        side_panel: crate::megacode_side_panel_types::SidePanelSnapshot {
             focused_page_id: Some("page-1".to_string()),
-            pages: vec![crate::alphacode_side_panel_types::SidePanelPage {
+            pages: vec![crate::megacode_side_panel_types::SidePanelPage {
                 id: "page-1".to_string(),
                 title: "Notes".to_string(),
                 file_path: "/tmp/notes.md".to_string(),
-                format: crate::alphacode_side_panel_types::SidePanelPageFormat::Markdown,
-                source: crate::alphacode_side_panel_types::SidePanelPageSource::Managed,
+                format: crate::megacode_side_panel_types::SidePanelPageFormat::Markdown,
+                source: crate::megacode_side_panel_types::SidePanelPageSource::Managed,
                 content: "# Notes".to_string(),
                 updated_at_ms: 42,
             }],
@@ -548,14 +548,14 @@ fn test_compacted_history_event_roundtrip() -> Result<()> {
 #[test]
 fn test_side_panel_state_event_roundtrip() -> Result<()> {
     let event = ServerEvent::SidePanelState {
-        snapshot: crate::alphacode_side_panel_types::SidePanelSnapshot {
+        snapshot: crate::megacode_side_panel_types::SidePanelSnapshot {
             focused_page_id: Some("page-1".to_string()),
-            pages: vec![crate::alphacode_side_panel_types::SidePanelPage {
+            pages: vec![crate::megacode_side_panel_types::SidePanelPage {
                 id: "page-1".to_string(),
                 title: "Notes".to_string(),
                 file_path: "/tmp/notes.md".to_string(),
-                format: crate::alphacode_side_panel_types::SidePanelPageFormat::Markdown,
-                source: crate::alphacode_side_panel_types::SidePanelPageSource::Managed,
+                format: crate::megacode_side_panel_types::SidePanelPageFormat::Markdown,
+                source: crate::megacode_side_panel_types::SidePanelPageSource::Managed,
                 content: "updated".to_string(),
                 updated_at_ms: 99,
             }],

@@ -40,8 +40,8 @@ impl Agent {
         self.provider.model_routes()
     }
 
-    pub fn model_catalog_snapshot(&self) -> crate::alphacode_provider_core::ModelCatalogSnapshot {
-        crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+    pub fn model_catalog_snapshot(&self) -> crate::megacode_provider_core::ModelCatalogSnapshot {
+        crate::megacode_provider_core::ModelCatalogSnapshot::new(
             Some(self.provider_name()),
             Some(self.provider_model()),
             self.available_models_display(),
@@ -226,7 +226,7 @@ impl Agent {
     /// without re-deriving it from the provider name.
     pub fn active_resolved_credential(
         &self,
-    ) -> Option<crate::alphacode_provider_core::ResolvedCredential> {
+    ) -> Option<crate::megacode_provider_core::ResolvedCredential> {
         self.provider.active_resolved_credential()
     }
 

@@ -9,7 +9,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 /// Prepare external labels for a single terminal row, preserving Unicode shaping.
 pub fn single_line_text(text: &str) -> String {
-    crate::alphacode_base::message::strip_ansi_escape_sequences(text)
+    crate::megacode_base::message::strip_ansi_escape_sequences(text)
         .chars()
         .filter_map(|ch| match ch {
             '\n' | '\r' | '\t' | '\u{2028}' | '\u{2029}' => Some(' '),

@@ -150,7 +150,7 @@ pub(crate) fn retry_deadline_from_error(error: &Error) -> Option<RetryAfter> {
 /// the provider's normal jittered exponential backoff.
 pub fn retry_delay(attempt: u32, base_ms: u64, server_hint: Option<Duration>) -> Duration {
     server_hint.unwrap_or_else(|| {
-        crate::alphacode_provider_core::attempt_tracker::retry_backoff_delay(attempt, base_ms)
+        crate::megacode_provider_core::attempt_tracker::retry_backoff_delay(attempt, base_ms)
     })
 }
 

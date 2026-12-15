@@ -255,7 +255,7 @@ pub fn source_allowed(source: ExternalAuthSource) -> bool {
     match source {
         ExternalAuthSource::OpenCode => {
             crate::config::Config::external_auth_source_allowed_for_path(
-                crate::alphacode_base::auth::claude::OPENCODE_AUTH_SOURCE_ID,
+                crate::megacode_base::auth::claude::OPENCODE_AUTH_SOURCE_ID,
                 &path,
             )
         }

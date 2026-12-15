@@ -4,17 +4,17 @@ use super::{
     FileAccess, Server, SessionInterruptQueues, SwarmMember, dispatch_background_task_completion,
     file_activity_scope_label, persist_swarm_state_snapshot, remove_session_entry,
 };
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::bus::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::bus::{
     BackgroundTaskCompleted, BackgroundTaskProgress, BackgroundTaskProgressEvent,
     BackgroundTaskProgressKind, BackgroundTaskProgressSource, BackgroundTaskStatus, FileOp,
     FileTouch,
 };
-use crate::alphacode_app_core::message::{Message, Role, StreamEvent, ToolDefinition};
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::{EventStream, Provider};
-use crate::alphacode_app_core::tool::Registry;
-use crate::alphacode_app_core::tool::selfdev::ReloadContext;
+use crate::megacode_app_core::message::{Message, Role, StreamEvent, ToolDefinition};
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::{EventStream, Provider};
+use crate::megacode_app_core::tool::Registry;
+use crate::megacode_app_core::tool::selfdev::ReloadContext;
 use anyhow::Result;
 use async_trait::async_trait;
 use std::collections::HashMap;
@@ -80,8 +80,8 @@ fn file_activity_scope_label_classifies_overlap() {
 #[tokio::test]
 async fn removing_server_session_clears_active_pid_marker() {
     let _guard = crate::storage::lock_test_env();
-    let home = tempfile::tempdir().expect("create temporary ALPHACODE_HOME");
-    let _home_guard = ScopedEnvVar::set("ALPHACODE_HOME", home.path());
+    let home = tempfile::tempdir().expect("create temporary MEGACODE_HOME");
+    let _home_guard = ScopedEnvVar::set("MEGACODE_HOME", home.path());
     let session_id = "session_marker_cleanup_test";
     crate::storage::register_active_pid(session_id, std::process::id());
 
@@ -117,9 +117,9 @@ fn configured_server_name_normalizes_operator_labels() {
 #[test]
 fn server_identity_uses_configured_name() {
     let _guard = crate::storage::lock_test_env();
-    let _server_name_guard = ScopedEnvVar::set("ALPHACODE_SERVER_NAME", "env-name");
+    let _server_name_guard = ScopedEnvVar::set("MEGACODE_SERVER_NAME", "env-name");
     let _server_display_name_guard =
-        ScopedEnvVar::set("ALPHACODE_SERVER_DISPLAY_NAME", "display-name");
+        ScopedEnvVar::set("MEGACODE_SERVER_DISPLAY_NAME", "display-name");
 
     let server = Server::new_with_name(
         Arc::new(StreamingMockProvider::default()),
@@ -138,8 +138,8 @@ fn server_identity_uses_configured_name() {
 #[test]
 fn server_identity_reads_name_from_env() {
     let _guard = crate::storage::lock_test_env();
-    let _server_name_guard = ScopedEnvVar::set("ALPHACODE_SERVER_NAME", "mount-cloud/john");
-    let _server_display_name_guard = ScopedEnvVar::set("ALPHACODE_SERVER_DISPLAY_NAME", "ignored");
+    let _server_name_guard = ScopedEnvVar::set("MEGACODE_SERVER_NAME", "mount-cloud/john");
+    let _server_display_name_guard = ScopedEnvVar::set("MEGACODE_SERVER_DISPLAY_NAME", "ignored");
 
     let server = Server::new_with_name(Arc::new(StreamingMockProvider::default()), None);
 
@@ -149,19 +149,19 @@ fn server_identity_reads_name_from_env() {
 impl Drop for EnvGuard {
     fn drop(&mut self) {
         if let Some(value) = &self.prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", value);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", value);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
         if let Some(value) = &self.prev_runtime_dir {
-            crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", value);
+            crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", value);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+            crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
         }
         if let Some(value) = &self.prev_socket {
-            crate::alphacode_core::env::set_var("ALPHACODE_SOCKET", value);
+            crate::megacode_core::env::set_var("MEGACODE_SOCKET", value);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_SOCKET");
+            crate::megacode_core::env::remove_var("MEGACODE_SOCKET");
         }
     }
 }
@@ -169,7 +169,7 @@ impl Drop for EnvGuard {
 impl ScopedEnvVar {
     fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
         let prev = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, prev }
     }
 }
@@ -177,24 +177,24 @@ impl ScopedEnvVar {
 impl Drop for ScopedEnvVar {
     fn drop(&mut self) {
         if let Some(value) = &self.prev {
-            crate::alphacode_core::env::set_var(self.key, value);
+            crate::megacode_core::env::set_var(self.key, value);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }
 
 fn configure_test_env(root: &tempfile::TempDir) -> EnvGuard {
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    let prev_runtime_dir = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    let prev_socket = std::env::var_os("ALPHACODE_SOCKET");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    let prev_runtime_dir = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    let prev_socket = std::env::var_os("MEGACODE_SOCKET");
     let home_dir = root.path().join("home");
     let runtime_dir = root.path().join("runtime");
     std::fs::create_dir_all(&home_dir).expect("create home dir");
     std::fs::create_dir_all(&runtime_dir).expect("create runtime dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", &home_dir);
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", &runtime_dir);
-    crate::alphacode_core::env::remove_var("ALPHACODE_SOCKET");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", &home_dir);
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", &runtime_dir);
+    crate::megacode_core::env::remove_var("MEGACODE_SOCKET");
     EnvGuard {
         prev_home,
         prev_runtime_dir,
@@ -307,7 +307,7 @@ async fn desktop_live_prompt_queues_as_user_input_without_replacing_the_client()
     assert_eq!(pending[0].content, "Review this");
     assert!(matches!(
         pending[0].source,
-        crate::alphacode_agent_runtime::SoftInterruptSource::User
+        crate::megacode_agent_runtime::SoftInterruptSource::User
     ));
     drop(pending);
     assert_eq!(connections.read().await.len(), 1);
@@ -883,7 +883,7 @@ async fn background_task_progress_notifies_attached_clients() {
 #[tokio::test]
 #[allow(
     clippy::await_holding_lock,
-    reason = "test intentionally serializes process-wide ALPHACODE_HOME/env state across async recovery assertions"
+    reason = "test intentionally serializes process-wide MEGACODE_HOME/env state across async recovery assertions"
 )]
 async fn startup_recovery_resumes_interrupted_headless_sessions_after_reload() -> Result<()> {
     let _storage_guard = crate::storage::lock_test_env();
@@ -1018,7 +1018,7 @@ async fn startup_recovery_resumes_interrupted_headless_sessions_after_reload() -
 #[tokio::test]
 #[allow(
     clippy::await_holding_lock,
-    reason = "test intentionally serializes process-wide ALPHACODE_HOME/env state across async recovery assertions"
+    reason = "test intentionally serializes process-wide MEGACODE_HOME/env state across async recovery assertions"
 )]
 async fn startup_recovery_preserves_headed_session_reload_context_for_later_reconnect() -> Result<()>
 {
@@ -1121,7 +1121,7 @@ async fn startup_recovery_preserves_headed_session_reload_context_for_later_reco
 #[tokio::test]
 #[allow(
     clippy::await_holding_lock,
-    reason = "test intentionally serializes process-wide ALPHACODE_HOME/env state across async startup assertions"
+    reason = "test intentionally serializes process-wide MEGACODE_HOME/env state across async startup assertions"
 )]
 async fn startup_ready_signal_is_not_blocked_by_headless_recovery_delay() -> Result<()> {
     use std::os::unix::io::FromRawFd;
@@ -1130,8 +1130,7 @@ async fn startup_ready_signal_is_not_blocked_by_headless_recovery_delay() -> Res
     let _storage_guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new()?;
     let _env = configure_test_env(&temp);
-    let _delay_guard =
-        ScopedEnvVar::set("ALPHACODE_TEST_HEADLESS_STARTUP_RECOVERY_DELAY_MS", "500");
+    let _delay_guard = ScopedEnvVar::set("MEGACODE_TEST_HEADLESS_STARTUP_RECOVERY_DELAY_MS", "500");
 
     let mut headless =
         crate::session::Session::create(None, Some("headless-ready-delay".to_string()));
@@ -1159,7 +1158,7 @@ async fn startup_ready_signal_is_not_blocked_by_headless_recovery_delay() -> Res
     assert_eq!(pipe_rc, 0, "pipe() should succeed");
     let read_fd = ready_fds[0];
     let write_fd = ready_fds[1];
-    let _ready_fd_guard = ScopedEnvVar::set("ALPHACODE_READY_FD", write_fd.to_string());
+    let _ready_fd_guard = ScopedEnvVar::set("MEGACODE_READY_FD", write_fd.to_string());
 
     let main_listener = crate::transport::Listener::bind(&server.socket_path)?;
     let debug_listener = crate::transport::Listener::bind(&server.debug_socket_path)?;
@@ -1226,8 +1225,8 @@ async fn agent_clear_drops_hook_client_env_of_the_closed_session() {
 #[cfg(unix)]
 #[tokio::test]
 async fn sigterm_flush_marks_live_sessions_closed() {
-    use crate::alphacode_agent_runtime::InterruptSignal;
-    use crate::alphacode_app_core::session::SessionStatus;
+    use crate::megacode_agent_runtime::InterruptSignal;
+    use crate::megacode_app_core::session::SessionStatus;
 
     let agent = test_agent(Arc::new(StreamingMockProvider::default())).await;
     let id = agent.lock().await.session_id().to_string();

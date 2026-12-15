@@ -17,13 +17,13 @@ fn render_system_message_forces_system_color_on_all_spans() {
 
 #[test]
 fn render_cold_cache_warning_is_always_one_width_bounded_line() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
     let msg = DisplayMessage::system(
         "🧊 Prompt cache went cold · next turn may resend ~96K tok · /cache extends",
     );
 
     for centered in [false, true] {
-        crate::alphacode_tui::tui::markdown::set_center_code_blocks(centered);
+        crate::megacode_tui::tui::markdown::set_center_code_blocks(centered);
         for width in [80_u16, 50, 30] {
             let lines = render_system_message(&msg, width, crate::config::DiffDisplayMode::Off);
             assert_eq!(
@@ -57,25 +57,25 @@ fn render_cold_cache_warning_is_always_one_width_bounded_line() {
         }
     }
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_compact_launch_and_divergence_notices_as_one_line() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
     let notices = [
         DisplayMessage::system(
-            "Configured Alphacode launch hotkeys (niri):\nSuper+; → alphacode (/home/user/project)\n\nBound system-wide.",
+            "Configured Megacode launch hotkeys (niri):\nSuper+; → megacode (/home/user/project)\n\nBound system-wide.",
         )
         .with_title("Launch hotkeys"),
         DisplayMessage::system(
-            "Update diverged. Press Ctrl+Y to let a alphacode agent merge local and upstream (or run `git pull` / `git rebase` yourself).",
+            "Update diverged. Press Ctrl+Y to let a megacode agent merge local and upstream (or run `git pull` / `git rebase` yourself).",
         )
         .with_title("Update"),
     ];
 
     for centered in [false, true] {
-        crate::alphacode_tui::tui::markdown::set_center_code_blocks(centered);
+        crate::megacode_tui::tui::markdown::set_center_code_blocks(centered);
         for msg in &notices {
             for width in [80_u16, 50, 30] {
                 let lines = render_system_message(msg, width, crate::config::DiffDisplayMode::Off);
@@ -101,7 +101,7 @@ fn render_compact_launch_and_divergence_notices_as_one_line() {
         }
     }
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
@@ -198,8 +198,8 @@ fn render_plaintext_lines_hang_indents_wrapped_continuations() {
 
 #[test]
 fn render_system_message_centered_mode_left_aligns_with_padding() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage::system("Reload complete - continuing.");
 
     let lines = render_system_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -218,7 +218,7 @@ fn render_system_message_centered_mode_left_aligns_with_padding() {
             "centered system lines should start with padding"
         );
     }
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
@@ -226,8 +226,8 @@ fn render_system_message_uses_width_stable_titles_on_kitty() {
     let _guard = system_glyph_env_lock();
     let prev_term_program = std::env::var("TERM_PROGRAM").ok();
     let prev_term = std::env::var("TERM").ok();
-    crate::alphacode_core::env::set_var("TERM_PROGRAM", "kitty");
-    crate::alphacode_core::env::set_var("TERM", "xterm-kitty");
+    crate::megacode_core::env::set_var("TERM_PROGRAM", "kitty");
+    crate::megacode_core::env::set_var("TERM", "xterm-kitty");
 
     let msg = DisplayMessage::system(
         "⚡ Connection lost - retrying (attempt 2, 7s) - connection reset by server",
@@ -245,12 +245,12 @@ fn render_system_message_uses_width_stable_titles_on_kitty() {
     assert!(!plain.contains("⚡ reconnecting"));
 
     match prev_term_program {
-        Some(value) => crate::alphacode_core::env::set_var("TERM_PROGRAM", value),
-        None => crate::alphacode_core::env::remove_var("TERM_PROGRAM"),
+        Some(value) => crate::megacode_core::env::set_var("TERM_PROGRAM", value),
+        None => crate::megacode_core::env::remove_var("TERM_PROGRAM"),
     }
     match prev_term {
-        Some(value) => crate::alphacode_core::env::set_var("TERM", value),
-        None => crate::alphacode_core::env::remove_var("TERM"),
+        Some(value) => crate::megacode_core::env::set_var("TERM", value),
+        None => crate::megacode_core::env::remove_var("TERM"),
     }
 }
 
@@ -277,8 +277,8 @@ fn render_system_message_strips_ansi_from_existing_inline_command_preview() {
 
 #[test]
 fn render_system_message_centered_mode_caps_wrap_width_for_visible_gutters() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage::system(
         "This is a long centered-mode system notification that should keep visible side gutters instead of stretching nearly edge to edge in a wide terminal.",
     );
@@ -299,7 +299,7 @@ fn render_system_message_centered_mode_caps_wrap_width_for_visible_gutters() {
         "centered system message should retain visible left padding in wide layouts: {rendered:?}"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]

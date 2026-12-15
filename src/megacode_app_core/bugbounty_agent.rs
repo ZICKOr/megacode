@@ -435,7 +435,7 @@ impl BugBountyContext {
 
     /// Check if a target is in scope.
     pub async fn is_in_scope(&self, target: &str) -> bool {
-        use crate::alphacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
+        use crate::megacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
 
         let scope = self.scope.read().await;
         let allowed: Vec<_> = scope

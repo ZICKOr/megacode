@@ -13,7 +13,7 @@ impl AuthTestSandbox {
     pub fn new() -> anyhow::Result<Self> {
         let lock = crate::storage::lock_test_env();
         let temp = tempfile::Builder::new()
-            .prefix("alphacode-auth-lifecycle-")
+            .prefix("megacode-auth-lifecycle-")
             .tempdir()?;
         let saved_env = tracked_env_vars()
             .into_iter()
@@ -24,12 +24,12 @@ impl AuthTestSandbox {
             .collect::<Vec<_>>();
 
         for (key, _) in &saved_env {
-            crate::alphacode_core::env::remove_var(key);
+            crate::megacode_core::env::remove_var(key);
         }
 
-        std::fs::create_dir_all(temp.path().join("config").join("alphacode"))?;
+        std::fs::create_dir_all(temp.path().join("config").join("megacode"))?;
         std::fs::create_dir_all(temp.path().join("external"))?;
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         crate::provider_catalog::force_apply_openai_compatible_profile_env(None);
         reset_global_auth_state();
 
@@ -45,7 +45,7 @@ impl AuthTestSandbox {
     }
 
     pub fn config_dir(&self) -> PathBuf {
-        self.root().join("config").join("alphacode")
+        self.root().join("config").join("megacode")
     }
 
     pub fn external_dir(&self) -> PathBuf {
@@ -65,7 +65,7 @@ impl AuthTestSandbox {
         let path = self.env_file_path(file_name);
         std::fs::create_dir_all(self.config_dir())?;
         std::fs::write(&path, format!("{}={}\n", env_key, value))?;
-        crate::alphacode_core::fs::set_permissions_owner_only(&path)?;
+        crate::megacode_core::fs::set_permissions_owner_only(&path)?;
         reset_global_auth_state();
         Ok(path)
     }
@@ -84,9 +84,9 @@ impl Drop for AuthTestSandbox {
     fn drop(&mut self) {
         for (key, value) in self.saved_env.drain(..) {
             if let Some(value) = value {
-                crate::alphacode_core::env::set_var(&key, value);
+                crate::megacode_core::env::set_var(&key, value);
             } else {
-                crate::alphacode_core::env::remove_var(&key);
+                crate::megacode_core::env::remove_var(&key);
             }
         }
         reset_global_auth_state();
@@ -94,42 +94,42 @@ impl Drop for AuthTestSandbox {
 }
 
 fn reset_global_auth_state() {
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     crate::provider::clear_all_provider_unavailability_for_account();
     crate::provider::clear_all_model_unavailability_for_account();
 }
 
 fn tracked_env_vars() -> Vec<String> {
     let mut keys = [
-        "ALPHACODE_HOME",
+        "MEGACODE_HOME",
         "XDG_CONFIG_HOME",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_PROVIDER",
-        "ALPHACODE_OPENROUTER_NO_FALLBACK",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_STATIC_MODELS",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER_NAME",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_OPENAI_COMPAT_API_BASE",
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
-        "ALPHACODE_OPENAI_COMPAT_SETUP_URL",
-        "ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "ALPHACODE_OPENAI_COMPAT_LOCAL_ENABLED",
-        "ALPHACODE_NAMED_PROVIDER_PROFILE",
-        "ALPHACODE_PROVIDER_PROFILE_ACTIVE",
-        "ALPHACODE_PROVIDER_PROFILE_NAME",
-        "ALPHACODE_RUNTIME_PROVIDER",
-        "ALPHACODE_ACTIVE_PROVIDER",
-        "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_PROVIDER",
+        "MEGACODE_OPENROUTER_NO_FALLBACK",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_STATIC_MODELS",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER_NAME",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENAI_COMPAT_API_BASE",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_ENV_FILE",
+        "MEGACODE_OPENAI_COMPAT_SETUP_URL",
+        "MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL",
+        "MEGACODE_OPENAI_COMPAT_LOCAL_ENABLED",
+        "MEGACODE_NAMED_PROVIDER_PROFILE",
+        "MEGACODE_PROVIDER_PROFILE_ACTIVE",
+        "MEGACODE_PROVIDER_PROFILE_NAME",
+        "MEGACODE_RUNTIME_PROVIDER",
+        "MEGACODE_ACTIVE_PROVIDER",
+        "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
         "OPENAI_API_KEY",
         "OPENROUTER_API_KEY",
         "ANTHROPIC_API_KEY",
@@ -160,11 +160,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sandbox_isolates_alphacode_home_and_config_dir() {
+    fn sandbox_isolates_megacode_home_and_config_dir() {
         let sandbox = AuthTestSandbox::new().expect("sandbox");
 
         assert_eq!(
-            std::env::var("ALPHACODE_HOME").ok().as_deref(),
+            std::env::var("MEGACODE_HOME").ok().as_deref(),
             Some(sandbox.root().to_str().unwrap())
         );
         assert_eq!(

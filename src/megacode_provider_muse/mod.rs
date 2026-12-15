@@ -1,20 +1,20 @@
 //! Muse.ai remote-agent provider.
 //!
-//! Muse keeps conversation history on the user's VM. Alphacode submits each
+//! Muse keeps conversation history on the user's VM. Megacode submits each
 //! new turn through the gateway, forwards live events, and falls back to chat
-//! history for the completed answer. Structured Alphacode tool requests still go through the local
+//! history for the completed answer. Structured Megacode tool requests still go through the local
 //! tool registry and approval flow.
 
 mod prompt;
 
 pub use prompt::{TOOL_MARKER_CLOSE, TOOL_MARKER_OPEN};
 
-use crate::alphacode_message_types::{Message, StreamEvent, ToolDefinition};
-use crate::alphacode_muse::{
+use crate::megacode_message_types::{Message, StreamEvent, ToolDefinition};
+use crate::megacode_muse::{
     MAX_REPLY_WAIT,
     gateway::{ChatSubscription, MuseGateway},
 };
-use crate::alphacode_provider_core::{EventStream, ModelRoute, Provider};
+use crate::megacode_provider_core::{EventStream, ModelRoute, Provider};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use prompt::{build_followup_prompt, build_prompt, build_rearm_prompt, parse_tool_request};
@@ -33,7 +33,7 @@ pub const MODEL_ID: &str = "Muse Assistant";
 /// Stable, machine-facing transport key used inside model specs (`muse:`).
 pub const TRANSPORT_KEY: &str = "muse";
 
-/// Muse.ai provider bound to one Alphacode conversation.
+/// Muse.ai provider bound to one Megacode conversation.
 pub struct MuseProvider {
     /// Remote chat and whether it has received the current tool contract.
     remote: Arc<AsyncMutex<RemoteSession>>,
@@ -82,7 +82,7 @@ impl Provider for MuseProvider {
         system: &str,
         resume_session_id: Option<&str>,
     ) -> Result<EventStream> {
-        let session = crate::alphacode_muse::auth::load().ok_or_else(|| {
+        let session = crate::megacode_muse::auth::load().ok_or_else(|| {
             anyhow::anyhow!(
                 "Muse.ai is not connected. Run /login and choose Muse.ai to connect your account."
             )
@@ -204,7 +204,7 @@ impl Provider for MuseProvider {
         Some(self.fork())
     }
 
-    /// Muse never executes Alphacode's tools itself: Alphacode receives a
+    /// Muse never executes Megacode's tools itself: Megacode receives a
     /// structured request and runs the tool locally.
     fn handles_tools_internally(&self) -> bool {
         false
@@ -223,7 +223,7 @@ async fn run_realtime_turn(
 ) -> bool {
     let deadline = tokio::time::Instant::now() + max_wait;
     // Text accumulated from deltas, and how much of it was already forwarded.
-    // Once an Alphacode tool marker appears we stop forwarding deltas so the
+    // Once an Megacode tool marker appears we stop forwarding deltas so the
     // marker block is never shown to the user as prose; at completion the whole
     // reply is parsed and, if it is not a tool request, the un-forwarded tail is
     // emitted so no text is lost.
@@ -424,16 +424,16 @@ fn stream_visible_end(text: &str) -> (usize, bool) {
 mod tests {
     use super::*;
 
-    use crate::alphacode_muse::gateway::parse_event;
+    use crate::megacode_muse::gateway::parse_event;
 
     #[test]
     fn partial_tool_marker_is_buffered_across_deltas() {
         assert_eq!(
-            stream_visible_end("Hello ALPHACODE_"),
+            stream_visible_end("Hello MEGACODE_"),
             ("Hello ".len(), false)
         );
         assert_eq!(
-            stream_visible_end("Hello ALPHACODE_TOOL"),
+            stream_visible_end("Hello MEGACODE_TOOL"),
             ("Hello ".len(), true)
         );
         assert_eq!(
@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn muse_never_handles_tools_internally() {
-        // Alphacode must own tool execution so permissions and validation apply.
+        // Megacode must own tool execution so permissions and validation apply.
         assert!(!MuseProvider::new().handles_tools_internally());
     }
 }

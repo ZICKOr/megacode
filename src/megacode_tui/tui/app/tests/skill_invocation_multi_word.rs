@@ -2,7 +2,7 @@
 fn skill_invocation_matches_a_multi_word_skill_name() {
     let mut app = create_test_app();
     let temp = tempfile::tempdir().expect("tempdir");
-    let skill_dir = temp.path().join(".alphacode/skills/my-custom-skill");
+    let skill_dir = temp.path().join(".megacode/skills/my-custom-skill");
     std::fs::create_dir_all(&skill_dir).expect("create skill dir");
     std::fs::write(
         skill_dir.join("SKILL.md"),
@@ -29,7 +29,7 @@ fn skill_invocation_matches_a_multi_word_skill_name() {
 fn accepting_a_skill_suggestion_activates_it_and_clears_the_composer() {
     let mut app = create_test_app();
     let temp = tempfile::tempdir().expect("tempdir");
-    let skill_dir = temp.path().join(".alphacode/skills/bugbounty");
+    let skill_dir = temp.path().join(".megacode/skills/bugbounty");
     std::fs::create_dir_all(&skill_dir).expect("create skill dir");
     std::fs::write(
         skill_dir.join("SKILL.md"),

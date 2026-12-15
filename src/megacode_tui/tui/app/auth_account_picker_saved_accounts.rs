@@ -6,7 +6,7 @@ impl App {
         code: KeyCode,
         modifiers: KeyModifiers,
     ) -> anyhow::Result<()> {
-        use crate::alphacode_tui::tui::login_picker::OverlayAction;
+        use crate::megacode_tui::tui::login_picker::OverlayAction;
 
         let action = {
             let Some(picker_cell) = self.login_picker_overlay.as_ref() else {
@@ -30,8 +30,8 @@ impl App {
     }
 
     pub(crate) fn render_openai_accounts_markdown(&self) -> String {
-        let accounts = crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
-        let active_label = crate::alphacode_base::auth::codex::active_account_label();
+        let accounts = crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
+        let active_label = crate::megacode_base::auth::codex::active_account_label();
         let now_ms = chrono::Utc::now().timestamp_millis();
 
         if accounts.is_empty() {
@@ -77,8 +77,8 @@ impl App {
     }
 
     pub(crate) fn render_anthropic_accounts_markdown(&self) -> String {
-        let accounts = crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
-        let active_label = crate::alphacode_base::auth::claude::active_account_label();
+        let accounts = crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
+        let active_label = crate::megacode_base::auth::claude::active_account_label();
         let now_ms = chrono::Utc::now().timestamp_millis();
 
         if accounts.is_empty() {
@@ -125,12 +125,12 @@ impl App {
 
     pub(super) fn append_anthropic_account_picker_items(
         &self,
-        items: &mut Vec<crate::alphacode_tui::tui::account_picker::AccountPickerItem>,
+        items: &mut Vec<crate::megacode_tui::tui::account_picker::AccountPickerItem>,
         provider: crate::provider_catalog::LoginProviderDescriptor,
     ) {
-        let active_label = crate::alphacode_base::auth::claude::active_account_label();
+        let active_label = crate::megacode_base::auth::claude::active_account_label();
         let now_ms = chrono::Utc::now().timestamp_millis();
-        for account in crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default() {
+        for account in crate::megacode_base::auth::claude::list_accounts().unwrap_or_default() {
             let status = if account.expires > now_ms {
                 "valid"
             } else {
@@ -149,34 +149,34 @@ impl App {
                 ""
             };
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Switch account `{label}`"),
                     format!("{email} - {status} - plan {plan}{active_suffix}"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} switch {}", provider.id, label),
                     ),
                 ),
             );
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Re-login account `{label}`"),
                     format!("Refresh OAuth tokens for `{label}`"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} add {}", provider.id, label),
                     ),
                 ),
             );
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Remove account `{label}`"),
                     format!("Delete saved credentials for `{label}`"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} remove {}", provider.id, label),
                     ),
                 ),
@@ -186,12 +186,12 @@ impl App {
 
     pub(super) fn append_openai_account_picker_items(
         &self,
-        items: &mut Vec<crate::alphacode_tui::tui::account_picker::AccountPickerItem>,
+        items: &mut Vec<crate::megacode_tui::tui::account_picker::AccountPickerItem>,
         provider: crate::provider_catalog::LoginProviderDescriptor,
     ) {
-        let active_label = crate::alphacode_base::auth::codex::active_account_label();
+        let active_label = crate::megacode_base::auth::codex::active_account_label();
         let now_ms = chrono::Utc::now().timestamp_millis();
-        for account in crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default() {
+        for account in crate::megacode_base::auth::codex::list_accounts().unwrap_or_default() {
             let status = match account.expires_at {
                 Some(expires_at) if expires_at > now_ms => "valid",
                 Some(_) => "expired",
@@ -210,34 +210,34 @@ impl App {
                 ""
             };
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Switch account `{label}`"),
                     format!("{email} - {status} - acct {account_id}{active_suffix}"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} switch {}", provider.id, label),
                     ),
                 ),
             );
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Re-login account `{label}`"),
                     format!("Refresh OpenAI OAuth tokens for `{label}`"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} add {}", provider.id, label),
                     ),
                 ),
             );
             items.push(
-                crate::alphacode_tui::tui::account_picker::AccountPickerItem::action(
+                crate::megacode_tui::tui::account_picker::AccountPickerItem::action(
                     provider.id,
                     provider.display_name,
                     format!("Remove account `{label}`"),
                     format!("Delete saved credentials for `{label}`"),
-                    crate::alphacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
+                    crate::megacode_tui::tui::account_picker::AccountPickerCommand::SubmitInput(
                         format!("/account {} remove {}", provider.id, label),
                     ),
                 ),

@@ -2,7 +2,7 @@
 //!
 //! These are the canonical entry point for drawing a modal/card/panel
 //! border. They consume the design tokens from
-//! `crate::alphacode_tui_style::tokens` (Spacing, Radius, Frame) and the
+//! `crate::megacode_tui_style::tokens` (Spacing, Radius, Frame) and the
 //! palette roles (Role::Border, Role::PanelBorder,
 //! Role::PanelBorderMuted, Role::MutedText) so every overlay drawn with
 //! them looks identical by construction.
@@ -17,10 +17,10 @@ use ratatui::{
     widgets::{Block, Borders, Padding},
 };
 
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_style::palette::{Role, role_color};
 #[cfg(test)]
-use crate::alphacode_tui_style::tokens::Radius;
-use crate::alphacode_tui_style::tokens::{Frame as FrameToken, ResolvedFrame, tokens_for};
+use crate::megacode_tui_style::tokens::Radius;
+use crate::megacode_tui_style::tokens::{Frame as FrameToken, ResolvedFrame, tokens_for};
 
 /// Bundle the chrome for a surface. Returned by the helpers so a caller
 /// that wants to draw a title bar or footer can build on the same block
@@ -56,7 +56,7 @@ pub fn modal_chrome(area: Rect, title: Option<&str>) -> Chrome {
 pub fn modal_chrome_animated(area: Rect, title: Option<&str>, elapsed: f32) -> Chrome {
     let tokens = tokens_for(FrameToken::Modal);
     let base_color = role_color(Role::PanelBorder);
-    let animated_color = crate::alphacode_tui_style::effects::pulsing_border(base_color, elapsed);
+    let animated_color = crate::megacode_tui_style::effects::pulsing_border(base_color, elapsed);
     let block = build_block(&tokens, title, Some(animated_color));
     let inner = block.inner(area);
     Chrome {
@@ -83,7 +83,7 @@ pub fn card_chrome(area: Rect, title: Option<&str>) -> Chrome {
 pub fn card_chrome_focused(area: Rect, title: Option<&str>, elapsed: f32) -> Chrome {
     let tokens = tokens_for(FrameToken::Card);
     let base_color = role_color(Role::Border);
-    let glow_color = crate::alphacode_tui_style::effects::glow_focus_ring(base_color, elapsed);
+    let glow_color = crate::megacode_tui_style::effects::glow_focus_ring(base_color, elapsed);
     let block = build_block(&tokens, title, Some(glow_color));
     let inner = block.inner(area);
     Chrome {

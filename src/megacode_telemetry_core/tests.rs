@@ -1,7 +1,7 @@
 use super::*;
 
 // All of these tests mutate process-global state: the env-var opt-out tests
-// flip `ALPHACODE_NO_TELEMETRY` / `DO_NOT_TRACK`, while the session tests drive the
+// flip `MEGACODE_NO_TELEMETRY` / `DO_NOT_TRACK`, while the session tests drive the
 // global `SESSION_STATE`. They must be serialized against *each other* with a
 // single shared lock. Using two separate locks previously let an env test
 // disable telemetry (`is_enabled() == false`) while a session test was calling
@@ -9,10 +9,10 @@ use super::*;
 // as `None`; the session test's `expect(...)` panicked while holding the
 // `SESSION_STATE` lock and poisoned it, cascading into `PoisonError` failures
 // in every other session test.
-fn global_test_lock() -> crate::alphacode_base::storage::TestEnvGuard {
-    // Crate-wide test-env lock: the env-opt-out tests flip ALPHACODE_NO_TELEMETRY
-    // while other modules' tests mutate ALPHACODE_HOME in parallel runs.
-    crate::alphacode_base::storage::lock_test_env()
+fn global_test_lock() -> crate::megacode_base::storage::TestEnvGuard {
+    // Crate-wide test-env lock: the env-opt-out tests flip MEGACODE_NO_TELEMETRY
+    // while other modules' tests mutate MEGACODE_HOME in parallel runs.
+    crate::megacode_base::storage::lock_test_env()
 }
 
 struct TestHomeGuard {
@@ -22,9 +22,9 @@ struct TestHomeGuard {
 
 impl TestHomeGuard {
     fn new() -> Self {
-        let previous = std::env::var_os("ALPHACODE_HOME");
+        let previous = std::env::var_os("MEGACODE_HOME");
         let temp = tempfile::tempdir().expect("create telemetry test home");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         Self {
             previous,
             _temp: temp,
@@ -35,9 +35,9 @@ impl TestHomeGuard {
 impl Drop for TestHomeGuard {
     fn drop(&mut self) {
         if let Some(previous) = self.previous.take() {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }
@@ -90,34 +90,31 @@ fn background_delivery_queue_is_bounded() {
 
 #[test]
 fn telemetry_endpoint_uses_production_custom_domain() {
-    assert_eq!(
-        TELEMETRY_ENDPOINT,
-        "https://telemetry.alphacode.sh/v1/event"
-    );
+    assert_eq!(TELEMETRY_ENDPOINT, "https://telemetry.megacode.sh/v1/event");
 }
 
-fn lock_test_env() -> crate::alphacode_base::storage::TestEnvGuard {
+fn lock_test_env() -> crate::megacode_base::storage::TestEnvGuard {
     global_test_lock()
 }
 
-fn lock_telemetry_test_state() -> crate::alphacode_base::storage::TestEnvGuard {
+fn lock_telemetry_test_state() -> crate::megacode_base::storage::TestEnvGuard {
     global_test_lock()
 }
 
 #[test]
 fn test_opt_out_env_var() {
     let _guard = lock_test_env();
-    crate::alphacode_core::env::set_var("ALPHACODE_NO_TELEMETRY", "1");
+    crate::megacode_core::env::set_var("MEGACODE_NO_TELEMETRY", "1");
     assert!(!is_enabled());
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
 }
 
 #[test]
 fn test_do_not_track() {
     let _guard = lock_test_env();
-    crate::alphacode_core::env::set_var("DO_NOT_TRACK", "1");
+    crate::megacode_core::env::set_var("DO_NOT_TRACK", "1");
     assert!(!is_enabled());
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
 }
 
 #[test]
@@ -132,18 +129,18 @@ fn test_is_ci_detects_ci_env() {
         "GITLAB_CI",
         "CIRCLECI",
     ] {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
     assert!(
         !is_ci(),
         "expected non-CI baseline after clearing CI markers"
     );
-    crate::alphacode_core::env::set_var("CI", "true");
+    crate::megacode_core::env::set_var("CI", "true");
     assert!(
         is_ci(),
         "CI env var should mark the run as CI (gates install skip)"
     );
-    crate::alphacode_core::env::remove_var("CI");
+    crate::megacode_core::env::remove_var("CI");
     assert!(!is_ci());
 }
 
@@ -151,8 +148,8 @@ fn test_is_ci_detects_ci_env() {
 fn test_error_counters() {
     let _guard = lock_telemetry_test_state();
     let _home = TestHomeGuard::new();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
     reset_test_session();
     begin_session_with_mode("openai", "gpt-5.4", None, false);
     record_error(ErrorCategory::ProviderTimeout);
@@ -174,8 +171,8 @@ fn test_error_counters() {
 fn test_error_counter_caps_per_session() {
     let _guard = lock_telemetry_test_state();
     let _home = TestHomeGuard::new();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
     reset_test_session();
     begin_session_with_mode("openai", "gpt-5.4", None, false);
     // A runaway retry loop once logged 18k+ auth failures in one session and
@@ -482,8 +479,8 @@ fn test_session_end_event_serialization() {
 fn test_record_token_usage_aggregates_session_and_turn() {
     let _guard = lock_telemetry_test_state();
     let _home = TestHomeGuard::new();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
     reset_test_session();
     begin_session_with_mode("openai", "gpt-5.4", None, false);
     record_turn();
@@ -512,8 +509,8 @@ fn test_record_token_usage_aggregates_session_and_turn() {
 fn test_record_todo_tool_and_gates_aggregate_session_and_turn() {
     let _guard = lock_telemetry_test_state();
     let _home = TestHomeGuard::new();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
     reset_test_session();
     begin_session_with_mode("openai", "gpt-5.4", None, false);
     record_turn();
@@ -556,8 +553,8 @@ fn test_record_todo_tool_and_gates_aggregate_session_and_turn() {
 fn test_record_connection_type_buckets_transport() {
     let _guard = lock_telemetry_test_state();
     let _home = TestHomeGuard::new();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
-    crate::alphacode_core::env::remove_var("DO_NOT_TRACK");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("DO_NOT_TRACK");
     reset_test_session();
     begin_session_with_mode("openai", "gpt-5.4", None, false);
     record_connection_type("websocket/persistent-fresh");
@@ -617,8 +614,8 @@ fn test_onboarding_step_event_serialization_includes_failure_reason() {
 #[test]
 fn test_onboarding_step_milestone_key_includes_provider_and_method() {
     assert_eq!(
-        onboarding_step_milestone_key("auth_success", Some("alphacode"), Some("API key")),
-        "auth_success_alphacode_api_key"
+        onboarding_step_milestone_key("auth_success", Some("megacode"), Some("API key")),
+        "auth_success_megacode_api_key"
     );
     assert_eq!(
         onboarding_step_milestone_key("login_picker_opened", None, None),
@@ -629,9 +626,9 @@ fn test_onboarding_step_milestone_key_includes_provider_and_method() {
 #[test]
 fn test_install_marker_tracks_current_telemetry_id() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     assert!(!install_recorded_for_id("id-a"));
     mark_install_recorded("id-a");
@@ -639,18 +636,18 @@ fn test_install_marker_tracks_current_telemetry_id() {
     assert!(!install_recorded_for_id("id-b"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
 #[test]
 fn test_install_conversion_id_is_validated_and_consumed() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let path = install_conversion_id_path().expect("conversion path");
     write_private_file(&path, "11111111-2222-4333-8444-555555555555\n");
@@ -671,18 +668,18 @@ fn test_install_conversion_id_is_validated_and_consumed() {
     ));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
 #[test]
 fn test_attributed_install_bypasses_existing_install_marker() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let id = get_or_create_id().expect("telemetry id");
     mark_install_recorded(&id);
@@ -698,29 +695,29 @@ fn test_attributed_install_bypasses_existing_install_marker() {
     assert!(should_record_install_for_id(&id, conversion_id.as_deref()));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
 #[test]
 fn test_install_conversion_id_is_removed_when_telemetry_is_disabled() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
     let path = install_conversion_id_path().expect("conversion path");
     write_private_file(&path, "11111111-2222-4333-8444-555555555555\n");
 
-    crate::alphacode_core::env::set_var("ALPHACODE_NO_TELEMETRY", "1");
+    crate::megacode_core::env::set_var("MEGACODE_NO_TELEMETRY", "1");
     record_install_if_first_run();
-    crate::alphacode_core::env::remove_var("ALPHACODE_NO_TELEMETRY");
+    crate::megacode_core::env::remove_var("MEGACODE_NO_TELEMETRY");
     assert!(!path.exists());
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }

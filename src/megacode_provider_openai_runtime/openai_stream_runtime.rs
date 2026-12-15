@@ -81,19 +81,19 @@ pub(super) async fn stream_response(
     initial_status_detail: String,
     tx: mpsc::Sender<Result<StreamEvent>>,
 ) -> Result<(), OpenAIStreamFailure> {
-    use crate::alphacode_message_types::ConnectionPhase;
+    use crate::megacode_message_types::ConnectionPhase;
     let request_model = openai_request_model(request);
     let stream_started_at = Instant::now();
     log_openai_stream_lifecycle(
-        crate::alphacode_base::logging::LogLevel::Info,
+        crate::megacode_base::logging::LogLevel::Info,
         "https_request_start",
         vec![
             ("model", request_model.clone()),
             ("transport", "https".to_string()),
         ],
     );
-    let usage_snapshot = crate::alphacode_base::usage::get_openai_usage_sync();
-    crate::alphacode_base::logging::info(&format!(
+    let usage_snapshot = crate::megacode_base::usage::get_openai_usage_sync();
+    crate::megacode_base::logging::info(&format!(
         "OpenAI limit diag: starting fresh HTTPS request usage=({})",
         usage_snapshot.diagnostic_fields()
     ));
@@ -133,19 +133,19 @@ pub(super) async fn stream_response(
     };
 
     let response =
-        crate::alphacode_provider_core::transport::send_stream_request(builder.body(body))
+        crate::megacode_provider_core::transport::send_stream_request(builder.body(body))
             .await
             .context("Failed to send request to OpenAI API")
             .map_err(OpenAIStreamFailure::Other)?;
 
     let connect_ms = connect_start.elapsed().as_millis();
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "HTTP connection established in {}ms (status={})",
         connect_ms,
         response.status()
     ));
     log_openai_stream_lifecycle(
-        crate::alphacode_base::logging::LogLevel::Info,
+        crate::megacode_base::logging::LogLevel::Info,
         "https_connected",
         vec![
             ("model", request_model.clone()),
@@ -154,7 +154,7 @@ pub(super) async fn stream_response(
         ],
     );
     if response.status().is_success() && usage_snapshot.exhausted() {
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::logging::warn(&format!(
             "OpenAI limit diag: fresh HTTPS request accepted while local usage indicates exhausted usage=({})",
             usage_snapshot.diagnostic_fields()
         ));
@@ -163,11 +163,11 @@ pub(super) async fn stream_response(
     if !response.status().is_success() {
         let status = response.status();
         let retry_after =
-            crate::alphacode_provider_core::retry_after::retry_after(response.headers());
+            crate::megacode_provider_core::retry_after::retry_after(response.headers());
 
-        let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+        let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Warn,
+            crate::megacode_base::logging::LogLevel::Warn,
             "https_http_error",
             vec![
                 ("model", request_model.clone()),
@@ -189,10 +189,10 @@ pub(super) async fn stream_response(
         if let Some(reason) = classify_unavailable_model_error(status, &body)
             && let Some(model_name) = request.get("model").and_then(|m| m.as_str())
         {
-            crate::alphacode_base::provider::record_model_unavailable_for_account(
+            crate::megacode_base::provider::record_model_unavailable_for_account(
                 model_name, &reason,
             );
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Recorded OpenAI model '{}' as unavailable: {}",
                 model_name, reason
             ));
@@ -217,7 +217,7 @@ pub(super) async fn stream_response(
 
             match force_refresh_openai_token(&credentials, &refresh_token).await {
                 Ok(_) => {
-                    crate::alphacode_base::logging::info(
+                    crate::megacode_base::logging::info(
                         "OpenAI access token rejected; refreshed credentials and will retry",
                     );
                     // Surface a retryable error so the retry loop reconnects
@@ -242,7 +242,7 @@ pub(super) async fn stream_response(
             format!("OpenAI API error {}: {}", status, body)
         };
         return Err(OpenAIStreamFailure::Other(
-            crate::alphacode_provider_core::retry_after::error_with_retry_after(msg, retry_after),
+            crate::megacode_provider_core::retry_after::error_with_retry_after(msg, retry_after),
         ));
     }
 
@@ -261,7 +261,7 @@ pub(super) async fn stream_response(
     // connection (or a provider that never emits) would hang forever; with a
     // hardcoded short value, slow reasoning models that think silently for
     // minutes get cancelled prematurely. Resolved from
-    // `[provider] stream_idle_timeout_secs` / `ALPHACODE_STREAM_IDLE_TIMEOUT_SECS`
+    // `[provider] stream_idle_timeout_secs` / `MEGACODE_STREAM_IDLE_TIMEOUT_SECS`
     // (issue #434).
     use futures::StreamExt;
     let saw_message_end = loop {
@@ -270,7 +270,7 @@ pub(super) async fn stream_response(
             Ok(None) => break false,
             Err(_) => {
                 log_openai_stream_lifecycle(
-                    crate::alphacode_base::logging::LogLevel::Warn,
+                    crate::megacode_base::logging::LogLevel::Warn,
                     "https_stream_idle_timeout",
                     vec![
                         ("model", request_model.clone()),
@@ -298,7 +298,7 @@ pub(super) async fn stream_response(
                     }
                     if is_retryable_error(&message.to_lowercase()) {
                         log_openai_stream_lifecycle(
-                            crate::alphacode_base::logging::LogLevel::Warn,
+                            crate::megacode_base::logging::LogLevel::Warn,
                             "https_stream_retryable_error",
                             vec![
                                 ("model", request_model.clone()),
@@ -318,7 +318,7 @@ pub(super) async fn stream_response(
                 if tx.send(Ok(event)).await.is_err() {
                     // Receiver dropped, stop streaming
                     log_openai_stream_lifecycle(
-                        crate::alphacode_base::logging::LogLevel::Warn,
+                        crate::megacode_base::logging::LogLevel::Warn,
                         "consumer_dropped",
                         vec![
                             ("model", request_model.clone()),
@@ -337,7 +337,7 @@ pub(super) async fn stream_response(
             }
             Err(e) => {
                 log_openai_stream_lifecycle(
-                    crate::alphacode_base::logging::LogLevel::Warn,
+                    crate::megacode_base::logging::LogLevel::Warn,
                     "https_stream_error",
                     vec![
                         ("model", request_model.clone()),
@@ -355,7 +355,7 @@ pub(super) async fn stream_response(
 
     if !saw_message_end {
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Warn,
+            crate::megacode_base::logging::LogLevel::Warn,
             "https_eof_before_message_end",
             vec![
                 ("model", request_model.clone()),
@@ -366,12 +366,12 @@ pub(super) async fn stream_response(
             ],
         );
         return Err(OpenAIStreamFailure::Other(anyhow::anyhow!(
-            crate::alphacode_provider_core::turn_stream::INCOMPLETE_STREAM
+            crate::megacode_provider_core::turn_stream::INCOMPLETE_STREAM
         )));
     }
 
     log_openai_stream_lifecycle(
-        crate::alphacode_base::logging::LogLevel::Info,
+        crate::megacode_base::logging::LogLevel::Info,
         "https_stream_complete",
         vec![
             ("model", request_model),
@@ -400,7 +400,7 @@ pub(super) async fn stream_response_websocket_persistent(
     persistent_ws: Arc<Mutex<Option<PersistentWsState>>>,
     input_item_count: usize,
 ) -> Result<(), OpenAIStreamFailure> {
-    use crate::alphacode_message_types::ConnectionPhase;
+    use crate::megacode_message_types::ConnectionPhase;
     let request_model = request
         .get("model")
         .and_then(|m| m.as_str())
@@ -410,7 +410,7 @@ pub(super) async fn stream_response_websocket_persistent(
         .unwrap_or_else(|| "unknown".to_string());
     let stream_started_at = Instant::now();
     log_openai_stream_lifecycle(
-        crate::alphacode_base::logging::LogLevel::Info,
+        crate::megacode_base::logging::LogLevel::Info,
         "fresh_ws_request_start",
         vec![
             ("model", request_model_label.clone()),
@@ -420,8 +420,8 @@ pub(super) async fn stream_response_websocket_persistent(
     );
 
     let access_token = openai_access_token(&credentials).await?;
-    let usage_snapshot = crate::alphacode_base::usage::get_openai_usage_sync();
-    crate::alphacode_base::logging::info(&format!(
+    let usage_snapshot = crate::megacode_base::usage::get_openai_usage_sync();
+    crate::megacode_base::logging::info(&format!(
         "OpenAI limit diag: opening fresh persistent WS request usage=({})",
         usage_snapshot.diagnostic_fields()
     ));
@@ -468,7 +468,7 @@ pub(super) async fn stream_response_websocket_persistent(
     emit_connection_phase(&tx, ConnectionPhase::Connecting).await;
     let connect_start = std::time::Instant::now();
 
-    crate::alphacode_provider_core::request_audit::record_operation(
+    crate::megacode_provider_core::request_audit::record_operation(
         &ws_url,
         "GET",
         "websocket_connect",
@@ -488,12 +488,12 @@ pub(super) async fn stream_response_websocket_persistent(
     let (mut ws_stream, _response) = match connect_result {
         Ok((stream, response)) => {
             let connect_ms = connect_start.elapsed().as_millis();
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "WebSocket connection established in {}ms (persistent mode)",
                 connect_ms
             ));
             log_openai_stream_lifecycle(
-                crate::alphacode_base::logging::LogLevel::Info,
+                crate::megacode_base::logging::LogLevel::Info,
                 "fresh_ws_connected",
                 vec![
                     ("model", request_model_label.clone()),
@@ -545,7 +545,7 @@ pub(super) async fn stream_response_websocket_persistent(
     };
     let request_send_started_at = Instant::now();
     emit_connection_phase(&tx, ConnectionPhase::SendingRequest).await;
-    crate::alphacode_provider_core::request_audit::record_operation(
+    crate::megacode_provider_core::request_audit::record_operation(
         &ws_url,
         "WS",
         "websocket_inference",
@@ -555,7 +555,7 @@ pub(super) async fn stream_response_websocket_persistent(
         .await
         .map_err(|err| OpenAIStreamFailure::Other(anyhow::anyhow!(err)))?;
     emit_connection_phase(&tx, ConnectionPhase::WaitingForResponse).await;
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Fresh WS request sent in {}ms ({})",
         request_send_started_at.elapsed().as_millis(),
         request_input_stats.log_fields(),
@@ -634,7 +634,7 @@ pub(super) async fn stream_response_websocket_persistent(
                 WsMessage::Text(text) => {
                     if !logged_first_server_event {
                         emit_connection_phase(&tx, ConnectionPhase::Streaming).await;
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Fresh WS first server event after {}ms ({})",
                             ws_started_at.elapsed().as_millis(),
                             request_input_stats.log_fields(),
@@ -658,14 +658,14 @@ pub(super) async fn stream_response_websocket_persistent(
                             .and_then(|id| id.as_str())
                     {
                         response_id = Some(id.to_string());
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Fresh WS got response_id after {}ms: {} (will save for continuation; {})",
                             ws_started_at.elapsed().as_millis(),
                             id,
                             request_input_stats.log_fields(),
                         ));
                         if usage_snapshot.exhausted() {
-                            crate::alphacode_base::logging::warn(&format!(
+                            crate::megacode_base::logging::warn(&format!(
                                 "OpenAI limit diag: fresh WS request accepted while local usage indicates exhausted usage=({})",
                                 usage_snapshot.diagnostic_fields()
                             ));
@@ -705,7 +705,7 @@ pub(super) async fn stream_response_websocket_persistent(
                         }
                         if tx.send(Ok(event)).await.is_err() {
                             log_openai_stream_lifecycle(
-                                crate::alphacode_base::logging::LogLevel::Warn,
+                                crate::megacode_base::logging::LogLevel::Warn,
                                 "consumer_dropped",
                                 vec![
                                     ("model", request_model_label.clone()),
@@ -741,7 +741,7 @@ pub(super) async fn stream_response_websocket_persistent(
                         }
                         if tx.send(Ok(event)).await.is_err() {
                             log_openai_stream_lifecycle(
-                                crate::alphacode_base::logging::LogLevel::Warn,
+                                crate::megacode_base::logging::LogLevel::Warn,
                                 "consumer_dropped",
                                 vec![
                                     ("model", request_model_label.clone()),
@@ -794,14 +794,14 @@ pub(super) async fn stream_response_websocket_persistent(
     // Save the WebSocket connection and response_id for reuse on next turn
     if let Some(resp_id) = response_id {
         let mut guard = persistent_ws.lock().await;
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Saving persistent WS connection after {}ms (response_id={}, {})",
             ws_started_at.elapsed().as_millis(),
             resp_id,
             request_input_stats.log_fields(),
         ));
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "fresh_ws_stream_complete_saved",
             vec![
                 ("model", request_model_label.clone()),
@@ -832,11 +832,11 @@ pub(super) async fn stream_response_websocket_persistent(
             request_model_label.clone(),
         );
     } else {
-        crate::alphacode_base::logging::info(
+        crate::megacode_base::logging::info(
             "No response_id captured from WS stream; connection not saved for reuse",
         );
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Warn,
+            crate::megacode_base::logging::LogLevel::Warn,
             "fresh_ws_stream_complete_not_saved",
             vec![
                 ("model", request_model_label),
@@ -871,8 +871,8 @@ fn maybe_record_runtime_model_unavailable_from_stream_error(model: &str, message
         .or_else(|| classify_unavailable_model_error(StatusCode::FORBIDDEN, message));
 
     if let Some(reason) = reason {
-        crate::alphacode_base::provider::record_model_unavailable_for_account(model, &reason);
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::provider::record_model_unavailable_for_account(model, &reason);
+        crate::megacode_base::logging::warn(&format!(
             "Recorded OpenAI model '{}' as unavailable from stream error: {}",
             model, reason
         ));
@@ -922,8 +922,8 @@ fn classify_unavailable_model_error(status: StatusCode, body: &str) -> Option<St
 /// Check if an error is transient and should be retried
 pub(super) fn is_retryable_error(error_str: &str) -> bool {
     if error_str.starts_with("rate limited")
-        || crate::alphacode_provider_core::retry::embedded_http_status(error_str) == Some(429)
-        || crate::alphacode_provider_core::retry::is_hard_quota_error(error_str)
+        || crate::megacode_provider_core::retry::embedded_http_status(error_str) == Some(429)
+        || crate::megacode_provider_core::retry::is_hard_quota_error(error_str)
     {
         return false;
     }
@@ -933,7 +933,7 @@ pub(super) fn is_retryable_error(error_str: &str) -> bool {
     // TLS BadRecordMac / fatal-alert, TLS handshake EOF, DNS/route failures,
     // and HTTP/2 stream/protocol faults). Keeping the OpenAI path delegated
     // here ensures retry behavior is unified across providers (issue #338).
-    crate::alphacode_provider_core::is_transient_transport_error(error_str)
+    crate::megacode_provider_core::is_transient_transport_error(error_str)
         // OpenAI-specific transport wrapper.
         || error_str.contains("failed to send request to openai api")
         // Stream/decode errors specific to the OpenAI streaming runtime.

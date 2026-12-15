@@ -36,7 +36,9 @@ static READ_CACHE: LazyLock<Mutex<ReadCacheState>> =
 
 /// Always-on FileTime tracking: remembers `(mtime_nanos, byte_len)` for each
 /// file read in a session so external edits on disk never get silently overwritten.
-static FILE_TIME_STAMPS: LazyLock<Mutex<HashMap<(String, PathBuf), (u128, u64)>>> =
+type FileTimeStampMap = HashMap<(String, PathBuf), (u128, u64)>;
+
+static FILE_TIME_STAMPS: LazyLock<Mutex<FileTimeStampMap>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub fn record_file_read(session_id: &str, path: &Path, metadata: &std::fs::Metadata) {

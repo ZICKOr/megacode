@@ -150,10 +150,10 @@ impl App {
     #[cfg(unix)]
     fn current_native_scroll_snapshot(&self) -> PaneSnapshot {
         let mut panes = Vec::new();
-        if let Some(layout) = crate::alphacode_tui::tui::ui::last_layout_snapshot() {
+        if let Some(layout) = crate::megacode_tui::tui::ui::last_layout_snapshot() {
             if self.chat_native_scrollbar {
                 let viewport = layout.messages_area.height as usize;
-                let max_scroll = crate::alphacode_tui::tui::ui::last_max_scroll();
+                let max_scroll = crate::megacode_tui::tui::ui::last_max_scroll();
                 let position = if self.auto_scroll_paused {
                     self.scroll_offset.min(max_scroll)
                 } else {
@@ -176,14 +176,14 @@ impl App {
             {
                 let viewport = area.height as usize;
                 let content_length =
-                    crate::alphacode_tui::tui::ui::pinned_pane_total_lines().max(viewport);
+                    crate::megacode_tui::tui::ui::pinned_pane_total_lines().max(viewport);
                 panes.push(PaneState {
                     kind: PaneKind::SidePanel,
                     x: area.x,
                     y: area.y,
                     width: area.width,
                     height: area.height,
-                    position: crate::alphacode_tui::tui::ui::last_diff_pane_effective_scroll(),
+                    position: crate::megacode_tui::tui::ui::last_diff_pane_effective_scroll(),
                     content_length,
                     viewport_length: viewport,
                 });
@@ -212,7 +212,7 @@ fn spawn_bridge_thread(
     stop: Arc<AtomicBool>,
 ) -> Option<JoinHandle<()>> {
     match thread::Builder::new()
-        .name("alphacode-handterm-scroll".to_string())
+        .name("megacode-handterm-scroll".to_string())
         .spawn(move || bridge_thread(socket_path, updates_rx, commands_tx, stop))
     {
         Ok(thread) => Some(thread),

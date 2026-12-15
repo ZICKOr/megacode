@@ -1,15 +1,15 @@
-use crate::alphacode_message_types::{ContentBlock, Message, Role, ToolCall};
+use crate::megacode_message_types::{ContentBlock, Message, Role, ToolCall};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
-/// Identifies a session to resume, across the agent backends alphacode can import
+/// Identifies a session to resume, across the agent backends megacode can import
 /// from. This is pure data (only ids/paths) with no UI dependency; it lives in
-/// `alphacode-session-types` so the foundation/import layer can match on it without
-/// depending on any `alphacode-tui-*` crate. The session-picker UI re-exports it.
+/// `megacode-session-types` so the foundation/import layer can match on it without
+/// depending on any `megacode-tui-*` crate. The session-picker UI re-exports it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ResumeTarget {
-    AlphacodeSession {
+    MegacodeSession {
         session_id: String,
     },
     ClaudeCodeSession {
@@ -36,7 +36,7 @@ pub enum ResumeTarget {
 impl ResumeTarget {
     pub fn stable_id(&self) -> &str {
         match self {
-            Self::AlphacodeSession { session_id } => session_id,
+            Self::MegacodeSession { session_id } => session_id,
             Self::ClaudeCodeSession { session_id, .. } => session_id,
             Self::CodexSession { session_id, .. } => session_id,
             Self::PiSession { session_path } => session_path,
@@ -189,9 +189,9 @@ pub struct EnvSnapshot {
     pub working_dir: Option<String>,
     pub provider: String,
     pub model: String,
-    pub alphacode_version: String,
-    pub alphacode_git_hash: Option<String>,
-    pub alphacode_git_dirty: Option<bool>,
+    pub megacode_version: String,
+    pub megacode_git_hash: Option<String>,
+    pub megacode_git_dirty: Option<bool>,
     pub os: String,
     pub arch: String,
     pub pid: u32,
@@ -686,8 +686,8 @@ pub struct SessionSearchResult {
 #[derive(Debug, Clone, Default)]
 pub struct SessionSearchReport {
     pub results: Vec<SessionSearchResult>,
-    pub scanned_alphacode_sessions: usize,
-    pub candidate_alphacode_sessions: usize,
+    pub scanned_megacode_sessions: usize,
+    pub candidate_megacode_sessions: usize,
     pub scanned_external_sessions: usize,
     pub external_sources: Vec<&'static str>,
     pub read_errors: usize,
@@ -727,9 +727,9 @@ pub fn format_session_search_results(
     ));
 
     output.push_str(&format!(
-        "_Scanned: {} Alphacode sessions ({} candidates), {} external sessions{}{}._\n\n",
-        report.scanned_alphacode_sessions,
-        report.candidate_alphacode_sessions,
+        "_Scanned: {} Megacode sessions ({} candidates), {} external sessions{}{}._\n\n",
+        report.scanned_megacode_sessions,
+        report.candidate_megacode_sessions,
         report.scanned_external_sessions,
         if report.external_sources.is_empty() {
             String::new()
@@ -1029,11 +1029,11 @@ mod session_search_tests {
             "/TMP/project"
         ));
         assert!(session_search_working_dir_matches(
-            "/workspace/alphacode",
-            "alphacode"
+            "/workspace/megacode",
+            "megacode"
         ));
         assert!(!session_search_working_dir_matches(
-            "/workspace/alphacode",
+            "/workspace/megacode",
             "/workspace/other"
         ));
     }

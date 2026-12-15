@@ -4,7 +4,7 @@ use std::io::Write;
 /// Faithful, real-home measurement of the per-frame onboarding cost.
 /// Ignored by default (depends on local ~/.codex and ~/.claude contents).
 /// Run with:
-///   cargo test -p alphacode-tui --lib onboarding_suggestion_scan_cost -- --ignored --nocapture
+///   cargo test -p megacode-tui --lib onboarding_suggestion_scan_cost -- --ignored --nocapture
 #[test]
 #[ignore]
 fn onboarding_suggestion_scan_cost() {
@@ -66,8 +66,8 @@ fn parses_codex_input_text_blocks() {
     let path = temp.path().join("codex.jsonl");
     std::fs::write(
             &path,
-            r#"{"type":"session_meta","payload":{"id":"sid","cwd":"/home/jeremy/alphacode"}}
-{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"check in on alphacode"}]}}
+            r#"{"type":"session_meta","payload":{"id":"sid","cwd":"/home/jeremy/megacode"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"check in on megacode"}]}}
 "#,
         )
         .expect("write fixture");
@@ -77,9 +77,9 @@ fn parses_codex_input_text_blocks() {
     assert_eq!(candidate.session_id.as_deref(), Some("sid"));
     assert_eq!(
         candidate.working_dir.as_deref(),
-        Some("/home/jeremy/alphacode")
+        Some("/home/jeremy/megacode")
     );
-    assert_eq!(candidate.context.as_deref(), Some("check in on alphacode"));
+    assert_eq!(candidate.context.as_deref(), Some("check in on megacode"));
 }
 
 #[test]

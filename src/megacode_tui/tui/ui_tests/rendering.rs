@@ -4,7 +4,7 @@ use super::*;
 fn empty_chat_renders_the_setup_guide_without_generic_starters() {
     let _lock = viewport_snapshot_test_lock();
     for (width, height) in [(64, 18), (80, 32), (120, 32)] {
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let state = TestState {
             suppress_info_widgets: true,
             ..Default::default()
@@ -58,7 +58,7 @@ fn workspace_identity_stays_visible_when_the_transcript_scrolls() {
             "C:/projects/audit-workspace",
         ),
     ] {
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let state = TestState {
             input: "composer sentinel".into(),
             provider_model: Some("gpt-5.2".into()),
@@ -83,9 +83,9 @@ fn workspace_identity_stays_visible_when_the_transcript_scrolls() {
         // the separator blank), then the identity strip. It must look the
         // same with an empty transcript and with a scrolled one: the band
         // is a fixed chunk above the messages area, not transcript content.
-        let identity_row = crate::alphacode_brand::WORDMARK_BLOCK.len() + 1;
+        let identity_row = crate::megacode_brand::WORDMARK_BLOCK.len() + 1;
         assert!(
-            rows[0].contains(crate::alphacode_brand::WORDMARK_BLOCK[0].trim()),
+            rows[0].contains(crate::megacode_brand::WORDMARK_BLOCK[0].trim()),
             "logo: {}",
             rows[0]
         );
@@ -120,7 +120,7 @@ fn workspace_identity_stays_visible_when_the_transcript_scrolls() {
 #[test]
 fn user_prompt_rows_have_no_stray_bar_on_the_right_edge() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
     let state = TestState {
         provider_model: Some("gpt-5.2".into()),
         working_dir: Some("C:/projects/audit-workspace".into()),
@@ -217,7 +217,7 @@ fn compact_header_shows_the_provider_when_the_short_model_leaves_room() {
     terminal.draw(|frame| draw_inner(frame, &state)).unwrap();
     let buffer = terminal.backend().buffer();
     let row: String = (0..29).map(|x| buffer[(x, 0)].symbol()).collect();
-    assert!(row.contains("AlphaCode · GPT-4o · Gateway"), "{row}");
+    assert!(row.contains("MegaCode · GPT-4o · Gateway"), "{row}");
 }
 
 #[test]
@@ -422,7 +422,7 @@ fn test_render_rounded_box_long_title_keeps_body_width_in_sync() {
 
 #[test]
 fn test_render_direct_message_as_compact_agent_row() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("DM from fox", "Can you take parser tests?");
 
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -440,7 +440,7 @@ fn test_render_direct_message_as_compact_agent_row() {
 
 #[test]
 fn test_render_swarm_message_matches_exact_compact_snapshot() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("Task · sheep", "Implement compaction asymptotic fixes");
 
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -454,7 +454,7 @@ fn test_render_swarm_message_matches_exact_compact_snapshot() {
 
 #[test]
 fn test_render_swarm_await_as_compact_rail_free_summary() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("🐝 Swarm await", "✓ 2/2");
 
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -466,7 +466,7 @@ fn test_render_swarm_await_as_compact_rail_free_summary() {
 
 #[test]
 fn test_render_swarm_await_wake_message_as_compact_rail_free_summary() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::background_task(
         "🐝 **Swarm await finished**\n\nAll members done. All 1 members are done: sabertooth\n\nMember statuses:\n  ✓ sabertooth (completed)\n\nCompletion reports:\n\n--- sabertooth (completed) ---\nAwait UI demo complete."
             .to_string(),
@@ -482,7 +482,7 @@ fn test_render_swarm_await_wake_message_as_compact_rail_free_summary() {
 
 #[test]
 fn test_render_swarm_message_trims_extra_newlines() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("Broadcast · coordinator", "\n\nPlan updated\n\n");
 
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -494,7 +494,7 @@ fn test_render_swarm_message_trims_extra_newlines() {
 
 #[test]
 fn test_render_channel_and_shared_context_as_compact_agent_rows() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
 
     let channel = DisplayMessage::swarm("#dev · fox", "Can someone review this?");
     let context = DisplayMessage::swarm("Shared context · fox", "branch = feature/auth");
@@ -514,8 +514,8 @@ fn test_render_channel_and_shared_context_as_compact_agent_rows() {
 
 #[test]
 fn test_render_file_activity_as_collapsible_compact_row() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
-    let content = crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
+    let content = crate::megacode_tui_messages::encode_collapsible_swarm_content(
         "src/auth.rs · modified",
         "```text\n-old\n+new\n```",
     );
@@ -532,7 +532,7 @@ fn test_render_file_activity_as_collapsible_compact_row() {
 
 #[test]
 fn test_render_file_conflict_places_warning_before_agent() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("File conflict · fox", "src/auth.rs · concurrent edits");
 
     let rendered = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off)
@@ -545,7 +545,7 @@ fn test_render_file_conflict_places_warning_before_agent() {
 
 #[test]
 fn test_render_swarm_message_uses_agent_emoji_for_assignments() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::swarm("Task · sheep", "Implement compaction asymptotic fixes");
 
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -556,8 +556,8 @@ fn test_render_swarm_message_uses_agent_emoji_for_assignments() {
 
 #[test]
 fn test_render_swarm_message_centered_mode_left_aligns_with_shared_padding() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
 
     let msg = DisplayMessage::swarm("Plan · sheep", "4 items · v1");
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -580,13 +580,13 @@ fn test_render_swarm_message_centered_mode_left_aligns_with_shared_padding() {
         );
     }
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn test_render_swarm_message_centered_mode_keeps_task_icon_and_padding() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
 
     let msg = DisplayMessage::swarm("Task · sheep", "Implement compaction asymptotic fixes");
     let lines = render_swarm_message(&msg, 80, crate::config::DiffDisplayMode::Off);
@@ -601,17 +601,17 @@ fn test_render_swarm_message_centered_mode_keeps_task_icon_and_padding() {
         "🐑 Implement compaction asymptotic fixes"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn test_render_swarm_message_centered_mode_keeps_file_activity_preview_centered_when_diff_wraps() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
 
     let msg = DisplayMessage::swarm(
         "File activity · rose",
-        "`…/alphacode/src/server/comm_sync.rs`
+        "`…/megacode/src/server/comm_sync.rs`
 
 Modified via apply_patch
 
@@ -642,7 +642,7 @@ Modified via apply_patch
         "expected diff preview to remain visible after wrapping: {rendered:?}"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
@@ -707,7 +707,7 @@ fn test_render_memory_tiles_allows_boxes_below_other_boxes() {
         ),
         (
             "preference".to_string(),
-            "User prefers quick verification that alphacode is up-to-date.".to_string(),
+            "User prefers quick verification that megacode is up-to-date.".to_string(),
         ),
         ("fact".to_string(), "Jeremy".to_string()),
         (
@@ -897,7 +897,7 @@ fn test_light_theme_adapted_frame_has_readable_contrast() {
         let (r, g, b) = match c {
             ratatui::style::Color::Rgb(r, g, b) => (r, g, b),
             ratatui::style::Color::Indexed(n) => {
-                crate::alphacode_tui::tui::color_support::indexed_to_rgb(n)
+                crate::megacode_tui::tui::color_support::indexed_to_rgb(n)
             }
             _ => return None,
         };
@@ -933,10 +933,10 @@ fn test_light_theme_adapted_frame_has_readable_contrast() {
     let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
     terminal
         .draw(|frame| {
-            crate::alphacode_tui::tui::ui::draw(frame, &state);
-            crate::alphacode_tui_style::theme_mode::adapt_buffer(
+            crate::megacode_tui::tui::ui::draw(frame, &state);
+            crate::megacode_tui_style::theme_mode::adapt_buffer(
                 frame.buffer_mut(),
-                crate::alphacode_tui_style::ThemeMode::Light,
+                crate::megacode_tui_style::ThemeMode::Light,
             );
         })
         .expect("draw");
@@ -969,14 +969,14 @@ fn test_light_theme_adapted_frame_has_readable_contrast() {
 
 /// End-to-end proof that `[display.colors]` reaches a real rendered frame.
 ///
-/// The unit tests in `alphacode-tui-style` cover the substitution in isolation, but
+/// The unit tests in `megacode-tui-style` cover the substitution in isolation, but
 /// the thing a user actually cares about is whether configuring a color changes
 /// what the TUI paints. This renders a real frame through `ui::draw`, so it also
 /// guards the hook's presence and its ordering relative to the light/dark pass.
 #[test]
 fn test_configured_palette_recolors_a_real_rendered_frame() {
     fn render() -> ratatui::buffer::Buffer {
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let messages = vec![
             DisplayMessage {
                 role: "user".into(),
@@ -1003,29 +1003,29 @@ fn test_configured_palette_recolors_a_real_rendered_frame() {
         let backend = ratatui::backend::TestBackend::new(80, 24);
         let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
             .expect("draw");
         terminal.backend().buffer().clone()
     }
 
-    let _lock = crate::alphacode_tui::tui::ui::render_state_test_lock();
+    let _lock = crate::megacode_tui::tui::ui::render_state_test_lock();
 
     // The palette is process-global, so always restore it, even on failure.
     struct Restore;
     impl Drop for Restore {
         fn drop(&mut self) {
-            crate::alphacode_tui_style::set_palette(crate::alphacode_tui_style::Palette::default());
+            crate::megacode_tui_style::set_palette(crate::megacode_tui_style::Palette::default());
         }
     }
     let _restore = Restore;
 
-    crate::alphacode_tui_style::set_palette(crate::alphacode_tui_style::Palette::default());
+    crate::megacode_tui_style::set_palette(crate::megacode_tui_style::Palette::default());
     let baseline = render();
 
     // Recolor the user role to a color nothing in the default palette is near.
-    let mut palette = crate::alphacode_tui_style::Palette::default();
-    palette.set(crate::alphacode_tui_style::Role::User, (250, 40, 200));
-    crate::alphacode_tui_style::set_palette(palette);
+    let mut palette = crate::megacode_tui_style::Palette::default();
+    palette.set(crate::megacode_tui_style::Role::User, (250, 40, 200));
+    crate::megacode_tui_style::set_palette(palette);
     let configured = render();
 
     assert_ne!(
@@ -1058,7 +1058,7 @@ fn test_configured_palette_recolors_a_real_rendered_frame() {
 
     // And the default palette must render identically to no palette at all,
     // which is what keeps existing users' terminals looking the same.
-    crate::alphacode_tui_style::set_palette(crate::alphacode_tui_style::Palette::default());
+    crate::megacode_tui_style::set_palette(crate::megacode_tui_style::Palette::default());
     assert_eq!(
         baseline,
         render(),

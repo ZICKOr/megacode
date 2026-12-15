@@ -19,20 +19,20 @@ Requirements: **Rust 1.94.1** (pinned in `rust-toolchain.toml`, edition 2024) an
 
 All first-party code lives under `src/`. The crate is intentionally monolithic
 (fewer workspace rebuilds) and is split into focused module trees. The
-naming convention is `alphacode_<area>_<role>` so contributors can navigate
+naming convention is `megacode_<area>_<role>` so contributors can navigate
 by file path.
 
 | Module | Responsibility |
 | --- | --- |
-| `alphacode_core` | Provider-agnostic trait types and shared state |
-| `alphacode_base` | System prompt, prompt builder, capability enum |
-| `alphacode_app_core` | Agent loop, tools, autonomous layer, server protocol |
-| `alphacode_tui*` | Terminal UI: rendering, widgets, style, animations |
-| `alphacode_tool_core` / `alphacode_tool_types` | The `Tool` trait and shared tool types |
-| `alphacode_provider_*` | Per-provider runtimes (Anthropic, OpenAI, Gemini, …) |
-| `alphacode_auth_*` | Per-provider OAuth flows |
-| `alphacode_swarm_core` | Multi-agent coordination (task DAG, deep/light modes) |
-| `alphacode_modules` | High-level autonomous modules (Main Brain, planner, …) |
+| `megacode_core` | Provider-agnostic trait types and shared state |
+| `megacode_base` | System prompt, prompt builder, capability enum |
+| `megacode_app_core` | Agent loop, tools, autonomous layer, server protocol |
+| `megacode_tui*` | Terminal UI: rendering, widgets, style, animations |
+| `megacode_tool_core` / `megacode_tool_types` | The `Tool` trait and shared tool types |
+| `megacode_provider_*` | Per-provider runtimes (Anthropic, OpenAI, Gemini, …) |
+| `megacode_auth_*` | Per-provider OAuth flows |
+| `megacode_swarm_core` | Multi-agent coordination (task DAG, deep/light modes) |
+| `megacode_modules` | High-level autonomous modules (Main Brain, planner, …) |
 | `cli` | Command-line entrypoint + subcommand dispatch |
 
 For a deeper tour of how the pieces fit together, see
@@ -59,7 +59,7 @@ For a deeper tour of how the pieces fit together, see
 
 Please use the **Bug report** issue template and include:
 
-1. `alphacode --version` output
+1. `megacode --version` output
 2. The exact command you ran
 3. Expected vs. actual behavior
 4. The minimal reproduction (a snippet, a repo, or a transcript)

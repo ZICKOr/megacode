@@ -39,7 +39,7 @@ pub struct RestoreSnapshotResult {
 }
 
 pub fn snapshot_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("restart-snapshot.json"))
+    Ok(crate::storage::megacode_dir()?.join("restart-snapshot.json"))
 }
 
 pub fn save_current_snapshot() -> Result<RestartSnapshot> {

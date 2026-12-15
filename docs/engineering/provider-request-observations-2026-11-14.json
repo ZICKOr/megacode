@@ -1,5 +1,5 @@
 {
-  "source": "C:\\Users\\or0to\\.alphacode\\logs\\alphacode-2026-11-14.log",
+  "source": "C:\\Users\\or0to\\.megacode\\logs\\megacode-2026-11-14.log",
   "metric": "logged OpenAI-compatible stream attempts, not verified HTTP sends",
   "total": 635,
   "active_minutes": 225,

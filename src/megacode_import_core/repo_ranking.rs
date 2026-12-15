@@ -1,9 +1,9 @@
 //! Rank the repositories a user works in most, from the working directories
-//! recorded across their agent sessions (alphacode + imported Claude/Codex/etc.).
+//! recorded across their agent sessions (megacode + imported Claude/Codex/etc.).
 //!
 //! The motivating use case is one-time keybinding setup: during auto-import we
 //! want to guess a user's top project directories so we can offer to bind global
-//! launch hotkeys (e.g. `Cmd+[`, `Cmd+]`) to "open alphacode here". The ranking is a
+//! launch hotkeys (e.g. `Cmd+[`, `Cmd+]`) to "open megacode here". The ranking is a
 //! pure function over `(working_dir, last_used)` observations so it can be unit
 //! tested without touching the filesystem, and a thin [`resolve_git_root`]
 //! helper folds subdirectories into their repository root.
@@ -63,7 +63,7 @@ pub struct RankOptions {
     /// sessions) so old-but-frequent repos still register.
     pub floor_weight: f64,
     /// Paths to exclude entirely (exact match after normalization). Typically
-    /// the user's home directory, which is noise from launching alphacode at `$HOME`.
+    /// the user's home directory, which is noise from launching megacode at `$HOME`.
     pub excluded_paths: Vec<PathBuf>,
     /// When true, only keep candidates whose resolved path is an actual git
     /// root (i.e. [`resolve_git_root`] found a `.git`). Raw, non-repo working
@@ -297,13 +297,13 @@ pub fn half_life_from_duration(d: Duration) -> f64 {
 }
 
 /// A planned global launch hotkey: a chord plus the directory it should open
-/// alphacode in. Produced by [`build_launch_hotkey_plan`] from a ranking, then
+/// megacode in. Produced by [`build_launch_hotkey_plan`] from a ranking, then
 /// persisted to config so the mapping is baked once and does not move around.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedHotkey {
-    /// alphacode-style chord string, e.g. `cmd+;` or `cmd+[`.
+    /// megacode-style chord string, e.g. `cmd+;` or `cmd+[`.
     pub chord: String,
-    /// Absolute directory the hotkey opens alphacode in.
+    /// Absolute directory the hotkey opens megacode in.
     pub dir: String,
     /// Short human label (usually the repo's directory name) for notices.
     pub label: String,
@@ -368,7 +368,7 @@ fn dir_label(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-/// Scan a alphacode sessions directory and extract one [`SessionLocation`] per
+/// Scan a megacode sessions directory and extract one [`SessionLocation`] per
 /// session file that records a `working_dir`.
 ///
 /// This is deliberately lightweight: it reads each `*.json` (skipping `.bak`
@@ -376,7 +376,7 @@ fn dir_label(path: &str) -> String {
 /// the recency timestamp, and skips anything it cannot parse. Returns an empty
 /// vec if the directory is missing. The function is filesystem-facing but kept
 /// here so callers get session collection + ranking from one module.
-pub fn collect_alphacode_session_locations(sessions_dir: &Path) -> Vec<SessionLocation> {
+pub fn collect_megacode_session_locations(sessions_dir: &Path) -> Vec<SessionLocation> {
     use std::fs;
 
     let Ok(entries) = fs::read_dir(sessions_dir) else {
@@ -412,7 +412,7 @@ pub fn collect_alphacode_session_locations(sessions_dir: &Path) -> Vec<SessionLo
     out
 }
 
-/// Compute the baked launch-hotkey plan from a alphacode sessions directory.
+/// Compute the baked launch-hotkey plan from a megacode sessions directory.
 ///
 /// Convenience wrapper that scans `sessions_dir`, ranks the repos (excluding
 /// `home`, requiring real git roots), and assigns the default chord layout. Pass
@@ -423,7 +423,7 @@ pub fn plan_launch_hotkeys_from_sessions(
     home: &Path,
     now: DateTime<Utc>,
 ) -> Vec<PlannedHotkey> {
-    let locations = collect_alphacode_session_locations(sessions_dir);
+    let locations = collect_megacode_session_locations(sessions_dir);
     let opts = RankOptions {
         excluded_paths: vec![home.to_path_buf()],
         ..RankOptions::default()
@@ -665,7 +665,7 @@ mod tests {
     #[test]
     fn plan_assigns_top_repo_home_then_next_repos() {
         let ranked = vec![
-            repo("/u/jeremy/alphacode", 600.0),
+            repo("/u/jeremy/megacode", 600.0),
             repo("/u/jeremy/scrollwm", 100.0),
             repo("/u/jeremy/sideproj", 50.0),
             repo("/u/jeremy/fourth", 10.0),
@@ -679,7 +679,7 @@ mod tests {
         // Slots: top, home, #2, #3, #4 -> 5 chords total.
         assert_eq!(plan.len(), 5);
         assert_eq!(plan[0].chord, "cmd+;");
-        assert_eq!(plan[0].dir, "/u/jeremy/alphacode");
+        assert_eq!(plan[0].dir, "/u/jeremy/megacode");
         assert_eq!(plan[1].chord, "cmd+'");
         assert_eq!(plan[1].dir, "/u/jeremy");
         assert_eq!(plan[1].label, "home");
@@ -695,15 +695,15 @@ mod tests {
     fn plan_skips_home_if_it_appears_in_ranking() {
         let ranked = vec![
             repo("/u/jeremy", 999.0), // home ranked #1, should not take a repo slot
-            repo("/u/jeremy/alphacode", 600.0),
+            repo("/u/jeremy/megacode", 600.0),
         ];
         let plan = build_launch_hotkey_plan(
             Path::new("/u/jeremy"),
             &ranked,
             &DEFAULT_LAUNCH_HOTKEY_CHORDS,
         );
-        // Top repo slot is alphacode (home filtered out), then home gets cmd+'.
-        assert_eq!(plan[0].dir, "/u/jeremy/alphacode");
+        // Top repo slot is megacode (home filtered out), then home gets cmd+'.
+        assert_eq!(plan[0].dir, "/u/jeremy/megacode");
         assert_eq!(plan[1].dir, "/u/jeremy");
         // No duplicate dir bound to two chords.
         let mut dirs: Vec<&str> = plan.iter().map(|p| p.dir.as_str()).collect();
@@ -744,7 +744,7 @@ mod tests {
         };
         write(
             "session_a.json",
-            r#"{"working_dir":"/Users/jeremy/alphacode-github","id":"a"}"#,
+            r#"{"working_dir":"/Users/jeremy/megacode-github","id":"a"}"#,
         );
         write(
             "session_b.json",
@@ -757,12 +757,12 @@ mod tests {
         // Not JSON -> skipped.
         write("notes.json", "this is not json");
 
-        let mut locs = collect_alphacode_session_locations(dir.path());
+        let mut locs = collect_megacode_session_locations(dir.path());
         locs.sort_by(|a, b| a.working_dir.cmp(&b.working_dir));
         let dirs: Vec<&str> = locs.iter().map(|l| l.working_dir.as_str()).collect();
         assert_eq!(
             dirs,
-            vec!["/Users/jeremy/alphacode-github", "/Users/jeremy/scrollwm"]
+            vec!["/Users/jeremy/megacode-github", "/Users/jeremy/scrollwm"]
         );
         // mtime-derived timestamp is populated.
         assert!(locs.iter().all(|l| l.last_used.is_some()));
@@ -770,8 +770,7 @@ mod tests {
 
     #[test]
     fn collect_missing_dir_is_empty() {
-        let locs =
-            collect_alphacode_session_locations(Path::new("/nonexistent/alphacode/sessions"));
+        let locs = collect_megacode_session_locations(Path::new("/nonexistent/megacode/sessions"));
         assert!(locs.is_empty());
     }
 }

@@ -64,13 +64,13 @@ pub(super) fn body_prose_lines(text: &str) -> Vec<String> {
         let t = t.replace("  •  ", " ").replace(" • ", " ");
         // Last of the same kind: decorative *framing* on the edges of a text
         // line -- the box-drawing corners of the version banner
-        // (`┌ Alphacode v1.0.52-test ┐`), the rules bracketing a title
-        // (`─── Welcome to alphacode ───`), and the sparkle in front of the
-        // logo (`✨ alphacode`). These are the last three lines the Tier 10
+        // (`┌ Megacode v1.0.52-test ┐`), the rules bracketing a title
+        // (`─── Welcome to megacode ───`), and the sparkle in front of the
+        // logo (`✨ megacode`). These are the last three lines the Tier 10
         // `no_unicode_dependence` scan counted, at 9 glyphs.
         //
         // The alpha-ratio test below is what the file uses to recognise "art",
-        // and it cannot see these: `Alphacode v1.0.52-test` is mostly letters,
+        // and it cannot see these: `Megacode v1.0.52-test` is mostly letters,
         // so the banner scored 0.56 and was kept as prose. The text itself is
         // kept -- a version string and a title are readable content and still
         // belong in the reading-load analysis -- and only the framing goes, on
@@ -242,7 +242,7 @@ pub(super) fn looks_like_instruction(line: &str) -> bool {
         || lower.starts_with("select ")
         || lower.starts_with("pick ")
         || lower.starts_with("run ")
-        // A "<command>" CTA: alphacode phrases these as both "run /login" and
+        // A "<command>" CTA: megacode phrases these as both "run /login" and
         // "type /login", so recognize both spellings of the same directive.
         || lower.contains("run /")
         || lower.contains("type /")
@@ -371,8 +371,8 @@ pub(super) fn tier8_metrics() -> Tier8Metrics {
     // candidate list, uncheck it with 'n', commit with Enter, and confirm we
     // left the import phase. ----
     let no_repeated_prompt = {
-        use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-        use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+        use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+        use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -419,7 +419,7 @@ pub(super) fn tier8_metrics() -> Tier8Metrics {
         app.begin_onboarding_flow_at_login();
         if let Some(flow) = app.onboarding_flow.as_mut() {
             let past = std::time::Instant::now()
-                - (crate::alphacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT
+                - (crate::megacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT
                     + std::time::Duration::from_secs(1));
             flow.phase = OnboardingPhase::ContinuePrompt {
                 cli: ExternalCli::Codex,
@@ -467,7 +467,7 @@ pub(super) fn tier8_score_w(m: &Tier8Metrics, w: &Tier8Weights) -> f64 {
 }
 
 pub(super) fn tier9_metrics() -> Tier9Metrics {
-    use crate::alphacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT;
+    use crate::megacode_tui::tui::app::onboarding_flow::DECISION_TIMEOUT;
     let timeout_secs = DECISION_TIMEOUT.as_secs() as f64;
 
     // ---- countdown_adequacy: read budget of each TIMED screen vs the timeout.
@@ -508,8 +508,8 @@ pub(super) fn tier9_metrics() -> Tier9Metrics {
 
 /// The set of timed (auto-advancing) screens, rendered from the real app.
 pub(super) fn timed_phase_screens() -> Vec<ScreenMetrics> {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
     let review =
         ImportReview::new(vec![ExternalAuthReviewCandidate::fixture("OpenAI/Codex", "Codex auth.json")])
             .unwrap();
@@ -529,8 +529,8 @@ pub(super) fn timed_phase_screens() -> Vec<ScreenMetrics> {
 /// Drive the real key handler for each timed phase and confirm an immediate
 /// commit key is honored (so the timeout is a ceiling, never a forced wait).
 pub(super) fn timed_phases_accept_immediate_commit() -> bool {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
     use crossterm::event::KeyCode;
 
     // Import walkthrough: 'y' commits the current candidate immediately. Use two
@@ -655,7 +655,7 @@ pub(super) fn selection_uses_noncolor_attribute() -> bool {
         terminal
             .draw(|frame| {
                 let area = frame.area();
-                crate::alphacode_tui::tui::ui::draw_onboarding_welcome_for_tests(frame, &app, area);
+                crate::megacode_tui::tui::ui::draw_onboarding_welcome_for_tests(frame, &app, area);
             })
             .ok()?;
         let buf = terminal.backend().buffer().clone();
@@ -714,7 +714,7 @@ pub(super) fn action_row_follows_prose() -> bool {
     let lines: Vec<&str> = text.lines().collect();
     let prose_idx = lines.iter().position(|l| {
         let lc = l.to_ascii_lowercase();
-        lc.contains("welcome to alphacode") || lc.contains("log in")
+        lc.contains("welcome to megacode") || lc.contains("log in")
     });
     let action_idx = lines.iter().position(|l| {
         let lc = l.to_ascii_lowercase();

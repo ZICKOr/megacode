@@ -99,16 +99,16 @@ impl App {
             return self.handle_debug_command("screen-json-normalized");
         }
         if cmd == "enable" || cmd == "debug-enable" {
-            crate::alphacode_tui::tui::visual_debug::enable();
+            crate::megacode_tui::tui::visual_debug::enable();
             return "Visual debugging enabled.".to_string();
         }
         if cmd == "disable" || cmd == "debug-disable" {
-            crate::alphacode_tui::tui::visual_debug::disable();
+            crate::megacode_tui::tui::visual_debug::disable();
             return "Visual debugging disabled.".to_string();
         }
         if cmd == "status" {
-            let enabled = crate::alphacode_tui::tui::visual_debug::is_enabled();
-            let overlay = crate::alphacode_tui::tui::visual_debug::overlay_enabled();
+            let enabled = crate::megacode_tui::tui::visual_debug::is_enabled();
+            let overlay = crate::megacode_tui::tui::visual_debug::overlay_enabled();
             return serde_json::json!({
                 "visual_debug_enabled": enabled,
                 "visual_debug_overlay": overlay
@@ -130,25 +130,25 @@ impl App {
             // Anchor-stability report: jarring transcript motion (repositions,
             // insertions above, big pops, blinks, mass reflows) per rendered
             // frame, with expected motion (scroll/resize/tail-follow) excluded.
-            return crate::alphacode_tui::tui::ui::smoothness_report_json();
+            return crate::megacode_tui::tui::ui::smoothness_report_json();
         }
         if cmd == "smoothness:reset" {
-            crate::alphacode_tui::tui::ui::smoothness_reset();
+            crate::megacode_tui::tui::ui::smoothness_reset();
             return "OK: smoothness stats reset".to_string();
         }
         if cmd == "overlay" || cmd == "overlay:status" {
-            let overlay = crate::alphacode_tui::tui::visual_debug::overlay_enabled();
+            let overlay = crate::megacode_tui::tui::visual_debug::overlay_enabled();
             return serde_json::json!({
                 "visual_debug_overlay": overlay
             })
             .to_string();
         }
         if cmd == "overlay:on" || cmd == "overlay:enable" {
-            crate::alphacode_tui::tui::visual_debug::set_overlay(true);
+            crate::megacode_tui::tui::visual_debug::set_overlay(true);
             return "Visual debug overlay enabled.".to_string();
         }
         if cmd == "overlay:off" || cmd == "overlay:disable" {
-            crate::alphacode_tui::tui::visual_debug::set_overlay(false);
+            crate::megacode_tui::tui::visual_debug::set_overlay(false);
             return "Visual debug overlay disabled.".to_string();
         }
         if cmd.starts_with("message:") {
@@ -196,8 +196,8 @@ impl App {
                 "diagram_pane_enabled": self.diagram_pane_enabled,
                 "diagram_pane_position": format!("{:?}", self.diagram_pane_position),
                 "diagram_zoom": self.diagram_zoom,
-                "diagram_count": crate::alphacode_tui::tui::mermaid::get_active_diagrams().len(),
-                "version": crate::alphacode_build_meta::version(),
+                "diagram_count": crate::megacode_tui::tui::mermaid::get_active_diagrams().len(),
+                "version": crate::megacode_build_meta::version(),
             })
             .to_string()
         } else if cmd.starts_with("mouse:") {
@@ -262,13 +262,13 @@ impl App {
                 None => return "image-click-target error: expected <col>,<row>".to_string(),
             };
             let image_id =
-                crate::alphacode_tui::tui::ui::inline_image_expand_target_from_screen(col, row);
-            let body_id = crate::alphacode_tui::tui::ui::inline_image_body_target_from_screen(
+                crate::megacode_tui::tui::ui::inline_image_expand_target_from_screen(col, row);
+            let body_id = crate::megacode_tui::tui::ui::inline_image_body_target_from_screen(
                 col,
                 row,
                 self.centered,
             );
-            let link = crate::alphacode_tui::tui::ui::link_target_from_screen(col, row);
+            let link = crate::megacode_tui::tui::ui::link_target_from_screen(col, row);
             serde_json::json!({
                 "col": col,
                 "row": row,
@@ -280,7 +280,7 @@ impl App {
         } else if cmd == "image-regions" {
             // Dump the current chat snapshot's inline-image regions and label
             // lines so a driver can compute real badge click coordinates.
-            crate::alphacode_tui::tui::ui::debug_chat_image_regions_json()
+            crate::megacode_tui::tui::ui::debug_chat_image_regions_json()
         } else if cmd == "expand-badge-fixture" {
             let old_string = (0..24)
                 .map(|idx| format!("old fixture line {idx}\n"))
@@ -396,9 +396,9 @@ impl App {
                     "flux", "op", "bug", "elk", "bit", "cast", "dev", "core", "ram", "raw", "bin",
                 ];
                 let samples = [
-                    "Editing crates/alphacode-tui/src/tui/ui.rs\n  carving the gallery band off chat_area",
+                    "Editing crates/megacode-tui/src/tui/ui.rs\n  carving the gallery band off chat_area",
                     "Thinking about how to wire the bus tap\n  into the streaming loop without",
-                    "Running cargo build --profile selfdev\n  Compiling alphacode-app-core",
+                    "Running cargo build --profile selfdev\n  Compiling megacode-app-core",
                     "Done: 4 tests passed, committed.",
                     "Waiting on coordinator approval for plan",
                 ];
@@ -433,7 +433,7 @@ impl App {
                                     vec![
                                         crate::protocol::SwarmToolIntent {
                                             tool_call_id: String::new(),
-                                            tool_name: "alphagrep".into(),
+                                            tool_name: "megagrep".into(),
                                             intent: "Locate the affected rendering path".into(),
                                             status: "completed".into(),
                                             progress: None,
@@ -556,7 +556,7 @@ impl App {
             serde_json::to_string_pretty(&msgs).unwrap_or_else(|_| "[]".to_string())
         } else if cmd == "screen" {
             // Capture current visual state
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable(); // Ensure enabled
             // Force a frame dump to file and return path
             match visual_debug::dump_to_file() {
@@ -564,17 +564,17 @@ impl App {
                 Err(e) => format!("screen error: {}", e),
             }
         } else if cmd == "screen-json" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             visual_debug::latest_frame_json()
                 .unwrap_or_else(|| "screen-json: no frames captured".to_string())
         } else if cmd == "screen-json-normalized" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             visual_debug::latest_frame_json_normalized()
                 .unwrap_or_else(|| "screen-json-normalized: no frames captured".to_string())
         } else if cmd == "layout" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&serde_json::json!({
@@ -586,7 +586,7 @@ impl App {
                 None => "layout: no frames captured".to_string(),
             }
         } else if cmd == "margins" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&serde_json::json!({
@@ -597,7 +597,7 @@ impl App {
                 None => "margins: no frames captured".to_string(),
             }
         } else if cmd == "widgets" || cmd == "info-widgets" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&serde_json::json!({
@@ -608,9 +608,9 @@ impl App {
                 None => "widgets: no frames captured".to_string(),
             }
         } else if cmd == "render-stats" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
-            let draw_calls = crate::alphacode_tui::tui::ui::debug_draw_call_history(16);
+            let draw_calls = crate::megacode_tui::tui::ui::debug_draw_call_history(16);
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&serde_json::json!({
                     "frame_id": frame.frame_id,
@@ -628,17 +628,17 @@ impl App {
                 .unwrap_or_else(|_| "render-stats: no frames captured".to_string()),
             }
         } else if cmd == "draw-stats" {
-            let mut payload = crate::alphacode_tui::tui::ui::debug_draw_call_history(32);
+            let mut payload = crate::megacode_tui::tui::ui::debug_draw_call_history(32);
             attach_redraw_schedule_debug(&mut payload, self);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd.starts_with("draw-stats ") {
             let raw_limit = cmd.strip_prefix("draw-stats ").unwrap_or("32").trim();
             let limit = raw_limit.parse::<usize>().unwrap_or(32);
-            let mut payload = crate::alphacode_tui::tui::ui::debug_draw_call_history(limit);
+            let mut payload = crate::megacode_tui::tui::ui::debug_draw_call_history(limit);
             attach_redraw_schedule_debug(&mut payload, self);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "render-order" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&frame.render_order)
@@ -646,7 +646,7 @@ impl App {
                 None => "render-order: no frames captured".to_string(),
             }
         } else if cmd == "anomalies" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&frame.anomalies)
@@ -654,7 +654,7 @@ impl App {
                 None => "anomalies: no frames captured".to_string(),
             }
         } else if cmd == "theme" {
-            use crate::alphacode_tui::tui::visual_debug;
+            use crate::megacode_tui::tui::visual_debug;
             visual_debug::enable();
             match visual_debug::latest_frame() {
                 Some(frame) => serde_json::to_string_pretty(&frame.theme)
@@ -662,10 +662,10 @@ impl App {
                 None => "theme: no frames captured".to_string(),
             }
         } else if cmd == "mermaid:stats" {
-            let stats = crate::alphacode_tui::tui::mermaid::debug_stats();
+            let stats = crate::megacode_tui::tui::mermaid::debug_stats();
             serde_json::to_string_pretty(&stats).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "mermaid:memory" {
-            let profile = crate::alphacode_tui::tui::mermaid::debug_memory_profile();
+            let profile = crate::megacode_tui::tui::mermaid::debug_memory_profile();
             serde_json::to_string_pretty(&profile).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "memory" {
             serde_json::to_string_pretty(&self.debug_memory_profile())
@@ -691,26 +691,26 @@ impl App {
             }))
             .unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "slow-frames" {
-            let payload = crate::alphacode_tui::tui::ui::debug_slow_frame_history(32);
+            let payload = crate::megacode_tui::tui::ui::debug_slow_frame_history(32);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd.starts_with("slow-frames ") {
             let raw_limit = cmd.strip_prefix("slow-frames ").unwrap_or("32").trim();
             let limit = raw_limit.parse::<usize>().unwrap_or(32);
-            let payload = crate::alphacode_tui::tui::ui::debug_slow_frame_history(limit);
+            let payload = crate::megacode_tui::tui::ui::debug_slow_frame_history(limit);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "flicker-frames" {
-            let payload = crate::alphacode_tui::tui::ui::debug_flicker_frame_history(32);
+            let payload = crate::megacode_tui::tui::ui::debug_flicker_frame_history(32);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd.starts_with("flicker-frames ") {
             let raw_limit = cmd.strip_prefix("flicker-frames ").unwrap_or("32").trim();
             let limit = raw_limit.parse::<usize>().unwrap_or(32);
-            let payload = crate::alphacode_tui::tui::ui::debug_flicker_frame_history(limit);
+            let payload = crate::megacode_tui::tui::ui::debug_flicker_frame_history(limit);
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "mermaid:memory-bench" {
-            let result = crate::alphacode_tui::tui::mermaid::debug_memory_benchmark(40);
+            let result = crate::megacode_tui::tui::mermaid::debug_memory_benchmark(40);
             serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "mermaid:flicker-bench" {
-            let result = crate::alphacode_tui::tui::mermaid::debug_flicker_benchmark(24);
+            let result = crate::megacode_tui::tui::mermaid::debug_flicker_benchmark(24);
             serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "image-scroll-bench" || cmd.starts_with("image-scroll-bench ") {
             // Headless inline-image scroll benchmark. Usage:
@@ -724,7 +724,7 @@ impl App {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(600usize);
             let visible = parts.next().and_then(|v| v.parse().ok()).unwrap_or(3usize);
-            let result = crate::alphacode_tui::tui::mermaid::debug_image_scroll_benchmark(
+            let result = crate::megacode_tui::tui::mermaid::debug_image_scroll_benchmark(
                 images, frames, visible,
             );
             serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".to_string())
@@ -737,7 +737,7 @@ impl App {
                 Ok(v) => v,
                 Err(_) => return "Invalid steps (expected integer)".to_string(),
             };
-            let result = crate::alphacode_tui::tui::mermaid::debug_flicker_benchmark(steps);
+            let result = crate::megacode_tui::tui::mermaid::debug_flicker_benchmark(steps);
             serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "mermaid:ui-bench" || cmd.starts_with("mermaid:ui-bench:") {
             let raw = cmd.strip_prefix("mermaid:ui-bench:");
@@ -751,32 +751,32 @@ impl App {
                 Ok(v) => v,
                 Err(_) => return "Invalid iterations (expected integer)".to_string(),
             };
-            let result = crate::alphacode_tui::tui::mermaid::debug_memory_benchmark(iterations);
+            let result = crate::megacode_tui::tui::mermaid::debug_memory_benchmark(iterations);
             serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "mermaid:cache" {
-            let entries = crate::alphacode_tui::tui::mermaid::debug_cache();
+            let entries = crate::megacode_tui::tui::mermaid::debug_cache();
             serde_json::to_string_pretty(&entries).unwrap_or_else(|_| "[]".to_string())
         } else if cmd == "mermaid:evict" || cmd == "mermaid:clear-cache" {
-            match crate::alphacode_tui::tui::mermaid::clear_cache() {
+            match crate::megacode_tui::tui::mermaid::clear_cache() {
                 Ok(_) => "mermaid: cache cleared".to_string(),
                 Err(e) => format!("mermaid: cache clear failed: {}", e),
             }
         } else if cmd == "markdown:stats" {
-            let stats = crate::alphacode_tui::tui::markdown::debug_stats();
+            let stats = crate::megacode_tui::tui::markdown::debug_stats();
             serde_json::to_string_pretty(&stats).unwrap_or_else(|_| "{}".to_string())
         } else if cmd == "side-panel:stats" || cmd == "side-panel:debug" {
-            crate::alphacode_tui::tui::side_panel_debug_json()
+            crate::megacode_tui::tui::side_panel_debug_json()
                 .and_then(|value| serde_json::to_string_pretty(&value).ok())
                 .unwrap_or_else(|| "null".to_string())
         } else if cmd == "diagram-pane:stats"
             || cmd == "diagram-pane:debug"
             || cmd == "pinned-diagram:stats"
         {
-            crate::alphacode_tui::tui::pinned_diagram_debug_json()
+            crate::megacode_tui::tui::pinned_diagram_debug_json()
                 .and_then(|value| serde_json::to_string_pretty(&value).ok())
                 .unwrap_or_else(|| "null".to_string())
         } else if cmd == "markdown:memory" {
-            let profile = crate::alphacode_tui::tui::markdown::debug_memory_profile();
+            let profile = crate::megacode_tui::tui::markdown::debug_memory_profile();
             serde_json::to_string_pretty(&profile).unwrap_or_else(|_| "{}".to_string())
         } else if cmd.starts_with("assert:") {
             let raw = cmd.strip_prefix("assert:").unwrap_or("");
@@ -888,26 +888,26 @@ impl App {
                 "OK: submitted".to_string()
             }
         } else if cmd == "record-start" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             test_harness::start_recording();
             "OK: event recording started".to_string()
         } else if cmd == "record-stop" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             test_harness::stop_recording();
             "OK: event recording stopped".to_string()
         } else if cmd == "record-events" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             test_harness::get_recorded_events_json()
         } else if cmd == "clock-enable" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             test_harness::enable_test_clock();
             "OK: test clock enabled".to_string()
         } else if cmd == "clock-disable" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             test_harness::disable_test_clock();
             "OK: test clock disabled".to_string()
         } else if cmd.starts_with("clock-advance:") {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             let ms_str = cmd.strip_prefix("clock-advance:").unwrap_or("0");
             match ms_str.parse::<u64>() {
                 Ok(ms) => {
@@ -917,10 +917,10 @@ impl App {
                 Err(_) => "clock-advance error: invalid ms value".to_string(),
             }
         } else if cmd == "clock-now" {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             format!("clock: {}ms", test_harness::now_ms())
         } else if cmd.starts_with("replay:") {
-            use crate::alphacode_tui::tui::test_harness;
+            use crate::megacode_tui::tui::test_harness;
             let json = cmd.strip_prefix("replay:").unwrap_or("[]");
             match test_harness::EventPlayer::from_json(json) {
                 Ok(mut player) => {
@@ -939,12 +939,12 @@ impl App {
             }
         } else if cmd.starts_with("bundle-start:") {
             let name = cmd.strip_prefix("bundle-start:").unwrap_or("test");
-            crate::alphacode_core::env::set_var("ALPHACODE_TEST_BUNDLE", name);
+            crate::megacode_core::env::set_var("MEGACODE_TEST_BUNDLE", name);
             format!("OK: test bundle '{}' started", name)
         } else if cmd == "bundle-save" {
-            use crate::alphacode_tui::tui::test_harness::TestBundle;
+            use crate::megacode_tui::tui::test_harness::TestBundle;
             let name =
-                std::env::var("ALPHACODE_TEST_BUNDLE").unwrap_or_else(|_| "unnamed".to_string());
+                std::env::var("MEGACODE_TEST_BUNDLE").unwrap_or_else(|_| "unnamed".to_string());
             let bundle = TestBundle::new(&name);
             let path = TestBundle::default_path(&name);
             match bundle.save(&path) {
@@ -953,12 +953,12 @@ impl App {
             }
         } else if cmd.starts_with("script:") {
             let raw = cmd.strip_prefix("script:").unwrap_or("{}");
-            match serde_json::from_str::<crate::alphacode_tui::tui::test_harness::TestScript>(raw) {
+            match serde_json::from_str::<crate::megacode_tui::tui::test_harness::TestScript>(raw) {
                 Ok(script) => self.handle_test_script(script),
                 Err(e) => format!("script error: {}", e),
             }
         } else if cmd == "version" {
-            format!("version: {}", crate::alphacode_build_meta::version())
+            format!("version: {}", crate::megacode_build_meta::version())
         } else if cmd == "help" {
             "Debug commands:\n\
                  - message:<text> - inject and submit a message\n\
@@ -1108,7 +1108,7 @@ impl App {
 
             // The actual exec happens in main.rs when run() returns
             // We store the binary path in an env var for the reload handler
-            crate::alphacode_core::env::set_var("ALPHACODE_MIGRATE_BINARY", stable_binary);
+            crate::megacode_core::env::set_var("MEGACODE_MIGRATE_BINARY", stable_binary);
 
             crate::logging::info(&format!("Migrating to stable version {}...", version));
             self.set_status_notice(format!("Migrating to stable {}...", version));
@@ -1133,33 +1133,33 @@ fn attach_redraw_schedule_debug(payload: &mut serde_json::Value, app: &App) {
     map.insert(
         "redraw_schedule".to_string(),
         serde_json::json!({
-            "interval_ms": crate::alphacode_tui::tui::redraw_interval(app).as_millis() as u64,
+            "interval_ms": crate::megacode_tui::tui::redraw_interval(app).as_millis() as u64,
             "animation_fps": policy.animation_fps,
             "redraw_fps": policy.redraw_fps,
             "tier": format!("{:?}", policy.tier),
             "decorative_animations": policy.enable_decorative_animations,
-            "idle_animation_active": crate::alphacode_tui::tui::idle_donut_active(app),
-            "idle_animation_area": crate::alphacode_tui::tui::ui::last_idle_animation_area()
+            "idle_animation_active": crate::megacode_tui::tui::idle_donut_active(app),
+            "idle_animation_area": crate::megacode_tui::tui::ui::last_idle_animation_area()
                 .map(|a| serde_json::json!([a.x, a.y, a.width, a.height])),
-            "client_focused": crate::alphacode_tui::tui::TuiState::client_focused(app),
-            "periodic_redraw_required": crate::alphacode_tui::tui::periodic_redraw_required(app),
+            "client_focused": crate::megacode_tui::tui::TuiState::client_focused(app),
+            "periodic_redraw_required": crate::megacode_tui::tui::periodic_redraw_required(app),
             // Unlike `idle_animation.last_full_frame_reason`, which is sticky,
             // this is evaluated against current state, so an expired notice
             // cannot masquerade as the thing pinning the loop at animation
             // cadence. Diagnosing the fresh-spawn lag needed exactly this
             // distinction, and the field had been dropped while the function
             // it calls stayed behind as dead code.
-            "current_full_frame_reason": crate::alphacode_tui::tui::current_full_frame_redraw_reason(app),
+            "current_full_frame_reason": crate::megacode_tui::tui::current_full_frame_redraw_reason(app),
             // Latency the user actually feels: key read -> frame flushed. Reported
             // here because render/flush timings only cover work inside a draw and
             // say nothing about a keystroke waiting for one to start.
-            "key_to_paint": crate::alphacode_tui::tui::ui::key_to_paint_debug_json(),
+            "key_to_paint": crate::megacode_tui::tui::ui::key_to_paint_debug_json(),
             // The notice text/age, so a notice that keeps re-arming (and so keeps
             // the loop at animation cadence) is identifiable rather than anonymous.
-            "status_notice": crate::alphacode_tui::tui::TuiState::status_notice(app),
-            "learn_hint": crate::alphacode_tui::tui::TuiState::learn_hint(app),
-            "has_notification": crate::alphacode_tui::tui::TuiState::has_notification(app),
-            "is_processing": crate::alphacode_tui::tui::TuiState::is_processing(app),
+            "status_notice": crate::megacode_tui::tui::TuiState::status_notice(app),
+            "learn_hint": crate::megacode_tui::tui::TuiState::learn_hint(app),
+            "has_notification": crate::megacode_tui::tui::TuiState::has_notification(app),
+            "is_processing": crate::megacode_tui::tui::TuiState::is_processing(app),
         }),
     );
 }

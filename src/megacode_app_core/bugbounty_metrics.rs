@@ -15,7 +15,7 @@
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::alphacode_security_core::finding::Finding;
+use crate::megacode_security_core::finding::Finding;
 
 use super::bugbounty_orchestrator::TaskCoverage;
 use super::bugbounty_program::ScopeDecisionLog;
@@ -203,8 +203,8 @@ impl QualityMetrics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::VulnerabilityClass;
-    use crate::alphacode_security_core::scope_gate::ScopePolicy;
+    use crate::megacode_security_core::finding::VulnerabilityClass;
+    use crate::megacode_security_core::scope_gate::ScopePolicy;
 
     use super::super::bugbounty_program::{BountyProgram, Platform, ScopeDecisionLog};
     use super::super::bugbounty_submission::SubmissionLedger;

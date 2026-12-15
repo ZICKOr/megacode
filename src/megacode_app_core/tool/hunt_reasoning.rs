@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use std::io::Read;
 
 use super::{Tool, ToolContext, ToolExecutionClass, ToolOutput};
-use crate::alphacode_security_core::reasoning::{RESEARCH_DISCIPLINE, ReasoningCurriculum};
+use crate::megacode_security_core::reasoning::{RESEARCH_DISCIPLINE, ReasoningCurriculum};
 use anyhow::{Result, ensure};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -34,7 +34,7 @@ fn default_limit() -> usize {
 
 fn load() -> Result<ReasoningCurriculum> {
     let mut curriculum = ReasoningCurriculum::bundled()?;
-    let path = crate::storage::alphacode_dir()?.join("research/reasoning_lessons.json");
+    let path = crate::storage::megacode_dir()?.join("research/reasoning_lessons.json");
     let file = match std::fs::File::open(&path) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(curriculum),

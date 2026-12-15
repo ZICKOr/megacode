@@ -41,12 +41,12 @@ use std::path::Path;
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 
-use crate::alphacode_security_core::duplicate_risk::{
+use crate::megacode_security_core::duplicate_risk::{
     CandidateFinding, KnownReport, duplicate_risk,
 };
-use crate::alphacode_security_core::finding::{Finding, FindingStage};
-use crate::alphacode_security_core::proof::HttpExchange;
-use crate::alphacode_security_core::scope_gate::ScopeDecision;
+use crate::megacode_security_core::finding::{Finding, FindingStage};
+use crate::megacode_security_core::proof::HttpExchange;
+use crate::megacode_security_core::scope_gate::ScopeDecision;
 
 use super::bugbounty_program::{BountyProgram, Platform};
 
@@ -993,10 +993,10 @@ impl SubmissionLedger {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::{
+    use crate::megacode_security_core::finding::{
         ImpactDescription, ReproductionSteps, ScopeStatus, Severity,
     };
-    use crate::alphacode_security_core::scope_gate::ScopePolicy;
+    use crate::megacode_security_core::scope_gate::ScopePolicy;
 
     fn program() -> BountyProgram {
         let mut p = BountyProgram::template(Platform::HackerOne);
@@ -1009,7 +1009,7 @@ mod tests {
         let mut f = Finding::new(
             "F-1".into(),
             "IDOR on order receipts".into(),
-            crate::alphacode_security_core::finding::VulnerabilityClass::IdorBola,
+            crate::megacode_security_core::finding::VulnerabilityClass::IdorBola,
             "https://app.example.test".into(),
         );
         f.stage = FindingStage::ConfirmedFinding;
@@ -1053,7 +1053,7 @@ mod tests {
         let f = Finding::new(
             "F-2".into(),
             "karma-config-js exposure".into(),
-            crate::alphacode_security_core::finding::VulnerabilityClass::InformationDisclosure,
+            crate::megacode_security_core::finding::VulnerabilityClass::InformationDisclosure,
             "https://app.example.test".into(),
         );
         let verdict = evaluate_reportability(&f, &p, &[], &[]);

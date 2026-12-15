@@ -1,8 +1,8 @@
 //! Mermaid flowchart source generation for a swarm plan's task DAG.
 //!
-//! Lives in `alphacode-plan` (rather than the TUI) so every consumer renders the
+//! Lives in `megacode-plan` (rather than the TUI) so every consumer renders the
 //! same graph from the same logic: the TUI's inline plan-graph message, and
-//! the renderer stress probe in `alphacode-tui-mermaid`
+//! the renderer stress probe in `megacode-tui-mermaid`
 //! (`examples/swarm_plan_stress.rs`) which feeds this exact output through the
 //! real mermaid pipeline. Status classification reuses
 //! [`summarize_plan_graph`], so node colors always agree with the scheduler's
@@ -10,7 +10,7 @@
 //!
 //! This module only builds mermaid source; callers decide when to render it.
 
-use crate::alphacode_plan::{PlanItem, summarize_plan_graph};
+use crate::megacode_plan::{PlanItem, summarize_plan_graph};
 use std::collections::{HashMap, HashSet};
 
 /// Max tasks drawn before the graph is truncated with a summary node.

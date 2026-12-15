@@ -46,7 +46,7 @@ bash arrays, `&>/dev/null`, `((missing++))`). It FAILS on Windows
 
 ## 1. TOOL READINESS CHECK
 
-**Run `alphacode bugbounty doctor` first.** It is cross-platform, read-only,
+**Run `megacode bugbounty doctor` first.** It is cross-platform, read-only,
 and resolves the Go bin directory and Windows `PATHEXT` correctly. Use the bash
 script below only when that command is unavailable or when you need the
 extended tool list it covers.
@@ -217,7 +217,7 @@ Track tool status for your engagement:
 
 ## 3. TOOL INSTALLATION
 
-### PREFERRED: built-in `alphacode bugbounty` (no shell script required)
+### PREFERRED: built-in `megacode bugbounty` (no shell script required)
 
 This is the fastest and most reliable path. It resolves install commands per
 platform, verifies the package manager it needs, reports exactly which tool
@@ -226,26 +226,26 @@ ended up on `PATH`, and handles the Go bin-directory problem that makes
 
 ```bash
 # What is present / missing, with the install command for each
-alphacode bugbounty doctor
+megacode bugbounty doctor
 
 # JSON for scripting
-alphacode bugbounty doctor --json
+megacode bugbounty doctor --json
 
 # What can be installed automatically
-alphacode bugbounty list
+megacode bugbounty list
 
 # Preview without changing anything
-alphacode bugbounty install subfinder httpx --dry-run
+megacode bugbounty install subfinder httpx --dry-run
 
 # Install the default pipeline
 # (subfinder httpx dnsx katana gau waybackurls ffuf nuclei)
-alphacode bugbounty install
+megacode bugbounty install
 
 # Install specific tools
-alphacode bugbounty install subfinder httpx katana
+megacode bugbounty install subfinder httpx katana
 
 # Verify an install landed
-alphacode bugbounty doctor
+megacode bugbounty doctor
 ```
 
 **Go is the one hard prerequisite.** Most of the toolkit is Go-built. If it is

@@ -77,7 +77,7 @@ pub(crate) fn record_failure_backoff(error: &anyhow::Error) {
 }
 
 fn failure_backoff_duration(error: &anyhow::Error) -> Duration {
-    let hint = crate::alphacode_provider_core::retry_after::retry_after_from_error(error);
+    let hint = crate::megacode_provider_core::retry_after::retry_after_from_error(error);
     let error = format!("{error:#}").to_ascii_lowercase();
     let permanent_auth_failure = error.contains("401")
         || error.contains("unauthorized")
@@ -96,7 +96,7 @@ fn failure_backoff_duration(error: &anyhow::Error) -> Duration {
         TRANSIENT_FAILURE_BACKOFF
     };
     let body_hint =
-        crate::alphacode_provider_core::retry_after::retry_after_seconds_from_text(&error)
+        crate::megacode_provider_core::retry_after::retry_after_seconds_from_text(&error)
             .map(Duration::from_secs);
     duration
         .max(hint.unwrap_or_default())
@@ -780,9 +780,9 @@ mod tests {
         assert_eq!(failure_backoff_duration(&error), RATE_LIMIT_FAILURE_BACKOFF);
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(reqwest::header::RETRY_AFTER, "3541".parse().unwrap());
-        let error = crate::alphacode_provider_core::retry_after::error_with_retry_after(
+        let error = crate::megacode_provider_core::retry_after::error_with_retry_after(
             "status: 429".into(),
-            crate::alphacode_provider_core::retry_after::retry_after(&headers),
+            crate::megacode_provider_core::retry_after::retry_after(&headers),
         )
         .context("Sidecar completion via active provider failed");
         assert!(failure_backoff_duration(&error) > Duration::from_secs(3540));

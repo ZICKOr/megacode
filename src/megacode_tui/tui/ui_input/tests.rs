@@ -50,11 +50,11 @@ fn input_latency_phase_benchmark() {
         });
         let cursor_index = median_ms(|| {
             black_box(
-                crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(&input, input.len()),
+                crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(&input, input.len()),
             );
         });
         let backspace_boundary = median_ms(|| {
-            black_box(crate::alphacode_tui::tui::core::prev_grapheme_boundary(
+            black_box(crate::megacode_tui::tui::core::prev_grapheme_boundary(
                 &input,
                 input.len(),
             ));
@@ -213,7 +213,7 @@ fn input_incremental_layout_matches_full_oracle_for_unicode_and_edits() {
             }
             for cursor in 0..=input.len() + 1 {
                 let index =
-                    crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(input, cursor);
+                    crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(input, cursor);
                 let row = original
                     .iter()
                     .position(|row| index >= row.start_grapheme && index <= row.end_grapheme)
@@ -302,7 +302,7 @@ fn input_copy_snapshot_reuses_storage_and_invalidates_with_layout() {
 
 #[test]
 fn arabic_input_cursor_width_wrapping_and_click_mapping_stay_aligned() {
-    use crate::alphacode_render_core::{ArabicShapingMode, with_arabic_shaping_mode};
+    use crate::megacode_render_core::{ArabicShapingMode, with_arabic_shaping_mode};
 
     // 1. StandardUnicode (modern terminals): progressive typing, tashkeel, mixed text, wrapping
     with_arabic_shaping_mode(ArabicShapingMode::StandardUnicode, || {
@@ -769,7 +769,7 @@ fn joined(spans: &[Span<'static>]) -> String {
 fn as_rgb_triple(color: Color) -> (u8, u8, u8) {
     match color {
         Color::Rgb(r, g, b) => (r, g, b),
-        Color::Indexed(index) => crate::alphacode_tui_style::color::indexed_to_rgb(index),
+        Color::Indexed(index) => crate::megacode_tui_style::color::indexed_to_rgb(index),
         other => panic!("expected an RGB-mappable color, got {other:?}"),
     }
 }
@@ -855,7 +855,7 @@ fn batch_progress_spans_show_running_subcall_detail() {
             running: vec![crate::message::ToolCall {
                 id: "batch-1-bash".to_string(),
                 name: "bash".to_string(),
-                input: serde_json::json!({"command": "cargo test -p alphacode"}),
+                input: serde_json::json!({"command": "cargo test -p megacode"}),
                 intent: None,
                 thought_signature: None,
             }],

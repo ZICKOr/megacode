@@ -7,11 +7,11 @@
 //! identical no matter how the call was scheduled.
 
 use super::*;
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_message_types::{ContentBlock, Role};
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_message_types::{ContentBlock, Role};
 
 pub(super) enum StreamedToolOutcome {
-    Executed(anyhow::Result<crate::alphacode_tool_types::ToolOutput>),
+    Executed(anyhow::Result<crate::megacode_tool_types::ToolOutput>),
     Notice { content: String, is_error: bool },
 }
 
@@ -66,7 +66,7 @@ impl Agent {
     pub(crate) async fn record_streamed_tool_result(
         &mut self,
         call: &ToolCall,
-        result: anyhow::Result<crate::alphacode_tool_types::ToolOutput>,
+        result: anyhow::Result<crate::megacode_tool_types::ToolOutput>,
         index: usize,
         tool_elapsed: Option<std::time::Duration>,
         event_tx: &tokio::sync::mpsc::UnboundedSender<ServerEvent>,

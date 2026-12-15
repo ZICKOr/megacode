@@ -297,7 +297,7 @@ impl ScraplingTool {
                 .map(|(_, value)| value.clone())
         });
         let user_agent = custom_user_agent.unwrap_or_else(|| {
-            crate::alphacode_provider_core::with_alphacode_brand(
+            crate::megacode_provider_core::with_megacode_brand(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             )
         });
@@ -325,10 +325,10 @@ impl ScraplingTool {
             .build()
             .context("failed to build scrapling request")?;
 
-        let response = crate::alphacode_provider_core::retry::send_with_retry(
+        let response = crate::megacode_provider_core::retry::send_with_retry(
             &self.client,
             request,
-            &crate::alphacode_provider_core::retry::RetryPolicy::for_http_tools(),
+            &crate::megacode_provider_core::retry::RetryPolicy::for_http_tools(),
             "scrapling",
         )
         .await?;
@@ -766,7 +766,7 @@ print(json.dumps({
         .args(["-c", script, requested.as_str()])
         .arg(remaining.as_millis().to_string())
         .arg(MAX_RENDERED_HTML.to_string());
-    crate::alphacode_core::env::strip_internal_env(&mut command);
+    crate::megacode_core::env::strip_internal_env(&mut command);
     let output =
         super::recon_common::run_command_bounded(command, "Scrapling Python browser", remaining)
             .await

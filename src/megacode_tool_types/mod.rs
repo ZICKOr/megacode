@@ -97,10 +97,10 @@ impl ToolOutput {
 /// Providers can present tools with Claude Code aliases (e.g. `file_grep`,
 /// `shell_exec`) or API namespace prefixes (e.g. `functions.bash`). Models can
 /// repeat those names in sub-tool calls such as `batch`, while our registry
-/// uses canonical internal names (`alphagrep`, `bash`). This mapping ensures
+/// uses canonical internal names (`megagrep`, `bash`). This mapping ensures
 /// all of those forms resolve correctly.
 ///
-/// This lives in `alphacode-tool-types` (rather than the tool `Registry`) so that
+/// This lives in `megacode-tool-types` (rather than the tool `Registry`) so that
 /// low-level crates such as config can normalize tool names without depending
 /// on the full tool subsystem.
 pub fn resolve_tool_name(name: &str) -> &str {
@@ -121,11 +121,11 @@ pub fn resolve_tool_name(name: &str) -> &str {
         "file_write" => "write",
         "edit_file" => "edit",
         "file_edit" => "edit",
-        // The native grep tool was removed in favor of alphagrep, but models
-        // still frequently call `grep` (and OAuth's `file_grep`). alphagrep's
+        // The native grep tool was removed in favor of megagrep, but models
+        // still frequently call `grep` (and OAuth's `file_grep`). megagrep's
         // grep mode accepts `pattern` as an alias for `query`, so these calls
         // work as-is.
-        "grep" | "file_grep" => "alphagrep",
+        "grep" | "file_grep" => "megagrep",
         "skill" | "Skill" => "skill_manage",
         "todoread" | "todowrite" | "todo_read" | "todo_write" | "todos" => "todo",
         "diagnose" | "health" | "diagnostics" => "doctor",
@@ -137,7 +137,7 @@ pub fn resolve_tool_name(name: &str) -> &str {
         "Read" => "read",
         "Write" => "write",
         "Edit" => "edit",
-        "Grep" => "alphagrep",
+        "Grep" => "megagrep",
         "Agent" => "subagent",
         "ScheduleWakeup" => "schedule",
         other => other,
@@ -169,7 +169,7 @@ mod tests {
     fn resolve_tool_name_strips_function_namespace_before_alias_resolution() {
         assert_eq!(resolve_tool_name("functions.bash"), "bash");
         assert_eq!(resolve_tool_name("functions.shell_exec"), "bash");
-        assert_eq!(resolve_tool_name("functions.file_grep"), "alphagrep");
+        assert_eq!(resolve_tool_name("functions.file_grep"), "megagrep");
     }
 
     #[test]
@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(resolve_tool_name("Bash"), "bash");
         assert_eq!(resolve_tool_name("Write"), "write");
         assert_eq!(resolve_tool_name("Edit"), "edit");
-        assert_eq!(resolve_tool_name("Grep"), "alphagrep");
+        assert_eq!(resolve_tool_name("Grep"), "megagrep");
         assert_eq!(resolve_tool_name("Agent"), "subagent");
         assert_eq!(resolve_tool_name("ScheduleWakeup"), "schedule");
         assert_eq!(resolve_tool_name("Skill"), "skill_manage");

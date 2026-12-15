@@ -101,7 +101,7 @@ fn dynamic_context_gate_requires_explicit_allow_for_project_local_skills() {
 fn dynamic_context_project_local_detection_uses_skill_root_layout() {
     // Workspace-local skill roots (as produced by a cloned repo).
     for path in [
-        "/tmp/some-repo/.alphacode/skills/demo/SKILL.md",
+        "/tmp/some-repo/.megacode/skills/demo/SKILL.md",
         "/tmp/some-repo/.agents/skills/demo/SKILL.md",
         "/tmp/some-repo/.claude/skills/demo/SKILL.md",
     ] {
@@ -126,7 +126,7 @@ fn dynamic_context_project_local_detection_uses_skill_root_layout() {
     }
     // The Skill-level classification agrees for a project path.
     let mut skill = test_skill("demo", "Test", "content");
-    skill.path = PathBuf::from("/tmp/some-repo/.alphacode/skills/demo/SKILL.md");
+    skill.path = PathBuf::from("/tmp/some-repo/.megacode/skills/demo/SKILL.md");
     assert!(skill.is_project_local());
 }
 
@@ -255,9 +255,9 @@ fn skill_as_memory_entry_formats_invocation_and_prompt() {
 }
 
 #[test]
-fn load_for_working_dir_reads_project_local_alphacode_skills() {
+fn load_for_working_dir_reads_project_local_megacode_skills() {
     let temp = tempfile::tempdir().expect("tempdir");
-    write_test_skill(temp.path(), ".alphacode", "wd-only");
+    write_test_skill(temp.path(), ".megacode", "wd-only");
 
     let registry = SkillRegistry::load_for_working_dir(Some(temp.path())).expect("load skills");
 
@@ -285,7 +285,7 @@ fn load_for_working_dir_reads_project_local_agents_skills() {
 #[test]
 fn project_overlay_is_session_scoped_and_composes_over_globals() {
     let temp = tempfile::tempdir().expect("tempdir");
-    write_test_skill(temp.path(), ".alphacode", "session-skill");
+    write_test_skill(temp.path(), ".megacode", "session-skill");
 
     // The overlay resolves against the given workspace root, not the
     // process cwd or a shared registry (issue #457).
@@ -319,7 +319,7 @@ fn reload_global_excludes_project_local_skills() {
     // chdir is process-global; serialize with other env-sensitive tests.
     let _env_guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    write_test_skill(temp.path(), ".alphacode", "session-skill");
+    write_test_skill(temp.path(), ".megacode", "session-skill");
 
     // chdir is process-global. Restore it on every exit path, including an
     // assertion failure: leaving the process inside a TempDir that is about
@@ -356,7 +356,7 @@ fn reload_global_excludes_project_local_skills() {
 /// would simply vanish from the binary.
 #[test]
 fn reload_global_loads_every_bundled_skill() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
     let mut registry = SkillRegistry::default();
     registry.reload_global().expect("reload");
     for skill in BUNDLED_SKILLS.iter() {
@@ -397,12 +397,12 @@ fn reload_global_loads_every_bundled_skill() {
 /// `load_global()` call at startup.
 #[test]
 fn reload_global_preserves_bundled_skills() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
     let mut registry = SkillRegistry::default();
     // First reload to populate bundled skills.
     registry.reload_global().expect("initial reload");
     // Second reload must still have bundled skills. Assert subset (not
-    // exact equality): user-level skills from ~/.alphacode/skills may
+    // exact equality): user-level skills from ~/.megacode/skills may
     // legitimately appear between reloads and must not fail this test.
     let count = registry.reload_global().expect("second reload");
     assert_eq!(count, registry.list().len());
@@ -423,7 +423,7 @@ fn reload_global_preserves_bundled_skills() {
 
 #[test]
 fn reload_one_keeps_bundled_skills_available() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
     let mut registry = SkillRegistry::default();
     SkillRegistry::load_bundled_skills(&mut registry);
     let bundled = &BUNDLED_SKILLS[0];
@@ -531,7 +531,7 @@ fn endorsed_skills_include_security_audit() {
         .iter()
         .find(|s| s.name == "security-audit")
         .expect("expected endorsed security-audit skill");
-    assert_eq!(skill.category, "alphacode");
+    assert_eq!(skill.category, "megacode");
     assert!(skill.description.contains("OWASP"));
 }
 
@@ -557,7 +557,7 @@ fn endorsed_skills_include_anthropic_frontend_design() {
 #[test]
 fn registry_contains_reports_loaded_skills() {
     let temp = tempfile::tempdir().expect("tempdir");
-    write_test_skill(temp.path(), ".alphacode", "present-skill");
+    write_test_skill(temp.path(), ".megacode", "present-skill");
 
     let registry = SkillRegistry::load_for_working_dir(Some(temp.path())).expect("load skills");
     assert!(registry.contains("present-skill"));
@@ -704,28 +704,28 @@ fn plugin_scan_respects_depth_bound() {
 }
 
 #[test]
-fn explicit_alphacode_skill_wins_over_plugin_skill_with_same_name() {
+fn explicit_megacode_skill_wins_over_plugin_skill_with_same_name() {
     let temp = tempfile::tempdir().expect("tempdir");
     let plugins_root = temp.path().join("plugins");
 
     let install = plugins_root.join("cache/test-marketplace/my-plugin/1.0.0");
     write_plugin_skill_with_description(&install, "shared-name", "plugin version");
 
-    // Explicit alphacode skill with the same name.
-    write_test_skill(temp.path(), ".alphacode", "shared-name");
+    // Explicit megacode skill with the same name.
+    write_test_skill(temp.path(), ".megacode", "shared-name");
 
     // Mirror load ordering: plugins first, then explicit skill dirs, so
     // the later (explicit) insert wins in the registry map.
     let mut registry = SkillRegistry::default();
     registry.load_plugin_skills_from_root(&plugins_root);
     registry
-        .load_from_dir(&temp.path().join(".alphacode/skills"))
+        .load_from_dir(&temp.path().join(".megacode/skills"))
         .expect("load explicit skills");
 
     let skill = registry.get("shared-name").expect("skill present");
     assert_eq!(
         skill.description, "Test skill shared-name",
-        "explicit alphacode skill must override the plugin-provided one"
+        "explicit megacode skill must override the plugin-provided one"
     );
 }
 
@@ -746,7 +746,7 @@ fn plugin_skill_dirs_empty_for_missing_root() {
 /// description, which is exactly the reported symptom.
 #[test]
 fn bundled_bugbounty_opts_into_auto_invoke_with_aliases() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let entry = BUNDLED_SKILLS
         .iter()
@@ -793,7 +793,7 @@ fn bundled_bugbounty_auto_activates_from_a_task_description() {
 /// A plain task description — no skill name, no alias — must still load
 /// the security playbook.
 ///
-/// This is the reported bug: the user asked AlphaCode to "use bugbounty
+/// This is the reported bug: the user asked MegaCode to "use bugbounty
 /// hunting skills" on a target and it improvised instead, because the
 /// matcher only fired on a literal name/alias mention.
 #[test]
@@ -825,7 +825,7 @@ fn ordinary_engineering_task_does_not_load_a_security_playbook() {
         // "cover all the open pull requests" matched the bare word `cover`
         // from the bug-bounty description's "Covers OWASP Top 10..." -
         // prose, not a declared trigger.
-        "release alphacode 1.1.32 to github and cover all the open Pull Requests \
+        "release megacode 1.1.32 to github and cover all the open Pull Requests \
              and make sure all improvements,fixes land correctly and everything is \
              green,clean and no issues,errors,bugs and nothing is lost",
         // "no issues, errors, bugs" matched the generic `bugs` trigger.
@@ -882,7 +882,7 @@ fn explicit_skill_mention_outranks_intent_scoring() {
 /// "build me a version of…" requests never load the method.
 #[test]
 fn bundled_craft_opts_into_auto_invoke_with_triggers() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let entry = BUNDLED_SKILLS
         .iter()
@@ -993,7 +993,7 @@ fn bundled_craft_does_not_steal_other_skills_or_fire_on_small_talk() {
 /// never load the method.
 #[test]
 fn bundled_design_director_opts_into_auto_invoke_with_triggers() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let entry = BUNDLED_SKILLS
         .iter()
@@ -1109,18 +1109,18 @@ fn bundled_design_director_does_not_steal_other_skills_or_fire_on_small_talk() {
     assert_eq!(invocation.name, "frontend-design");
 }
 
-// --- Regression tests: ensure every alphacode binary ships with the
+// --- Regression tests: ensure every megacode binary ships with the
 // bundled `/bugbounty` skill embedded at compile time. These guard against
 // future drift where a contributor deletes the `bundled_skills/bugbounty/`
 // tree, removes an `include_str!` entry, or the linker optimizes the
 // embedded strings away. Without these tests, a user who installs
-// alphacode on a fresh machine (or from any working directory that has no
-// project-local `.alphacode/skills/`) would silently lose `/bugbounty`
+// megacode on a fresh machine (or from any working directory that has no
+// project-local `.megacode/skills/`) would silently lose `/bugbounty`
 // and have no way to discover why.
 
 #[test]
 fn bundled_skill_count_is_at_least_one() {
-    let count = crate::alphacode_base::bundled_skills::bundled_skill_count();
+    let count = crate::megacode_base::bundled_skills::bundled_skill_count();
     assert!(
         count >= 1,
         "expected at least one bundled skill, got {count}"
@@ -1129,18 +1129,18 @@ fn bundled_skill_count_is_at_least_one() {
 
 #[test]
 fn bundled_skill_names_include_bugbounty() {
-    let names = crate::alphacode_base::bundled_skills::bundled_skill_names();
+    let names = crate::megacode_base::bundled_skills::bundled_skill_names();
     assert!(
         names.contains(&"bugbounty"),
         "the `/bugbounty` skill must be bundled so it is available in every \
-             alphacode release regardless of working directory or on-disk install. \
+             megacode release regardless of working directory or on-disk install. \
              Bundled skill names: {names:?}"
     );
 }
 
 #[test]
 fn bundled_bugbounty_skill_parses_and_registers() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let mut found = false;
     let mut registry = SkillRegistry::default();
@@ -1185,7 +1185,7 @@ fn bundled_bugbounty_skill_parses_and_registers() {
 
 #[test]
 fn bundled_bugbounty_subskills_are_embedded_as_references() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
     let bugbounty = BUNDLED_SKILLS
         .iter()
         .find(|s| s.name == "bugbounty")
@@ -1284,7 +1284,7 @@ fn bundled_bugbounty_subskills_are_embedded_as_references() {
 
 #[test]
 fn bundled_web3_skill_parses_and_registers() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
     let web3 = BUNDLED_SKILLS
         .iter()
         .find(|s| s.name == "web3-security-research")
@@ -1336,7 +1336,7 @@ fn bundled_web3_skill_parses_and_registers() {
 
 #[test]
 fn bundled_modern_2026_surfaces_skill_parses_and_registers() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let modern = BUNDLED_SKILLS
         .iter()
@@ -1377,7 +1377,7 @@ fn bundled_modern_2026_surfaces_skill_parses_and_registers() {
 
 #[test]
 fn bundled_hunting_intelligence_skill_parses_and_carries_discovery_method() {
-    use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+    use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
 
     let bugbounty = BUNDLED_SKILLS
         .iter()

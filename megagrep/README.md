@@ -1,17 +1,17 @@
-﻿# alphagrep
+﻿# megagrep
 
 CLI-first code search and retrieval for coding agents.
 
-`alphagrep` is the search engine behind the `alphagrep` tool in
-[alphacode](https://github.com/ZICKOr/megacode). It answers the four
+`megagrep` is the search engine behind the `megagrep` tool in
+[megacode](https://github.com/ZICKOr/megacode). It answers the four
 questions an agent actually asks when it lands in an unfamiliar code base:
 
 | Mode | Question | Command |
 | --- | --- | --- |
-| **grep** | *Where does this text appear?* | `alphagrep grep` |
-| **find** | *Which file is this?* | `alphagrep find` |
-| **outline** | *What is in this file?* | `alphagrep outline` |
-| **trace** | *Where does this subject live, and what should I read?* | `alphagrep trace` |
+| **grep** | *Where does this text appear?* | `megagrep grep` |
+| **find** | *Which file is this?* | `megagrep find` |
+| **outline** | *What is in this file?* | `megagrep outline` |
+| **trace** | *Where does this subject live, and what should I read?* | `megagrep trace` |
 
 It is dependency-light on purpose: an ignore-aware walker, a glob matcher, a
 regex engine, and serde. There is no external process to install and no parser
@@ -21,14 +21,14 @@ heuristics.
 ## Install
 
 ```sh
-cargo install alphagrep
+cargo install megagrep
 ```
 
 Or use it as a library:
 
 ```toml
 [dependencies]
-alphagrep = "0.1"
+megagrep = "0.1"
 ```
 
 ## Usage
@@ -38,11 +38,11 @@ alphagrep = "0.1"
 Literal by default, regex with `--regex`.
 
 ```sh
-alphagrep grep "render_frame"                       # literal search
-alphagrep grep "fn\s+\w+\(" --regex                # regex search
-alphagrep grep "auth" -t rs -g "src/**/*.rs"        # file type + glob filter
-alphagrep grep "auth" --json                        # machine-readable output
-alphagrep grep "auth" --paths-only                  # just the file paths
+megagrep grep "render_frame"                       # literal search
+megagrep grep "fn\s+\w+\(" --regex                # regex search
+megagrep grep "auth" -t rs -g "src/**/*.rs"        # file type + glob filter
+megagrep grep "auth" --json                        # machine-readable output
+megagrep grep "auth" --paths-only                  # just the file paths
 ```
 
 ### find â€” ranked file lookup
@@ -50,9 +50,9 @@ alphagrep grep "auth" --paths-only                  # just the file paths
 Ranks files by how well their names match the given terms.
 
 ```sh
-alphagrep find render                              # rank files by name
-alphagrep find auth status -n 20                   # more terms, more results
-alphagrep find auth --debug-score                  # show the score breakdown
+megagrep find render                              # rank files by name
+megagrep find auth status -n 20                   # more terms, more results
+megagrep find auth --debug-score                  # show the score breakdown
 ```
 
 ### outline â€” structure summary
@@ -61,9 +61,9 @@ Summarises the structure of a single file (items, functions, types) without
 reading the whole body.
 
 ```sh
-alphagrep outline src/tui/app.rs
-alphagrep outline src/tui/app.rs --json
-alphagrep outline src/tui/app.rs --max-items 50
+megagrep outline src/tui/app.rs
+megagrep outline src/tui/app.rs --json
+megagrep outline src/tui/app.rs --max-items 50
 ```
 
 ### trace â€” investigation packet
@@ -85,10 +85,10 @@ Bare terms are subjects, `!term` / `-term` exclude, and an unrecognised
 `src/lib.rs:12` never fails to parse.
 
 ```sh
-alphagrep trace subject:auth_status relation:rendered support:ui
-alphagrep trace subject:render_status path:src kind:fn
-alphagrep trace subject:auth '!legacy'             # exclude a term
-alphagrep trace subject:auth --debug-plan           # show how the query was read
+megagrep trace subject:auth_status relation:rendered support:ui
+megagrep trace subject:render_status path:src kind:fn
+megagrep trace subject:auth '!legacy'             # exclude a term
+megagrep trace subject:auth --debug-plan           # show how the query was read
 ```
 
 > Use the `!term` form for exclusions. A leading `-term` is read by the
@@ -109,11 +109,11 @@ alphagrep trace subject:auth --debug-plan           # show how the query was rea
 
 ## Exit codes
 
-`alphagrep` follows ripgrep: `0` when something matched, `1` when nothing did,
+`megagrep` follows ripgrep: `0` when something matched, `1` when nothing did,
 and `2` for errors â€” so it drops into shell pipelines unchanged.
 
 ```sh
-if alphagrep grep "TODO" --paths-only > changed.txt; then
+if megagrep grep "TODO" --paths-only > changed.txt; then
   echo "found matches"
 fi
 ```
@@ -124,8 +124,8 @@ Every mode is available in-process; the CLI argument structs double as the
 public request types.
 
 ```rust
-use alphagrep::cli::GrepArgs;
-use alphagrep::search::run_grep;
+use megagrep::cli::GrepArgs;
+use megagrep::search::run_grep;
 
 let args = GrepArgs {
     query: "render_frame".to_string(),

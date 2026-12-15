@@ -2,9 +2,9 @@
 //!
 //! # What this measures, and what it deliberately does not
 //!
-//! The engine's decision logic ([`crate::alphacode_security_core::authz`],
-//! [`crate::alphacode_security_core::scope_gate`],
-//! [`crate::alphacode_security_core::dedup`]) is pure, so a benchmark over it is
+//! The engine's decision logic ([`crate::megacode_security_core::authz`],
+//! [`crate::megacode_security_core::scope_gate`],
+//! [`crate::megacode_security_core::dedup`]) is pure, so a benchmark over it is
 //! reproducible on any machine with no network, no model, and no wall-clock
 //! dependence. That is the point: a benchmark that needs a model to run cannot
 //! answer "did this change reduce false positives".
@@ -34,15 +34,15 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use crate::alphacode_security_core::authz::{
+use crate::megacode_security_core::authz::{
     AccessCase, AccessOperation, AuthorizationVerdict, GraphQlFieldAccess,
     analyze_access_with_operation, analyze_graphql,
 };
-use crate::alphacode_security_core::dedup::{
+use crate::megacode_security_core::dedup::{
     DedupCandidate, Deduplicator, RootCauseKey, SecurityInvariant, VulnerableOperation,
 };
-use crate::alphacode_security_core::finding::VulnerabilityClass;
-use crate::alphacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
+use crate::megacode_security_core::finding::VulnerabilityClass;
+use crate::megacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
 
 pub mod fixtures;
 pub mod local_targets;
@@ -638,7 +638,7 @@ pub fn root_cause(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::authz::{
+    use crate::megacode_security_core::authz::{
         AccessObservation, ObservedOutcome, ResourceRef, Role, TestIdentity,
     };
 
@@ -980,7 +980,7 @@ mod tests {
     fn print_benchmark_report() {
         let corpus = fixtures::corpus();
         let report = run_shipped_corpus();
-        println!("\n=== alphacode security engine benchmark ===");
+        println!("\n=== megacode security engine benchmark ===");
         println!("{}", report.summary());
         for (family, metrics) in &report.by_family {
             println!(

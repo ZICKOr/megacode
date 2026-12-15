@@ -8,7 +8,7 @@ param(
     [switch]$KeepPath
 )
 
-# uninstall.ps1 - remove MegaCode (and legacy AlphaCode files) from a Windows machine.
+# uninstall.ps1 - remove MegaCode (and legacy MegaCode files) from a Windows machine.
 #
 # Invocation patterns:
 #   iwr -useb https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/uninstall.ps1 | iex
@@ -25,7 +25,7 @@ param(
 #   which made the one-liner above completely fail. This script now uses
 #   $UserProfile (a normal variable) instead, never assigns to $HOME /
 #   $Home, and wraps every Remove-Item in try/catch so a single locked
-#   file (e.g. an in-use alphacode.exe) does not abort the rest of the
+#   file (e.g. an in-use megacode.exe) does not abort the rest of the
 #   cleanup. Exit codes are returned via `return`, never `exit`, so
 #   `iwr ... | iex` does not terminate the user's PowerShell session.
 
@@ -48,7 +48,7 @@ $script:SkippedPaths = New-Object System.Collections.Generic.List[string]
 #     with its original kind, so a PATH using %USERPROFILE%\bin keeps working
 #     instead of being frozen to today's literal path;
 #   * only the exact bin dir is removed -- a sibling directory that merely shares
-#     a prefix (...\alphacode\bin-old) is left alone.
+#     a prefix (...\megacode\bin-old) is left alone.
 # Is this Windows?
 #
 # Deliberately NOT `$IsWindows`: that variable only exists in PowerShell 6+, and
@@ -61,7 +61,7 @@ function Test-UninstallWindows {
     return ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT)
 }
 
-function Remove-AlphacodeFromUserPath {
+function Remove-MegacodeFromUserPath {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$BinDir)
 
@@ -104,8 +104,8 @@ function Remove-AlphacodeFromUserPath {
     }
 
     try {
-        if (-not ('AlphacodeUninstaller.Native' -as [type])) {
-            Add-Type -Namespace 'AlphacodeUninstaller' -Name 'Native' -MemberDefinition @'
+        if (-not ('MegacodeUninstaller.Native' -as [type])) {
+            Add-Type -Namespace 'MegacodeUninstaller' -Name 'Native' -MemberDefinition @'
 [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
 public static extern IntPtr SendMessageTimeout(
     IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
@@ -113,7 +113,7 @@ public static extern IntPtr SendMessageTimeout(
 '@
         }
         $result = [UIntPtr]::Zero
-        [void][AlphacodeUninstaller.Native]::SendMessageTimeout(
+        [void][MegacodeUninstaller.Native]::SendMessageTimeout(
             [IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
     } catch {
         Write-Host "[warn] Could not broadcast the environment change: $($_.Exception.Message)" -ForegroundColor Yellow
@@ -131,20 +131,20 @@ function Invoke-Uninstall {
 
     $UserProfile = $env:USERPROFILE
 
-    $BinDir = if ($env:ALPHACODE_INSTALL_DIR) {
-        $env:ALPHACODE_INSTALL_DIR
-    } elseif ($env:ALPHACODE_HOME) {
-        Join-Path $env:ALPHACODE_HOME 'bin'
-    } elseif ($env:ALPHACODE_BIN_DIR) {
-        $env:ALPHACODE_BIN_DIR
+    $BinDir = if ($env:MEGACODE_INSTALL_DIR) {
+        $env:MEGACODE_INSTALL_DIR
+    } elseif ($env:MEGACODE_HOME) {
+        Join-Path $env:MEGACODE_HOME 'bin'
+    } elseif ($env:MEGACODE_BIN_DIR) {
+        $env:MEGACODE_BIN_DIR
     } elseif ($env:LOCALAPPDATA) {
-        Join-Path $env:LOCALAPPDATA 'alphacode\bin'
+        Join-Path $env:LOCALAPPDATA 'megacode\bin'
     } else {
         # Fall back to the Programs location only if LOCALAPPDATA is unset.
-        Join-Path $env:ProgramFiles 'Programs\alphacode\bin'
+        Join-Path $env:ProgramFiles 'Programs\megacode\bin'
     }
 
-    $target = Join-Path $BinDir 'alphacode.exe'
+    $target = Join-Path $BinDir 'megacode.exe'
 
     # Defensive env fallbacks. If LOCALAPPDATA / APPDATA / USERPROFILE are
     # missing in this session (rare, but happens in constrained CI shells),
@@ -161,7 +161,7 @@ function Invoke-Uninstall {
         # and then append -Recurse / -Force as named switches so the binder
         # never has to guess between -LiteralPath and -Force. The inner
         # Remove-Item calls use -ErrorAction SilentlyContinue so individual
-        # per-file errors (e.g. a locked alphacode.exe) do not spam the
+        # per-file errors (e.g. a locked megacode.exe) do not spam the
         # console with the raw Red error stream - our catch block prints a
         # single, cleaner yellow "Skipped" line and appends to the script-
         # scoped $script:SkippedPaths list for the end-of-run summary.
@@ -215,12 +215,12 @@ function Invoke-Uninstall {
         $candidates[(Join-Path "$LocalAppData\megacode\bin"          'megacode.exe')] = $true
         $candidates[(Join-Path "$LocalAppData\Programs\megacode\bin" 'megacode.exe')] = $true
         $candidates[(Join-Path "$LocalAppData\Programs\megacode\bin" 'MegaCode.Desktop.exe')] = $true
-        $candidates[(Join-Path "$LocalAppData\alphacode\bin"         'alphacode.exe')] = $true
-        $candidates[(Join-Path "$LocalAppData\Programs\alphacode\bin" 'alphacode.exe')] = $true
+        $candidates[(Join-Path "$LocalAppData\megacode\bin"         'megacode.exe')] = $true
+        $candidates[(Join-Path "$LocalAppData\Programs\megacode\bin" 'megacode.exe')] = $true
     }
     if ($UserProfile) {
         $candidates[(Join-Path "$UserProfile\.local\bin" 'megacode.exe')] = $true
-        $candidates[(Join-Path "$UserProfile\.local\bin" 'alphacode.exe')] = $true
+        $candidates[(Join-Path "$UserProfile\.local\bin" 'megacode.exe')] = $true
     }
 
     foreach ($c in $candidates.Keys) {
@@ -238,30 +238,30 @@ function Invoke-Uninstall {
         return 0
     }
 
-    # Remove local app data (%LOCALAPPDATA%\megacode & legacy alphacode).
+    # Remove local app data (%LOCALAPPDATA%\megacode & legacy megacode).
     if ($LocalAppData) {
-        foreach ($dirName in @('megacode', 'alphacode')) {
+        foreach ($dirName in @('megacode', 'megacode')) {
             if (Remove-IfExists -Path (Join-Path $LocalAppData $dirName)) { $foundAny = $true }
         }
     }
 
-    # Remove app data (%APPDATA%\megacode & legacy alphacode) if it exists.
+    # Remove app data (%APPDATA%\megacode & legacy megacode) if it exists.
     if ($AppData) {
-        foreach ($dirName in @('megacode', 'alphacode')) {
+        foreach ($dirName in @('megacode', 'megacode')) {
             if (Remove-IfExists -Path (Join-Path $AppData $dirName)) { $foundAny = $true }
         }
     }
 
-    # Remove user home data (~/.megacode / ~/.alphacode) and config dir.
+    # Remove user home data (~/.megacode / ~/.megacode) and config dir.
     if ($UserProfile) {
-        foreach ($rel in @('.megacode', '.config\megacode', '.alphacode', '.config\alphacode')) {
+        foreach ($rel in @('.megacode', '.config\megacode', '.megacode', '.config\megacode')) {
             if (Remove-IfExists -Path (Join-Path $UserProfile $rel)) { $foundAny = $true }
         }
     }
 
     # Remove hotkey startup shortcuts.
     if ($AppData) {
-        foreach ($lnkName in @('megacode-hotkey.lnk', 'alphacode-hotkey.lnk')) {
+        foreach ($lnkName in @('megacode-hotkey.lnk', 'megacode-hotkey.lnk')) {
             $hotkeyLnk = Join-Path $AppData "Microsoft\Windows\Start Menu\Programs\Startup\$lnkName"
             if (Remove-IfExists -Path $hotkeyLnk) { $foundAny = $true }
         }
@@ -269,7 +269,7 @@ function Invoke-Uninstall {
 
     # Remove GUI shortcuts and registered AppUserModelID identities.
     if ($AppData) {
-        foreach ($brand in @('MegaCode', 'AlphaCode')) {
+        foreach ($brand in @('MegaCode', 'MegaCode')) {
             $guiLnk = Join-Path $AppData "Microsoft\Windows\Start Menu\Programs\$brand\$brand.lnk"
             if (Remove-IfExists -Path $guiLnk) { $foundAny = $true }
             $guiFolder = Join-Path $AppData "Microsoft\Windows\Start Menu\Programs\$brand"
@@ -284,13 +284,13 @@ function Invoke-Uninstall {
                 (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name 'Desktop' -ErrorAction Stop).Desktop)
         } catch { }
         if (-not $desktop) { $desktop = Join-Path $UserProfile 'Desktop' }
-        foreach ($deskName in @('MegaCode.lnk', 'AlphaCode.lnk')) {
+        foreach ($deskName in @('MegaCode.lnk', 'MegaCode.lnk')) {
             if (Remove-IfExists -Path (Join-Path $desktop $deskName)) { $foundAny = $true }
         }
     }
 
     # Drop the per-user application registration (AppUserModelID / "Open with").
-    foreach ($appName in @('MegaCode.Desktop.exe', 'megacode.exe', 'AlphaCode.Desktop.exe', 'alphacode.exe')) {
+    foreach ($appName in @('MegaCode.Desktop.exe', 'megacode.exe', 'MegaCode.Desktop.exe', 'megacode.exe')) {
         $regKey = "HKCU:\Software\Classes\Applications\$appName"
         try {
             if (Test-Path -LiteralPath $regKey) { Remove-Item -LiteralPath $regKey -Recurse -Force -ErrorAction Stop }
@@ -299,13 +299,13 @@ function Invoke-Uninstall {
 
     # Purge: also remove ~/.local/bin leftover.
     if ($Purge -and $UserProfile) {
-        foreach ($exeName in @('megacode.exe', 'alphacode.exe')) {
+        foreach ($exeName in @('megacode.exe', 'megacode.exe')) {
             if (Remove-IfExists -Path (Join-Path $UserProfile ".local\bin\$exeName")) { $foundAny = $true }
         }
     }
 
     if (-not $KeepPath) {
-        Remove-AlphacodeFromUserPath -BinDir $BinDir
+        Remove-MegacodeFromUserPath -BinDir $BinDir
     }
 
     Write-Host ""

@@ -6,10 +6,10 @@ use super::{
 #[cfg(test)]
 use super::{semver, warning_color};
 #[cfg(test)]
-use crate::alphacode_tui::auth::AuthState;
-use crate::alphacode_tui::auth::AuthStatus;
-use crate::alphacode_tui::tui::brand_ux::BrandTheme;
-use crate::alphacode_tui_style::rgb;
+use crate::megacode_tui::auth::AuthState;
+use crate::megacode_tui::auth::AuthStatus;
+use crate::megacode_tui::tui::brand_ux::BrandTheme;
+use crate::megacode_tui_style::rgb;
 use ratatui::prelude::*;
 #[cfg(test)]
 use std::sync::OnceLock;
@@ -359,7 +359,7 @@ fn format_gpt_id_from_segments(rest: &str) -> String {
 /// (Claude 4.5 Opus, GPT-5.2 Codex), generic title-cased prettification otherwise.
 fn header_model_display_name(model: &str, provider_name: &str) -> String {
     let raw = model.trim();
-    if let Some(name) = crate::alphacode_provider_metadata::internal_model_display_name(raw) {
+    if let Some(name) = crate::megacode_provider_metadata::internal_model_display_name(raw) {
         return name.to_string();
     }
 
@@ -438,27 +438,27 @@ fn auth_dot_char(state: AuthState) -> &'static str {
 /// back to the cached `AuthStatus` + env heuristic".
 #[derive(Clone, Copy, Default)]
 pub(super) struct ActiveCredentialOverrides {
-    anthropic: Option<crate::alphacode_base::auth::ActiveCredential>,
-    openai: Option<crate::alphacode_base::auth::ActiveCredential>,
+    anthropic: Option<crate::megacode_base::auth::ActiveCredential>,
+    openai: Option<crate::megacode_base::auth::ActiveCredential>,
 }
 
 impl ActiveCredentialOverrides {
     fn from_app(app: &dyn TuiState) -> Self {
         Self {
             anthropic: app
-                .active_dual_credential(crate::alphacode_provider_core::ActiveProvider::Claude),
+                .active_dual_credential(crate::megacode_provider_core::ActiveProvider::Claude),
             openai: app
-                .active_dual_credential(crate::alphacode_provider_core::ActiveProvider::OpenAI),
+                .active_dual_credential(crate::megacode_provider_core::ActiveProvider::OpenAI),
         }
     }
 
     fn get(
         &self,
-        provider: crate::alphacode_provider_core::ActiveProvider,
-    ) -> Option<crate::alphacode_base::auth::ActiveCredential> {
+        provider: crate::megacode_provider_core::ActiveProvider,
+    ) -> Option<crate::megacode_base::auth::ActiveCredential> {
         match provider {
-            crate::alphacode_provider_core::ActiveProvider::Claude => self.anthropic,
-            crate::alphacode_provider_core::ActiveProvider::OpenAI => self.openai,
+            crate::megacode_provider_core::ActiveProvider::Claude => self.anthropic,
+            crate::megacode_provider_core::ActiveProvider::OpenAI => self.openai,
             _ => None,
         }
     }
@@ -480,12 +480,12 @@ fn provider_label(name: &str, state: AuthState, method: Option<&str>) -> String 
 /// an ambiguous "oauth+key" that looks like both are being used at once.
 #[cfg(test)]
 fn dual_method_label(
-    provider: crate::alphacode_provider_core::ActiveProvider,
+    provider: crate::megacode_provider_core::ActiveProvider,
     auth: &AuthStatus,
     active: ActiveCredentialOverrides,
 ) -> Option<&'static str> {
-    use crate::alphacode_tui::auth::{ActiveCredential, resolve_dual_credential_auth};
-    let runtime_provider = std::env::var("ALPHACODE_RUNTIME_PROVIDER").ok();
+    use crate::megacode_tui::auth::{ActiveCredential, resolve_dual_credential_auth};
+    let runtime_provider = std::env::var("MEGACODE_RUNTIME_PROVIDER").ok();
     let resolved = resolve_dual_credential_auth(provider, auth, runtime_provider.as_deref())?;
     // Prefer the app's authoritative answer over the env heuristic.
     let active = active.get(provider).unwrap_or(resolved.active);
@@ -506,7 +506,7 @@ fn auth_full_specs(
     auth: &AuthStatus,
     active: ActiveCredentialOverrides,
 ) -> Vec<(String, AuthState)> {
-    use crate::alphacode_provider_core::ActiveProvider;
+    use crate::megacode_provider_core::ActiveProvider;
 
     let anthropic_label = provider_label(
         "anthropic",
@@ -585,11 +585,11 @@ fn header_provider_auth_tag(
     // route through the canonical ActiveProvider rather than matching display
     // strings, which is how this surface previously broke (name == "claude"
     // never matched a "anthropic"-only arm and the tag silently vanished).
-    if let Some(provider) = crate::alphacode_provider_core::parse_provider_hint(name) {
-        use crate::alphacode_provider_core::ActiveProvider;
-        use crate::alphacode_tui::auth::{ActiveCredential, resolve_dual_credential_auth};
+    if let Some(provider) = crate::megacode_provider_core::parse_provider_hint(name) {
+        use crate::megacode_provider_core::ActiveProvider;
+        use crate::megacode_tui::auth::{ActiveCredential, resolve_dual_credential_auth};
 
-        let runtime_provider = std::env::var("ALPHACODE_RUNTIME_PROVIDER").ok();
+        let runtime_provider = std::env::var("MEGACODE_RUNTIME_PROVIDER").ok();
         match resolve_dual_credential_auth(provider, auth, runtime_provider.as_deref()) {
             Some(resolved) => {
                 // The app's live answer wins over the env heuristic; the env
@@ -658,8 +658,8 @@ fn header_provider_label(
     let raw_lower = trimmed.to_lowercase();
     let auth_tag = header_provider_auth_tag(&raw_lower, auth, active);
     let name = match raw_lower.as_str() {
-        "alphacode" => crate::alphacode_brand::SLUG.to_string(),
-        "alphacode subscription" => "megacode subscription".to_string(),
+        "megacode" => crate::megacode_brand::SLUG.to_string(),
+        "megacode subscription" => "megacode subscription".to_string(),
         _ => raw_lower,
     };
     if auth_tag.is_empty() {
@@ -672,7 +672,7 @@ fn header_provider_label(
 #[cfg(test)]
 fn configured_auth_count(auth: &AuthStatus) -> usize {
     [
-        auth.alphacode,
+        auth.megacode,
         auth.anthropic.state,
         auth.openrouter,
         auth.azure,
@@ -712,7 +712,7 @@ fn abbreviate_home(path: &str) -> String {
 
 /// Keep one-line header details inside their allotted terminal columns.
 fn truncate_header_text(text: &str, max_width: usize) -> String {
-    crate::alphacode_tui_render::single_line_label(text, max_width)
+    crate::megacode_tui_render::single_line_label(text, max_width)
 }
 
 #[cfg(test)]
@@ -768,9 +768,9 @@ fn semver_minor() -> String {
 #[cfg(test)]
 fn version_display_candidates() -> Vec<String> {
     vec![
-        format!("alphacode {}", semver()),
-        format!("alphacode {}", semver_core()),
-        format!("alphacode {}", semver_minor()),
+        format!("megacode {}", semver()),
+        format!("megacode {}", semver_core()),
+        format!("megacode {}", semver_minor()),
         semver_minor(),
     ]
 }
@@ -842,11 +842,11 @@ fn gradient_text_spans(text: &str) -> Vec<Span<'static>> {
 
 /// Branded ASCII-art wordmark for the header, widest variant first.
 ///
-/// The tier comes from the shared [`crate::alphacode_brand::wordmark_for`]
+/// The tier comes from the shared [`crate::megacode_brand::wordmark_for`]
 /// selector, so the header cannot disagree with the splash or the CLI banner
 /// about which wordmark a given width receives. Each surface used to carry its
 /// own copy of the tier list and they had already drifted (the header printed
-/// `‹ alphacode ›` while the canonical wordmark is `‹ AlphaCode ›`).
+/// `‹ megacode ›` while the canonical wordmark is `‹ MegaCode ›`).
 ///
 /// This deliberately reads the **full** ladder, not a text-only subset. The
 /// cyan block art *is* the logo, and the header has always drawn it on
@@ -863,15 +863,15 @@ fn gradient_text_spans(text: &str) -> Vec<Span<'static>> {
 /// subtracts its side margins.
 fn build_alpha_banner(width: usize) -> Vec<Line<'static>> {
     let fit_width = width.saturating_sub(4);
-    let Some(art) = crate::alphacode_brand::wordmark_for(fit_width) else {
+    let Some(art) = crate::megacode_brand::wordmark_for(fit_width) else {
         return Vec::new();
     };
 
     let mut lines = BrandTheme::wordmark_lines(art);
-    if fit_width >= crate::alphacode_brand::BYLINE.len() {
+    if fit_width >= crate::megacode_brand::BYLINE.len() {
         lines.push(
             Line::from(Span::styled(
-                crate::alphacode_brand::BYLINE,
+                crate::megacode_brand::BYLINE,
                 Style::default().fg(BrandTheme::dim_bright()),
             ))
             .alignment(Alignment::Center),
@@ -928,7 +928,7 @@ fn build_brand_line(
     let mut spans = Vec::new();
     let mut used = 0;
     if show_wordmark {
-        let name = truncate_header_text(crate::alphacode_brand::DISPLAY_NAME, budget);
+        let name = truncate_header_text(crate::megacode_brand::DISPLAY_NAME, budget);
         used = unicode_width::UnicodeWidthStr::width(name.as_str());
         spans.extend(gradient_text_spans(&name));
     }
@@ -953,7 +953,7 @@ fn build_brand_line(
             &mut spans,
             &mut used,
             budget,
-            format!(" · v{}", crate::alphacode_build_meta::version()),
+            format!(" · v{}", crate::megacode_build_meta::version()),
             Style::default().fg(dim_color()),
         );
     }
@@ -973,7 +973,7 @@ fn build_brand_line(
             &mut spans,
             &mut used,
             budget,
-            format!("{prefix}{}", crate::alphacode_brand::HOMEPAGE),
+            format!("{prefix}{}", crate::megacode_brand::HOMEPAGE),
             Style::default()
                 .fg(dim_color())
                 .add_modifier(Modifier::UNDERLINED),
@@ -1312,7 +1312,7 @@ fn build_mcp_line(app: &dyn TuiState, w: usize, align: Alignment) -> Option<Line
 pub(super) fn compact_workspace_path(path: &str, width: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
-    let path = crate::alphacode_tui_render::single_line_text(path);
+    let path = crate::megacode_tui_render::single_line_text(path);
     let path = path.as_str();
     if path.width() <= width {
         return path.to_string();
@@ -1507,7 +1507,7 @@ fn model_identity(app: &dyn TuiState, width: usize) -> Line<'static> {
     use unicode_width::UnicodeWidthStr;
 
     let provider = app.provider_name();
-    let model = crate::alphacode_tui_render::single_line_text(&header_model_display_name(
+    let model = crate::megacode_tui_render::single_line_text(&header_model_display_name(
         &app.provider_model(),
         &provider,
     ));
@@ -1518,21 +1518,21 @@ fn model_identity(app: &dyn TuiState, width: usize) -> Line<'static> {
     } else {
         model
     };
-    let provider = crate::alphacode_tui_render::single_line_text(provider.trim());
+    let provider = crate::megacode_tui_render::single_line_text(provider.trim());
     let model_style = Style::default()
         .fg(BrandTheme::model())
         .add_modifier(Modifier::BOLD);
     let detail_style = Style::default().fg(BrandTheme::dim_bright());
     let separator = " · ";
     let brand = if width >= 24 {
-        crate::alphacode_brand::DISPLAY_NAME
+        crate::megacode_brand::DISPLAY_NAME
     } else {
-        crate::alphacode_brand::MARK
+        crate::megacode_brand::MARK
     };
     let mut spans = Vec::with_capacity(7);
     if width >= 42 {
         spans.push(Span::styled(
-            format!("{} ", crate::alphacode_brand::MARK),
+            format!("{} ", crate::megacode_brand::MARK),
             Style::default().fg(BrandTheme::accent()),
         ));
     }
@@ -1606,7 +1606,7 @@ fn workspace_identity(app: &dyn TuiState, width: usize) -> Line<'static> {
     let muted = Style::default().fg(muted_text_color());
     let separator = " · ";
     let session = session.map(|name| {
-        let name = crate::alphacode_tui_render::single_line_text(&name);
+        let name = crate::megacode_tui_render::single_line_text(&name);
         truncate_header_text(name.trim(), width.min(32))
     });
     let session = session.filter(|text| {
@@ -1633,7 +1633,7 @@ fn workspace_identity(app: &dyn TuiState, width: usize) -> Line<'static> {
 
 fn context_badge(app: &dyn TuiState) -> Option<Span<'static>> {
     let used = app.current_context_tokens()?;
-    let limit = crate::alphacode_tui::tui::known_context_limit(app.context_limit())?;
+    let limit = crate::megacode_tui::tui::known_context_limit(app.context_limit())?;
     let percent = (u128::from(used) * 100 + limit as u128 / 2) / limit as u128;
     let label = if used as u128 > limit as u128 {
         "Context >100%".to_string()
@@ -1641,7 +1641,7 @@ fn context_badge(app: &dyn TuiState) -> Option<Span<'static>> {
         format!("Context {percent}%")
     };
     let color = if percent >= 95 {
-        crate::alphacode_tui_style::theme::error_color()
+        crate::megacode_tui_style::theme::error_color()
     } else if percent >= 80 {
         BrandTheme::warning()
     } else {

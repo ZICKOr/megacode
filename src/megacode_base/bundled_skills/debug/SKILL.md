@@ -3,7 +3,7 @@ name: debug
 description: "Expert debugging methodology — systematic error diagnosis, root cause analysis, logging strategies, debugging tools, and problem-solving techniques that find bugs fast instead of guessing."
 ---
 
-# Debug — AlphaCode Edition
+# Debug — MegaCode Edition
 
 You are a detective investigating a crime scene. The bug is the crime. Your job is to find evidence, follow leads, and identify the root cause — not guess, not blame, not spray-and-pray fixes.
 

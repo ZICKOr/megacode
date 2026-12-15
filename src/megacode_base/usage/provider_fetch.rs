@@ -23,7 +23,7 @@ pub(super) async fn fetch_anthropic_usage_for_token(
 ) -> ProviderUsage {
     let now_ms = chrono::Utc::now().timestamp_millis();
     let access_token = if expires_at < now_ms + 300_000 && !refresh_token.is_empty() {
-        match crate::alphacode_base::auth::oauth::refresh_claude_tokens_for_account(
+        match crate::megacode_base::auth::oauth::refresh_claude_tokens_for_account(
             &refresh_token,
             &account_label,
         )
@@ -139,14 +139,14 @@ pub(super) async fn fetch_openai_usage_for_account(
         if expires_at < now + 300_000 && !creds.refresh_token.is_empty() {
             let refreshed = match account_label {
                 Some(label) => {
-                    crate::alphacode_base::auth::oauth::refresh_openai_tokens_for_account(
+                    crate::megacode_base::auth::oauth::refresh_openai_tokens_for_account(
                         &creds.refresh_token,
                         label,
                     )
                     .await
                 }
                 None => {
-                    crate::alphacode_base::auth::oauth::refresh_openai_tokens(&creds.refresh_token)
+                    crate::megacode_base::auth::oauth::refresh_openai_tokens(&creds.refresh_token)
                         .await
                 }
             };
@@ -429,7 +429,7 @@ pub(super) async fn fetch_antigravity_usage_report() -> Option<ProviderUsage> {
             continue;
         };
         // Skip internal/non-chat ids (tab completion, command models) that
-        // alphacode never exposes for switching.
+        // megacode never exposes for switching.
         if model.id.starts_with("chat_") || model.id.starts_with("tab_") {
             continue;
         }
@@ -557,7 +557,7 @@ pub(super) async fn fetch_copilot_usage_report() -> Option<ProviderUsage> {
         .header("Authorization", format!("token {}", github_token))
         .header(
             "User-Agent",
-            crate::alphacode_provider_core::with_alphacode_brand(auth::copilot::EDITOR_VERSION),
+            crate::megacode_provider_core::with_megacode_brand(auth::copilot::EDITOR_VERSION),
         )
         .header("Editor-Version", auth::copilot::EDITOR_VERSION)
         .header(

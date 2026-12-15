@@ -11,19 +11,19 @@ fn answering_no_on_continue_prompt_finishes_into_the_new_session_screen() {
     impl Drop for AllowNoAuthGuard {
         fn drop(&mut self) {
             match self.0.take() {
-                Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", value),
-                None => crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH"),
+                Some(value) => crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", value),
+                None => crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH"),
             }
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
         }
     }
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Construct the guard inside the temp-home closure so the env
         // mutation below happens under `lock_test_env()` and cannot race with
         // parallel tests probing auth status.
-        let _guard = AllowNoAuthGuard(std::env::var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH").ok());
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        let _guard = AllowNoAuthGuard(std::env::var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH").ok());
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "0");
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
         let mut app = onboarding_test_app();
         if let Some(flow) = app.onboarding_flow.as_mut() {
             flow.phase = OnboardingPhase::ContinuePrompt {
@@ -51,7 +51,7 @@ fn answering_no_on_continue_prompt_finishes_into_the_new_session_screen() {
 
 #[test]
 fn startup_check_skips_when_session_already_has_activity() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.onboarding_startup_checked = false;
@@ -68,7 +68,7 @@ fn startup_check_skips_when_session_already_has_activity() {
 
 #[test]
 fn startup_check_ignores_synthetic_scaffolding_messages() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.onboarding_startup_checked = false;
@@ -99,7 +99,7 @@ fn startup_check_ignores_synthetic_scaffolding_messages() {
 
 #[test]
 fn startup_check_skips_when_input_is_present() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.onboarding_startup_checked = false;
@@ -114,7 +114,7 @@ fn startup_check_skips_when_input_is_present() {
 
 #[test]
 fn startup_check_is_noop_once_committed() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.onboarding_startup_checked = true;
@@ -128,11 +128,11 @@ fn startup_check_is_noop_once_committed() {
 
 #[test]
 fn startup_check_skips_selfdev_canary_session() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.onboarding_startup_checked = false;
-        // Self-dev / canary sessions (e.g. the niri `alphacode self-dev` hotkey) take
+        // Self-dev / canary sessions (e.g. the niri `megacode self-dev` hotkey) take
         // a launch path that never bumps `launch_count`, so without this guard the
         // new-user heuristic would re-onboard on every spawn.
         app.session.is_canary = true;
@@ -149,13 +149,13 @@ fn startup_check_skips_selfdev_canary_session() {
 
 #[test]
 fn startup_check_skips_user_with_established_session_history() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // A low/missing launch_count alone must NOT classify someone as a new
-        // user when their alphacode home has a substantial native session history
+        // user when their megacode home has a substantial native session history
         // (e.g. setup_hints.json was reset or lost). Seed >=10 native session
         // files in the temp home.
-        let sessions_dir = crate::storage::alphacode_dir()
-            .expect("alphacode dir")
+        let sessions_dir = crate::storage::megacode_dir()
+            .expect("megacode dir")
             .join("sessions");
         std::fs::create_dir_all(&sessions_dir).expect("create sessions dir");
         for i in 0..10 {
@@ -182,12 +182,12 @@ fn startup_check_skips_user_with_established_session_history() {
 
 #[test]
 fn startup_check_commits_its_guard_even_with_imported_transcripts() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Imported Codex/Claude transcripts exist on genuinely fresh installs
         // that chose to import history. First-run onboarding is suppressed, so
         // the startup check must simply commit its one-shot guard.
-        let sessions_dir = crate::storage::alphacode_dir()
-            .expect("alphacode dir")
+        let sessions_dir = crate::storage::megacode_dir()
+            .expect("megacode dir")
             .join("sessions");
         std::fs::create_dir_all(&sessions_dir).expect("create sessions dir");
         for i in 0..20 {

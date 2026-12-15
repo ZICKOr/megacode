@@ -22,31 +22,31 @@ fn claude_oauth_route(model: &str) -> crate::provider::ModelRoute {
     }
 }
 
-/// Run `f` with the shared env lock held and `ALPHACODE_MODEL`/`ALPHACODE_PROVIDER`
+/// Run `f` with the shared env lock held and `MEGACODE_MODEL`/`MEGACODE_PROVIDER`
 /// neutralized. Remote header tests assert on startup-phase labels, which are
 /// only shown when no model hint is known; a sibling test that persisted a
-/// config `default_model` (shared test home) or exported `ALPHACODE_MODEL` would
+/// config `default_model` (shared test home) or exported `MEGACODE_MODEL` would
 /// otherwise leak a concrete model into the header.
 fn with_neutral_remote_model_hints<T>(f: impl FnOnce() -> T) -> T {
     let _guard = crate::storage::lock_test_env();
-    let prev_model = std::env::var_os("ALPHACODE_MODEL");
-    let prev_provider = std::env::var_os("ALPHACODE_PROVIDER");
+    let prev_model = std::env::var_os("MEGACODE_MODEL");
+    let prev_provider = std::env::var_os("MEGACODE_PROVIDER");
     // "unknown" is sanitized to no-hint and, unlike removing the var, also
     // suppresses the config default_model fallback.
-    crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "unknown");
-    crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_MODEL", "unknown");
+    crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
 
     let result = f();
 
     if let Some(prev_model) = prev_model {
-        crate::alphacode_core::env::set_var("ALPHACODE_MODEL", prev_model);
+        crate::megacode_core::env::set_var("MEGACODE_MODEL", prev_model);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
     }
     if let Some(prev_provider) = prev_provider {
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", prev_provider);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER", prev_provider);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
     }
     result
 }
@@ -57,8 +57,8 @@ fn with_neutral_remote_model_hints<T>(f: impl FnOnce() -> T) -> T {
 /// replays a deferred `Done` (see `remote.rs`), so tests can settle a turn
 /// without spinning the real event loop.
 fn drain_paced_stream_and_replay_deferred_done(
-    app: &mut crate::alphacode_tui::tui::app::App,
-    remote: &mut crate::alphacode_tui::tui::backend::RemoteConnection,
+    app: &mut crate::megacode_tui::tui::app::App,
+    remote: &mut crate::megacode_tui::tui::backend::RemoteConnection,
 ) {
     for _ in 0..2000 {
         // The pacer reveals against wall-clock time, so a tight loop would spin

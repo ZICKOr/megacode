@@ -2,8 +2,8 @@ use super::{
     ClientConnectionInfo, FileTouchService, SwarmEvent, SwarmEventType, SwarmMember, SwarmState,
     VersionedPlan, broadcast_swarm_plan, persist_swarm_state_for, record_swarm_event,
 };
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::protocol::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::protocol::{
     AgentStatusSnapshot, NotificationType, PlanGraphStatus, ServerEvent, SessionActivitySnapshot,
 };
 use std::collections::{HashMap, HashSet};

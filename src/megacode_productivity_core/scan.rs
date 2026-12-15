@@ -1,11 +1,11 @@
 //! Transcript scanning with an on-disk incremental cache.
 //!
 //! Scanning is the expensive part: there can be ~100k JSON transcripts totaling
-//! several GB. We keep a sidecar cache (`~/.alphacode/cache/productivity/summaries.json`)
+//! several GB. We keep a sidecar cache (`~/.megacode/cache/productivity/summaries.json`)
 //! keyed by `(file_len, mtime_ns)` so a re-run only re-parses changed files.
 //! Parsing of the changed set is parallelized with rayon.
 
-use crate::alphacode_productivity_core::model::SessionSummary;
+use crate::megacode_productivity_core::model::SessionSummary;
 use anyhow::Result;
 use chrono::{DateTime, Datelike, Local, Timelike};
 use rayon::prelude::*;
@@ -35,7 +35,7 @@ struct Cache {
 const CACHE_VERSION: u32 = 1;
 
 fn cache_path() -> Result<PathBuf> {
-    let dir = crate::alphacode_storage::alphacode_dir()?
+    let dir = crate::megacode_storage::megacode_dir()?
         .join("cache")
         .join("productivity");
     std::fs::create_dir_all(&dir).ok();
@@ -43,7 +43,7 @@ fn cache_path() -> Result<PathBuf> {
 }
 
 fn sessions_dir() -> Result<PathBuf> {
-    Ok(crate::alphacode_storage::alphacode_dir()?.join("sessions"))
+    Ok(crate::megacode_storage::megacode_dir()?.join("sessions"))
 }
 
 /// Result of a full scan: every session summary plus scan diagnostics.

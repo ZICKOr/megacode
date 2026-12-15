@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 
 /// Total per-request timeout for model catalog fetches. The shared HTTP
 /// client only sets a connect timeout, so without this a hung catalog request
@@ -132,7 +132,7 @@ pub(crate) fn parse_openai_model_catalog(data: &serde_json::Value) -> OpenAIMode
                         .and_then(|value| value.as_str())
                 });
                 let Some(effort) =
-                    raw.and_then(crate::alphacode_provider_core::canonical_reasoning_effort)
+                    raw.and_then(crate::megacode_provider_core::canonical_reasoning_effort)
                 else {
                     continue;
                 };
@@ -241,7 +241,7 @@ where
         // Record only fixed, non-secret metadata before building a request that
         // may carry OAuth attribution and bearer credentials. The audit path
         // must never receive the request builder itself.
-        crate::alphacode_provider_core::request_audit::record_operation(
+        crate::megacode_provider_core::request_audit::record_operation(
             "https://api.anthropic.com/v1/models",
             "GET",
             "models",

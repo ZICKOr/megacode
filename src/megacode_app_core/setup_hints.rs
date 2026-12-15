@@ -1,1 +1,1 @@
-pub use crate::alphacode_setup_hints::*;
+pub use crate::megacode_setup_hints::*;

@@ -35,7 +35,7 @@ impl RemoteDiffTracker {
     pub(crate) fn handle_tool_exec(&mut self, id: &str, name: &str) {
         if show_diffs_enabled()
             && matches!(
-                crate::alphacode_tui::tui::ui::tools_ui::canonical_tool_name(name),
+                crate::megacode_tui::tui::ui::tools_ui::canonical_tool_name(name),
                 "edit" | "write" | "multiedit"
             )
             && let Ok(input) = serde_json::from_str::<Value>(&self.current_tool_input)
@@ -80,7 +80,7 @@ impl RemoteDiffTracker {
 
 /// Check if client-side diff generation is enabled.
 pub(crate) fn show_diffs_enabled() -> bool {
-    std::env::var("ALPHACODE_SHOW_DIFFS")
+    std::env::var("MEGACODE_SHOW_DIFFS")
         .map(|v| v != "0" && v.to_lowercase() != "false")
         .unwrap_or(true)
 }

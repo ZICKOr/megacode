@@ -2,7 +2,7 @@
 //
 // Terminals send a bare 0x0d for Enter, Shift+Enter, and Ctrl+Enter alike, so
 // the only way an app can tell them apart is the kitty keyboard protocol, where
-// Shift+Enter becomes `ESC[13;2u`. alphacode requests that protocol at startup and
+// Shift+Enter becomes `ESC[13;2u`. megacode requests that protocol at startup and
 // crossterm decodes it.
 //
 // These tests pin the two ends of that contract:
@@ -10,7 +10,7 @@
 //  1. The byte sequence `terminal_setup` writes into terminal configs is exactly
 //     the sequence crossterm decodes into Enter+SHIFT. Verified against a real
 //     PTY so it is crossterm's own parser doing the work, not a reimplementation.
-//  2. Once decoded, alphacode inserts a newline instead of submitting.
+//  2. Once decoded, megacode inserts a newline instead of submitting.
 //
 // Together they mean: if terminal setup makes the terminal emit this sequence,
 // Shift+Enter genuinely works.
@@ -132,7 +132,7 @@ fn shift_enter_csi_u_sequence_decodes_to_enter_plus_shift() {
     use crossterm::event::{KeyCode, KeyModifiers};
 
     // Exactly the bytes `terminal_setup` writes into terminal configurations.
-    let sequence = crate::alphacode_tui::tui::terminal_setup::SHIFT_ENTER_CSI_U;
+    let sequence = crate::megacode_tui::tui::terminal_setup::SHIFT_ENTER_CSI_U;
     let Some((code, bits)) = decode_key_event_via_pty(sequence.as_bytes()) else {
         // A sandbox without pty support should skip rather than fail loudly.
         eprintln!("skipping: pty decode unavailable in this environment");
@@ -224,7 +224,7 @@ fn terminal_setup_command_is_dispatched_and_reports_something_actionable() {
 fn terminal_setup_is_offered_in_the_command_palette() {
     // Discoverability matters: a user whose Shift+Enter submits needs to find
     // this without reading the source.
-    let (_, help) = crate::alphacode_tui::tui::app::registered_command_entries()
+    let (_, help) = crate::megacode_tui::tui::app::registered_command_entries()
         .find(|(name, _)| *name == "/terminal-setup")
         .expect("/terminal-setup should be a public command");
     assert!(

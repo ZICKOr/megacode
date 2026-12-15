@@ -1,4 +1,4 @@
-use crate::alphacode_decision_core::types::*;
+use crate::megacode_decision_core::types::*;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 

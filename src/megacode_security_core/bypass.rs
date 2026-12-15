@@ -541,7 +541,7 @@ pub fn action_definitions() -> Vec<(&'static str, &'static str, f32, f32, f32)> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::scope::{
+    use crate::megacode_security_core::scope::{
         DiscoveredEndpoint, EngagementMode, LiveScope, TechCategory, TechnologyFingerprint,
     };
 

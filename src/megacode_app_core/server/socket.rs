@@ -1,14 +1,14 @@
 use super::Client;
-use crate::alphacode_app_core::transport::Stream;
+use crate::megacode_app_core::transport::Stream;
 use anyhow::Result;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub fn socket_path() -> PathBuf {
-    if let Ok(custom) = std::env::var("ALPHACODE_SOCKET") {
+    if let Ok(custom) = std::env::var("MEGACODE_SOCKET") {
         return PathBuf::from(custom);
     }
-    crate::storage::runtime_dir().join("alphacode.sock")
+    crate::storage::runtime_dir().join("megacode.sock")
 }
 
 /// Debug socket path for testing/introspection
@@ -18,7 +18,7 @@ pub fn debug_socket_path() -> PathBuf {
     let filename = main_path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("alphacode.sock");
+        .unwrap_or("megacode.sock");
     let debug_filename = filename.replace(".sock", "-debug.sock");
     main_path.with_file_name(debug_filename)
 }
@@ -56,7 +56,7 @@ pub async fn connect_socket(path: &std::path::Path) -> Result<Stream> {
         Ok(stream) => Ok(stream),
         Err(err) if err.kind() == std::io::ErrorKind::ConnectionRefused && path.exists() => {
             anyhow::bail!(
-                "Socket exists but refused the connection at {}. Retry, or remove it after confirming no alphacode server is running.",
+                "Socket exists but refused the connection at {}. Retry, or remove it after confirming no megacode server is running.",
                 path.display()
             )
         }
@@ -93,7 +93,7 @@ pub(super) async fn socket_has_live_listener(path: &std::path::Path) -> bool {
 /// path present but cannot connect/handshake gets wedged into a connect-retry
 /// loop and never recovers on its own (see issues #277 and #291).
 ///
-/// Safety: a live daemon holds an exclusive `flock` on `alphacode-daemon.lock` for
+/// Safety: a live daemon holds an exclusive `flock` on `megacode-daemon.lock` for
 /// its entire lifetime. So if (a) the socket has no live listener AND (b) we can
 /// acquire that exclusive lock, then no daemon is running and the socket is
 /// provably stale. Only then do we unlink the socket pair (main + debug) and the
@@ -129,7 +129,7 @@ pub async fn reap_stale_socket_if_dead(path: &std::path::Path) -> bool {
     }
 
     crate::logging::warn(&format!(
-        "Reaping stale alphacode socket with no live listener at {}",
+        "Reaping stale megacode socket with no live listener at {}",
         path.display()
     ));
     cleanup_socket_pair(path);
@@ -158,7 +158,7 @@ pub async fn has_live_listener(path: &std::path::Path) -> bool {
 
 #[cfg(unix)]
 pub(super) fn daemon_lock_path() -> PathBuf {
-    crate::storage::runtime_dir().join("alphacode-daemon.lock")
+    crate::storage::runtime_dir().join("megacode-daemon.lock")
 }
 
 #[cfg(unix)]
@@ -205,7 +205,7 @@ pub(super) fn acquire_daemon_lock() -> Result<DaemonLockGuard> {
     let path = daemon_lock_path();
     try_acquire_daemon_lock(&path)?.ok_or_else(|| {
         anyhow::anyhow!(
-            "Another alphacode server process is already running for runtime dir {}",
+            "Another megacode server process is already running for runtime dir {}",
             crate::storage::runtime_dir().display()
         )
     })
@@ -221,13 +221,13 @@ pub(super) fn mark_close_on_exec<T: std::os::fd::AsRawFd>(io: &T) {
 }
 
 pub fn set_socket_path(path: &str) {
-    crate::alphacode_core::env::set_var("ALPHACODE_SOCKET", path);
+    crate::megacode_core::env::set_var("MEGACODE_SOCKET", path);
 }
 
 /// Spawn a server child process and wait until it signals readiness.
 ///
 /// Creates an anonymous pipe, passes the write-end fd to the child via
-/// `ALPHACODE_READY_FD`, and awaits a single byte on the read end. The server
+/// `MEGACODE_READY_FD`, and awaits a single byte on the read end. The server
 /// calls `signal_ready_fd()` once its accept loops are spawned, so the future
 /// resolves only after the daemon can start servicing client requests.
 ///
@@ -268,7 +268,7 @@ pub async fn spawn_server_notify(cmd: &mut std::process::Command) -> Result<std:
             Ok(())
         });
     }
-    cmd.env("ALPHACODE_READY_FD", write_fd.to_string());
+    cmd.env("MEGACODE_READY_FD", write_fd.to_string());
 
     let mut child = cmd.spawn()?;
 
@@ -398,7 +398,7 @@ pub(super) fn take_server_start_stderr(child: &mut std::process::Child) -> Strin
 
 #[cfg(unix)]
 pub(super) fn server_start_matches_existing_server(stderr_output: &str) -> bool {
-    stderr_output.contains("Another alphacode server process is already running")
+    stderr_output.contains("Another megacode server process is already running")
         || stderr_output.contains("Refusing to replace active server socket")
 }
 
@@ -409,7 +409,7 @@ pub(super) fn format_server_start_error(
 ) -> String {
     if stderr_output.trim().is_empty() {
         format!(
-            "Server exited before signalling ready ({}). Check logs at ~/.alphacode/logs/",
+            "Server exited before signalling ready ({}). Check logs at ~/.megacode/logs/",
             status
         )
     } else {
@@ -440,7 +440,7 @@ pub(super) async fn handle_server_start_exit(
     anyhow::bail!(format_server_start_error(status, &stderr_output));
 }
 
-/// Write a single byte to the fd in `ALPHACODE_READY_FD` and close it.
+/// Write a single byte to the fd in `MEGACODE_READY_FD` and close it.
 /// Called after startup plumbing is ready so the parent process knows the
 /// server can accept and service client requests. The env var is cleared so child
 /// processes (e.g. tool subprocesses) don't inherit a stale fd.
@@ -449,8 +449,8 @@ pub(super) fn signal_ready_fd() {
     {
         use std::os::unix::io::FromRawFd;
 
-        if let Ok(fd_str) = std::env::var("ALPHACODE_READY_FD") {
-            crate::alphacode_core::env::remove_var("ALPHACODE_READY_FD");
+        if let Ok(fd_str) = std::env::var("MEGACODE_READY_FD") {
+            crate::megacode_core::env::remove_var("MEGACODE_READY_FD");
             if let Ok(fd) = fd_str.parse::<i32>() {
                 let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
                 let _ = std::io::Write::write_all(&mut file, b"R");

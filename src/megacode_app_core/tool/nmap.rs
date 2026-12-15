@@ -148,10 +148,10 @@ impl Tool for NmapTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("nmap exited with error: {detail}"));
         }

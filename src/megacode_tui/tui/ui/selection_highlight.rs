@@ -6,10 +6,10 @@
 //! matches — so the highlight style stays visually consistent across the UI.
 
 use super::{accent_color, blend_color};
-use crate::alphacode_tui::tui::TranscriptSearchMatch;
-use crate::alphacode_tui_render::coalesce_line_graphemes;
-use crate::alphacode_tui_style::color::no_color_enabled;
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui::tui::TranscriptSearchMatch;
+use crate::megacode_tui_render::coalesce_line_graphemes;
+use crate::megacode_tui_style::color::no_color_enabled;
+use crate::megacode_tui_style::palette::{Role, role_color};
 use ratatui::prelude::*;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;

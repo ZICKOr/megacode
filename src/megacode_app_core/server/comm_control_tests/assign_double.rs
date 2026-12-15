@@ -10,7 +10,7 @@
 fn active_assignment_conflict_detects_only_assigned_and_fresh_items() {
     let now = 1_000_000_u64;
     let window = 45_000_u64;
-    let progress_with_heartbeat = |heartbeat: Option<u64>| crate::alphacode_app_core::server::SwarmTaskProgress {
+    let progress_with_heartbeat = |heartbeat: Option<u64>| crate::megacode_app_core::server::SwarmTaskProgress {
         assigned_session_id: Some("snail".to_string()),
         last_heartbeat_unix_ms: heartbeat,
         ..Default::default()
@@ -90,7 +90,7 @@ fn active_assignment_conflict_detects_only_assigned_and_fresh_items() {
     );
 
     // started_at / assigned_at count as activity when no heartbeat landed yet.
-    let just_assigned = crate::alphacode_app_core::server::SwarmTaskProgress {
+    let just_assigned = crate::megacode_app_core::server::SwarmTaskProgress {
         assigned_session_id: Some("snail".to_string()),
         assigned_at_unix_ms: Some(now - 5_000),
         ..Default::default()
@@ -124,7 +124,7 @@ fn double_assign_fixture(
     holder: &str,
     intruder: &str,
     contested: PlanItem,
-    progress: crate::alphacode_app_core::server::SwarmTaskProgress,
+    progress: crate::megacode_app_core::server::SwarmTaskProgress,
 ) -> (
     Arc<RwLock<HashMap<String, Arc<Mutex<Agent>>>>>,
     Arc<RwLock<HashMap<String, SwarmMember>>>,
@@ -198,7 +198,7 @@ async fn assign_task_rejects_double_assignment_of_actively_worked_task() {
             holder,
             intruder,
             contested,
-            crate::alphacode_app_core::server::SwarmTaskProgress {
+            crate::megacode_app_core::server::SwarmTaskProgress {
                 assigned_session_id: Some(holder.to_string()),
                 last_heartbeat_unix_ms: Some(unix_now_ms()),
                 ..Default::default()
@@ -281,7 +281,7 @@ async fn assign_task_allows_taking_over_stale_assignment() {
             holder,
             intruder,
             stalled,
-            crate::alphacode_app_core::server::SwarmTaskProgress {
+            crate::megacode_app_core::server::SwarmTaskProgress {
                 assigned_session_id: Some(holder.to_string()),
                 // Far beyond any configured stale window.
                 last_heartbeat_unix_ms: Some(unix_now_ms().saturating_sub(3_600_000)),
@@ -359,7 +359,7 @@ async fn task_control_reassign_tells_displaced_worker_to_stand_down() {
             holder,
             intruder,
             contested,
-            crate::alphacode_app_core::server::SwarmTaskProgress {
+            crate::megacode_app_core::server::SwarmTaskProgress {
                 assigned_session_id: Some(holder.to_string()),
                 last_heartbeat_unix_ms: Some(unix_now_ms().saturating_sub(3_600_000)),
                 ..Default::default()

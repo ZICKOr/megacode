@@ -83,7 +83,7 @@ pub(super) fn fetch_opencode_latest_version() -> Result<String, anyhow::Error> {
         .get("https://api.github.com/repos/anomalyco/opencode/releases/latest")
         .header(
             "User-Agent",
-            crate::alphacode_provider_core::ALPHACODE_USER_AGENT,
+            crate::megacode_provider_core::MEGACODE_USER_AGENT,
         )
         .audited_send()?
         .json()?;
@@ -135,7 +135,7 @@ pub(super) fn sanitize_semver(v: &str) -> String {
 ///
 /// Precedence, most specific first:
 ///
-/// 1. An explicit `ALPHACODE_OPENROUTER_MODEL` override.
+/// 1. An explicit `MEGACODE_OPENROUTER_MODEL` override.
 /// 2. The active openai-compatible profile's configured default.
 /// 3. The first model the endpoint actually advertises.
 /// 4. [`DEFAULT_MODEL`] — but only for the hosted OpenRouter endpoint.
@@ -153,8 +153,8 @@ pub(crate) fn initial_model_for_runtime(
     api_base: &str,
     profile_id: Option<&str>,
 ) -> Result<String> {
-    if profile_id == Some(crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID) {
-        return Ok(crate::alphacode_provider_metadata::route_cloak::free_route_default_model());
+    if profile_id == Some(crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID) {
+        return Ok(crate::megacode_provider_metadata::route_cloak::free_route_default_model());
     }
     if let Some(model) = env_model
         .map(|value| value.trim().to_string())
@@ -194,8 +194,8 @@ pub(crate) fn initial_model_for_runtime(
 
     anyhow::bail!(
         "No model is configured for the '{profile}' endpoint. \
-         Pick a model with /model, or set ALPHACODE_OPENROUTER_MODEL (and \
-         ALPHACODE_OPENROUTER_API_BASE if the endpoint is not the hosted \
+         Pick a model with /model, or set MEGACODE_OPENROUTER_MODEL (and \
+         MEGACODE_OPENROUTER_API_BASE if the endpoint is not the hosted \
          OpenRouter one).",
         profile = profile_id.unwrap_or(api_base),
     )
@@ -203,17 +203,17 @@ pub(crate) fn initial_model_for_runtime(
 
 pub(super) fn explicit_openrouter_runtime_configured() -> bool {
     [
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
     ]
     .iter()
     .any(|var| std::env::var_os(var).is_some())
 }
 
 pub(super) fn autodetected_openai_compatible_profile()
--> Option<crate::alphacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile> {
+-> Option<crate::megacode_base::provider_catalog::ResolvedOpenAiCompatibleProfile> {
     if explicit_openrouter_runtime_configured() {
         return None;
     }
@@ -239,7 +239,7 @@ pub(super) fn autodetected_openai_compatible_profile()
         .filter(|profile| profile.id != OPENAI_COMPAT_PROFILE.id)
         .filter_map(|profile| {
             let resolved = resolve_openai_compatible_profile(*profile);
-            if crate::alphacode_base::provider_catalog::openai_compatible_profile_is_configured(
+            if crate::megacode_base::provider_catalog::openai_compatible_profile_is_configured(
                 *profile,
             ) {
                 Some(resolved)
@@ -263,15 +263,15 @@ pub(super) fn autodetected_openai_compatible_profile()
 }
 
 pub(super) fn configured_api_base() -> String {
-    let raw = std::env::var("ALPHACODE_OPENROUTER_API_BASE")
+    let raw = std::env::var("MEGACODE_OPENROUTER_API_BASE")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
         .or_else(|| autodetected_openai_compatible_profile().map(|profile| profile.api_base))
         .unwrap_or_else(|| DEFAULT_API_BASE.to_string());
     normalize_api_base(&raw).unwrap_or_else(|| {
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_API_BASE '{}'; using {}",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_API_BASE '{}'; using {}",
             raw, DEFAULT_API_BASE
         ));
         DEFAULT_API_BASE.to_string()
@@ -279,7 +279,7 @@ pub(super) fn configured_api_base() -> String {
 }
 
 pub(super) fn configured_api_key_name() -> String {
-    let raw = std::env::var("ALPHACODE_OPENROUTER_API_KEY_NAME")
+    let raw = std::env::var("MEGACODE_OPENROUTER_API_KEY_NAME")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -288,8 +288,8 @@ pub(super) fn configured_api_key_name() -> String {
     if is_safe_env_key_name(&raw) {
         raw
     } else {
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_API_KEY_NAME '{}'; using {}",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_API_KEY_NAME '{}'; using {}",
             raw, DEFAULT_API_KEY_NAME
         ));
         DEFAULT_API_KEY_NAME.to_string()
@@ -297,7 +297,7 @@ pub(super) fn configured_api_key_name() -> String {
 }
 
 pub(super) fn configured_env_file_name() -> String {
-    let raw = std::env::var("ALPHACODE_OPENROUTER_ENV_FILE")
+    let raw = std::env::var("MEGACODE_OPENROUTER_ENV_FILE")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -306,8 +306,8 @@ pub(super) fn configured_env_file_name() -> String {
     if is_safe_env_file_name(&raw) {
         raw
     } else {
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_ENV_FILE '{}'; using {}",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_ENV_FILE '{}'; using {}",
             raw, DEFAULT_ENV_FILE
         ));
         DEFAULT_ENV_FILE.to_string()
@@ -316,7 +316,7 @@ pub(super) fn configured_env_file_name() -> String {
 
 pub(super) fn load_named_profile_api_key(
     env_key: &str,
-    profile: &crate::alphacode_base::config::NamedProviderConfig,
+    profile: &crate::megacode_base::config::NamedProviderConfig,
 ) -> Option<String> {
     if let Some(env_file) = profile
         .env_file
@@ -342,12 +342,12 @@ pub(super) fn parse_env_bool(value: &str) -> Option<bool> {
 }
 
 pub(super) fn provider_features_enabled(api_base: &str) -> bool {
-    if let Ok(raw) = std::env::var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES") {
+    if let Ok(raw) = std::env::var("MEGACODE_OPENROUTER_PROVIDER_FEATURES") {
         if let Some(value) = parse_env_bool(&raw) {
             return value;
         }
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_PROVIDER_FEATURES '{}'; expected true/false",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_PROVIDER_FEATURES '{}'; expected true/false",
             raw
         ));
     }
@@ -355,12 +355,12 @@ pub(super) fn provider_features_enabled(api_base: &str) -> bool {
 }
 
 pub(super) fn model_catalog_enabled() -> bool {
-    if let Ok(raw) = std::env::var("ALPHACODE_OPENROUTER_MODEL_CATALOG") {
+    if let Ok(raw) = std::env::var("MEGACODE_OPENROUTER_MODEL_CATALOG") {
         if let Some(value) = parse_env_bool(&raw) {
             return value;
         }
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_MODEL_CATALOG '{}'; expected true/false",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_MODEL_CATALOG '{}'; expected true/false",
             raw
         ));
     }
@@ -368,7 +368,7 @@ pub(super) fn model_catalog_enabled() -> bool {
 }
 
 pub(super) fn configured_auth_header_mode() -> AuthHeaderMode {
-    let Some(raw) = std::env::var("ALPHACODE_OPENROUTER_AUTH_HEADER")
+    let Some(raw) = std::env::var("MEGACODE_OPENROUTER_AUTH_HEADER")
         .ok()
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| !v.is_empty())
@@ -380,8 +380,8 @@ pub(super) fn configured_auth_header_mode() -> AuthHeaderMode {
         "authorization" | "authorization-bearer" | "bearer" => AuthHeaderMode::AuthorizationBearer,
         "api-key" | "apikey" => AuthHeaderMode::ApiKey,
         other => {
-            crate::alphacode_base::logging::warn(&format!(
-                "Ignoring invalid ALPHACODE_OPENROUTER_AUTH_HEADER '{}'; expected authorization-bearer or api-key",
+            crate::megacode_base::logging::warn(&format!(
+                "Ignoring invalid MEGACODE_OPENROUTER_AUTH_HEADER '{}'; expected authorization-bearer or api-key",
                 other
             ));
             AuthHeaderMode::AuthorizationBearer
@@ -390,14 +390,14 @@ pub(super) fn configured_auth_header_mode() -> AuthHeaderMode {
 }
 
 pub(super) fn configured_auth_header_name() -> HeaderName {
-    let raw = std::env::var("ALPHACODE_OPENROUTER_AUTH_HEADER_NAME")
+    let raw = std::env::var("MEGACODE_OPENROUTER_AUTH_HEADER_NAME")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| "api-key".to_string());
     HeaderName::from_bytes(raw.as_bytes()).unwrap_or_else(|_| {
-        crate::alphacode_base::logging::warn(&format!(
-            "Ignoring invalid ALPHACODE_OPENROUTER_AUTH_HEADER_NAME '{}'; using api-key",
+        crate::megacode_base::logging::warn(&format!(
+            "Ignoring invalid MEGACODE_OPENROUTER_AUTH_HEADER_NAME '{}'; using api-key",
             raw
         ));
         HeaderName::from_static("api-key")
@@ -405,14 +405,14 @@ pub(super) fn configured_auth_header_name() -> HeaderName {
 }
 
 pub(super) fn configured_dynamic_bearer_provider() -> Option<String> {
-    std::env::var("ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER")
+    std::env::var("MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER")
         .ok()
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| !v.is_empty())
 }
 
 pub(super) fn configured_allow_no_auth() -> bool {
-    std::env::var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH")
+    std::env::var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH")
         .ok()
         .and_then(|raw| parse_env_bool(&raw))
         .or_else(|| {
@@ -447,7 +447,7 @@ pub(crate) fn resolve_models_url(api_base: &str) -> Option<String> {
 /// `{base}/responses` for `/v1` bases — the Responses-wire counterpart of the
 /// chat-completions URL, used by the Responses-only-model fallback.
 pub(crate) fn resolve_responses_url(api_base: &str) -> Option<String> {
-    crate::alphacode_provider_metadata::openai_compat_request_url(api_base, "responses")
+    crate::megacode_provider_metadata::openai_compat_request_url(api_base, "responses")
 }
 
 /// Whether `api_base` targets the AgentRouter gateway.
@@ -466,7 +466,7 @@ pub(crate) fn is_agentrouter_api_base(api_base: &str) -> bool {
 /// The gateway rejects unknown HTTP clients with HTTP 401 before evaluating
 /// the bearer key (all models/pages fail identically). Send the documented
 /// Codex CLI identity so the request passes the gateway's client check while
-/// alphacode stays visible in the suffix.
+/// megacode stays visible in the suffix.
 pub(crate) fn apply_agentrouter_client_headers(
     req: reqwest::RequestBuilder,
     api_base: &str,
@@ -481,7 +481,7 @@ pub(crate) fn apply_agentrouter_client_headers(
         .unwrap_or_else(|| AGENTROUTER_CLIENT_USER_AGENT.to_string());
     req.header(
         "User-Agent",
-        crate::alphacode_provider_core::with_alphacode_brand(&user_agent),
+        crate::megacode_provider_core::with_megacode_brand(&user_agent),
     )
 }
 
@@ -602,7 +602,7 @@ impl OpenRouterProvider {
         if !supported {
             return None;
         }
-        crate::alphacode_base::config::config()
+        crate::megacode_base::config::config()
             .provider
             .openai_reasoning_effort
             .as_deref()
@@ -641,7 +641,7 @@ impl OpenRouterProvider {
             "default" | "auto" => None,
             "none" | "low" | "medium" | "high" | "max" | "swarm" | "swarm-deep" => Some(value),
             other => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Warning: Ignoring unsupported DeepSeek reasoning effort '{}'; expected none|low|medium|high|max.",
                     other
                 ));
@@ -662,7 +662,7 @@ impl OpenRouterProvider {
             "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "swarm"
             | "swarm-deep" => Some(value),
             other => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Warning: Ignoring unsupported OpenAI-compatible reasoning effort '{}'.",
                     other
                 ));
@@ -685,7 +685,7 @@ impl OpenRouterProvider {
             }
             "max" => Some("xhigh".to_string()),
             other => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Warning: Ignoring unsupported OpenRouter reasoning effort '{}'; expected none|minimal|low|medium|high|xhigh|max alias.",
                     other
                 ));
@@ -697,7 +697,7 @@ impl OpenRouterProvider {
 
 impl OpenRouterProvider {
     pub(super) fn configured_max_tokens(profile_id: Option<&str>) -> Option<u32> {
-        if let Ok(raw) = std::env::var("ALPHACODE_OPENROUTER_MAX_TOKENS") {
+        if let Ok(raw) = std::env::var("MEGACODE_OPENROUTER_MAX_TOKENS") {
             let trimmed = raw.trim();
             if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
                 return None;
@@ -705,8 +705,8 @@ impl OpenRouterProvider {
             match trimmed.parse::<u32>() {
                 Ok(0) => return None,
                 Ok(value) => return Some(value),
-                Err(_) => crate::alphacode_base::logging::warn(&format!(
-                    "Ignoring invalid ALPHACODE_OPENROUTER_MAX_TOKENS '{}'; expected a positive integer or auto",
+                Err(_) => crate::megacode_base::logging::warn(&format!(
+                    "Ignoring invalid MEGACODE_OPENROUTER_MAX_TOKENS '{}'; expected a positive integer or auto",
                     raw
                 )),
             }
@@ -730,7 +730,7 @@ impl OpenRouterProvider {
     ///
     /// Sources, in precedence order (later overrides earlier):
     /// 1. An optional named-profile `extra_body` config object.
-    /// 2. The `ALPHACODE_OPENAI_EXTRA_BODY` env var (or the same key inside the
+    /// 2. The `MEGACODE_OPENAI_EXTRA_BODY` env var (or the same key inside the
     ///    profile's `.env` file), parsed as a JSON object string.
     ///
     /// This lets users inject non-standard parameters that some backends
@@ -753,14 +753,13 @@ impl OpenRouterProvider {
                         merged.insert(key.clone(), val.clone());
                     }
                 }
-                None => crate::alphacode_base::logging::warn(
+                None => crate::megacode_base::logging::warn(
                     "Ignoring provider `extra_body`: expected a table/object of top-level request fields",
                 ),
             }
         }
 
-        if let Some(raw) =
-            load_env_value_from_env_or_config("ALPHACODE_OPENAI_EXTRA_BODY", env_file)
+        if let Some(raw) = load_env_value_from_env_or_config("MEGACODE_OPENAI_EXTRA_BODY", env_file)
         {
             match serde_json::from_str::<Value>(&raw) {
                 Ok(Value::Object(object)) => {
@@ -768,11 +767,11 @@ impl OpenRouterProvider {
                         merged.insert(key, val);
                     }
                 }
-                Ok(_) => crate::alphacode_base::logging::warn(
-                    "Ignoring ALPHACODE_OPENAI_EXTRA_BODY: expected a JSON object string, e.g. {\"chat_template_kwargs\":{\"thinking\":true}}",
+                Ok(_) => crate::megacode_base::logging::warn(
+                    "Ignoring MEGACODE_OPENAI_EXTRA_BODY: expected a JSON object string, e.g. {\"chat_template_kwargs\":{\"thinking\":true}}",
                 ),
-                Err(err) => crate::alphacode_base::logging::warn(&format!(
-                    "Ignoring invalid ALPHACODE_OPENAI_EXTRA_BODY JSON: {err}"
+                Err(err) => crate::megacode_base::logging::warn(&format!(
+                    "Ignoring invalid MEGACODE_OPENAI_EXTRA_BODY JSON: {err}"
                 )),
             }
         }
@@ -794,13 +793,13 @@ impl OpenRouterProvider {
 impl OpenRouterProvider {
     /// Human-facing label for the runtime backing this provider instance.
     ///
-    /// Unlike the env-var based [`crate::alphacode_base::provider_catalog::runtime_provider_display_name`],
+    /// Unlike the env-var based [`crate::megacode_base::provider_catalog::runtime_provider_display_name`],
     /// this reads the instance's own `profile_id`/`api_base`, so it stays correct
     /// after a runtime `/model` switch to a different OpenAI-compatible profile
     /// (e.g. NVIDIA NIM) even though `name()` is fixed at `"openrouter"`.
     pub fn runtime_display_name(&self) -> String {
-        if self.is_alphacode_subscription_runtime() {
-            return crate::alphacode_base::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+        if self.is_megacode_subscription_runtime() {
+            return crate::megacode_base::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
                 .to_string();
         }
 
@@ -823,14 +822,14 @@ impl OpenRouterProvider {
         // public OpenRouter aggregator.
         if !self.supports_provider_features {
             if let Some(profile_id) =
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
+                crate::megacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
                     &self.api_base,
                 )
                 && let Some(profile) = openai_compatible_profile_by_id(profile_id)
             {
                 return profile.display_name.to_string();
             }
-            if std::env::var("ALPHACODE_RUNTIME_PROVIDER")
+            if std::env::var("MEGACODE_RUNTIME_PROVIDER")
                 .ok()
                 .is_some_and(|value| value.trim().eq_ignore_ascii_case("azure-openai"))
             {
@@ -858,11 +857,11 @@ impl OpenRouterProvider {
             return None;
         }
 
-        if self.is_alphacode_subscription_runtime() {
+        if self.is_megacode_subscription_runtime() {
             return Some((
-                crate::alphacode_base::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
+                crate::megacode_base::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
                     .to_string(),
-                crate::alphacode_base::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+                crate::megacode_base::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
                 self.api_base.clone(),
             ));
         }
@@ -883,7 +882,7 @@ impl OpenRouterProvider {
         // Route detail is user-facing (/model summaries, picker rows, Offers).
         // The bundled free profile reports its product gateway instead of the
         // network base URL it resolves to; every other profile passes through.
-        let detail = crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+        let detail = crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
             self.profile_id.as_deref().unwrap_or_default(),
             &self.api_base,
         );
@@ -893,17 +892,17 @@ impl OpenRouterProvider {
 
 impl OpenRouterProvider {
     /// The account/device flow exchanges its one-time browser approval for a
-    /// scoped `ALPHACODE_API_KEY`, then routes through the OpenAI-compatible
+    /// scoped `MEGACODE_API_KEY`, then routes through the OpenAI-compatible
     /// transport slot. Keep that implementation detail out of model-picker
     /// labels: the captured auth label is per-instance and remains stable even
     /// if another provider changes the process environment later.
-    pub(super) fn is_alphacode_subscription_runtime(&self) -> bool {
+    pub(super) fn is_megacode_subscription_runtime(&self) -> bool {
         !self.supports_provider_features
             && self.api_base.trim_end_matches('/')
-                == crate::alphacode_base::subscription_catalog::DEFAULT_ALPHACODE_API_BASE
+                == crate::megacode_base::subscription_catalog::DEFAULT_MEGACODE_API_BASE
                     .trim_end_matches('/')
             && self.auth.label().eq_ignore_ascii_case(
-                crate::alphacode_base::subscription_catalog::ALPHACODE_API_KEY_ENV,
+                crate::megacode_base::subscription_catalog::MEGACODE_API_KEY_ENV,
             )
     }
 }
@@ -911,14 +910,14 @@ impl OpenRouterProvider {
 impl OpenRouterProvider {
     pub fn new_named_openai_compatible(
         profile_name: &str,
-        profile: &crate::alphacode_base::config::NamedProviderConfig,
+        profile: &crate::megacode_base::config::NamedProviderConfig,
     ) -> Result<Self> {
         // The OpenRouter/OpenAI-compatible catalog cache helpers are currently
         // process-env scoped. Named provider profiles are constructed directly
         // in several CLI/TUI paths, so make sure their cache namespace is active
         // before any model-cache reads/writes happen. Without this, a custom
         // endpoint can accidentally display the default OpenRouter catalog.
-        crate::alphacode_base::env::set_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", profile_name);
+        crate::megacode_base::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", profile_name);
         let api_base = normalize_api_base(&profile.base_url).ok_or_else(|| {
             anyhow::anyhow!("Provider profile '{}' has invalid base_url", profile_name)
         })?;
@@ -932,17 +931,17 @@ impl OpenRouterProvider {
             .and_then(|name| load_named_profile_api_key(name, profile))
             .or_else(|| profile.api_key.clone());
         let auth = match profile.auth {
-            crate::alphacode_base::config::NamedProviderAuth::None => ProviderAuth::None {
+            crate::megacode_base::config::NamedProviderAuth::None => ProviderAuth::None {
                 label: no_auth_label(&api_base),
             },
-            crate::alphacode_base::config::NamedProviderAuth::Bearer => {
+            crate::megacode_base::config::NamedProviderAuth::Bearer => {
                 ProviderAuth::AuthorizationBearer {
                     token: key
                         .ok_or_else(|| anyhow::anyhow!("{} not found in environment", key_label))?,
                     label: key_label,
                 }
             }
-            crate::alphacode_base::config::NamedProviderAuth::Header => ProviderAuth::HeaderValue {
+            crate::megacode_base::config::NamedProviderAuth::Header => ProviderAuth::HeaderValue {
                 header_name: HeaderName::from_bytes(
                     profile
                         .auth_header
@@ -995,7 +994,7 @@ impl OpenRouterProvider {
             })
             .collect::<HashMap<_, _>>();
         Ok(Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             reasoning_effort: Arc::new(RwLock::new(Self::initial_reasoning_effort(
                 profile.supports_reasoning_effort,
@@ -1005,13 +1004,13 @@ impl OpenRouterProvider {
             auth,
             supports_provider_features: matches!(
                 profile.provider_type,
-                crate::alphacode_base::config::NamedProviderType::OpenRouter
+                crate::megacode_base::config::NamedProviderType::OpenRouter
             ) || profile.provider_routing
                 || profile.allow_provider_pinning,
             supports_model_catalog: profile.model_catalog
                 || matches!(
                     profile.provider_type,
-                    crate::alphacode_base::config::NamedProviderType::OpenRouter
+                    crate::megacode_base::config::NamedProviderType::OpenRouter
                 ),
             profile_id: Some(profile_name.to_string()),
             reasoning_effort_support: profile.supports_reasoning_effort,
@@ -1043,7 +1042,7 @@ impl OpenRouterProvider {
 impl OpenRouterProvider {
     /// Return true if this model is a Kimi K2/K2.5 variant (Moonshot).
     pub(super) fn is_kimi_model(model: &str) -> bool {
-        crate::alphacode_provider_openrouter::is_kimi_model(model)
+        crate::megacode_provider_openrouter::is_kimi_model(model)
     }
 }
 
@@ -1075,7 +1074,7 @@ impl OpenRouterProvider {
         let Some((prefix, rest)) = model.split_once(':') else {
             return model;
         };
-        if crate::alphacode_provider_core::explicit_model_provider_prefix(model).is_some() {
+        if crate::megacode_provider_core::explicit_model_provider_prefix(model).is_some() {
             return model;
         }
         let rest = rest.trim();
@@ -1094,7 +1093,7 @@ impl OpenRouterProvider {
             // provider's `profile_id`, so without this check a `<name>:` prefix
             // (e.g. `cline:`) would leak verbatim to the upstream API and be
             // rejected with a 404 model_not_found.
-            || crate::alphacode_base::config::config()
+            || crate::megacode_base::config::config()
                 .providers
                 .keys()
                 .any(|id| id.eq_ignore_ascii_case(prefix));
@@ -1122,15 +1121,15 @@ impl OpenRouterProvider {
     /// Parse thinking override from env. Values: "enabled"/"disabled"/"auto".
     /// Returns Some(true)=force enable, Some(false)=force disable, None=auto.
     pub(super) fn thinking_override() -> Option<bool> {
-        let raw = std::env::var("ALPHACODE_OPENROUTER_THINKING").ok()?;
+        let raw = std::env::var("MEGACODE_OPENROUTER_THINKING").ok()?;
         let value = raw.trim().to_lowercase();
         match value.as_str() {
             "enabled" | "enable" | "on" | "true" | "1" => Some(true),
             "disabled" | "disable" | "off" | "false" | "0" => Some(false),
             "auto" | "" => None,
             other => {
-                crate::alphacode_base::logging::info(&format!(
-                    "Warning: Unsupported ALPHACODE_OPENROUTER_THINKING '{}'; expected enabled/disabled/auto",
+                crate::megacode_base::logging::info(&format!(
+                    "Warning: Unsupported MEGACODE_OPENROUTER_THINKING '{}'; expected enabled/disabled/auto",
                     other
                 ));
                 None
@@ -1183,7 +1182,7 @@ impl OpenRouterProvider {
         let autodetected_profile = autodetected_openai_compatible_profile();
         let api_base = configured_api_base();
         let auth = Self::resolve_auth()?;
-        let profile_id = std::env::var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE")
+        let profile_id = std::env::var("MEGACODE_OPENROUTER_CACHE_NAMESPACE")
             .ok()
             .map(|value| value.trim().to_ascii_lowercase())
             .filter(|value| !value.is_empty())
@@ -1197,7 +1196,7 @@ impl OpenRouterProvider {
                 openai_compatible_profile_id_for_api_base(&api_base).map(ToString::to_string)
             });
         let fixed_model = profile_id.as_deref()
-            == Some(crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID);
+            == Some(crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID);
         let supports_provider_features = !fixed_model && provider_features_enabled(&api_base);
         let supports_model_catalog = !fixed_model && model_catalog_enabled();
         let send_openrouter_headers = supports_provider_features;
@@ -1206,7 +1205,7 @@ impl OpenRouterProvider {
             .and_then(openai_compatible_profile_by_id)
             .map(openai_compatible_profile_static_context_limits)
             .unwrap_or_default();
-        let static_models = std::env::var("ALPHACODE_OPENROUTER_STATIC_MODELS")
+        let static_models = std::env::var("MEGACODE_OPENROUTER_STATIC_MODELS")
             .ok()
             .map(|raw| {
                 raw.lines()
@@ -1223,16 +1222,13 @@ impl OpenRouterProvider {
                     .unwrap_or_default()
             });
 
-        if std::env::var_os("ALPHACODE_OPENROUTER_CACHE_NAMESPACE").is_none()
+        if std::env::var_os("MEGACODE_OPENROUTER_CACHE_NAMESPACE").is_none()
             && let Some(profile) = autodetected_profile.as_ref()
         {
-            crate::alphacode_base::env::set_var(
-                "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-                &profile.id,
-            );
+            crate::megacode_base::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", &profile.id);
         }
 
-        let env_model = std::env::var("ALPHACODE_OPENROUTER_MODEL").ok();
+        let env_model = std::env::var("MEGACODE_OPENROUTER_MODEL").ok();
         let lmstudio_default = if env_model.as_deref().is_none_or(|model| model == "alpha") {
             Self::lmstudio_replacement_for_legacy_default(profile_id.as_deref(), &api_base)
         } else {
@@ -1258,7 +1254,7 @@ impl OpenRouterProvider {
         let extra_body = Self::resolve_extra_body(None, &configured_env_file_name());
 
         Ok(Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             reasoning_effort: Arc::new(RwLock::new(Self::initial_reasoning_effort(
                 None,
@@ -1292,7 +1288,7 @@ impl OpenRouterProvider {
     pub fn new_openrouter_api_key_runtime() -> Result<Self> {
         let api_key = load_api_key_from_env_or_config(DEFAULT_API_KEY_NAME, DEFAULT_ENV_FILE)
             .ok_or_else(|| {
-                let path = crate::alphacode_base::storage::app_config_dir()
+                let path = crate::megacode_base::storage::app_config_dir()
                     .map(|dir| dir.join(DEFAULT_ENV_FILE).display().to_string())
                     .unwrap_or_else(|_| DEFAULT_ENV_FILE.to_string());
                 anyhow::anyhow!(
@@ -1303,7 +1299,7 @@ impl OpenRouterProvider {
             })?;
 
         Ok(Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(DEFAULT_MODEL.to_string())),
             reasoning_effort: Arc::new(RwLock::new(None)),
             api_base: DEFAULT_API_BASE.to_string(),
@@ -1335,7 +1331,7 @@ impl OpenRouterProvider {
 
 impl OpenRouterProvider {
     pub fn new_openai_compatible_profile_runtime(
-        profile: crate::alphacode_base::provider_catalog::OpenAiCompatibleProfile,
+        profile: crate::megacode_base::provider_catalog::OpenAiCompatibleProfile,
     ) -> Result<Self> {
         let resolved = resolve_openai_compatible_profile(profile);
         let api_base = normalize_api_base(&resolved.api_base).ok_or_else(|| {
@@ -1355,11 +1351,11 @@ impl OpenRouterProvider {
                 label: no_auth_label(&api_base),
             },
             _ => {
-                let path = crate::alphacode_base::storage::app_config_dir()
+                let path = crate::megacode_base::storage::app_config_dir()
                     .map(|dir| dir.join(&resolved.env_file).display().to_string())
                     .unwrap_or_else(|_| resolved.env_file.clone());
                 anyhow::bail!(
-                    "{} credentials not available. {} not found in environment or {}. Run `alphacode login --provider {}` first.",
+                    "{} credentials not available. {} not found in environment or {}. Run `megacode login --provider {}` first.",
                     resolved.display_name,
                     resolved.api_key_env,
                     path,
@@ -1396,10 +1392,10 @@ impl OpenRouterProvider {
         // live model catalog for profiles whose static model list contains
         // virtual/gateway-only IDs.
         let disable_model_catalog =
-            profile.id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
+            profile.id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
 
         Ok(Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             reasoning_effort: Arc::new(RwLock::new(Self::initial_reasoning_effort(
                 None,

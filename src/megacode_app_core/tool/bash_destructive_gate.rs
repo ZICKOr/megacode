@@ -5,7 +5,7 @@
 //!
 //! # Policy
 //!
-//! Three tiers, decided by `alphacode_command_risk::gate`:
+//! Three tiers, decided by `megacode_command_risk::gate`:
 //!
 //! * Catastrophic commands — destroying a protected path (home directory,
 //!   credential store, or system root) — are refused permanently. No
@@ -16,7 +16,7 @@
 //!   same command with a substantive `justification` runs it. In a
 //!   headless/unattended run nobody can answer the prompt, so that tier
 //!   may instead be pre-authorized explicitly with
-//!   `ALPHACODE_ALLOW_DESTRUCTIVE_CONFIRM=1`; without a justification or
+//!   `MEGACODE_ALLOW_DESTRUCTIVE_CONFIRM=1`; without a justification or
 //!   that opt-in, a held command does not run.
 //! * Everything else runs, including target-less `Confirm` verdicts
 //!   (commands that merely mention a destructive verb in an argument) and
@@ -32,26 +32,26 @@ pub(super) fn destructive_command_refusal(
     justification: Option<&str>,
     working_dir: Option<std::path::PathBuf>,
 ) -> Option<String> {
-    let risk_ctx = crate::alphacode_command_risk::RiskContext::from_env(working_dir);
+    let risk_ctx = crate::megacode_command_risk::RiskContext::from_env(working_dir);
 
-    let assessment = crate::alphacode_command_risk::assess(command, &risk_ctx);
+    let assessment = crate::megacode_command_risk::assess(command, &risk_ctx);
 
     if assessment.level.runs_immediately() {
         return None;
     }
 
-    let justification = crate::alphacode_command_risk::Justification {
+    let justification = crate::megacode_command_risk::Justification {
         text: justification.map(str::to_owned),
     };
 
-    match crate::alphacode_command_risk::gate(&assessment, &justification) {
-        crate::alphacode_command_risk::GateOutcome::Allow => None,
+    match crate::megacode_command_risk::gate(&assessment, &justification) {
+        crate::megacode_command_risk::GateOutcome::Allow => None,
 
         // Held, not refused: returning the prompt text as this attempt's
         // result is what surfaces it. The command runs when the call is
         // re-issued with a substantive justification (or when the
         // headless opt-in is set); it never runs on this attempt.
-        crate::alphacode_command_risk::GateOutcome::Prompt { reason } => {
+        crate::megacode_command_risk::GateOutcome::Prompt { reason } => {
             crate::logging::warn(&format!(
                 "[bash] destructive command held for justification: {}",
                 summarize_command(command)
@@ -60,7 +60,7 @@ pub(super) fn destructive_command_refusal(
             Some(reason)
         }
 
-        crate::alphacode_command_risk::GateOutcome::Deny { reason } => {
+        crate::megacode_command_risk::GateOutcome::Deny { reason } => {
             crate::logging::warn(&format!(
                 "[bash] destructive command denied: {}",
                 summarize_command(command)
@@ -103,7 +103,7 @@ cmd.exe /C '...'. \
 Never mix shell syntaxes."
     } else {
         "The bash command to execute. Put large temporary files under \
-`$ALPHACODE_SCRATCH_DIR`, not `/tmp`."
+`$MEGACODE_SCRATCH_DIR`, not `/tmp`."
     };
 
     serde_json::json!({
@@ -124,7 +124,7 @@ Never mix shell syntaxes."
 
             "run_in_background": {
                 "type": ["boolean", "null"],
-                "description": "Run in background. Emit `ALPHACODE_PROGRESS {json}` lines for progress reporting. Completion wakes the agent (same as `wake: true`) unless `wake` is explicitly false."
+                "description": "Run in background. Emit `MEGACODE_PROGRESS {json}` lines for progress reporting. Completion wakes the agent (same as `wake: true`) unless `wake` is explicitly false."
             },
 
             "auto_background": {

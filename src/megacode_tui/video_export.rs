@@ -7,7 +7,7 @@ use unicode_width::UnicodeWidthStr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::alphacode_tui::replay::TimelineEvent;
+use crate::megacode_tui::replay::TimelineEvent;
 
 fn find_command(name: &str) -> Option<PathBuf> {
     #[cfg(windows)]
@@ -125,8 +125,8 @@ pub async fn export_video(
     fps: u32,
     centered_override: Option<bool>,
 ) -> Result<()> {
-    crate::alphacode_tui::tui::mermaid::set_video_export_mode(true);
-    let mut app = crate::alphacode_tui::tui::App::new_for_replay(session.clone());
+    crate::megacode_tui::tui::mermaid::set_video_export_mode(true);
+    let mut app = crate::megacode_tui::tui::App::new_for_replay(session.clone());
     if let Some(centered) = centered_override {
         app.set_centered(centered);
     }
@@ -141,7 +141,7 @@ pub async fn export_video(
         .run_headless_replay(timeline, speed, width, height, fps)
         .await?;
 
-    crate::alphacode_tui::tui::mermaid::set_video_export_mode(false);
+    crate::megacode_tui::tui::mermaid::set_video_export_mode(false);
 
     let font_px = font_size * 96.0 / 72.0;
     let cell_w = (font_px * 0.6).ceil() as u32;
@@ -174,7 +174,7 @@ pub async fn export_swarm_video(
         anyhow::bail!("No swarm replay panes to export");
     }
 
-    crate::alphacode_tui::tui::mermaid::set_video_export_mode(true);
+    crate::megacode_tui::tui::mermaid::set_video_export_mode(true);
 
     let pane_count = panes.len() as u16;
     let (cols, rows) = swarm_export_grid(pane_count);
@@ -199,7 +199,7 @@ pub async fn export_swarm_video(
 
     let mut rendered_panes = Vec::with_capacity(panes.len());
     for pane in panes {
-        let mut app = crate::alphacode_tui::tui::App::new_for_replay(pane.session.clone());
+        let mut app = crate::megacode_tui::tui::App::new_for_replay(pane.session.clone());
         if let Some(centered) = centered_override {
             app.set_centered(centered);
         }
@@ -218,7 +218,7 @@ pub async fn export_swarm_video(
     }
 
     let frames = crate::replay::compose_swarm_buffers(&rendered_panes, width, height, fps, cols);
-    crate::alphacode_tui::tui::mermaid::set_video_export_mode(false);
+    crate::megacode_tui::tui::mermaid::set_video_export_mode(false);
 
     let font_px = font_size * 96.0 / 72.0;
     let cell_w = (font_px * 0.6).ceil() as u32;
@@ -259,7 +259,7 @@ async fn render_svg_pipeline(
     let img_w = cell_w * width as u32;
     let img_h = cell_h * height as u32;
 
-    let tmp_dir = std::env::temp_dir().join(format!("alphacode_video_{}", std::process::id()));
+    let tmp_dir = std::env::temp_dir().join(format!("megacode_video_{}", std::process::id()));
     if tmp_dir.exists() {
         let _ = std::fs::remove_dir_all(&tmp_dir);
     }
@@ -593,7 +593,7 @@ fn find_mermaid_regions(buf: &Buffer) -> Vec<MermaidRegion> {
 
             // Look up cached PNG
             if let Some((png_path, img_w, img_h)) =
-                crate::alphacode_tui::tui::mermaid::get_cached_png(hash)
+                crate::megacode_tui::tui::mermaid::get_cached_png(hash)
             {
                 regions.push(MermaidRegion {
                     start_row: y,

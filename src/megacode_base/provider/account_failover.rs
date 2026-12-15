@@ -25,8 +25,8 @@ pub(super) fn same_provider_account_failover_enabled() -> bool {
 
 pub(super) fn active_account_label_for_provider(provider: ActiveProvider) -> Option<String> {
     match provider {
-        ActiveProvider::Claude => crate::alphacode_base::auth::claude::active_account_label(),
-        ActiveProvider::OpenAI => crate::alphacode_base::auth::codex::active_account_label(),
+        ActiveProvider::Claude => crate::megacode_base::auth::claude::active_account_label(),
+        ActiveProvider::OpenAI => crate::megacode_base::auth::codex::active_account_label(),
         _ => None,
     }
 }
@@ -34,10 +34,10 @@ pub(super) fn active_account_label_for_provider(provider: ActiveProvider) -> Opt
 pub(super) fn set_account_override_for_provider(provider: ActiveProvider, label: Option<String>) {
     match provider {
         ActiveProvider::Claude => {
-            crate::alphacode_base::auth::claude::set_active_account_override(label)
+            crate::megacode_base::auth::claude::set_active_account_override(label)
         }
         ActiveProvider::OpenAI => {
-            crate::alphacode_base::auth::codex::set_active_account_override(label)
+            crate::megacode_base::auth::codex::set_active_account_override(label)
         }
         _ => {}
     }
@@ -85,13 +85,12 @@ pub(super) fn same_provider_account_candidates(provider: ActiveProvider) -> Vec<
 
     match provider {
         ActiveProvider::Claude => {
-            for account in crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default()
-            {
+            for account in crate::megacode_base::auth::claude::list_accounts().unwrap_or_default() {
                 push_unique(account.label);
             }
         }
         ActiveProvider::OpenAI => {
-            for account in crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default() {
+            for account in crate::megacode_base::auth::codex::list_accounts().unwrap_or_default() {
                 push_unique(account.label);
             }
         }

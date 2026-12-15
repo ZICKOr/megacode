@@ -1,14 +1,14 @@
 use super::{App, DisplayMessage, ProcessingStatus};
-use crate::alphacode_tui::bus::{
+use crate::megacode_tui::bus::{
     BackgroundTaskCompleted, BackgroundTaskProgressEvent, BusEvent, InputShellCompleted,
     ManualToolCompleted, UiActivity, UiActivityKind,
 };
-use crate::alphacode_tui::message::{
+use crate::megacode_tui::message::{
     ContentBlock, Message, Role, background_task_status_notice,
     format_background_task_notification_markdown, format_background_task_progress_markdown,
 };
-use crate::alphacode_tui::session::StoredDisplayRole;
-use crate::alphacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
+use crate::megacode_tui::session::StoredDisplayRole;
+use crate::megacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
 use anyhow::Result;
 use crossterm::event::{Event, KeyCode, KeyEventKind};
 use ratatui::DefaultTerminal;
@@ -70,7 +70,7 @@ pub(super) fn handle_tick(app: &mut App) -> bool {
     // draw site. Excluding it here instead would mean animation ticks request
     // no paint at all, which drops the animation to whatever unrelated events
     // happen to trigger (~4fps in practice).
-    let mut needs_redraw = crate::alphacode_tui::tui::periodic_redraw_required(app);
+    let mut needs_redraw = crate::megacode_tui::tui::periodic_redraw_required(app);
     needs_redraw |= super::commands_copy::poll_session_copy(app);
     needs_redraw |= super::commands_add::poll_add(app);
     needs_redraw |= app.flush_pending_resize_redraw();
@@ -236,13 +236,11 @@ pub(super) fn handle_bus_event(
             app.session.model = Some(model.clone());
             let _ = app.session.save();
             if !app.auth_catalog_refresh_pending {
-                app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
-                    message,
-                ));
+                app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(message));
             }
             app.set_status_notice(format!(
                 "Model → {}",
-                crate::alphacode_provider_metadata::internal_model_display_name(&model)
+                crate::megacode_provider_metadata::internal_model_display_name(&model)
                     .unwrap_or(&model)
             ));
             if open_picker {

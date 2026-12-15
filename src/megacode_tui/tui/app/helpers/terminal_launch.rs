@@ -1,7 +1,7 @@
 //! Terminal launch.
 use super::*;
 
-/// Spawn a new terminal window that resumes a alphacode session.
+/// Spawn a new terminal window that resumes a megacode session.
 /// Returns Ok(true) if a terminal was successfully launched, Ok(false) if no terminal found.
 pub(super) fn resume_invocation_args(session_id: &str, socket: Option<&str>) -> Vec<String> {
     let mut args = vec![
@@ -28,7 +28,7 @@ pub(in crate::megacode_tui::tui::app) fn build_resume_command(
     socket: Option<&str>,
 ) -> (PathBuf, Vec<String>, String) {
     match target {
-        ResumeTarget::AlphacodeSession { session_id } => {
+        ResumeTarget::MegacodeSession { session_id } => {
             let exe = launch_client_executable();
             let args = resume_invocation_args(session_id, socket);
             let title = resumed_window_title(session_id);
@@ -40,7 +40,7 @@ pub(in crate::megacode_tui::tui::app) fn build_resume_command(
             let args = resume_invocation_args(&imported_id, socket);
             let title = format!(
                 "🧵 Claude Code {}",
-                crate::alphacode_core::util::truncate_str(session_id, 8)
+                crate::megacode_core::util::truncate_str(session_id, 8)
             );
             (exe, args, title)
         }
@@ -50,7 +50,7 @@ pub(in crate::megacode_tui::tui::app) fn build_resume_command(
             let args = resume_invocation_args(&imported_id, socket);
             let title = format!(
                 "🧠 Codex {}",
-                crate::alphacode_core::util::truncate_str(session_id, 8)
+                crate::megacode_core::util::truncate_str(session_id, 8)
             );
             (exe, args, title)
         }
@@ -73,7 +73,7 @@ pub(in crate::megacode_tui::tui::app) fn build_resume_command(
             let args = resume_invocation_args(&imported_id, socket);
             let title = format!(
                 "◌ OpenCode {}",
-                crate::alphacode_core::util::truncate_str(session_id, 8)
+                crate::megacode_core::util::truncate_str(session_id, 8)
             );
             (exe, args, title)
         }
@@ -83,7 +83,7 @@ pub(in crate::megacode_tui::tui::app) fn build_resume_command(
             let args = resume_invocation_args(&imported_id, socket);
             let title = format!(
                 "▮ Cursor {}",
-                crate::alphacode_core::util::truncate_str(session_id, 8)
+                crate::megacode_core::util::truncate_str(session_id, 8)
             );
             (exe, args, title)
         }
@@ -124,7 +124,7 @@ pub(in crate::megacode_tui::tui::app) fn spawn_resume_target_in_new_terminal(
     spawn_command_in_new_terminal(&program, &args, &title, cwd)
 }
 
-/// Build the terminal command used to spawn a brand-new alphacode session.
+/// Build the terminal command used to spawn a brand-new megacode session.
 /// Split from `spawn_fresh_session_in_new_terminal` so tests can verify the
 /// invocation without launching a window.
 pub(super) fn build_fresh_session_command(
@@ -139,13 +139,13 @@ pub(super) fn build_fresh_session_command(
     crate::terminal_launch::TerminalCommand::new(&exe, args)
         .title(format!(
             "{} \u{00b7} new session",
-            crate::alphacode_brand::DISPLAY_NAME
+            crate::megacode_brand::DISPLAY_NAME
         ))
         .kind("new-terminal")
         .fresh_spawn()
 }
 
-/// Spawn a brand-new alphacode session in a new terminal window, staying on the
+/// Spawn a brand-new megacode session in a new terminal window, staying on the
 /// same server socket when one is configured. Returns Ok(true) when a terminal
 /// was launched, Ok(false) when no supported terminal was found.
 pub(in crate::megacode_tui::tui::app) fn spawn_fresh_session_in_new_terminal(
@@ -155,7 +155,7 @@ pub(in crate::megacode_tui::tui::app) fn spawn_fresh_session_in_new_terminal(
         // Never launch real terminal windows from unit tests.
         return Ok(false);
     }
-    let socket = std::env::var("ALPHACODE_SOCKET").ok();
+    let socket = std::env::var("MEGACODE_SOCKET").ok();
     let command = build_fresh_session_command(socket.as_deref());
     crate::terminal_launch::spawn_command_in_new_terminal(&command, cwd)
 }

@@ -54,7 +54,7 @@ pub(super) fn render_stateful_image_safe(
     // The default panic hook prints straight to stderr, which corrupts the
     // TUI frame. The recovery below already logs the panic, so mute the hook
     // for this thread only while the image widget renders.
-    let panic_guard = crate::alphacode_core::panic_util::suppress_panic_output();
+    let panic_guard = crate::megacode_core::panic_util::suppress_panic_output();
     let result = panic::catch_unwind(panic::AssertUnwindSafe(|| {
         widget.render(area, buf, protocol);
     }));
@@ -62,10 +62,10 @@ pub(super) fn render_stateful_image_safe(
     match result {
         Ok(()) => true,
         Err(payload) => {
-            crate::alphacode_tui_mermaid::log_warn(&format!(
+            crate::megacode_tui_mermaid::log_warn(&format!(
                 "Recovered image render panic for diagram {:016x}: {}",
                 hash,
-                crate::alphacode_core::panic_util::panic_payload_to_string(payload.as_ref())
+                crate::megacode_core::panic_util::panic_payload_to_string(payload.as_ref())
             ));
             clear_image_area(area, buf);
             false
@@ -286,7 +286,7 @@ pub fn render_image_widget(
     // Render failed - clear the area to avoid showing stale content
     let clr_area = area.intersection(buf_area);
     if clr_area.width > 0 && clr_area.height > 0 {
-        crate::alphacode_tui_workspace::color_support::clear_buf(clr_area, buf);
+        crate::megacode_tui_workspace::color_support::clear_buf(clr_area, buf);
     }
 
     0
@@ -502,7 +502,7 @@ fn render_image_widget_fit_inner(
 
     let clr_area = area.intersection(buf_area);
     if clr_area.width > 0 && clr_area.height > 0 {
-        crate::alphacode_tui_workspace::color_support::clear_buf(clr_area, buf);
+        crate::megacode_tui_workspace::color_support::clear_buf(clr_area, buf);
     }
 
     0

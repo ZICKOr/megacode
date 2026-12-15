@@ -10,7 +10,7 @@ fn render_inline_picker(state: &TestState, width: u16, height: u16) -> Vec<Strin
     terminal
         .draw(|frame| {
             let area = Rect::new(0, 0, width, height);
-            crate::alphacode_tui::tui::ui::inline_interactive_ui::draw_inline_interactive(
+            crate::megacode_tui::tui::ui::inline_interactive_ui::draw_inline_interactive(
                 frame, state, area,
             );
         })
@@ -28,18 +28,18 @@ fn render_inline_picker(state: &TestState, width: u16, height: u16) -> Vec<Strin
     lines
 }
 
-fn model_picker_entry() -> crate::alphacode_tui::tui::PickerEntry {
-    crate::alphacode_tui::tui::PickerEntry {
+fn model_picker_entry() -> crate::megacode_tui::tui::PickerEntry {
+    crate::megacode_tui::tui::PickerEntry {
         name: "gpt-5.4".to_string(),
-        options: vec![crate::alphacode_tui::tui::PickerOption {
+        options: vec![crate::megacode_tui::tui::PickerOption {
             provider: "openai".to_string(),
             api_method: "oauth".to_string(),
             available: true,
             detail: String::new(),
             estimated_reference_cost_micros: None,
-            ..crate::alphacode_tui::tui::PickerOption::default()
+            ..crate::megacode_tui::tui::PickerOption::default()
         }],
-        action: crate::alphacode_tui::tui::PickerAction::Model,
+        action: crate::megacode_tui::tui::PickerAction::Model,
         selected_option: 0,
         is_current: true,
         is_default: false,
@@ -55,8 +55,8 @@ fn model_picker_entry() -> crate::alphacode_tui::tui::PickerEntry {
 
 fn model_picker_state() -> TestState {
     TestState {
-        inline_interactive_state: Some(crate::alphacode_tui::tui::InlineInteractiveState {
-            kind: crate::alphacode_tui::tui::PickerKind::Model,
+        inline_interactive_state: Some(crate::megacode_tui::tui::InlineInteractiveState {
+            kind: crate::megacode_tui::tui::PickerKind::Model,
             filtered: vec![0],
             selected: 0,
             column: 0,

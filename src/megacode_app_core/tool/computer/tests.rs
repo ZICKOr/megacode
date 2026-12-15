@@ -2,7 +2,7 @@
 //! tests that synthesize events / capture the screen are `#[ignore]`d.
 
 use super::*;
-use crate::alphacode_tool_core::{ToolContext, ToolExecutionMode};
+use crate::megacode_tool_core::{ToolContext, ToolExecutionMode};
 
 fn ctx() -> ToolContext {
     ToolContext {
@@ -254,13 +254,13 @@ async fn live_list_windows() {
 #[tokio::test]
 #[ignore = "requires GUI + permissions"]
 async fn live_clipboard_roundtrip() {
-    run_action(json!({ "action": "set_clipboard", "text": "alphacode-clip-test" }))
+    run_action(json!({ "action": "set_clipboard", "text": "megacode-clip-test" }))
         .await
         .unwrap();
     let out = run_action(json!({ "action": "get_clipboard" }))
         .await
         .unwrap();
-    assert!(out.output.contains("alphacode-clip-test"));
+    assert!(out.output.contains("megacode-clip-test"));
 }
 
 #[tokio::test]

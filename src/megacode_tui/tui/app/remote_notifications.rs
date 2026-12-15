@@ -1,5 +1,5 @@
-use crate::alphacode_tui::protocol::NotificationType;
-use crate::alphacode_tui::tui::ui::capitalize;
+use crate::megacode_tui::protocol::NotificationType;
+use crate::megacode_tui::tui::ui::capitalize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SwarmNotificationPresentation {
@@ -147,7 +147,7 @@ pub(super) fn present_swarm_notification(
         let tldr = tldr.trim();
         if !tldr.is_empty() && !presentation.message.trim().is_empty() {
             presentation.status_notice = format!("{} · {}", presentation.status_notice, tldr);
-            presentation.message = crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+            presentation.message = crate::megacode_tui_messages::encode_collapsible_swarm_content(
                 tldr,
                 &presentation.message,
             );
@@ -231,7 +231,7 @@ fn present_swarm_notification_inner(
             },
             Some("swarm_await") => SwarmNotificationPresentation {
                 title: "🐝 Swarm await".to_string(),
-                message: crate::alphacode_tui::tui::ui::compact_swarm_await_summary(trimmed),
+                message: crate::megacode_tui::tui::ui::compact_swarm_await_summary(trimmed),
                 status_notice: "🐝 Swarm await finished".to_string(),
             },
             Some(other) => SwarmNotificationPresentation {
@@ -301,7 +301,7 @@ fn present_swarm_notification_inner(
                     sender
                 ),
                 message: if has_details {
-                    crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+                    crate::megacode_tui_messages::encode_collapsible_swarm_content(
                         &summary_line,
                         &detail_body,
                     )
@@ -317,7 +317,7 @@ fn present_swarm_notification_inner(
 #[cfg(test)]
 mod tests {
     use super::{compact_plan_message_body, present_swarm_notification};
-    use crate::alphacode_tui::protocol::NotificationType;
+    use crate::megacode_tui::protocol::NotificationType;
 
     #[test]
     fn compact_plan_message_body_drops_redundant_plan_prefix() {
@@ -347,7 +347,7 @@ mod tests {
         );
 
         let parsed =
-            crate::alphacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
+            crate::megacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
                 .expect("tldr message should encode collapsible content");
         assert!(!parsed.expanded);
         assert_eq!(parsed.tldr, "fixed the flaky test");
@@ -372,7 +372,7 @@ mod tests {
             false,
         );
         assert!(
-            crate::alphacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
+            crate::megacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
                 .is_none()
         );
         assert_eq!(presentation.message, "short note");
@@ -501,23 +501,23 @@ mod tests {
         let presentation = present_swarm_notification(
             "moss",
             &NotificationType::FileConflict {
-                path: "/home/jeremy/alphacode/src/tool/communicate.rs".to_string(),
+                path: "/home/jeremy/megacode/src/tool/communicate.rs".to_string(),
                 operation: "edited".to_string(),
                 intent: Some("wire swarm intent display".to_string()),
                 summary: Some("edited lines 323-348 (1 occurrence)".to_string()),
                 detail: Some("323- old line\n323+ new line".to_string()),
             },
-            "⚠ File activity: /home/jeremy/alphacode/src/tool/communicate.rs - moss just edited this file you previously worked with: edited lines 323-348 (1 occurrence)",
+            "⚠ File activity: /home/jeremy/megacode/src/tool/communicate.rs - moss just edited this file you previously worked with: edited lines 323-348 (1 occurrence)",
             false,
         );
 
         assert_eq!(presentation.title, "File activity · moss");
         let parsed =
-            crate::alphacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
+            crate::megacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
                 .expect("file activity with details should be collapsible");
         assert_eq!(
             parsed.tldr,
-            "…/alphacode/src/tool/communicate.rs · Edited lines 323-348 (1 occurrence)"
+            "…/megacode/src/tool/communicate.rs · Edited lines 323-348 (1 occurrence)"
         );
         assert!(parsed.body.contains("Intent: wire swarm intent display"));
         assert!(
@@ -527,7 +527,7 @@ mod tests {
         );
         assert_eq!(
             presentation.status_notice,
-            "File activity · …/alphacode/src/tool/communicate.rs"
+            "File activity · …/megacode/src/tool/communicate.rs"
         );
     }
 
@@ -536,29 +536,29 @@ mod tests {
         let presentation = present_swarm_notification(
             "moss",
             &NotificationType::FileConflict {
-                path: "/home/jeremy/alphacode/src/tool/communicate.rs".to_string(),
+                path: "/home/jeremy/megacode/src/tool/communicate.rs".to_string(),
                 operation: "edited".to_string(),
                 intent: Some("wire swarm intent display".to_string()),
                 summary: Some("edited lines 323-348 (1 occurrence)".to_string()),
                 detail: Some("323- old line\n323+ new line".to_string()),
             },
-            "⚠ File activity: /home/jeremy/alphacode/src/tool/communicate.rs - moss just edited this file you previously worked with: edited lines 323-348 (1 occurrence)",
+            "⚠ File activity: /home/jeremy/megacode/src/tool/communicate.rs - moss just edited this file you previously worked with: edited lines 323-348 (1 occurrence)",
             true,
         );
 
         assert_eq!(presentation.title, "File activity · moss");
         let parsed =
-            crate::alphacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
+            crate::megacode_tui_messages::parse_collapsible_swarm_content(&presentation.message)
                 .expect("compact mode should retain collapsible details");
         assert_eq!(
             parsed.tldr,
-            "…/alphacode/src/tool/communicate.rs · Edited lines 323-348 (1 occurrence)"
+            "…/megacode/src/tool/communicate.rs · Edited lines 323-348 (1 occurrence)"
         );
         assert!(parsed.body.contains("Intent: wire swarm intent display"));
         assert!(parsed.body.contains("323- old line"));
         assert_eq!(
             presentation.status_notice,
-            "File activity · …/alphacode/src/tool/communicate.rs"
+            "File activity · …/megacode/src/tool/communicate.rs"
         );
     }
 }

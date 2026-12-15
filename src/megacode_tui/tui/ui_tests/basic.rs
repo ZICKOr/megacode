@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::ui::{
+use crate::megacode_tui::tui::ui::{
     FlickerFrameSample, FramePerfStats, SlowFrameSample, clear_flicker_frame_history_for_tests,
     clear_slow_frame_history_for_tests, copy_badge_reserved_width, expand_badge_reserved_width,
     idle_donut_reserved_height, pick_copy_badge_line, record_flicker_frame_sample,

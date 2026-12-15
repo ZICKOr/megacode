@@ -1,18 +1,18 @@
 //! Cursor provider runtime (direct ChatService HTTP/2 streaming), moved out
-//! of `alphacode-base` so provider edits compile only this crate plus a binary
+//! of `megacode-base` so provider edits compile only this crate plus a binary
 //! relink instead of rebuilding the base -> app-core -> tui spine. The
 //! binary's composition root registers [`CursorCliProvider`] with
-//! `crate::alphacode_base::provider::external` at startup.
+//! `crate::megacode_base::provider::external` at startup.
 //!
 //! The pure model-catalog data (`AVAILABLE_MODELS`, `is_known_model`) stays in
-//! `crate::alphacode_base::provider::cursor` because base's model-routing logic needs it
+//! `crate::megacode_base::provider::cursor` because base's model-routing logic needs it
 //! without a runtime.
 
-use crate::alphacode_base::auth::cursor as cursor_auth;
-use crate::alphacode_base::provider::cursor::{AVAILABLE_MODELS, DEFAULT_MODEL};
-use crate::alphacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
-use crate::alphacode_provider_core::{EventStream, Provider};
+use crate::megacode_base::auth::cursor as cursor_auth;
+use crate::megacode_base::provider::cursor::{AVAILABLE_MODELS, DEFAULT_MODEL};
+use crate::megacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::{EventStream, Provider};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use chrono::Utc;
@@ -154,7 +154,7 @@ async fn fetch_available_models(client: &reqwest::Client, api_key: &str) -> Resu
 
     if !response.status().is_success() {
         let status = response.status();
-        let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+        let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
         anyhow::bail!(
             "Cursor model catalog request failed ({}): {}",
             status,
@@ -175,7 +175,7 @@ async fn fetch_available_models(client: &reqwest::Client, api_key: &str) -> Resu
 }
 
 fn runtime_cursor_api_key() -> Option<String> {
-    crate::alphacode_base::auth::cursor::load_api_key().ok()
+    crate::megacode_base::auth::cursor::load_api_key().ok()
 }
 
 pub struct CursorCliProvider {
@@ -186,12 +186,12 @@ pub struct CursorCliProvider {
 
 impl CursorCliProvider {
     fn persisted_catalog_path() -> Result<std::path::PathBuf> {
-        Ok(crate::alphacode_base::storage::app_config_dir()?.join("cursor_models_cache.json"))
+        Ok(crate::megacode_base::storage::app_config_dir()?.join("cursor_models_cache.json"))
     }
 
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
         let path = Self::persisted_catalog_path().ok()?;
-        crate::alphacode_base::storage::read_json(&path)
+        crate::megacode_base::storage::read_json(&path)
             .ok()
             .filter(|catalog: &PersistedCatalog| !catalog.models.is_empty())
     }
@@ -207,8 +207,8 @@ impl CursorCliProvider {
             models: models.to_vec(),
             fetched_at_rfc3339: Utc::now().to_rfc3339(),
         };
-        if let Err(error) = crate::alphacode_base::storage::write_json(&path, &payload) {
-            crate::alphacode_base::logging::warn(&format!(
+        if let Err(error) = crate::megacode_base::storage::write_json(&path, &payload) {
+            crate::megacode_base::logging::warn(&format!(
                 "Failed to persist Cursor model catalog {}: {}",
                 path.display(),
                 error
@@ -225,10 +225,9 @@ impl CursorCliProvider {
     }
 
     pub fn new() -> Self {
-        let model =
-            std::env::var("ALPHACODE_CURSOR_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
+        let model = std::env::var("MEGACODE_CURSOR_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(RwLock::new(model)),
             fetched_models: Arc::new(RwLock::new(Vec::new())),
         };
@@ -258,7 +257,7 @@ impl Provider for CursorCliProvider {
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let prompt_items = vec![Value::String(prompt.clone())];
             let system_value =
                 (!system.trim().is_empty()).then(|| Value::String(system.to_string()));
@@ -267,7 +266,7 @@ impl Provider for CursorCliProvider {
                 "system": system_value.as_ref(),
                 "prompt": &prompt,
             });
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 "cursor",
                 &model,
                 "cursor_cli_prompt",
@@ -283,9 +282,9 @@ impl Provider for CursorCliProvider {
             );
         }
         let client = self.client.clone();
-        let (tx, rx) = mpsc::channel::<Result<crate::alphacode_message_types::StreamEvent>>(100);
+        let (tx, rx) = mpsc::channel::<Result<crate::megacode_message_types::StreamEvent>>(100);
 
-        crate::alphacode_provider_core::request_audit::spawn(async move {
+        crate::megacode_provider_core::request_audit::spawn(async move {
             let result = run_native_text_command(client, tx.clone(), &prompt, &model).await;
 
             if let Err(err) = result {
@@ -336,10 +335,10 @@ impl Provider for CursorCliProvider {
         merge_cursor_models(&dynamic, &self.model())
     }
 
-    fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+    fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
         self.available_models_display()
             .into_iter()
-            .map(|model| crate::alphacode_provider_core::ModelRoute {
+            .map(|model| crate::megacode_provider_core::ModelRoute {
                 model,
                 provider: "Cursor".to_string(),
                 api_method: "cursor".to_string(),
@@ -358,7 +357,7 @@ impl Provider for CursorCliProvider {
         match fetch_available_models(&self.client, &api_key).await {
             Ok(models) => {
                 if !models.is_empty() {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Discovered Cursor models: {}",
                         models.join(", ")
                     ));
@@ -370,7 +369,7 @@ impl Provider for CursorCliProvider {
                 }
             }
             Err(err) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Cursor model catalog refresh failed; keeping fallback list: {}",
                     err
                 ));
@@ -409,7 +408,7 @@ async fn run_native_text_command(
     // paced bidirectional Connect/HTTP2 stream. The old
     // `ChatService/StreamUnifiedChatWithTools` endpoint was decommissioned for
     // API-key / CLI tokens and now returns "Update Required"/payment errors.
-    let first_result = crate::alphacode_provider_cursor_runtime::agent_transport::run_agent_turn(
+    let first_result = crate::megacode_provider_cursor_runtime::agent_transport::run_agent_turn(
         &tokens.access_token,
         prompt,
         model,
@@ -425,7 +424,7 @@ async fn run_native_text_command(
                 .with_context(|| {
                     format!("Cursor token was rejected and refresh also failed after: {err:#}")
                 })?;
-            crate::alphacode_provider_cursor_runtime::agent_transport::run_agent_turn(
+            crate::megacode_provider_cursor_runtime::agent_transport::run_agent_turn(
                 &refreshed.access_token,
                 prompt,
                 model,

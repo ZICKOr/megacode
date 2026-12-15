@@ -38,9 +38,9 @@ interface AppCtx {
 
 const AppContext = createContext<AppCtx>(null!);
 const STORAGE_KEYS = {
-  theme: 'alphacode.gui.theme',
-  sidebarOpen: 'alphacode.gui.sidebarOpen',
-  fontSize: 'alphacode.gui.fontSize',
+  theme: 'megacode.gui.theme',
+  sidebarOpen: 'megacode.gui.sidebarOpen',
+  fontSize: 'megacode.gui.fontSize',
 };
 
 function readBool(key: string, fallback: boolean): boolean {

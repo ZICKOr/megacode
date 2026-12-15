@@ -2,10 +2,8 @@
 use super::*;
 
 impl App {
-    pub(super) fn context_snapshot_for_display(
-        &self,
-    ) -> crate::alphacode_tui::tui::ContextSnapshot {
-        use crate::alphacode_tui::message::{ContentBlock, Role};
+    pub(super) fn context_snapshot_for_display(&self) -> crate::megacode_tui::tui::ContextSnapshot {
+        use crate::megacode_tui::message::{ContentBlock, Role};
         use std::time::Instant;
 
         static CACHE: Mutex<Option<(Instant, CachedContextSnapshot)>> = Mutex::new(None);
@@ -26,7 +24,7 @@ impl App {
         let (compaction_count, compaction_summary_chars, is_compacting, compaction_fresh) =
             if self.is_remote {
                 (0, 0, false, true)
-            } else if self.provider.uses_alphacode_compaction() {
+            } else if self.provider.uses_megacode_compaction() {
                 match self.registry.compaction().try_read() {
                     Ok(manager) => (
                         manager.compacted_count(),
@@ -41,7 +39,7 @@ impl App {
             };
 
         if !compaction_fresh {
-            return crate::alphacode_tui::tui::ContextSnapshot {
+            return crate::megacode_tui::tui::ContextSnapshot {
                 info: None,
                 revision: self.context_revision,
                 fresh: false,
@@ -99,7 +97,7 @@ impl App {
                 }
             }
         } else {
-            let skip = if self.provider.uses_alphacode_compaction() {
+            let skip = if self.provider.uses_megacode_compaction() {
                 let compaction = self.registry.compaction();
                 let result = compaction
                     .try_read()
@@ -231,7 +229,7 @@ impl App {
                     compaction_count,
                     compaction_summary_chars,
                     is_compacting,
-                    snapshot: crate::alphacode_tui::tui::ContextSnapshot {
+                    snapshot: crate::megacode_tui::tui::ContextSnapshot {
                         info: Some(info.clone()),
                         revision: self.context_revision,
                         fresh: true,
@@ -240,7 +238,7 @@ impl App {
             ));
         }
 
-        crate::alphacode_tui::tui::ContextSnapshot {
+        crate::megacode_tui::tui::ContextSnapshot {
             info: Some(info),
             revision: self.context_revision,
             fresh: true,

@@ -1,4 +1,4 @@
-# AlphaCode Performance Audit & Remediation Plan
+# MegaCode Performance Audit & Remediation Plan
 
 **Date:** 2026-10-20
 **Scope:** Full codebase audit — 1,133 Rust files, ~330k LOC, 80+ modules
@@ -9,7 +9,7 @@
 
 ## 1. Executive summary
 
-AlphaCode's slowness is **not** concentrated in one hotspot. It is the sum of a large number of
+MegaCode's slowness is **not** concentrated in one hotspot. It is the sum of a large number of
 *individually defensible* decisions that compound on the per-request and per-frame paths:
 
 | Layer | Root cause pattern | Measured impact |
@@ -53,7 +53,7 @@ existing `100x-product-improvement-plan.md`, is:
 | Static read | Every finding quotes the code it is based on |
 | Specialist auditors | 4 parallel workers: TUI, provider/HTTP, tool+agent-loop, storage/config |
 | Empirical measurement | **6** micro-benchmarks compiled and run in release mode (see §6) |
-| Direct measurement | `alphagrep` parallelism measured against the **real release binary** (CPU time vs wall time), not a reimplementation |
+| Direct measurement | `megagrep` parallelism measured against the **real release binary** (CPU time vs wall time), not a reimplementation |
 | Verification | Every Critical and High finding was independently re-read and confirmed by the coordinator; every Medium/Low finding was verified against the source before inclusion |
 | Not measured | End-to-end wall-clock (no provider credentials / no reproducible harness in-repo) |
 
@@ -77,11 +77,11 @@ source, and the corrections are documented inline rather than silently dropped:
 - **Specialist claim "the `config()` throttle is dead code" — rejected.** The claim was that
   `cache.last_checked` only advances inside the `force_reload` branch, so every `config()` call
   past the interval would take the write lock and recompute the env fingerprint. Reading
-  `src/alphacode_base/config.rs:277-278` shows `cache.last_checked = now;` is **unconditional**
+  `src/megacode_base/config.rs:277-278` shows `cache.last_checked = now;` is **unconditional**
   (outside the `if cache.force_reload || ...` block), so the throttle works as intended. **No
   finding was created from this claim.**
 - **Specialist claim "the free-pool rate-limit quarantine map never expires" — rejected.**
-  `src/alphacode_app_core/agent/free_pool_rotation.rs:303-310` prunes expired entries
+  `src/megacode_app_core/agent/free_pool_rotation.rs:303-310` prunes expired entries
   unconditionally on every call (`map.retain(|_, q| q.until > now)`). **No finding was created
   from this claim.** A genuinely-never-pruned *sibling* map was found instead and is recorded as
   **M29**.
@@ -104,7 +104,7 @@ Two further specialist claims were **partially downgraded** after verification:
 
 ### C1 — Provider request fingerprint computes 20× the wire payload, unconditionally
 
-**Where:** `src/alphacode_provider_core/fingerprint.rs:80-201`, called from 12 provider runtimes.
+**Where:** `src/megacode_provider_core/fingerprint.rs:80-201`, called from 12 provider runtimes.
 
 ```rust
 pub fn log_provider_canonical_input(provider: &str, model: &str, format: &str,
@@ -114,12 +114,12 @@ pub fn log_provider_canonical_input(provider: &str, model: &str, format: &str,
     let item_hashes_hash = stable_hash_json(&item_hashes);
     let input_hash = stable_hash_json(items);  // serialize #N+2 (whole array again)
     ...
-    crate::alphacode_logging::info(&format!("PROVIDER_CANONICAL_INPUT: ..."));
+    crate::megacode_logging::info(&format!("PROVIDER_CANONICAL_INPUT: ..."));
 }
 ```
 
 There is **no level gate**. Every provider, every attempt, every retry pays it. The resulting log
-line then hits `Logger::write` (`src/alphacode_logging/mod.rs:211-222`), which does `write_all`
+line then hits `Logger::write` (`src/megacode_logging/mod.rs:211-222`), which does `write_all`
 **plus `flush()`** on an unbuffered `File` — a synchronous disk round-trip, under a global mutex,
 on the request thread.
 
@@ -148,14 +148,14 @@ thread on a `flush()`.
 
 ### C2 — Provider-message cache is invalidated every turn-loop iteration
 
-**Where:** `src/alphacode_app_core/agent/turn_streaming_mpsc.rs:237` and
-`src/alphacode_app_core/agent/turn_loops.rs:219`:
+**Where:** `src/megacode_app_core/agent/turn_streaming_mpsc.rs:237` and
+`src/megacode_app_core/agent/turn_loops.rs:219`:
 
 ```rust
 self.session.release_provider_messages_cache();
 ```
 
-`release_provider_messages_cache` (`src/alphacode_base/session.rs:548-558`) clears the message
+`release_provider_messages_cache` (`src/megacode_base/session.rs:548-558`) clears the message
 cache **and** the prefix-hash cache and sets `provider_messages_cache_mode = PersistVectorMode::Full`.
 The next `provider_messages()` (`session.rs:1482-1499`) therefore takes the full-rebuild branch:
 
@@ -176,7 +176,7 @@ loop. The cache exists precisely to avoid this; the call site defeats it.
 
 ### C3 — Streaming path executes tool calls strictly serially
 
-**Where:** `src/alphacode_app_core/agent/turn_streaming_mpsc.rs:1659`:
+**Where:** `src/megacode_app_core/agent/turn_streaming_mpsc.rs:1659`:
 
 ```rust
 for tool_index in 0..tool_count {
@@ -203,7 +203,7 @@ abort / background-detach (`Alt+B`) / graceful-shutdown `select!` semantics.
 
 ### C4 — Gemini disables connection pooling and rebuilds the client per retry
 
-**Where:** `src/alphacode_provider_gemini_runtime/mod.rs:1133-1143` and `:363-369`:
+**Where:** `src/megacode_provider_gemini_runtime/mod.rs:1133-1143` and `:363-369`:
 
 ```rust
 fn gemini_http_client() -> reqwest::Client {
@@ -219,7 +219,7 @@ let client = if attempt == 0 { self.client.clone() } else { gemini_http_client()
 **Impact:** every Gemini request **and every retry** pays a fresh TCP handshake, TLS handshake and
 HTTP/1.1 negotiation — 50–150 ms of setup against a 30–100 ms RTT to Google. Each retry also
 allocates a new connection pool and TLS config. The shared client
-(`alphacode_provider_core::shared_http_client()`) already does the right thing
+(`megacode_provider_core::shared_http_client()`) already does the right thing
 (`pool_max_idle_per_host(4)`).
 
 **Fix:** use `shared_http_client()`, or set a non-zero pool on `gemini_http_client()`; use
@@ -229,7 +229,7 @@ allocates a new connection pool and TLS config. The shared client
 
 ### C5 — Swarm `list_models` prints model strings that cannot be used to spawn
 
-**Where:** `src/alphacode_app_core/tool/communicate.rs:1917-1937`:
+**Where:** `src/megacode_app_core/tool/communicate.rs:1917-1937`:
 
 ```rust
 out.push_str("\nAvailable model routes (pass as spawn model, e.g. 'gpt-5.5' or route-pinned 'openai-api:gpt-5.5'):\n");
@@ -251,7 +251,7 @@ routable id    : openai-compatible:tokenharbor:claude-opus-5.5
   -> provider_key_for_spawn  = Some("openai-compatible")   <-- CORRECT
 ```
 
-`provider_for_model` (`src/alphacode_base/provider/models.rs:1129-1170`) falls through to
+`provider_for_model` (`src/megacode_base/provider/models.rs:1129-1170`) falls through to
 `model.starts_with("claude-")` → `"claude"`, because the display string still *starts with* the
 model name. The spawn then fails at `headless.rs:117-126` with:
 
@@ -275,10 +275,10 @@ with the listed string, and it failed.
 
 ### H1 — OAuth tokens re-read from disk on every request (Gemini + Antigravity)
 
-`src/alphacode_provider_gemini_runtime/mod.rs:432` and
-`src/alphacode_provider_antigravity_runtime/mod.rs:121` both call
+`src/megacode_provider_gemini_runtime/mod.rs:432` and
+`src/megacode_provider_antigravity_runtime/mod.rs:121` both call
 `load_or_refresh_tokens().await` per request. `load_tokens()`
-(`src/alphacode_base/auth/gemini.rs:223-229`) does a `stat` + `harden_secret_file_permissions`
+(`src/megacode_base/auth/gemini.rs:223-229`) does a `stat` + `harden_secret_file_permissions`
 + file read + JSON parse every time. Only the *refresh* is single-flighted; the read is not cached.
 
 **Cost:** 1 stat + 1 permission-harden + 1 read + 1 parse per request on the async path.
@@ -287,9 +287,9 @@ after an auth failure.
 
 ### H2 — `estimate_request_input` serializes the whole history for a rarely-used error message
 
-`src/alphacode_base/provider/dispatch.rs:31-55` serializes *all* messages and *all* tool schemas
+`src/megacode_base/provider/dispatch.rs:31-55` serializes *all* messages and *all* tool schemas
 to compute a character count. It is called unconditionally at
-`src/alphacode_base/provider/mod.rs:636-637`, and its result is consumed **only** by
+`src/megacode_base/provider/mod.rs:636-637`, and its result is consumed **only** by
 `build_failover_prompt` — an error message shown when a failover is already failing.
 
 **Cost:** a second full serialization of the request on every call, for a value used almost never.
@@ -298,8 +298,8 @@ to compute a character count. It is called unconditionally at
 
 ### H3 — Unconditional 500 ms sleep per turn-loop iteration
 
-`src/alphacode_app_core/agent/turn_loops.rs:1462` and
-`src/alphacode_app_core/agent/turn_streaming_mpsc.rs:2060`:
+`src/megacode_app_core/agent/turn_loops.rs:1462` and
+`src/megacode_app_core/agent/turn_streaming_mpsc.rs:2060`:
 
 ```rust
 tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
@@ -314,7 +314,7 @@ The comment says this protects free-tier providers with ~10 RPM limits, but it i
 
 ### H4 — `read` tool scans the file to EOF to count lines it never returns
 
-`src/alphacode_app_core/tool/read.rs:341-403`. The loop increments `total_lines` for every line
+`src/megacode_app_core/tool/read.rs:341-403`. The loop increments `total_lines` for every line
 until EOF, but only emits lines in `[offset, next_offset)` — capped at `DEFAULT_LIMIT = 5000`
 (`read.rs:11`).
 
@@ -335,7 +335,7 @@ I/O reduction: 40x
 
 ### H5 — Duplicate `session.save()` after every tool batch
 
-`src/alphacode_app_core/agent/turn_loops.rs:1428-1434`:
+`src/megacode_app_core/agent/turn_loops.rs:1428-1434`:
 
 ```rust
 if tool_results_dirty {
@@ -354,8 +354,8 @@ The first save's `reset_persist_state` already cleared the dirty flags, so the s
 
 ### H6 — Any session metadata change forces a full snapshot instead of a journal append
 
-`src/alphacode_base/session/persistence.rs:369` and
-`src/alphacode_base/session/journal.rs:73-94`. `metadata_requires_snapshot` returns true for a
+`src/megacode_base/session/persistence.rs:369` and
+`src/megacode_base/session/journal.rs:73-94`. `metadata_requires_snapshot` returns true for a
 change to `status`, `title`, `working_dir`, `reasoning_effort`, `is_debug`, `save_label`, and 10
 other fields — each of which routes the save to `checkpoint_snapshot` (full-session
 `write_json_fast` + journal delete) instead of an O(delta) append.
@@ -365,7 +365,7 @@ other fields — each of which routes the save to `checkpoint_snapshot` (full-se
 **Fix (verified against the code — this is a narrow, low-risk change):** the journal entry
 **already carries the complete metadata** and the replay path already restores it.
 `SessionJournalEntry` has a `meta: SessionJournalMeta` field, and
-`apply_journal_meta` (`src/alphacode_base/session.rs:692-718`) assigns **all 16** fields that
+`apply_journal_meta` (`src/megacode_base/session.rs:692-718`) assigns **all 16** fields that
 `metadata_requires_snapshot` compares — `parent_id`, `title`, `custom_title`, `provider_key`,
 `reasoning_effort`, `subagent_model`, `improve_mode`, `autoreview_enabled`,
 `autojudge_enabled`, `is_canary`, `testing_build`, `working_dir`, `short_name`, `status`,
@@ -400,7 +400,7 @@ truncated — see `self.messages.len() < self.persist_state.messages_len`), and 
 
 ### H7 — Logger flushes to disk on every line, under a global mutex
 
-`src/alphacode_logging/mod.rs:211-222`:
+`src/megacode_logging/mod.rs:211-222`:
 
 ```rust
 self.file.write_all(line.as_bytes())?;   // <-- unbuffered write(2) syscall per line
@@ -414,7 +414,7 @@ holding the global `static LOGGER: Mutex<Option<Logger>>` lock**. So every log l
 serialized blocking syscall that stalls all other logging threads for the duration of the
 disk write.
 
-**Scale:** there are ~1,586 `alphacode_logging::` call sites across `src/`, but only **13**
+**Scale:** there are ~1,586 `megacode_logging::` call sites across `src/`, but only **13**
 use `info_throttled`. The remaining call sites emit a line — and take a disk write — on
 **every** invocation. Several are in per-tool-call and per-turn-loop paths.
 
@@ -435,7 +435,7 @@ Concretely:
 
 ### H8 — Anthropic message array is copied three times per request
 
-`src/alphacode_provider_anthropic_runtime/mod.rs:986-1028`:
+`src/megacode_provider_anthropic_runtime/mod.rs:986-1028`:
 
 ```rust
 let messages_value = serde_json::to_value(&request.messages)...;   // DOM
@@ -451,7 +451,7 @@ from the payload array.
 
 ### H9 — OpenAI request path clones the tools array twice, for a log line
 
-`src/alphacode_provider_openai_runtime/openai_provider_impl.rs:98-128`:
+`src/megacode_provider_openai_runtime/openai_provider_impl.rs:98-128`:
 
 ```rust
 let request_tools = request.get("tools").cloned()...;   // full tool array copy
@@ -463,7 +463,7 @@ produced only when that log is enabled.
 
 ### H10 — OpenRouter deep-clones the whole request Value on every retry
 
-`src/alphacode_provider_openrouter_runtime/openrouter_sse_stream.rs:228,350-353`:
+`src/megacode_provider_openrouter_runtime/openrouter_sse_stream.rs:228,350-353`:
 `request.clone()` per attempt, then `estimate_chat_request_tokens` serializes it again to build
 a `"~N tokens"` error string that is identical across attempts.
 
@@ -471,7 +471,7 @@ a `"~N tokens"` error string that is identical across attempts.
 
 ### H11 — Gemini body is encoded to a `Value` DOM, then re-encoded by reqwest
 
-`src/alphacode_provider_gemini_runtime/mod.rs:434-443`:
+`src/megacode_provider_gemini_runtime/mod.rs:434-443`:
 
 ```rust
 let body_value = serde_json::to_value(body)...;
@@ -483,7 +483,7 @@ the `to_value` step is unnecessary.
 
 ### H12 — Cursor agent transport handshakes TLS + HTTP/2 on every turn
 
-`src/alphacode_provider_cursor_runtime/agent_transport.rs:445-487`: a fresh `TcpStream::connect`,
+`src/megacode_provider_cursor_runtime/agent_transport.rs:445-487`: a fresh `TcpStream::connect`,
 rustls TLS handshake and HTTP/2 SETTINGS exchange per turn, with no reuse. `tls_config()` is
 rebuilt per call.
 
@@ -491,7 +491,7 @@ rebuilt per call.
 
 ### H13 — Blocking `thread::sleep` in a sync call reached from `async fn run_turn`
 
-**Where:** `src/alphacode_base/compaction.rs:1063-1086`:
+**Where:** `src/megacode_base/compaction.rs:1063-1086`:
 
 ```rust
 fn wait_for_pending_compaction_at_hard_threshold(&mut self, all_messages: &[Message]) -> HardThresholdWait {
@@ -516,7 +516,7 @@ compaction task directly instead of polling, or use `tokio::task::yield_now()` b
 
 ### H14 — Semantic compaction embeds synchronously on cache miss, with O(256) eviction
 
-`src/alphacode_base/compaction.rs:630,1442-1444`. `semantic_cutoff` walks all pre-cutoff active
+`src/megacode_base/compaction.rs:630,1442-1444`. `semantic_cutoff` walks all pre-cutoff active
 messages; a cache miss calls the embedder **inline and synchronously** on the async path, and
 eviction is an `O(capacity)` `min_by_key` scan per insert
 (`SEMANTIC_EMBED_CACHE_CAPACITY = 256`).
@@ -527,7 +527,7 @@ eviction is an `O(capacity)` `min_by_key` scan per insert
 
 **Severity: High** — the clone payload is large and the disk scan is on the per-turn path.
 
-**Where:** `src/alphacode_app_core/agent/prompting.rs:324-338`:
+**Where:** `src/megacode_app_core/agent/prompting.rs:324-338`:
 
 ```rust
 let skills = self.current_skills_snapshot();          // call #1
@@ -537,11 +537,11 @@ let available_skills: Vec<crate::prompt::SkillInfo> = self
     .list().iter().map(|skill| SkillInfo { ... }).collect();
 ```
 
-`current_skills_snapshot` (`src/alphacode_app_core/agent.rs:376-396`) clones the **entire** skill
+`current_skills_snapshot` (`src/megacode_app_core/agent.rs:376-396`) clones the **entire** skill
 registry (`Arc::new(skills.clone())`) and then calls `SkillRegistry::effective_for_working_dir`
-(`src/alphacode_base/skill.rs:307-313`), which performs a **disk scan** via
+(`src/megacode_base/skill.rs:307-313`), which performs a **disk scan** via
 `load_project_overlay` → `load_project_local_dirs` — three `exists()` probes plus directory reads
-across `./.alphacode/skills/`, `./.agents/skills/`, and `./.claude/skills/`.
+across `./.megacode/skills/`, `./.agents/skills/`, and `./.claude/skills/`.
 
 **Impact:** two full registry clones + two disk scans per system-prompt build. The prompt is
 rebuilt on every turn where the static cache is invalidated (compaction, tool-list unlock, first
@@ -561,7 +561,7 @@ of copying).
 
 ### H16 — `repair_missing_tool_outputs` invalidates the whole transcript cache
 
-`src/alphacode_base/session.rs:1274-1276` → `mark_messages_full_dirty()` (`session.rs:665-668`)
+`src/megacode_base/session.rs:1274-1276` → `mark_messages_full_dirty()` (`session.rs:665-668`)
 invalidates the provider cache **and** forces a full snapshot on the next save
 (`persistence.rs:333-341`).
 
@@ -583,8 +583,8 @@ invalidates the provider cache **and** forces a full snapshot on the next save
 | M8 | Low | `apply_patch.rs:635-683` | `seek_sequence` runs up to three separate O(n) passes per chunk | Merge into one scoring pass |
 | M9 | Low | `tool/mod.rs:1593-1601` | Async `RwLock` read + `resolve_tool_call` scan per tool call, plus a full tool-input clone | Cache the execution class per tool name |
 | M10 | Low | `session/persistence.rs:319` | `updated_at` rewritten every save, churning every journal line's meta | Set it only on snapshot/checkpoint |
-| M11 | Med | `alphagrep/src/search.rs:104-142` | Repo-wide grep reads and regex-scans every file serially, single-threaded | Parallelize the per-file scan with `rayon::par_iter` |
-| M12 | Low | `alphagrep/src/fsutil.rs:190` | The whole file list is sorted by path before any content is scanned | Sort only the result set, not the full file list |
+| M11 | Med | `megagrep/src/search.rs:104-142` | Repo-wide grep reads and regex-scans every file serially, single-threaded | Parallelize the per-file scan with `rayon::par_iter` |
+| M12 | Low | `megagrep/src/fsutil.rs:190` | The whole file list is sorted by path before any content is scanned | Sort only the result set, not the full file list |
 | M13 | Med | `tui_messages/cache.rs:140-189` | Message cache key hashes the full content + entire tool-input JSON on every lookup; all 4 call sites use the deep-cloning wrapper, not the provided zero-copy `Arc` variant | Precompute the hash on the message; switch call sites to the `_shared` variant |
 | M14 | Med | `tui_markdown/markdown_incremental.rs:84-133` | Streaming re-parses the **entire** response on every token batch (O(n²) over a response) and deep-clones the result; `update_shared` has no production caller | Use `update_shared`; re-render only from the last complete-block checkpoint |
 | M15 | Med | `tui/app/run_shell.rs:573-581` | Spinner-only repaint clones the whole frame buffer **twice** every ~80 ms idle tick | Patch the status cell in place; borrow the prior buffer instead of copying it |
@@ -603,9 +603,9 @@ invalidates the provider cache **and** forces a full snapshot on the next save
 | M28 | Low | `autonomous/mod.rs:681-710` | `detect_file_conflicts` is O(n²) **with per-pair `Vec` clones**, recomputed on every report → O(n³) over a run | Build a file → agents inverse map once and derive conflicts from it |
 | M29 | Med | `logging/mod.rs:22,435-461` | `RATE_LIMITS` is **never pruned** (no `remove`/`retain`/`clear` anywhere) and one call site builds a **dynamic key per MCP server name**; it also takes a **third global lock** on the log path | Prune stale entries on insert; give `RateLimitState` an expiry like `free_pool_rotation` uses |
 
-### M11 — `alphagrep` search reads and scans every file serially
+### M11 — `megagrep` search reads and scans every file serially
 
-**Where:** `alphagrep/src/search.rs:104-142`:
+**Where:** `megagrep/src/search.rs:104-142`:
 
 ```rust
 for file in fsutil::collect_files(&scope) {
@@ -617,7 +617,7 @@ for file in fsutil::collect_files(&scope) {
 }
 ```
 
-`collect_files` (`alphagrep/src/fsutil.rs:174-224`) walks the tree with the `ignore` crate
+`collect_files` (`megagrep/src/fsutil.rs:174-224`) walks the tree with the `ignore` crate
 **single-threaded and sorted by path** (`sort_by_file_path`), and `read_text` performs a
 `metadata()` + `read()` per file. The regex scan is then run per line, in file order.
 
@@ -625,7 +625,7 @@ for file in fsutil::collect_files(&scope) {
 single-core I/O and CPU. The `regex` crate already uses aho-corasick/memchr internally, so the
 literal fast-path is largely covered; the missing piece is **parallelism**.
 
-**Measured** (release build, `alphagrep` v0.1.7, 1,414 files / 32 MB under `src/`, on a
+**Measured** (release build, `megagrep` v0.1.7, 1,414 files / 32 MB under `src/`, on a
 24-core machine):
 
 ```
@@ -644,13 +644,13 @@ idle.
 sorting the results afterwards.
 
 > Note: `rayon = "1"` is already a dependency of the **root** crate (`Cargo.toml:154`) but
-> `alphagrep` is a separate crate whose manifest (`alphagrep/Cargo.toml`) does **not** list it.
-> Adding `rayon` to `alphagrep/Cargo.toml` is required — no new third-party dependency, and
+> `megagrep` is a separate crate whose manifest (`megagrep/Cargo.toml`) does **not** list it.
+> Adding `rayon` to `megagrep/Cargo.toml` is required — no new third-party dependency, and
 > `rayon` is already in the workspace lockfile.
 
-### M12 — `alphagrep` sorts the entire file list by path before scanning
+### M12 — `megagrep` sorts the entire file list by path before scanning
 
-**Where:** `alphagrep/src/fsutil.rs:190`:
+**Where:** `megagrep/src/fsutil.rs:190`:
 
 ```rust
 builder.sort_by_file_path(|left, right| left.cmp(right));
@@ -665,7 +665,7 @@ apply it to matches rather than to the full file list.
 
 ### M13 — TUI message cache hashes full content + tool JSON on every lookup, and the zero-copy path is unused
 
-**Where:** `src/alphacode_tui_messages/cache.rs:140-189` and `src/alphacode_tui_messages/message.rs:247-259`.
+**Where:** `src/megacode_tui_messages/cache.rs:140-189` and `src/megacode_tui_messages/message.rs:247-259`.
 
 The cache key is built from `msg.stable_cache_hash()`:
 
@@ -702,10 +702,10 @@ hashing every string, number, array element and object key.
    call the **cloning** `get_cached_message_lines`, which does `Arc::as_ref().clone()` —
    a deep copy of the whole `Vec<Line>` with every `Span` and owned `String`:
 
-   - `src/alphacode_tui/tui/ui_prepare.rs:1478` (assistant messages)
-   - `src/alphacode_tui/tui/ui_prepare.rs:1557` (tool messages)
-   - `src/alphacode_tui/tui/ui_prepare.rs:1662` (swarm messages)
-   - `src/alphacode_tui/tui/ui_viewport.rs:1321` (message cards)
+   - `src/megacode_tui/tui/ui_prepare.rs:1478` (assistant messages)
+   - `src/megacode_tui/tui/ui_prepare.rs:1557` (tool messages)
+   - `src/megacode_tui/tui/ui_prepare.rs:1662` (swarm messages)
+   - `src/megacode_tui/tui/ui_viewport.rs:1321` (message cards)
 
    So the zero-copy path is dead code in practice — the `#[allow(dead_code)]` on `get`/`insert`
    and the `_shared` naming suggests it was introduced but never wired up.
@@ -757,8 +757,8 @@ key is O(payload) provides no asymptotic benefit.
 
 ### M14 — Streaming markdown does a **full re-parse of the whole response** on every token batch, then deep-clones it
 
-**Where:** `src/alphacode_tui_markdown/markdown_incremental.rs:84-133`,
-`src/alphacode_tui/tui/app/tui_state.rs:1810-1814`.
+**Where:** `src/megacode_tui_markdown/markdown_incremental.rs:84-133`,
+`src/megacode_tui/tui/app/tui_state.rs:1810-1814`.
 
 `render_streaming_markdown` is called on every streaming tick:
 
@@ -869,7 +869,7 @@ flat, which is exactly the signature of a linear-per-tick, quadratic-over-respon
 
 ### M15 — TUI spinner repaint clones the entire frame buffer twice, every 80 ms
 
-**Where:** `src/alphacode_tui/tui/app/run_shell.rs:573-581`:
+**Where:** `src/megacode_tui/tui/app/run_shell.rs:573-581`:
 
 ```rust
 let next_frame = {
@@ -897,7 +897,7 @@ stable snapshot, borrow it rather than cloning.
 
 ### M16 — Remote-server header does a disk read + JSON parse **every frame**
 
-**Where:** `src/alphacode_tui/tui/app/tui_state.rs:1044-1054` → `src/alphacode_base/registry.rs:237-246`:
+**Where:** `src/megacode_tui/tui/app/tui_state.rs:1044-1054` → `src/megacode_base/registry.rs:237-246`:
 
 ```rust
 pub fn find_server_by_socket_sync(socket: &std::path::Path) -> Option<ServerInfo> {
@@ -911,7 +911,7 @@ pub fn find_server_by_socket_sync(socket: &std::path::Path) -> Option<ServerInfo
 and it is reached from the **per-frame header signature**:
 
 ```rust
-// src/alphacode_tui/tui/ui_prepare.rs:1094-1101
+// src/megacode_tui/tui/ui_prepare.rs:1094-1101
 fn header_prep_signature(app: &dyn TuiState, width: u16) -> u64 {
     ...
     app.server_display_name().hash(&mut hasher);   // -> find_server_by_socket_sync
@@ -939,7 +939,7 @@ frame path.
 
 ### M17 — Per-frame header signature deep-clones provider/model/MCP/session state
 
-**Where:** `src/alphacode_tui/tui/ui_prepare.rs:1094-1126`, via the `TuiState` accessors:
+**Where:** `src/megacode_tui/tui/ui_prepare.rs:1094-1126`, via the `TuiState` accessors:
 
 ```rust
 app.provider_model().hash(&mut hasher);          // provider_model() -> String (owned)
@@ -948,7 +948,7 @@ app.mcp_servers().hash(&mut hasher);              // mcp_servers()   -> Vec<(Str
 app.server_sessions().len().hash(&mut hasher);    // server_sessions() -> Vec<String>
 ```
 
-The accessors being called (`src/alphacode_tui/tui/app/tui_state.rs:765` and `:1084`) each
+The accessors being called (`src/megacode_tui/tui/app/tui_state.rs:765` and `:1084`) each
 return an **owned collection**, cloned out of the state on every call:
 
 ```rust
@@ -972,14 +972,14 @@ elsewhere (e.g. `streaming_text() -> &str`), so the pattern exists.
 
 ### M18 — Per-frame cache key re-hashes the entire accumulated streaming text (twice)
 
-**Where:** `src/alphacode_tui/tui/ui_prepare.rs:675-676`:
+**Where:** `src/megacode_tui/tui/ui_prepare.rs:675-676`:
 
 ```rust
 streaming_text_len: app.streaming_text().len(),
 streaming_text_hash: super::hash_text_for_cache(app.streaming_text()),
 ```
 
-and `hash_text_for_cache` (`src/alphacode_tui/tui/ui.rs:731-735`) is a full `str::hash` of
+and `hash_text_for_cache` (`src/megacode_tui/tui/ui.rs:731-735`) is a full `str::hash` of
 the text.
 
 **The same hash is computed at two different cache levels** — the full-frame prepare key
@@ -995,7 +995,7 @@ knows when text is appended), and reuse that value for both cache keys.
 
 ### M19 — `clear_area` resets every cell with a per-cell index + `reset()`
 
-**Where:** `src/alphacode_tui_render/chrome.rs:9-16`:
+**Where:** `src/megacode_tui_render/chrome.rs:9-16`:
 
 ```rust
 pub fn clear_area(frame: &mut Frame, area: Rect) {
@@ -1016,7 +1016,7 @@ slice fill), or drop the explicit clear and rely on ratatui's own diffing.
 
 ### M20 — `raw_plain_lines` is cloned twice per body build
 
-**Where:** `src/alphacode_tui/tui/ui_prepare.rs:2562` and `:1511-1512`:
+**Where:** `src/megacode_tui/tui/ui_prepare.rs:2562` and `:1511-1512`:
 
 ```rust
 let mut raw_plain_lines: Vec<String> = seeded_raw_plain_lines.to_vec();   // clone #1
@@ -1029,7 +1029,7 @@ borrow checker allows) and extend by reference where the target type permits.
 
 ### M21 — `batch_progress()` deep-clones the whole `BatchProgress` per frame
 
-**Where:** `src/alphacode_tui/tui/app/tui_state.rs:947-949`:
+**Where:** `src/megacode_tui/tui/app/tui_state.rs:947-949`:
 
 ```rust
 fn batch_progress(&self) -> Option<crate::bus::BatchProgress> {
@@ -1045,7 +1045,7 @@ read `completed` / `total` / `running` counts.
 
 ### M22 — Memory-graph cache is unbounded and deep-clones the entire graph on every read
 
-**Where:** `src/alphacode_base/memory/cache.rs:36-57`:
+**Where:** `src/megacode_base/memory/cache.rs:36-57`:
 
 ```rust
 pub(super) fn cached_graph(path: &PathBuf) -> Option<MemoryGraph> {
@@ -1063,9 +1063,9 @@ pub(super) fn cached_graph(path: &PathBuf) -> Option<MemoryGraph> {
 **Two problems:**
 
 1. **The cache returns a deep clone, not a reference.** `MemoryGraph`
-   (`src/alphacode_memory_types/graph.rs:231-250`) holds four `HashMap`s —
+   (`src/megacode_memory_types/graph.rs:231-250`) holds four `HashMap`s —
    `memories: HashMap<String, MemoryEntry>`, `tags`, `clusters`, and `edges` — plus
-   `reverse_edges`. Each `MemoryEntry` (`src/alphacode_memory_types/mod.rs:233-255`) owns
+   `reverse_edges`. Each `MemoryEntry` (`src/megacode_memory_types/mod.rs:233-255`) owns
    four `String`s (`id`, `content`, `search_text`, `source`) and a `Vec<String>` of tags.
    A **cache hit therefore costs a full deep clone of the entire graph**, which is the same
    order of work as parsing it from disk — the cache saves the JSON parse but keeps the
@@ -1075,7 +1075,7 @@ pub(super) fn cached_graph(path: &PathBuf) -> Option<MemoryGraph> {
    resident for the process lifetime.
 
 **Impact:** the caller `gather_memory_graph_health`
-(`src/alphacode_app_core/ambient/prompt.rs:43-56`) loads **both** the project graph and the
+(`src/megacode_app_core/ambient/prompt.rs:43-56`) loads **both** the project graph and the
 global graph on each ambient cycle, and only uses them to **count** entries:
 
 ```rust
@@ -1098,7 +1098,7 @@ It deep-clones two full graphs to produce a handful of integers.
 
 ### M23 — `current_skills_snapshot()` deep-clones the entire skill registry up to 3× per prompt
 
-**Where:** `src/alphacode_app_core/agent.rs:376-396`:
+**Where:** `src/megacode_app_core/agent.rs:376-396`:
 
 ```rust
 fn current_skills_snapshot(&self) -> Arc<SkillRegistry> {
@@ -1116,7 +1116,7 @@ fn current_skills_snapshot(&self) -> Arc<SkillRegistry> {
 }
 ```
 
-and `effective_for_working_dir` (`src/alphacode_base/skill.rs:307-313`):
+and `effective_for_working_dir` (`src/megacode_base/skill.rs:307-313`):
 
 ```rust
 pub fn effective_for_working_dir(base: &Self, working_dir: Option<&Path>) -> Self {
@@ -1128,7 +1128,7 @@ pub fn effective_for_working_dir(base: &Self, working_dir: Option<&Path>) -> Sel
 }
 ```
 
-**The payload is large.** `Skill` (`src/alphacode_base/skill.rs:16-30`) owns
+**The payload is large.** `Skill` (`src/megacode_base/skill.rs:16-30`) owns
 `content: String` (the full `SKILL.md` body), a `search_text: String`, a
 `reference_files: HashMap<String, String>`, plus `description`, `aliases` and
 `allowed_tools`. A `SkillRegistry` is a `HashMap<String, Skill>` of these.
@@ -1159,7 +1159,7 @@ per-request path and grows with the installed skill set.
 
 ### M24 — `watchdog::beat()` takes a global mutex and linearly scans the phase table on every TUI frame
 
-**Where:** `src/alphacode_logging/watchdog.rs:123-146`:
+**Where:** `src/megacode_logging/watchdog.rs:123-146`:
 
 ```rust
 pub fn beat(phase: &'static str) {
@@ -1179,7 +1179,7 @@ pub fn beat(phase: &'static str) {
     };
 ```
 
-`beat()` is called on the **TUI draw path** (`src/alphacode_tui/tui/app/run_shell.rs:451`,
+`beat()` is called on the **TUI draw path** (`src/megacode_tui/tui/app/run_shell.rs:451`,
 `"tui.draw"`) and on every idle tick (`app/local.rs:74`), plus the streaming path
 (`app/turn.rs:501`, `"turn.stream"` — **per streaming chunk**).
 
@@ -1194,7 +1194,7 @@ lock — the fast path ("same phase as last time") then needs no mutex at all. U
 
 ### M25 — `TASK_LOG_CONTEXTS` is an unbounded per-task-id map, locked on every log line
 
-**Where:** `src/alphacode_logging/mod.rs:21`, `:125-155`:
+**Where:** `src/megacode_logging/mod.rs:21`, `:125-155`:
 
 ```rust
 static TASK_LOG_CONTEXTS: OnceLock<Mutex<HashMap<String, LogContext>>> = OnceLock::new();
@@ -1220,8 +1220,8 @@ instead of two. Consider using the `TaskId` directly as the key rather than allo
 
 ### M26 — `Session::save` builds the session metadata up to 3× per save
 
-**Where:** `src/alphacode_base/session/persistence.rs:327` and
-`src/alphacode_base/session.rs:516-527`:
+**Where:** `src/megacode_base/session/persistence.rs:327` and
+`src/megacode_base/session.rs:516-527`:
 
 ```rust
 let current_meta = self.journal_meta();     // persistence.rs:327 — build #1
@@ -1245,8 +1245,8 @@ journal entry and `persist_state.last_meta` (the second call produces an identic
 
 ### M27 — Per-save journal write re-creates the directory and re-stats the journal
 
-**Where:** `src/alphacode_base/session/persistence.rs:396-402` →
-`src/alphacode_storage/mod.rs:766-779`:
+**Where:** `src/megacode_base/session/persistence.rs:396-402` →
+`src/megacode_storage/mod.rs:766-779`:
 
 ```rust
 let append_result = storage::append_json_line_fast(&journal_path, &entry);  // ensure_dir + open + write + close
@@ -1269,7 +1269,7 @@ checkpoint.
 
 ### M28 — Autonomous conflict detection is O(n²) with per-pair clones, recomputed on every report
 
-**Where:** `src/alphacode_app_core/autonomous/mod.rs:681-710`:
+**Where:** `src/megacode_app_core/autonomous/mod.rs:681-710`:
 
 ```rust
 for i in 0..reports.len() {
@@ -1297,7 +1297,7 @@ incremental result and only recompute for the newly added report.
 
 ### M29 — `RATE_LIMITS` is a never-pruned map, and it takes a third global lock on the log path
 
-**Where:** `src/alphacode_logging/mod.rs:22`, `:435-461`:
+**Where:** `src/megacode_logging/mod.rs:22`, `:435-461`:
 
 ```rust
 static RATE_LIMITS: OnceLock<Mutex<HashMap<String, RateLimitState>>> = OnceLock::new();
@@ -1326,7 +1326,7 @@ string literals (`memory_agent_embedding_failed`, `memory_consensus_judge_backof
 but one builds a **dynamic** key:
 
 ```rust
-// src/alphacode_app_core/tool/mod.rs:2176-2177
+// src/megacode_app_core/tool/mod.rs:2176-2177
 crate::logging::event_rate_limited(
     crate::logging::LogLevel::Error,
     &format!("mcp_register_failed:{name}"),   // <-- one key per MCP server name
@@ -1463,8 +1463,8 @@ A 256 KiB response costs ~1.1 ms per tick and processes 25.1 MiB of text.
     key hashing = 12.1% of the frame budget, before any rendering
 ```
 
-**6.6 — `alphagrep` single-threaded search (M11)**
-*(measured against the real `alphagrep` v0.1.7 release binary, not a reimplementation)*
+**6.6 — `megagrep` single-threaded search (M11)**
+*(measured against the real `megagrep` v0.1.7 release binary, not a reimplementation)*
 ```
 pattern: pub fn                    wall=275ms  cpu=219ms  parallelism=0.80x
 pattern: zzz_nonexistent_token_xyz wall=202ms  cpu=203ms  parallelism=1.01x
@@ -1524,7 +1524,7 @@ Estimated saving: **~0.5–1.5 s/turn** and **~100–150 ms/request**.
 | 2.10 | **H6** | Drop the redundant `metadata_needs_snapshot` branch — the journal already carries and replays full metadata (see H6 for the verification caveat) |
 | 2.11 | **M14b** | Re-render streaming markdown only from the last complete-block checkpoint, instead of re-parsing the whole response every tick (needs the checkpoint to carry open-fence/list-continuity state) |
 | 2.12 | **M13b** | Switch the 4 message-cache call sites to `get_cached_message_lines_shared`; clone only at the mutation boundary |
-| 2.13 | **M11** | Parallelize the `alphagrep` per-file scan with `rayon::par_iter` (add `rayon` to `alphagrep/Cargo.toml`; already in the workspace lockfile) |
+| 2.13 | **M11** | Parallelize the `megagrep` per-file scan with `rayon::par_iter` (add `rayon` to `megagrep/Cargo.toml`; already in the workspace lockfile) |
 | 2.14 | **M23** | Hold the global `SkillRegistry` as an `Arc` and clone the `Arc`; cache the composed per-working-dir registry so the project overlay is not re-scanned per prompt |
 | 2.15 | **M16** | TTL-cache the parsed server registry (mirroring `GIT_INFO_CACHE`) or populate `remote_server_short_name` from the first server event |
 | 2.16 | **M15** | Patch the spinner cell in place and borrow the prior buffer instead of cloning it twice |
@@ -1585,13 +1585,13 @@ compound the gains through parallelism and caching.
 | Swarm (routing + worker failure) | coordinator | 4 | Complete |
 | TUI render loop | specialist + coordinator | 12 received → **9 included** (M13–M21) | Complete — F1 downgraded (all three buffer passes are gated), F7 corrected (`swarm_members_for_transcript` is already memoized), F4/F10 folded into M13/M14 |
 | Storage / config / session / logging | specialist + coordinator | 10 received → **9 included** (H6, H7, M22–M29) | Complete — the "config() throttle is dead code" claim was **rejected** on re-read; the "rate-limit keys don't expire" claim was **confirmed** against `logging/mod.rs:22` |
-| `alphagrep` CLI | coordinator | 2 (M11, M12) | Complete — measured directly against the release binary |
+| `megagrep` CLI | coordinator | 2 (M11, M12) | Complete — measured directly against the release binary |
 | **Total** | | **54** | 5 Critical · 16 High · 29 Medium/Low · 4 swarm-specific |
 
 **Claims rejected or downgraded during verification** (recorded so they are not re-litigated):
 - **Specialist claim "the free-pool rate-limit quarantine map never expires" — rejected.**
   The claim was that the 429 quarantine map grows without bound. Reading
-  `src/alphacode_app_core/agent/free_pool_rotation.rs:303-310` shows the map **is** pruned
+  `src/megacode_app_core/agent/free_pool_rotation.rs:303-310` shows the map **is** pruned
   unconditionally on every `next_free_model` call:
   ```rust
   let now = Instant::now();
@@ -1601,7 +1601,7 @@ compound the gains through parallelism and caching.
   The source even documents the intent ("Without this the map would grow for the life of the
   process"). **No finding was created from this claim.**
 - **However**, the audit *did* find a genuinely-never-pruned sibling map in the same subsystem:
-  `RATE_LIMITS` in `src/alphacode_logging/mod.rs:22`, which has **no** `remove`/`retain`/`clear`
+  `RATE_LIMITS` in `src/megacode_logging/mod.rs:22`, which has **no** `remove`/`retain`/`clear`
   anywhere and is keyed partly by a dynamic `format!("mcp_register_failed:{name}")`. That is
   recorded as **M29**.
 - "the `config()` throttle is dead code" — **rejected**; `cache.last_checked = now` is
@@ -1715,7 +1715,7 @@ first run against the current source.
 contained **24 files instead of 1,133** — every lookup missed.
 
 **Root cause 2 — Windows separators were never normalized.** `os.walk` yields
-`src\alphacode_app_core\agent.rs`. The suffix index was built with `\` while
+`src\megacode_app_core\agent.rs`. The suffix index was built with `\` while
 lookups used `/`. Two separator conventions in one index.
 
 **Root cause 3 — shorthand paths resolved to the wrong file.** The audit uses
@@ -1949,7 +1949,7 @@ The scratch directory was emptied only **after** the tracked tooling was
 confirmed to pass (a cleanup script gated on it), and the duplicated
 benchmark sources were removed only after a `diff -r` confirmed them
 byte-identical to the tracked copies. `scripts/fpbench` is a standalone
-crate — the root `Cargo.toml` lists only `alphagrep` as a workspace
+crate — the root `Cargo.toml` lists only `megagrep` as a workspace
 member — so it cannot affect the main build.
 
 **Added while writing this section.** Three of the fixes in this document

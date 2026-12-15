@@ -16,7 +16,7 @@ fn resolved_search_scope(
     let Some(path) = path else {
         return ResolvedSearchScope {
             root: None,
-            glob: normalized_alphagrep_glob_owned(glob),
+            glob: normalized_megagrep_glob_owned(glob),
         };
     };
 
@@ -38,15 +38,15 @@ fn resolved_search_scope(
 
     ResolvedSearchScope {
         root: Some(resolved.display().to_string()),
-        glob: normalized_alphagrep_glob_owned(glob),
+        glob: normalized_megagrep_glob_owned(glob),
     }
 }
 
-pub(super) fn build_grep_args(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<GrepArgs> {
+pub(super) fn build_grep_args(params: &MegaGrepInput, ctx: &ToolContext) -> Result<GrepArgs> {
     let query = params
         .query
         .clone()
-        .ok_or_else(|| anyhow::anyhow!("alphagrep grep requires 'query'"))?;
+        .ok_or_else(|| anyhow::anyhow!("megagrep grep requires 'query'"))?;
     let scope = resolved_search_scope(
         ctx,
         params.path.as_deref(),
@@ -66,16 +66,16 @@ pub(super) fn build_grep_args(params: &AlphaGrepInput, ctx: &ToolContext) -> Res
     })
 }
 
-pub(super) fn build_find_args(params: &AlphaGrepInput, ctx: &ToolContext) -> Result<FindArgs> {
+pub(super) fn build_find_args(params: &MegaGrepInput, ctx: &ToolContext) -> Result<FindArgs> {
     let query = params.query.as_deref().unwrap_or_default();
     if query.trim().is_empty()
         && params.path.as_deref().is_none_or(str::is_empty)
         && params.file.as_deref().is_none_or(str::is_empty)
-        && normalized_alphagrep_glob(params.glob.as_deref()).is_none()
+        && normalized_megagrep_glob(params.glob.as_deref()).is_none()
         && params.file_type.as_deref().is_none_or(str::is_empty)
     {
         return Err(anyhow::anyhow!(
-            "alphagrep find requires 'query' unless path, glob, or type narrows the search"
+            "megagrep find requires 'query' unless path, glob, or type narrows the search"
         ));
     }
     let scope = resolved_search_scope(
@@ -99,7 +99,7 @@ pub(super) fn build_find_args(params: &AlphaGrepInput, ctx: &ToolContext) -> Res
 }
 
 pub(super) fn build_outline_args(
-    params: &AlphaGrepInput,
+    params: &MegaGrepInput,
     ctx: &ToolContext,
     context_json_path: Option<&Path>,
 ) -> Result<OutlineArgs> {
@@ -131,14 +131,14 @@ pub(super) fn build_outline_args(
 }
 
 pub(super) fn build_smart_args_and_query(
-    params: &AlphaGrepInput,
+    params: &MegaGrepInput,
     ctx: &ToolContext,
     context_json_path: Option<&Path>,
 ) -> Result<(SmartArgs, SmartQuery)> {
     let terms = trace_or_smart_terms_owned(params)?;
     let query = parse_smart_query(&terms).map_err(|err| {
         anyhow::anyhow!(
-            "{}\n\ntrace queries use a small DSL. Example:\n  alphagrep trace subject:auth_status relation:rendered support:ui",
+            "{}\n\ntrace queries use a small DSL. Example:\n  megagrep trace subject:auth_status relation:rendered support:ui",
             err
         )
     })?;
@@ -169,7 +169,7 @@ pub(super) fn build_smart_args_and_query(
     Ok((args, query))
 }
 
-pub(super) fn trace_or_smart_terms_owned(params: &AlphaGrepInput) -> Result<Vec<String>> {
+pub(super) fn trace_or_smart_terms_owned(params: &MegaGrepInput) -> Result<Vec<String>> {
     if let Some(terms) = params.terms.as_ref().filter(|terms| !terms.is_empty()) {
         return Ok(terms.clone());
     }
@@ -194,13 +194,13 @@ pub(super) fn trace_or_smart_terms_owned(params: &AlphaGrepInput) -> Result<Vec<
     };
 
     Err(anyhow::anyhow!(
-        "alphagrep {} requires {}",
+        "megagrep {} requires {}",
         params.mode,
         field_hint
     ))
 }
 
-fn outline_file_arg(params: &AlphaGrepInput) -> Result<String> {
+fn outline_file_arg(params: &MegaGrepInput) -> Result<String> {
     params
         .file
         .clone()
@@ -212,7 +212,7 @@ fn outline_file_arg(params: &AlphaGrepInput) -> Result<String> {
                 .and_then(|terms| terms.first().cloned())
         })
         .ok_or_else(|| {
-            anyhow::anyhow!("alphagrep outline requires 'file' (or legacy 'query' / first term)")
+            anyhow::anyhow!("megagrep outline requires 'file' (or legacy 'query' / first term)")
         })
 }
 
@@ -222,7 +222,7 @@ fn parse_full_region_mode(value: Option<&str>) -> Result<FullRegionMode> {
         "always" => Ok(FullRegionMode::Always),
         "never" => Ok(FullRegionMode::Never),
         other => Err(anyhow::anyhow!(
-            "alphagrep trace full_region must be one of: auto, always, never; got {other}"
+            "megagrep trace full_region must be one of: auto, always, never; got {other}"
         )),
     }
 }
@@ -234,11 +234,11 @@ fn resolved_root_string(ctx: &ToolContext, path: Option<&str>) -> Option<String>
 pub(super) fn resolve_search_root(ctx: &ToolContext, path: Option<&str>) -> Result<PathBuf> {
     path.map(PathBuf::from)
         .or_else(|| ctx.working_dir.clone())
-        .ok_or_else(|| anyhow::anyhow!("alphagrep requires a session working directory"))
+        .ok_or_else(|| anyhow::anyhow!("megagrep requires a session working directory"))
 }
 
-pub(super) fn summarize_alphagrep_request(
-    params: &AlphaGrepInput,
+pub(super) fn summarize_megagrep_request(
+    params: &MegaGrepInput,
     ctx: &ToolContext,
     context_json_path: Option<&Path>,
 ) -> String {
@@ -258,7 +258,7 @@ pub(super) fn summarize_alphagrep_request(
     if let Some(path) = resolved_root_string(ctx, params.path.as_deref()) {
         parts.push(format!("root={path}"));
     }
-    if let Some(glob) = normalized_alphagrep_glob(params.glob.as_deref()) {
+    if let Some(glob) = normalized_megagrep_glob(params.glob.as_deref()) {
         parts.push(format!("glob={glob}"));
     }
     if let Some(file_type) = params.file_type.as_deref() {

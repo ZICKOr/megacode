@@ -23,9 +23,9 @@ fn idle_donut_active_with_policy(
     state: &dyn TuiState,
     policy: &crate::perf::TuiPerfPolicy,
 ) -> bool {
-    // Accessibility: `NO_COLOR` / `ALPHACODE_REDUCED_MOTION` disables purely
+    // Accessibility: `NO_COLOR` / `MEGACODE_REDUCED_MOTION` disables purely
     // decorative motion. Functional spinners (processing/streaming) still run.
-    if crate::alphacode_tui_style::color::reduced_motion_requested() {
+    if crate::megacode_tui_style::color::reduced_motion_requested() {
         return false;
     }
     if state.remote_startup_phase_active() {
@@ -267,7 +267,7 @@ fn primary_status_spinner_needs_full_redraw_with_policy(
 /// This matches the glyph's wall-clock cadence and the primary status spinner:
 /// faster wastes unchanged frames, while slower makes the motion visibly step.
 pub(crate) const REDRAW_SWARM_SPINNER: Duration =
-    Duration::from_millis(crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAME_MS);
+    Duration::from_millis(crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAME_MS);
 
 /// Whether the swarm strip (above the status line) or the SwarmStatus dock
 /// widget is currently animating a status spinner for an active agent.
@@ -284,7 +284,7 @@ fn swarm_spinner_redraw_active(state: &dyn TuiState) -> bool {
         && state
             .inline_swarm_members()
             .iter()
-            .any(|m| crate::alphacode_tui_render::swarm_gallery::is_active_status(&m.status))
+            .any(|m| crate::megacode_tui_render::swarm_gallery::is_active_status(&m.status))
 }
 
 /// Whether the open `/resume` picker is showing at least one running session.

@@ -40,18 +40,18 @@
 
 set -euo pipefail
 
-REPO="${MEGACODE_REPO:-${ALPHACODE_REPO:-ZICKOr/megacode}}"
-VERSION="${MEGACODE_VERSION:-${ALPHACODE_VERSION:-latest}}"
-REQUIRE_CHECKSUM="${MEGACODE_REQUIRE_CHECKSUM:-${ALPHACODE_REQUIRE_CHECKSUM:-}}"
-PREFIX="${MEGACODE_PREFIX:-${ALPHACODE_PREFIX:-}}"
-BIN_DIR="${MEGACODE_BIN_DIR:-${ALPHACODE_BIN_DIR:-}}"
+REPO="${MEGACODE_REPO:-${MEGACODE_REPO:-ZICKOr/megacode}}"
+VERSION="${MEGACODE_VERSION:-${MEGACODE_VERSION:-latest}}"
+REQUIRE_CHECKSUM="${MEGACODE_REQUIRE_CHECKSUM:-${MEGACODE_REQUIRE_CHECKSUM:-}}"
+PREFIX="${MEGACODE_PREFIX:-${MEGACODE_PREFIX:-}}"
+BIN_DIR="${MEGACODE_BIN_DIR:-${MEGACODE_BIN_DIR:-}}"
 # If set to 1, never fall back to building from source (force release-only).
-SOURCE_ONLY="${MEGACODE_SOURCE_ONLY:-${ALPHACODE_SOURCE_ONLY:-}}"
+SOURCE_ONLY="${MEGACODE_SOURCE_ONLY:-${MEGACODE_SOURCE_ONLY:-}}"
 # If set to 1, never try the release path -- always build from source.
-NEVER_RELEASE="${MEGACODE_NEVER_RELEASE:-${ALPHACODE_NEVER_RELEASE:-}}"
+NEVER_RELEASE="${MEGACODE_NEVER_RELEASE:-${MEGACODE_NEVER_RELEASE:-}}"
 # Branch / tag / sha to check out when building from source.
-SOURCE_REF="${MEGACODE_SOURCE_REF:-${ALPHACODE_SOURCE_REF:-}}"
-NO_PATH="${MEGACODE_NO_PATH:-${ALPHACODE_NO_PATH:-}}"
+SOURCE_REF="${MEGACODE_SOURCE_REF:-${MEGACODE_SOURCE_REF:-}}"
+NO_PATH="${MEGACODE_NO_PATH:-${MEGACODE_NO_PATH:-}}"
 LINK_BIN=""
 PATH_DRY_RUN=""
 
@@ -96,7 +96,7 @@ fail() { die 1 "$@"; }
 
 usage() {
   cat <<'USAGE'
-install.sh -- install AlphaCode (Linux, macOS and Termux).
+install.sh -- install MegaCode (Linux, macOS and Termux).
 
 By default, downloads the prebuilt release for your platform, verifies its
 checksum, installs it, and puts it on PATH. If no release or asset exists, it
@@ -128,7 +128,7 @@ Flags that take a value also accept --flag=value.
 
 Environment:
   MEGACODE_REPO=<owner>/<repo>     Default: ZICKOr/megacode
-  MEGACODE_VERSION=<v>             Default: latest (or ALPHACODE_* fallbacks)
+  MEGACODE_VERSION=<v>             Default: latest (or MEGACODE_* fallbacks)
   MEGACODE_REQUIRE_CHECKSUM=1      Fail if no published checksum can be
                                    verified (default: warn and continue)
   MEGACODE_PREFIX=<dir>            Default: ~/.local (/usr/local as root)
@@ -187,7 +187,7 @@ cleanup() {
   local rc=$?
   if [ -n "${WORK:-}" ] && [ -d "$WORK" ]; then
     case "${WORK##*/}" in
-      alphacode-install.*) rm -rf -- "$WORK" ;;
+      megacode-install.*) rm -rf -- "$WORK" ;;
     esac
   fi
   return $rc
@@ -270,7 +270,7 @@ detect_platform() {
     fi
   fi
 
-  local arch_override="${MEGACODE_ARCH:-${ALPHACODE_ARCH:-}}"
+  local arch_override="${MEGACODE_ARCH:-${MEGACODE_ARCH:-}}"
   if [ -n "$arch_override" ]; then
     case "$(lower "$arch_override")" in
       x86_64|amd64)  ARCH=x86_64 ;;
@@ -440,7 +440,7 @@ verify_checksum() {
   local actual expected=""
   if ! actual="$(sha256_of "$WORK/$ASSET")"; then
     if [ -n "$REQUIRE_CHECKSUM" ]; then
-      die 3 "no SHA-256 tool found (sha256sum, shasum, openssl) and ALPHACODE_REQUIRE_CHECKSUM is set; refusing to install an unverifiable download"
+      die 3 "no SHA-256 tool found (sha256sum, shasum, openssl) and MEGACODE_REQUIRE_CHECKSUM is set; refusing to install an unverifiable download"
     fi
     warn "no SHA-256 tool found (sha256sum, shasum, openssl); skipping verification"
     return 0
@@ -459,7 +459,7 @@ verify_checksum() {
 
   if [ -z "$expected" ]; then
     if [ -n "$REQUIRE_CHECKSUM" ]; then
-      die 3 "no published checksum for $ASSET and ALPHACODE_REQUIRE_CHECKSUM is set; refusing to install an unverified download"
+      die 3 "no published checksum for $ASSET and MEGACODE_REQUIRE_CHECKSUM is set; refusing to install an unverified download"
     fi
     warn "no published checksum for $ASSET; this download is unverified"
     return 0
@@ -647,7 +647,7 @@ check_installed() {
     return 0
   fi
   INSTALLED_VERSION="$(printf '%s\n' "$out" \
-    | sed -nE 's/.*(megacode|alphacode)[[:space:]]+v?([0-9][0-9A-Za-z.+-]*).*/\2/p' | sed -n '1p')"
+    | sed -nE 's/.*(megacode|megacode)[[:space:]]+v?([0-9][0-9A-Za-z.+-]*).*/\2/p' | sed -n '1p')"
   if [ -n "$INSTALLED_VERSION" ]; then
     ok "Installed version: $INSTALLED_VERSION"
   else
@@ -734,7 +734,7 @@ collect_targets() {  # primary-shell-name
   case "$primary" in
     bash)       add_target posix "$HOME/.bashrc"; add_target posix "$(bash_login_file)" ;;
     zsh)        add_target posix "$zdot/.zshrc";  add_target posix "$zdot/.zprofile" ;;
-    fish)       add_target fish  "$xdg/fish/conf.d/alphacode.fish" ;;
+    fish)       add_target fish  "$xdg/fish/conf.d/megacode.fish" ;;
     nu|nushell) add_target nu    "$(nu_env_file)" ;;
     csh|tcsh)   add_target csh   "$(csh_rc_file "$primary")" ;;
     *)          add_target posix "$HOME/.profile" ;;   # sh, dash, ash, ksh, unknown
@@ -843,7 +843,7 @@ write_block() {  # kind file
 }
 
 pick_link_dir() {
-  local link_override="${MEGACODE_LINK_DIR:-${ALPHACODE_LINK_DIR:-}}"
+  local link_override="${MEGACODE_LINK_DIR:-${MEGACODE_LINK_DIR:-}}"
   if [ -n "$link_override" ]; then printf '%s\n' "$link_override"; return 0; fi
   local d
   for d in /usr/local/bin /opt/homebrew/bin; do
@@ -921,11 +921,11 @@ VERIFY_STATE=""
 VERIFY_MSG=""
 
 # Start a clean shell the way a NEW terminal would (empty environment, minimal
-# PATH, interactive, with and without --login) and ask it where `alphacode` is.
+# PATH, interactive, with and without --login) and ask it where `megacode` is.
 # This proves the startup-file edit works instead of assuming it does. A shell
 # that fails to start is reported as "unknown", never as an install failure.
 verify_new_shells() {
-  [ -z "${MEGACODE_SKIP_VERIFY:-${ALPHACODE_SKIP_VERIFY:-}}" ] || return 0
+  [ -z "${MEGACODE_SKIP_VERIFY:-${MEGACODE_SKIP_VERIFY:-}}" ] || return 0
   local name="$PRIMARY_SHELL" sp flag out found bad="" ran=0 ours="$BIN_DIR/megacode"
   case "$name" in bash|zsh|fish) ;; *) return 0 ;; esac
   sp="$(command -v "$name" 2>/dev/null || true)"
@@ -1128,7 +1128,7 @@ main() {
   return 0
 }
 
-# MEGACODE_NO_AUTORUN=1 (or ALPHACODE_NO_AUTORUN=1) lets tests source this file.
-if [ "${MEGACODE_NO_AUTORUN:-${ALPHACODE_NO_AUTORUN:-}}" != "1" ]; then
+# MEGACODE_NO_AUTORUN=1 (or MEGACODE_NO_AUTORUN=1) lets tests source this file.
+if [ "${MEGACODE_NO_AUTORUN:-${MEGACODE_NO_AUTORUN:-}}" != "1" ]; then
   main "$@"
 fi

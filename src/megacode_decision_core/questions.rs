@@ -1,6 +1,6 @@
-use crate::alphacode_decision_core::types::DecisionQuestion;
+use crate::megacode_decision_core::types::DecisionQuestion;
 
-// Predefined decision questions for common AlphaCode decision points.
+// Predefined decision questions for common MegaCode decision points.
 //
 // These are versioned, typed, and testable. Each question represents a
 // bounded judgment that can potentially be answered by the Decision Plane
@@ -289,7 +289,7 @@ pub fn arbitrate_contribution() -> DecisionQuestion {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_decision_core::types::DecisionType;
+    use crate::megacode_decision_core::types::DecisionType;
 
     #[test]
     fn all_questions_have_valid_structure() {

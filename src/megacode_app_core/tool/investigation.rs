@@ -1,12 +1,12 @@
 use super::{Registry, Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::engagement_runtime::{
+use crate::megacode_app_core::engagement_runtime::{
     self as runtime, EngagementRuntime, PlannedCall,
 };
-use crate::alphacode_security_core::investigation::{
+use crate::megacode_security_core::investigation::{
     ExperimentAttempt, ExperimentPlan, InvestigationEvidence, InvestigationLead,
     InvestigationStatus, NegativeCause, ReassessmentDisposition,
 };
-use crate::alphacode_security_core::{DedupCandidate, ProofObject};
+use crate::megacode_security_core::{DedupCandidate, ProofObject};
 use anyhow::{Result, ensure};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -24,10 +24,8 @@ fn normalized_headers(input: &Value) -> serde_json::Map<String, Value> {
         .collect()
 }
 
-static HUNT_POOL: std::sync::LazyLock<crate::alphacode_security_core::probe_runtime::ProbePool> =
-    std::sync::LazyLock::new(|| {
-        crate::alphacode_security_core::probe_runtime::ProbePool::default()
-    });
+static HUNT_POOL: std::sync::LazyLock<crate::megacode_security_core::probe_runtime::ProbePool> =
+    std::sync::LazyLock::new(|| crate::megacode_security_core::probe_runtime::ProbePool::default());
 
 pub struct InvestigationTool {
     tools: Weak<RwLock<std::collections::HashMap<String, Arc<dyn Tool>>>>,
@@ -68,9 +66,9 @@ fn dispatch_readiness(state: &EngagementRuntime, lead: &InvestigationLead) -> Re
         ensure!(
             matches!(
                 runtime::hunt_phase(&state.research.session_id)?.phase(),
-                crate::alphacode_security_core::engagement::HuntPhase::Probe
-                    | crate::alphacode_security_core::engagement::HuntPhase::Validate
-                    | crate::alphacode_security_core::engagement::HuntPhase::Chain
+                crate::megacode_security_core::engagement::HuntPhase::Probe
+                    | crate::megacode_security_core::engagement::HuntPhase::Validate
+                    | crate::megacode_security_core::engagement::HuntPhase::Chain
             ),
             "guarded dispatch runs only during PROBE, VALIDATE or CHAIN"
         );
@@ -150,13 +148,13 @@ struct Input {
     max_risk: Option<u32>,
     priority: Option<Priority>,
     session_guard: Option<runtime::SessionGuard>,
-    outcome: Option<crate::alphacode_security_core::control_ledger::ControlOutcome>,
+    outcome: Option<crate::megacode_security_core::control_ledger::ControlOutcome>,
     #[serde(default)]
     artifact_name: String,
     #[serde(default)]
     artifact: Value,
-    finding: Option<crate::alphacode_security_core::Finding>,
-    edge: Option<crate::alphacode_security_core::investigation::VerifiedTransition>,
+    finding: Option<crate::megacode_security_core::Finding>,
+    edge: Option<crate::megacode_security_core::investigation::VerifiedTransition>,
 }
 
 impl InvestigationTool {
@@ -230,7 +228,7 @@ impl InvestigationTool {
             )
             .await
             .map_err(|_| anyhow::anyhow!("phase deadline elapsed during canary"))??;
-            let exchange = crate::alphacode_security_core::HttpExchange::parse_http_transcript(
+            let exchange = crate::megacode_security_core::HttpExchange::parse_http_transcript(
                 "httpflow",
                 &guard.canary.input,
                 &output.output,
@@ -294,7 +292,7 @@ impl InvestigationTool {
                 })??;
                 if let Some(pointer) = &guard.refresh_token_pointer {
                     let exchange =
-                        crate::alphacode_security_core::HttpExchange::parse_http_transcript(
+                        crate::megacode_security_core::HttpExchange::parse_http_transcript(
                             "httpflow",
                             &refresh.input,
                             &refreshed.output,
@@ -449,7 +447,7 @@ impl Tool for InvestigationTool {
                     installed.is_some(),
                     "no engagement scope is installed for this session, so `in_scope` cannot \
                      grant one. Scope comes from the operator (for example an explicit \
-                     `alphacode bugbounty` target) or from a saved engagement. Continue with \
+                     `megacode bugbounty` target) or from a saved engagement. Continue with \
                      offline analysis, or ask the operator to start an authorized engagement."
                 );
                 // Recording the operator-visible asset list is still useful, and
@@ -469,7 +467,7 @@ impl Tool for InvestigationTool {
                 if params.action == "export" {
                     let root = runtime::hunt_directory(&ctx.session_id)?;
                     state.coverage.write_gaps(&root.join("gaps.md"))?;
-                    crate::alphacode_security_core::research_session::write_private_atomic(
+                    crate::megacode_security_core::research_session::write_private_atomic(
                         &root.join("engagement.json"),
                         &serde_json::to_vec_pretty(&state.summary())?,
                     )?;
@@ -498,7 +496,7 @@ impl Tool for InvestigationTool {
             }
             "hunt_advance" => {
                 let mut phase = runtime::hunt_phase(&ctx.session_id)?;
-                use crate::alphacode_security_core::engagement::HuntPhase;
+                use crate::megacode_security_core::engagement::HuntPhase;
                 let state = runtime::read(&ctx.session_id)?
                     .ok_or_else(|| anyhow::anyhow!("missing engagement"))?;
                 if phase.phase() == HuntPhase::Provision {
@@ -590,7 +588,7 @@ impl Tool for InvestigationTool {
                         }
                     }
                     if next == HuntPhase::Probe {
-                        let queue: Vec<crate::alphacode_security_core::probe_runtime::ProbeBudget> =
+                        let queue: Vec<crate::megacode_security_core::probe_runtime::ProbeBudget> =
                             serde_json::from_slice(&std::fs::read(
                                 phase.root().join("hypotheses.json"),
                             )?)?;
@@ -727,8 +725,7 @@ impl Tool for InvestigationTool {
                     state.parked.remove(&params.lead_id);
                 }
                 state.in_flight.remove(&params.lead_id);
-                if outcome
-                    == crate::alphacode_security_core::control_ledger::ControlOutcome::Invalid
+                if outcome == crate::megacode_security_core::control_ledger::ControlOutcome::Invalid
                 {
                     state
                         .parked
@@ -737,7 +734,7 @@ impl Tool for InvestigationTool {
                 state
                     .controls
                     .classify(&lead.asset, &lead.category, outcome, &params.reason);
-                use crate::alphacode_security_core::{
+                use crate::megacode_security_core::{
                     AuditCell, CellState,
                     effort_planner::{ImpactTier, OracleStrength, StateDepth},
                 };
@@ -763,8 +760,8 @@ impl Tool for InvestigationTool {
                 );
                 ensure!(
                     matches!(
-                        crate::alphacode_security_core::scope_gate::decide(&policy, &params.asset),
-                        crate::alphacode_security_core::ScopeDecision::Allowed { .. }
+                        crate::megacode_security_core::scope_gate::decide(&policy, &params.asset),
+                        crate::megacode_security_core::ScopeDecision::Allowed { .. }
                     ),
                     "asset requires an explicit installed scope rule"
                 );
@@ -935,11 +932,8 @@ impl Tool for InvestigationTool {
                     dispatch_readiness(state, lead)?;
                     ensure!(
                         matches!(
-                            crate::alphacode_security_core::scope_gate::decide(
-                                &policy,
-                                &lead.asset
-                            ),
-                            crate::alphacode_security_core::ScopeDecision::Allowed { .. }
+                            crate::megacode_security_core::scope_gate::decide(&policy, &lead.asset),
+                            crate::megacode_security_core::ScopeDecision::Allowed { .. }
                         ),
                         "lead is outside the current installed scope"
                     );
@@ -1013,7 +1007,7 @@ impl Tool for InvestigationTool {
                 let readiness = async {
                     if guard.is_some() {
                         ensure!(plan.tool == "httpflow" && plan.input["action"].as_str().is_none_or(|action| action == "request"), "guarded experiments use one typed HTTP request per hypothesis; compare owned identities with distinct planned calls");
-                        use crate::alphacode_security_core::engagement::HuntPhase;
+                        use crate::megacode_security_core::engagement::HuntPhase;
                         let phase = runtime::hunt_phase(&ctx.session_id)?;
                         ensure!(matches!(phase.phase(), HuntPhase::Probe | HuntPhase::Validate | HuntPhase::Chain), "complete scope, provision, map and rank exit gates before guarded dispatch");
                         let elapsed = state.phase_started_at.map(|at| chrono::Utc::now().signed_duration_since(at).num_seconds()).unwrap_or(i64::MAX);
@@ -1032,8 +1026,8 @@ impl Tool for InvestigationTool {
                                 .insert(params.lead_id.clone(), chrono::Utc::now());
                             state.invalid_measurements.insert(call_id.clone());
                             let lead = &state.research.investigation.leads()[&params.lead_id];
-                            state.controls.classify(&lead.asset, &lead.category, crate::alphacode_security_core::control_ledger::ControlOutcome::Invalid, "fixture/session precondition failed before probe dispatch");
-                            use crate::alphacode_security_core::{
+                            state.controls.classify(&lead.asset, &lead.category, crate::megacode_security_core::control_ledger::ControlOutcome::Invalid, "fixture/session precondition failed before probe dispatch");
+                            use crate::megacode_security_core::{
                                 AuditCell, CellState,
                                 effort_planner::{ImpactTier, OracleStrength, StateDepth},
                             };
@@ -1095,7 +1089,7 @@ impl Tool for InvestigationTool {
                     execution.await
                 };
                 let exchange = result.as_ref().ok().and_then(|output| {
-                    crate::alphacode_security_core::HttpExchange::parse_http_transcript(
+                    crate::megacode_security_core::HttpExchange::parse_http_transcript(
                         &plan.tool,
                         &request_input,
                         &output.output,
@@ -1114,10 +1108,10 @@ impl Tool for InvestigationTool {
                         state.controls.classify(
                             &lead.asset,
                             &lead.category,
-                            crate::alphacode_security_core::control_ledger::ControlOutcome::Invalid,
+                            crate::megacode_security_core::control_ledger::ControlOutcome::Invalid,
                             "session validation failed; no target conclusion",
                         );
-                        use crate::alphacode_security_core::{
+                        use crate::megacode_security_core::{
                             AuditCell, CellState,
                             effort_planner::{ImpactTier, OracleStrength, StateDepth},
                         };
@@ -1243,7 +1237,7 @@ impl Tool for InvestigationTool {
                             "failed, invalid or indeterminate work cannot be evidential support"
                         );
                     }
-                    if state.session_guard.is_some() && matches!(attempt.outcome, crate::alphacode_security_core::investigation::AttemptOutcome::Inconclusive | crate::alphacode_security_core::investigation::AttemptOutcome::Blocked | crate::alphacode_security_core::investigation::AttemptOutcome::Paused) {
+                    if state.session_guard.is_some() && matches!(attempt.outcome, crate::megacode_security_core::investigation::AttemptOutcome::Inconclusive | crate::megacode_security_core::investigation::AttemptOutcome::Blocked | crate::megacode_security_core::investigation::AttemptOutcome::Paused) {
                     state.parked.insert(params.lead_id.clone(), chrono::Utc::now());
                 }
                     if state

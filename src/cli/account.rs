@@ -3,13 +3,13 @@ use anyhow::{Context, Result};
 use crate::subscription_api::{self, AccountApiError};
 
 pub(crate) async fn run_login(no_browser: bool) -> Result<()> {
-    super::login::run_alphacode_account_login(no_browser).await
+    super::login::run_megacode_account_login(no_browser).await
 }
 
 pub(crate) async fn run_status(json: bool) -> Result<()> {
     let Some(api_key) = crate::subscription_catalog::configured_api_key() else {
         anyhow::bail!(
-            "No AlphaCode account credential is configured. Run `alphacode account login` to sign in."
+            "No MegaCode account credential is configured. Run `megacode account login` to sign in."
         );
     };
     let client = crate::provider::shared_http_client();
@@ -24,7 +24,7 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
                 .parsed_tier()
                 .map(|tier| tier.display_name().to_string())
                 .unwrap_or_else(|| me.tier.clone());
-            println!("AlphaCode Account");
+            println!("MegaCode Account");
             println!("  Email:  {}", me.email);
             println!("  Plan:   {} ({})", tier, me.status);
             println!(
@@ -41,7 +41,7 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
             crate::subscription_catalog::clear_account_credentials()
                 .context("The account key is revoked, and local credential cleanup failed")?;
             anyhow::bail!(
-                "The AlphaCode account key was revoked or expired. Local credentials were cleared. Run `alphacode account login` to sign in again."
+                "The MegaCode account key was revoked or expired. Local credentials were cleared. Run `megacode account login` to sign in again."
             )
         }
         Err(error) => Err(anyhow::Error::new(error)),
@@ -49,9 +49,9 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
 }
 
 pub(crate) fn run_manage() -> Result<()> {
-    let url = crate::subscription_catalog::ALPHACODE_ACCOUNT_URL;
-    println!("Opening AlphaCode account management: {url}");
-    if crate::alphacode_base::auth::browser_suppressed(false) {
+    let url = crate::subscription_catalog::MEGACODE_ACCOUNT_URL;
+    println!("Opening MegaCode account management: {url}");
+    if crate::megacode_base::auth::browser_suppressed(false) {
         println!("Browser launch is disabled. Open the URL above manually.");
         return Ok(());
     }
@@ -76,20 +76,20 @@ pub(crate) async fn run_logout() -> Result<()> {
     // Local cleanup is unconditional, including offline and already-revoked
     // cases. This is the security boundary the CLI can always enforce.
     crate::subscription_catalog::clear_account_credentials()
-        .context("Failed to securely clear local AlphaCode account credentials")?;
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        .context("Failed to securely clear local MegaCode account credentials")?;
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     match (api_key.is_some(), remote) {
         (false, _) => {
             println!(
-                "No local AlphaCode account credential was present. Local account cache is clear."
+                "No local MegaCode account credential was present. Local account cache is clear."
             )
         }
         (true, Ok(())) => println!(
-            "AlphaCode account key revoked. Local credentials and account cache were securely cleared."
+            "MegaCode account key revoked. Local credentials and account cache were securely cleared."
         ),
         (true, Err(AccountApiError::Unauthorized)) => println!(
-            "The AlphaCode account key was already revoked. Local credentials and account cache were securely cleared."
+            "The MegaCode account key was already revoked. Local credentials and account cache were securely cleared."
         ),
         (true, Err(AccountApiError::Offline(_))) => println!(
             "Local credentials and account cache were securely cleared. The account API was offline, so remote key revocation could not be confirmed."
@@ -108,12 +108,12 @@ fn public_manage_url(candidate: Option<&str>) -> &str {
                 reqwest::Url::parse(url),
                 Ok(parsed)
                     if parsed.scheme() == "https"
-                        && matches!(parsed.host_str(), Some("alphacode.sh" | "www.alphacode.sh"))
+                        && matches!(parsed.host_str(), Some("megacode.sh" | "www.megacode.sh"))
                         && parsed.username().is_empty()
                         && parsed.password().is_none()
             )
         })
-        .unwrap_or(crate::subscription_catalog::ALPHACODE_ACCOUNT_URL)
+        .unwrap_or(crate::subscription_catalog::MEGACODE_ACCOUNT_URL)
 }
 
 #[cfg(test)]
@@ -123,22 +123,22 @@ mod tests {
     #[test]
     fn manage_url_accepts_only_public_allowlisted_https_origins() {
         assert_eq!(
-            public_manage_url(Some("https://alphacode.sh/account")),
-            "https://alphacode.sh/account"
+            public_manage_url(Some("https://megacode.sh/account")),
+            "https://megacode.sh/account"
         );
         assert_eq!(
             public_manage_url(Some("https://evil.example/?key=jck_live_secret")),
-            crate::subscription_catalog::ALPHACODE_ACCOUNT_URL
+            crate::subscription_catalog::MEGACODE_ACCOUNT_URL
         );
         // The legacy discovery-era host is not an account origin: a manage
-        // URL pointing there falls back to the AlphaCode account page.
+        // URL pointing there falls back to the MegaCode account page.
         assert_eq!(
             public_manage_url(Some("https://solosystems.dev/account")),
-            crate::subscription_catalog::ALPHACODE_ACCOUNT_URL
+            crate::subscription_catalog::MEGACODE_ACCOUNT_URL
         );
         assert_eq!(
-            public_manage_url(Some("https://user:pass@alphacode.sh/account")),
-            crate::subscription_catalog::ALPHACODE_ACCOUNT_URL
+            public_manage_url(Some("https://user:pass@megacode.sh/account")),
+            crate::subscription_catalog::MEGACODE_ACCOUNT_URL
         );
     }
 }

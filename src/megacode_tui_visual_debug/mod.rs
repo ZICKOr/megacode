@@ -280,7 +280,7 @@ impl FrameBuffer {
 /// Enable visual debugging
 pub fn enable() {
     VISUAL_DEBUG_ENABLED.store(true, Ordering::SeqCst);
-    crate::alphacode_logging::info("Visual debugging enabled");
+    crate::megacode_logging::info("Visual debugging enabled");
 }
 
 /// Disable visual debugging
@@ -334,7 +334,7 @@ pub fn record_frame(frame: FrameCapture) {
 fn debug_path() -> PathBuf {
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("alphacode")
+        .join("megacode")
         .join("visual-debug.txt")
 }
 
@@ -352,7 +352,7 @@ pub fn dump_to_file() -> std::io::Result<PathBuf> {
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let mut file = File::create(&path)?;
 
-    writeln!(file, "=== ALPHACODE VISUAL DEBUG DUMP ===")?;
+    writeln!(file, "=== MEGACODE VISUAL DEBUG DUMP ===")?;
     writeln!(file, "Generated: {:?}", std::time::SystemTime::now())?;
     writeln!(file, "Total frames captured: {}", buffer.next_frame_id)?;
     writeln!(file, "Frames in buffer: {}", buffer.frames.len())?;
@@ -474,7 +474,7 @@ fn normalize_string(s: &str) -> String {
         match Regex::new(pattern) {
             Ok(regex) => Some(regex),
             Err(err) => {
-                crate::alphacode_logging::warn(&format!(
+                crate::megacode_logging::warn(&format!(
                     "visual_debug: failed to compile normalization regex: {}",
                     err
                 ));

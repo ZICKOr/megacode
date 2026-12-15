@@ -8,7 +8,7 @@ pub(super) fn copy_point_from_snapshot(
     snapshot: &CopyViewportSnapshot,
     column: u16,
     row: u16,
-) -> Option<crate::alphacode_tui::tui::CopySelectionPoint> {
+) -> Option<crate::megacode_tui::tui::CopySelectionPoint> {
     let area = snapshot.content_area;
     if row < area.y
         || row >= area.y.saturating_add(area.height)
@@ -29,7 +29,7 @@ pub(super) fn copy_point_from_snapshot(
     let rel_col = column.saturating_sub(content_x) as usize;
     let text = snapshot.wrapped_plain_line(abs_line)?;
     let copy_start = snapshot.wrapped_copy_offset(abs_line).unwrap_or(0);
-    Some(crate::alphacode_tui::tui::CopySelectionPoint {
+    Some(crate::megacode_tui::tui::CopySelectionPoint {
         pane: snapshot.pane,
         abs_line,
         column: clamp_display_col(text, rel_col).max(copy_start),
@@ -44,8 +44,8 @@ struct RawSelectionPoint {
 
 pub(super) fn copy_selection_text_from_raw_lines(
     snapshot: &CopyViewportSnapshot,
-    start: crate::alphacode_tui::tui::CopySelectionPoint,
-    end: crate::alphacode_tui::tui::CopySelectionPoint,
+    start: crate::megacode_tui::tui::CopySelectionPoint,
+    end: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<String> {
     if let Some(text) = copy_selection_text_with_math_targets(snapshot, start, end) {
         return Some(text);
@@ -55,8 +55,8 @@ pub(super) fn copy_selection_text_from_raw_lines(
 
 fn copy_selection_text_from_raw_lines_base(
     snapshot: &CopyViewportSnapshot,
-    start: crate::alphacode_tui::tui::CopySelectionPoint,
-    end: crate::alphacode_tui::tui::CopySelectionPoint,
+    start: crate::megacode_tui::tui::CopySelectionPoint,
+    end: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<String> {
     if snapshot.raw_plain_line_count() == 0 || snapshot.wrapped_line_map(start.abs_line).is_none() {
         return None;
@@ -118,8 +118,8 @@ fn copy_selection_text_from_raw_lines_base(
 /// wrapped prose retains the same copy behavior it has without an image.
 fn copy_selection_text_with_math_targets(
     snapshot: &CopyViewportSnapshot,
-    start: crate::alphacode_tui::tui::CopySelectionPoint,
-    end: crate::alphacode_tui::tui::CopySelectionPoint,
+    start: crate::megacode_tui::tui::CopySelectionPoint,
+    end: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<String> {
     let prepared = match &snapshot.data {
         CopyViewportData::ChatFrame { prepared } => prepared,
@@ -131,7 +131,7 @@ fn copy_selection_text_with_math_targets(
         .filter(|target| {
             matches!(
                 &target.kind,
-                crate::alphacode_tui_markdown::CopyTargetKind::Math { .. }
+                crate::megacode_tui_markdown::CopyTargetKind::Math { .. }
             )
                 // Selection points are half-open display positions. Ending at
                 // column zero of the label does not select the image; dragging
@@ -153,7 +153,7 @@ fn copy_selection_text_with_math_targets(
                 .wrapped_plain_line(last_line)
                 .map(line_display_width)
                 .unwrap_or(0);
-            let normal_end = crate::alphacode_tui::tui::CopySelectionPoint {
+            let normal_end = crate::megacode_tui::tui::CopySelectionPoint {
                 pane: cursor.pane,
                 abs_line: last_line,
                 column: last_col,
@@ -163,7 +163,7 @@ fn copy_selection_text_with_math_targets(
             )?);
         }
         parts.push(target.content.clone());
-        cursor = crate::alphacode_tui::tui::CopySelectionPoint {
+        cursor = crate::megacode_tui::tui::CopySelectionPoint {
             pane: cursor.pane,
             abs_line: target.end_line,
             column: 0,
@@ -186,8 +186,8 @@ fn copy_selection_text_with_math_targets(
 /// "N chars · M lines" matches what would actually be copied.
 pub(super) fn copy_selection_metrics_from_raw_lines(
     snapshot: &CopyViewportSnapshot,
-    start: crate::alphacode_tui::tui::CopySelectionPoint,
-    end: crate::alphacode_tui::tui::CopySelectionPoint,
+    start: crate::megacode_tui::tui::CopySelectionPoint,
+    end: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<(usize, usize)> {
     if let Some(text) = copy_selection_text_with_math_targets(snapshot, start, end) {
         return Some((text.chars().count(), text.split('\n').count().max(1)));
@@ -238,7 +238,7 @@ pub(super) fn copy_selection_metrics_from_raw_lines(
 
 pub(super) fn link_target_from_snapshot(
     snapshot: &CopyViewportSnapshot,
-    point: crate::alphacode_tui::tui::CopySelectionPoint,
+    point: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<String> {
     let raw_point = raw_selection_point(snapshot, point)?;
     let raw_text = snapshot.raw_plain_line(raw_point.raw_line)?;
@@ -247,7 +247,7 @@ pub(super) fn link_target_from_snapshot(
 
 fn raw_selection_point(
     snapshot: &CopyViewportSnapshot,
-    point: crate::alphacode_tui::tui::CopySelectionPoint,
+    point: crate::megacode_tui::tui::CopySelectionPoint,
 ) -> Option<RawSelectionPoint> {
     let wrapped_text = snapshot.wrapped_plain_line(point.abs_line)?;
     let map = snapshot.wrapped_line_map(point.abs_line)?;
@@ -269,8 +269,8 @@ fn raw_selection_point(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui_markdown::CopyTargetKind;
-    use crate::alphacode_tui_messages::{
+    use crate::megacode_tui_markdown::CopyTargetKind;
+    use crate::megacode_tui_messages::{
         CopyTarget, PreparedChatFrame, PreparedMessages, WrappedLineMap,
     };
     use ratatui::layout::Rect;
@@ -318,7 +318,7 @@ mod tests {
             mermaid_pending_epoch: None,
         };
         CopyViewportSnapshot {
-            pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+            pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
             data: CopyViewportData::ChatFrame {
                 prepared: Arc::new(PreparedChatFrame::from_single(Arc::new(prepared))),
             },
@@ -329,9 +329,9 @@ mod tests {
         }
     }
 
-    fn point(line: usize, column: usize) -> crate::alphacode_tui::tui::CopySelectionPoint {
-        crate::alphacode_tui::tui::CopySelectionPoint {
-            pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    fn point(line: usize, column: usize) -> crate::megacode_tui::tui::CopySelectionPoint {
+        crate::megacode_tui::tui::CopySelectionPoint {
+            pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
             abs_line: line,
             column,
         }

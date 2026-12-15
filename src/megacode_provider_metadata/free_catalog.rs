@@ -472,7 +472,7 @@ mod tests {
                 info.provider_id
             );
             assert!(
-                crate::alphacode_provider_metadata::openai_compatible_profiles()
+                crate::megacode_provider_metadata::openai_compatible_profiles()
                     .iter()
                     .any(|p| p.id == info.provider_id),
                 "free_catalog provider {} missing from OPENAI_COMPAT_PROFILES",

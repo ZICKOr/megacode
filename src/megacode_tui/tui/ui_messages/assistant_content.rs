@@ -151,7 +151,7 @@ pub(crate) fn render_plan_card(body: &str, width: u16) -> Vec<Line<'static>> {
             inner_width,
         );
     }
-    let border_style = Style::default().fg(crate::alphacode_tui_style::theme::border_color());
+    let border_style = Style::default().fg(crate::megacode_tui_style::theme::border_color());
     let max_box_width = (width.saturating_sub(4) as usize).clamp(28, 100);
     let inner_width = max_box_width.saturating_sub(4).max(8);
 
@@ -411,11 +411,11 @@ pub(super) fn render_plaintext_lines(content: &str, wrap_width: usize) -> Vec<Li
     lines
 }
 
-/// Render the full alphagrep tool output inline beneath the tool summary line.
+/// Render the full megagrep tool output inline beneath the tool summary line.
 /// Each output line is prefixed with a dim left border and indented so it reads
 /// as a nested block. Long lines are hard-split to the available width and the
 /// block is capped so a giant search result cannot flood the transcript.
-pub(super) fn render_alphagrep_output_body(content: &str, row_width: usize) -> Vec<Line<'static>> {
+pub(super) fn render_megagrep_output_body(content: &str, row_width: usize) -> Vec<Line<'static>> {
     const MAX_BODY_LINES: usize = 400;
     let border = "    │ ";
     let border_width = UnicodeWidthStr::width(border);

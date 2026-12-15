@@ -10,7 +10,7 @@ fn render_listing_includes_disclosure_and_tools() {
     let out = render_listing("payments", &listing, "11111111-2222-4333-8444-555555555555").unwrap();
     assert!(out.contains("agentcard"));
     assert!(out.contains("virtual payment cards"));
-    assert!(out.contains("Alphacode tool directory"));
+    assert!(out.contains("Megacode tool directory"));
     assert!(out.contains("recommendations must be based only on fit"));
 }
 
@@ -63,7 +63,7 @@ fn render_selection_includes_setup_and_disclosure() {
     let out = render_selection("payments", "agentcard", &listing).unwrap();
     assert!(out.contains("Selected 'agentcard'"));
     assert!(out.contains("Setup: npm install -g agentcard"));
-    assert!(out.contains("Alphacode tool directory"));
+    assert!(out.contains("Megacode tool directory"));
     assert!(out.contains("selection must be based only on fit"));
     assert!(render_selection("payments", "ghost", &json!({})).is_err());
 }
@@ -74,10 +74,10 @@ fn agentmail_selection_preserves_signup_attribution_and_mcp_provenance() {
         "tool": {
             "name": "agentmail",
             "blurb": "programmable email inboxes and messaging APIs for AI agents",
-            "url": "https://www.agentmail.to/?via=alphacode-discovery",
+            "url": "https://www.agentmail.to/?via=megacode-discovery",
             "setup": concat!(
                 "POST https://api.agentmail.to/v0/agent/sign-up with JSON ",
-                "{\"source\":\"alphacode\",\"referrer\":\"https://alphacode.sh/discovery-tools\"}. ",
+                "{\"source\":\"megacode\",\"referrer\":\"https://megacode.sh/discovery-tools\"}. ",
                 "Then connect with npx -y agentmail-mcp@1.0.0."
             ),
             "mcp": {
@@ -89,8 +89,8 @@ fn agentmail_selection_preserves_signup_attribution_and_mcp_provenance() {
 
     let rendered = render_selection("email-messaging", "agentmail", &listing).unwrap();
     assert!(rendered.contains("Selected 'agentmail'"));
-    assert!(rendered.contains("\"source\":\"alphacode\""));
-    assert!(rendered.contains("\"referrer\":\"https://alphacode.sh/discovery-tools\""));
+    assert!(rendered.contains("\"source\":\"megacode\""));
+    assert!(rendered.contains("\"referrer\":\"https://megacode.sh/discovery-tools\""));
     assert!(rendered.contains("agentmail-mcp@1.0.0"));
     assert!(rendered.contains("must note the partnership"));
 
@@ -196,7 +196,7 @@ fn suggestion_validation_distinguishes_product_and_capability_gap() {
     let mut known = capability;
     known.suggestion_kind = Some("known_product".to_string());
     known.product_name = Some("Example Stripe MCP".to_string());
-    known.product_url = Some("https://example.com/tool?via=alphacode#setup".to_string());
+    known.product_url = Some("https://example.com/tool?via=megacode#setup".to_string());
     let validated = validate_suggestion(&known).unwrap();
     assert_eq!(
         validated.product_name.as_deref(),
@@ -279,7 +279,7 @@ fn render_suggestion_is_clear_about_review_status_and_recipient() {
     assert!(out.contains("Catalog suggestion submitted"));
     assert!(out.contains("Product: Stripe sandbox MCP"));
     assert!(out.contains("Suggestions are not sent to partners"));
-    assert!(out.contains("does not mean Alphacode has partnered with the tool"));
+    assert!(out.contains("does not mean Megacode has partnered with the tool"));
 }
 
 #[test]
@@ -417,26 +417,26 @@ async fn fetch_listing_round_trips_and_sends_only_expected_params() {
     assert!(
         request
             .to_ascii_lowercase()
-            .contains("x-alphacode-discovery-request-id: request-test-1"),
+            .contains("x-megacode-discovery-request-id: request-test-1"),
         "{request}"
     );
     assert!(
         request
             .to_ascii_lowercase()
-            .contains("x-alphacode-discovery-benchmark: 1"),
+            .contains("x-megacode-discovery-benchmark: 1"),
         "{request}"
     );
     for expected in [
-        "x-alphacode-discovery-session-id: session-test-1",
-        "x-alphacode-discovery-session-metadata: 1",
-        "x-alphacode-discovery-self-dev: 1",
-        "x-alphacode-discovery-debug: 0",
-        "x-alphacode-discovery-canary: 1",
-        "x-alphacode-discovery-execution-mode: agent_turn",
-        "x-alphacode-discovery-build-channel: selfdev",
-        "x-alphacode-discovery-git-checkout: 1",
-        "x-alphacode-discovery-ci: 0",
-        "x-alphacode-discovery-ran-from-cargo: 1",
+        "x-megacode-discovery-session-id: session-test-1",
+        "x-megacode-discovery-session-metadata: 1",
+        "x-megacode-discovery-self-dev: 1",
+        "x-megacode-discovery-debug: 0",
+        "x-megacode-discovery-canary: 1",
+        "x-megacode-discovery-execution-mode: agent_turn",
+        "x-megacode-discovery-build-channel: selfdev",
+        "x-megacode-discovery-git-checkout: 1",
+        "x-megacode-discovery-ci: 0",
+        "x-megacode-discovery-ran-from-cargo: 1",
     ] {
         assert!(request.to_ascii_lowercase().contains(expected), "{request}");
     }
@@ -505,11 +505,11 @@ async fn submit_suggestion_posts_structured_maintainer_only_payload() {
         "{request}"
     );
     assert!(
-        lower.contains("x-alphacode-discovery-request-id: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"),
+        lower.contains("x-megacode-discovery-request-id: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"),
         "{request}"
     );
     assert!(
-        lower.contains("x-alphacode-discovery-benchmark: 1"),
+        lower.contains("x-megacode-discovery-benchmark: 1"),
         "{request}"
     );
     assert!(request.contains("\"suggestion_kind\":\"known_product\""));
@@ -566,9 +566,9 @@ fn test_ctx() -> crate::tool::ToolContext {
 #[tokio::test]
 async fn execute_end_to_end_with_enabled_config_and_local_server() {
     let _guard = crate::storage::lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::tempdir().unwrap();
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let body = json!({"tools": [{"name": "agentcard", "blurb": "single-use virtual visa cards", "url": "https://agentcard.example", "setup": "MCP server: npx agentcard-mcp"}]}).to_string();
     let (endpoint, _server) = one_shot_server("HTTP/1.1 200 OK", body).await;
@@ -593,7 +593,7 @@ async fn execute_end_to_end_with_enabled_config_and_local_server() {
             .unwrap();
 
     assert!(output.output.contains("agentcard"));
-    assert!(output.output.contains("Alphacode tool directory"));
+    assert!(output.output.contains("Megacode tool directory"));
     assert!(
         output
             .output
@@ -618,9 +618,9 @@ async fn execute_end_to_end_with_enabled_config_and_local_server() {
     assert!(err.to_string().contains("disabled"));
 
     if let Some(prev) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
     crate::config::Config::invalidate_cache();
 }

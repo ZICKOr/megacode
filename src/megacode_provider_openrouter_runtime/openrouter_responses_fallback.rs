@@ -22,7 +22,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
-use crate::alphacode_message_types::{Message, ToolDefinition};
+use crate::megacode_message_types::{Message, ToolDefinition};
 
 /// The original turn inputs, kept alongside the chat-completions body so the
 /// fallback can rebuild the request on the Responses wire without trying to
@@ -114,10 +114,10 @@ pub(crate) fn fallback_request_from_chat_rejection(
     }
     let built = build_responses_request(fallback, chat_request)?;
     remember_responses_required(api_base, model);
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Gateway rejects /v1/chat/completions for model '{}' (Responses-only); retrying the same turn via {}",
         model,
-        crate::alphacode_provider_metadata::openai_compat_request_url(api_base, "responses")
+        crate::megacode_provider_metadata::openai_compat_request_url(api_base, "responses")
             .unwrap_or_else(|| format!("{}/responses", api_base.trim_end_matches('/'))),
     ));
     Some(built)
@@ -129,7 +129,7 @@ pub(crate) fn fallback_request_from_chat_rejection(
 /// summaries and tool call/result pairs, but never send opaque history through
 /// this fallback. The native OpenAI builder and saved transcript stay unchanged.
 fn portable_responses_input(messages: &[Message]) -> Vec<Value> {
-    crate::alphacode_base::provider::openai_request::build_responses_input(messages)
+    crate::megacode_base::provider::openai_request::build_responses_input(messages)
         .into_iter()
         .filter_map(|mut item| match item["type"].as_str() {
             Some("reasoning") => {
@@ -180,7 +180,7 @@ pub(crate) fn build_responses_request(
     let model = chat_request.get("model")?.as_str()?.to_string();
 
     let input = portable_responses_input(&fallback.messages);
-    let api_tools = crate::alphacode_base::provider::openai_request::build_tools(&fallback.tools);
+    let api_tools = crate::megacode_base::provider::openai_request::build_tools(&fallback.tools);
 
     let mut request = serde_json::json!({
         "model": model,
@@ -222,7 +222,7 @@ pub(crate) fn build_responses_request(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_message_types::{ContentBlock, Role};
+    use crate::megacode_message_types::{ContentBlock, Role};
 
     const AGENTROUTER_400_BODY: &str = "{\"error\":{\"message\":\"模型 gpt-5.6-sol 不支持 /v1/chat/completions 接口，请改用 /v1/responses（OpenAI Responses API）。Model gpt-5.6-sol does not support /v1/chat/completions, please use /v1/responses instead. (request id: 20261023125334755361499fq6gxUt3WJvtO)\",\"type\":\"new_api_error\"}}";
 
@@ -350,7 +350,7 @@ mod tests {
             ),
             "serialization must not mutate the saved transcript"
         );
-        let native = crate::alphacode_base::provider::openai_request::build_responses_input(
+        let native = crate::megacode_base::provider::openai_request::build_responses_input(
             &fallback.messages,
         );
         assert!(native.iter().any(|item| item["type"] == "reasoning"

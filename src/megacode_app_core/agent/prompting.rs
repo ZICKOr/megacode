@@ -1,7 +1,7 @@
 use super::Agent;
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::message::{ContentBlock, Message, Role, ToolDefinition};
-use crate::alphacode_security_core::skill_router::SkillRouter;
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::message::{ContentBlock, Message, Role, ToolDefinition};
+use crate::megacode_security_core::skill_router::SkillRouter;
 
 const AUTHORIZED_SECURITY_ASSISTANCE_GUIDANCE: &str = concat!(
     "\n\n# Authorized security assistance\n",
@@ -229,7 +229,7 @@ fn probe_burst_reminder(tool_calls: &[(String, String)]) -> Option<String> {
 /// Treat headers as routing hints. They never confer target authorization
 /// or establish that a framework or vulnerability is present.
 pub(crate) fn observed_node_stack(
-    messages: &[crate::alphacode_session_types::StoredMessage],
+    messages: &[crate::megacode_session_types::StoredMessage],
 ) -> bool {
     let mut calls = std::collections::HashMap::new();
     for message in &messages[messages.len().saturating_sub(24)..] {
@@ -247,7 +247,7 @@ pub(crate) fn observed_node_stack(
                 } if !is_error.unwrap_or(false) && content.len() <= 64 * 1024 => {
                     match calls.remove(tool_use_id.as_str()) {
                         Some(("httpflow", input)) => {
-                            use crate::alphacode_security_core::proof::HttpExchange;
+                            use crate::megacode_security_core::proof::HttpExchange;
                             if HttpExchange::parse_http_transcript("httpflow", input, content)
                                 .is_some_and(|exchange| {
                                     exchange.response_headers.iter().any(|(key, value)| {
@@ -388,8 +388,8 @@ pub(crate) fn routed_skill_context(
         skill_prompt = crate::tool::bind_research_ledger_paths(&skill_prompt, &session.id);
         if !ctf {
             skill_prompt.push_str("\n\n# Transferable researcher reasoning\n");
-            skill_prompt.push_str(crate::alphacode_security_core::reasoning::RESEARCH_DISCIPLINE);
-            skill_prompt.push_str(crate::alphacode_security_core::reasoning::foundation_brief());
+            skill_prompt.push_str(crate::megacode_security_core::reasoning::RESEARCH_DISCIPLINE);
+            skill_prompt.push_str(crate::megacode_security_core::reasoning::foundation_brief());
             skill_prompt.push_str("\nUse hunt_reasoning for structural reasoning rules when its tool is permitted. Establish observed cues, check prerequisites and counterexamples, then adapt a rule into an investigation plan with explicit experiment controls and an attempt budget. Historical sources are provenance for the rule, never evidence about the current target.\n");
         }
         skill_prompt.push_str(
@@ -409,20 +409,20 @@ pub(crate) fn routed_skill_context(
             .working_dir
             .as_deref()
             .and_then(|directory| {
-                crate::alphacode_base::memory::MemoryManager::new()
+                crate::megacode_base::memory::MemoryManager::new()
                     .with_project_dir(directory)
-                    .list_all_scoped(crate::alphacode_memory_types::MemoryScope::Project)
+                    .list_all_scoped(crate::megacode_memory_types::MemoryScope::Project)
                     .ok()
             })
             .map(|entries| {
                 entries
                     .into_iter()
                     .filter(|entry| {
-                        entry.category == crate::alphacode_memory_types::MemoryCategory::Correction
+                        entry.category == crate::megacode_memory_types::MemoryCategory::Correction
                     })
                     .take(8)
                     .map(|entry| {
-                        crate::alphacode_core::util::truncate_str(entry.content.trim(), 600)
+                        crate::megacode_core::util::truncate_str(entry.content.trim(), 600)
                             .to_owned()
                     })
                     .filter(|text| !text.is_empty())
@@ -461,7 +461,7 @@ pub(crate) fn routed_skill_context(
 }
 
 pub(super) fn latest_task_text(
-    messages: &[crate::alphacode_session_types::StoredMessage],
+    messages: &[crate::megacode_session_types::StoredMessage],
 ) -> Option<String> {
     messages
         .iter()
@@ -608,7 +608,7 @@ impl Agent {
             "read",
             "grep",
             "glob",
-            "alphagrep",
+            "megagrep",
             "session_search",
             "conversation_search",
             "skill_manage",
@@ -630,8 +630,7 @@ impl Agent {
 
         for stored in &self.session.messages[start..] {
             for block in &stored.content {
-                if let crate::alphacode_app_core::message::ContentBlock::ToolUse { name, .. } =
-                    block
+                if let crate::megacode_app_core::message::ContentBlock::ToolUse { name, .. } = block
                 {
                     last_tool_calls.push(name.clone());
                 }
@@ -696,7 +695,7 @@ impl Agent {
         let start = msg_count.saturating_sub(20);
         'outer: for stored in self.session.messages[start..].iter().rev() {
             for block in stored.content.iter().rev() {
-                if let crate::alphacode_app_core::message::ContentBlock::ToolUse {
+                if let crate::megacode_app_core::message::ContentBlock::ToolUse {
                     name,
                     input,
                     ..
@@ -797,34 +796,33 @@ impl Agent {
         );
 
         let ts_cfg = crate::config::config().token_saver.clone();
-        if crate::alphacode_token_saver::is_enabled() {
+        if crate::megacode_token_saver::is_enabled() {
             let est_chars: usize = self
                 .session
                 .messages
                 .iter()
                 .flat_map(|m| m.content.iter())
                 .map(|b| match b {
-                    crate::alphacode_app_core::message::ContentBlock::Text { text, .. } => {
+                    crate::megacode_app_core::message::ContentBlock::Text { text, .. } => {
                         text.len()
                     }
-                    crate::alphacode_app_core::message::ContentBlock::ToolResult {
-                        content,
-                        ..
+                    crate::megacode_app_core::message::ContentBlock::ToolResult {
+                        content, ..
                     } => content.len(),
                     _ => 0,
                 })
                 .sum();
             let est_tokens = est_chars / 4;
             let level =
-                crate::alphacode_token_saver::style::resolve_style_level(&ts_cfg, est_tokens);
-            let directive = crate::alphacode_token_saver::style::prompt_directive(level);
+                crate::megacode_token_saver::style::resolve_style_level(&ts_cfg, est_tokens);
+            let directive = crate::megacode_token_saver::style::prompt_directive(level);
             if !directive.is_empty() {
                 split.dynamic_part.push_str(directive);
             }
         }
 
         let auto_map_allowed =
-            !crate::alphacode_token_saver::is_enabled() || ts_cfg.auto_project_map;
+            !crate::megacode_token_saver::is_enabled() || ts_cfg.auto_project_map;
         if auto_map_allowed
             && matches!(
                 resolved_tier,
@@ -832,9 +830,9 @@ impl Agent {
             )
             && let Some(ref wd) = working_dir
         {
-            let map = crate::alphacode_token_saver::project_map::generate_project_map(
+            let map = crate::megacode_token_saver::project_map::generate_project_map(
                 wd,
-                crate::alphacode_token_saver::project_map::ProjectMapLevel::Lite,
+                crate::megacode_token_saver::project_map::ProjectMapLevel::Lite,
                 false,
             );
             if !map.is_empty() {
@@ -850,7 +848,7 @@ impl Agent {
                 split.dynamic_part.push_str("\n\n");
                 split.dynamic_part.push_str(&clipped);
                 split.dynamic_part.push_str(
-                    "\n\nWhen the user asks about the open folder, project, or its files, use this workspace overview and inspect files directly with read, ls, glob, or alphagrep in the active working directory.",
+                    "\n\nWhen the user asks about the open folder, project, or its files, use this workspace overview and inspect files directly with read, ls, glob, or megagrep in the active working directory.",
                 );
             }
         }
@@ -881,7 +879,7 @@ impl Agent {
             if stored.role == Role::User {
                 let mut out = String::new();
                 for block in &stored.content {
-                    if let crate::alphacode_app_core::message::ContentBlock::Text { text, .. } =
+                    if let crate::megacode_app_core::message::ContentBlock::Text { text, .. } =
                         block
                     {
                         if !out.is_empty() {

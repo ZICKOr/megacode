@@ -13,13 +13,13 @@ struct EnvVarGuard {
 impl EnvVarGuard {
     fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
         let prev = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, prev }
     }
 
     fn remove(key: &'static str) -> Self {
         let prev = std::env::var_os(key);
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
         Self { key, prev }
     }
 }
@@ -27,9 +27,9 @@ impl EnvVarGuard {
 impl Drop for EnvVarGuard {
     fn drop(&mut self) {
         if let Some(prev) = &self.prev {
-            crate::alphacode_core::env::set_var(self.key, prev);
+            crate::megacode_core::env::set_var(self.key, prev);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }

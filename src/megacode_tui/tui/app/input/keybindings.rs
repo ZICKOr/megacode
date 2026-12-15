@@ -280,7 +280,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_workspace_widget_shortcut(
         app.jump_to_latest_reply();
         return true;
     }
-    if crate::alphacode_tui::tui::info_widget::cycle_overview_tab(code == KeyCode::PageDown) {
+    if crate::megacode_tui::tui::info_widget::cycle_overview_tab(code == KeyCode::PageDown) {
         app.request_full_repaint();
         return true;
     }
@@ -398,7 +398,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_pre_control_shortcuts(
     }
 
     let macos_option_shortcut =
-        crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
     if app.toggle_keys.copy_selection.matches(code, modifiers) {
         app.toggle_copy_selection_mode();
         return true;
@@ -421,8 +421,8 @@ pub(in crate::megacode_tui::tui::app) fn handle_pre_control_shortcuts(
         return true;
     }
     if app.toggle_keys.info_widget.matches(code, modifiers) {
-        crate::alphacode_tui::tui::info_widget::toggle_enabled();
-        let status = if crate::alphacode_tui::tui::info_widget::is_enabled() {
+        crate::megacode_tui::tui::info_widget::toggle_enabled();
+        let status = if crate::megacode_tui::tui::info_widget::is_enabled() {
             "Info widget: ON"
         } else {
             "Info widget: OFF"
@@ -448,18 +448,18 @@ pub(in crate::megacode_tui::tui::app) fn handle_pre_control_shortcuts(
                 app.set_status_notice("Swarm view closed");
             }
             super::super::tui_state::SwarmPanelView::Controls => {
-                app.set_status_notice(crate::alphacode_tui::tui::keybind::swarm_view_hint(
+                app.set_status_notice(crate::megacode_tui::tui::keybind::swarm_view_hint(
                     "full page",
                 ));
             }
             super::super::tui_state::SwarmPanelView::FullPage => {
-                app.set_status_notice(crate::alphacode_tui::tui::keybind::swarm_page_hint());
+                app.set_status_notice(crate::megacode_tui::tui::keybind::swarm_page_hint());
             }
         }
         return true;
     }
     {
-        use crate::alphacode_tui::tui::TuiState as _;
+        use crate::megacode_tui::tui::TuiState as _;
         if app.swarm_panel_focused() && app.handle_swarm_panel_key(code, modifiers) {
             return true;
         }
@@ -537,7 +537,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_visible_copy_shortcut(
     let explicit_shift = modifiers.contains(KeyModifiers::SHIFT);
     let implicit_shift = c.is_ascii_uppercase();
     let macos_option_shift =
-        crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_shift_key(
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_shift_key(
             code, modifiers,
         )
         .is_some();
@@ -565,8 +565,8 @@ pub(in crate::megacode_tui::tui::app) fn handle_visible_copy_shortcut(
         return true;
     }
 
-    if let Some(target) = crate::alphacode_tui::tui::ui::recent_flicker_copy_target_for_key(c)
-        .or_else(|| crate::alphacode_tui::tui::ui::visible_copy_target_for_key(c))
+    if let Some(target) = crate::megacode_tui::tui::ui::recent_flicker_copy_target_for_key(c)
+        .or_else(|| crate::megacode_tui::tui::ui::visible_copy_target_for_key(c))
     {
         let success = super::super::copy_to_clipboard(&target.content);
         app.record_copy_badge_key_press(c);
@@ -583,9 +583,9 @@ pub(in crate::megacode_tui::tui::app) fn handle_visible_copy_shortcut(
 }
 
 pub(super) fn visible_copy_shortcut_key(code: KeyCode, modifiers: KeyModifiers) -> Option<char> {
-    if let Some(key) = crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_shift_key(
-        code, modifiers,
-    ) {
+    if let Some(key) =
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_shift_key(code, modifiers)
+    {
         return Some(key);
     }
 
@@ -603,7 +603,7 @@ pub(super) fn handle_inline_image_toggle_shortcut(app: &mut App, key: char) -> b
     if !key.eq_ignore_ascii_case(&'i') {
         return false;
     }
-    use crate::alphacode_tui::tui::TuiState as _;
+    use crate::megacode_tui::tui::TuiState as _;
     if app.side_pane_images_signature().0 == 0 {
         return false;
     }
@@ -637,13 +637,13 @@ pub(super) fn handle_expand_edit_badge_shortcut(app: &mut App, key: char) -> boo
         return false;
     }
 
-    let visible_expand_badge = crate::alphacode_tui::tui::ui::visible_expand_edit_badge();
+    let visible_expand_badge = crate::megacode_tui::tui::ui::visible_expand_edit_badge();
     let has_edit_tool_message = app.display_edit_tool_message_count > 0
         || app.display_messages.iter().any(|message| {
             message
                 .tool_data
                 .as_ref()
-                .map(|tool| crate::alphacode_tui::tui::ui::tools_ui::is_edit_tool_name(&tool.name))
+                .map(|tool| crate::megacode_tui::tui::ui::tools_ui::is_edit_tool_name(&tool.name))
                 .unwrap_or(false)
         });
 
@@ -664,7 +664,7 @@ pub(super) fn handle_expand_edit_badge_shortcut(app: &mut App, key: char) -> boo
     app.copy_badge_ui.expand_feedback_until =
         Some(std::time::Instant::now() + std::time::Duration::from_millis(1100));
     app.copy_badge_ui.expand_feedback_line =
-        crate::alphacode_tui::tui::ui::visible_expand_edit_badge_line();
+        crate::megacode_tui::tui::ui::visible_expand_edit_badge_line();
     app.set_status_notice(format!(
         "Expanded edit diffs · Diffs: {}",
         app.diff_mode.label()
@@ -743,7 +743,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_modal_key(
             // Ctrl+C over an active selection is universal copy muscle
             // memory. Falling through here used to reach the global handler,
             // which quits when idle, so trying to copy an error message
-            // closed alphacode and lost the error (issue #497). Only fall
+            // closed megacode and lost the error (issue #497). Only fall
             // through (interrupt/quit) when nothing is selected.
             if code == KeyCode::Char('c')
                 && app
@@ -856,7 +856,7 @@ pub(super) fn word_end_forward(input: &str, pos: usize) -> usize {
         if ch.is_whitespace() {
             break;
         }
-        p = crate::alphacode_tui::tui::core::next_grapheme_boundary(input, p);
+        p = crate::megacode_tui::tui::core::next_grapheme_boundary(input, p);
     }
     p
 }
@@ -889,7 +889,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_input_selection_key(
             let next = if wordwise {
                 app.find_word_boundary_back()
             } else {
-                crate::alphacode_tui::tui::core::prev_grapheme_boundary(&app.input, app.cursor_pos)
+                crate::megacode_tui::tui::core::prev_grapheme_boundary(&app.input, app.cursor_pos)
             };
             app.extend_input_selection(next);
             true
@@ -898,7 +898,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_input_selection_key(
             let next = if wordwise {
                 word_end_forward(&app.input, app.cursor_pos)
             } else {
-                crate::alphacode_tui::tui::core::next_grapheme_boundary(&app.input, app.cursor_pos)
+                crate::megacode_tui::tui::core::next_grapheme_boundary(&app.input, app.cursor_pos)
             };
             app.extend_input_selection(next);
             true
@@ -934,9 +934,9 @@ pub(in crate::megacode_tui::tui::app) fn handle_basic_key(app: &mut App, code: K
                 let pos = if app.input.is_char_boundary(pos) {
                     pos
                 } else {
-                    crate::alphacode_tui::tui::core::prev_grapheme_boundary(&app.input, pos)
+                    crate::megacode_tui::tui::core::prev_grapheme_boundary(&app.input, pos)
                 };
-                let prev = crate::alphacode_tui::tui::core::prev_grapheme_boundary(&app.input, pos);
+                let prev = crate::megacode_tui::tui::core::prev_grapheme_boundary(&app.input, pos);
                 app.remember_input_undo_state();
                 app.replace_input_range(prev..pos, "");
                 app.cursor_pos = prev;
@@ -955,12 +955,12 @@ pub(in crate::megacode_tui::tui::app) fn handle_basic_key(app: &mut App, code: K
                 let pos = if app.input.is_char_boundary(app.cursor_pos) {
                     app.cursor_pos
                 } else {
-                    crate::alphacode_tui::tui::core::next_grapheme_boundary(
+                    crate::megacode_tui::tui::core::next_grapheme_boundary(
                         &app.input,
                         app.cursor_pos,
                     )
                 };
-                let next = crate::alphacode_tui::tui::core::next_grapheme_boundary(&app.input, pos);
+                let next = crate::megacode_tui::tui::core::next_grapheme_boundary(&app.input, pos);
                 if next > pos {
                     app.remember_input_undo_state();
                     app.replace_input_range(pos..next, "");
@@ -974,7 +974,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_basic_key(app: &mut App, code: K
             // A caret move without Shift collapses any selection.
             app.clear_input_selection();
             if app.cursor_pos > 0 {
-                app.cursor_pos = crate::alphacode_tui::tui::core::prev_grapheme_boundary(
+                app.cursor_pos = crate::megacode_tui::tui::core::prev_grapheme_boundary(
                     &app.input,
                     app.cursor_pos,
                 );
@@ -991,7 +991,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_basic_key(app: &mut App, code: K
                 return true;
             }
             if app.cursor_pos < app.input.len() {
-                app.cursor_pos = crate::alphacode_tui::tui::core::next_grapheme_boundary(
+                app.cursor_pos = crate::megacode_tui::tui::core::next_grapheme_boundary(
                     &app.input,
                     app.cursor_pos,
                 );
@@ -1027,8 +1027,8 @@ pub(in crate::megacode_tui::tui::app) fn handle_basic_key(app: &mut App, code: K
         KeyCode::Esc => {
             // Toast dismissal takes priority: if toasts are visible, Esc
             // clears them before any other Esc behavior.
-            if crate::alphacode_tui::tui::ui_error_toast::count() > 0 {
-                crate::alphacode_tui::tui::ui_error_toast::clear();
+            if crate::megacode_tui::tui::ui_error_toast::count() > 0 {
+                crate::megacode_tui::tui::ui_error_toast::clear();
                 return true;
             }
             if app

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug to help us improve Alphacode
+about: Report a bug to help us improve Megacode
 title: "[BUG] "
 labels: ["bug", "needs-triage"]
 assignees: []
@@ -14,7 +14,7 @@ assignees: []
 
 ```sh
 # Exact command(s) you ran
-alphacode ...
+megacode ...
 ```
 
 ## Expected behavior
@@ -27,7 +27,7 @@ alphacode ...
 
 ## Environment
 
-- `alphacode --version`:
+- `megacode --version`:
 - OS: <!-- Windows 11 / macOS 14 / Ubuntu 24.04 / ... -->
 - Terminal: <!-- iTerm2, WezTerm, Windows Terminal, gnome-terminal, ... -->
   - `echo $TERM`:

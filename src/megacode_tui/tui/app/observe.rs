@@ -1,6 +1,6 @@
 use super::{App, DisplayMessage};
-use crate::alphacode_tui::message::ToolCall;
-use crate::alphacode_tui::side_panel::{
+use crate::megacode_tui::message::ToolCall;
+use crate::megacode_tui::side_panel::{
     SidePanelPage, SidePanelPageFormat, SidePanelPageSource, SidePanelSnapshot,
 };
 

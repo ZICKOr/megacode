@@ -12,7 +12,7 @@
 //!
 //! Run with: `cargo test --test reporting_eval`
 
-use alphacode::alphacode_security_core::{
+use megacode::megacode_security_core::{
     CvssInputs, Finding, FindingAnalysis, FindingReport, ImpactDescription, ProofObject,
     ReportReview, ReproductionSteps, Severity, SeverityAssessment, SeverityAssessmentInput,
     SeverityEvidenceTier as EvidenceTier, VulnerabilityClass, category_natural_severity,
@@ -256,7 +256,7 @@ fn review_distinguishes_a_ready_report_from_an_inflated_one() {
     let review = ReportReview::review_report(&good, &analysis);
     assert_eq!(
         review.readiness,
-        alphacode::alphacode_security_core::Readiness::Ready,
+        megacode::megacode_security_core::Readiness::Ready,
         "issues: {:?}",
         review.issues
     );
@@ -268,7 +268,7 @@ fn review_distinguishes_a_ready_report_from_an_inflated_one() {
     let review = ReportReview::review_report(&bad, &analysis);
     assert_eq!(
         review.readiness,
-        alphacode::alphacode_security_core::Readiness::NotReady
+        megacode::megacode_security_core::Readiness::NotReady
     );
     let checks: Vec<&str> = review.issues.iter().map(|i| i.check).collect();
     assert!(checks.contains(&"evidence_linked"), "{checks:?}");
@@ -300,7 +300,7 @@ fn review_blocks_a_draft_that_inflates_severity() {
     );
     assert_eq!(
         review.readiness,
-        alphacode::alphacode_security_core::Readiness::NotReady
+        megacode::megacode_security_core::Readiness::NotReady
     );
     assert!(
         review
@@ -366,7 +366,7 @@ fn missing_evidence_is_named_concretely() {
     let analysis = FindingAnalysis::build(&finding, &assessment);
     assert_eq!(
         analysis.impact_standing,
-        alphacode::alphacode_security_core::ImpactStanding::NotEstablished
+        megacode::megacode_security_core::ImpactStanding::NotEstablished
     );
     assert!(
         analysis
@@ -401,7 +401,7 @@ fn duplicate_risk_is_priced_without_changing_severity() {
     input.candidate_endpoint = Some("https://synthetic.invalid/records/1".into());
     input.candidate_class = Some("idor_bola".into());
     input.known_reports = vec![
-        alphacode::alphacode_security_core::duplicate_risk::KnownReport {
+        megacode::megacode_security_core::duplicate_risk::KnownReport {
             title: "Cross-account record read".into(),
             endpoint: "https://synthetic.invalid/records/{id}".into(),
             vuln_class: "idor_bola".into(),

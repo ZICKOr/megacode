@@ -1,4 +1,4 @@
-use crate::alphacode_base::auth::{AuthState, AuthStatus};
+use crate::megacode_base::auth::{AuthState, AuthStatus};
 
 use super::pricing::cheapness_for_route;
 use super::{
@@ -29,15 +29,15 @@ pub fn simplified_model_routes_for_picker(
     let mut routes = Vec::new();
 
     for model in display_models {
-        if crate::alphacode_provider_metadata::is_alphax_free_builtin_model(&model) {
+        if crate::megacode_provider_metadata::is_alphax_free_builtin_model(&model) {
             routes.push(ModelRoute {
                 model,
-                provider: crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE
+                provider: crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE
                     .display_name
                     .to_string(),
                 api_method: format!(
                     "openai-compatible:{}",
-                    crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
+                    crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
                 ),
                 available: true,
                 detail: "MegaCode Free gateway".to_string(),
@@ -51,7 +51,7 @@ pub fn simplified_model_routes_for_picker(
         }
         if !model.contains('/') && provider_for_model(&model) == Some("openai") {
             // Platform-API-only GPT Pro models: never advertise an OAuth route.
-            if crate::alphacode_provider_core::is_openai_api_only_pro_model(&model) {
+            if crate::megacode_provider_core::is_openai_api_only_pro_model(&model) {
                 routes.push(ModelRoute {
                     model: model.clone(),
                     provider: "OpenAI".to_string(),
@@ -244,7 +244,7 @@ pub(super) fn multiprovider_model_routes(provider: &MultiProvider) -> Vec<ModelR
         "anthropic.env",
     )
     .is_some();
-    let openai_auth = crate::alphacode_base::auth::AuthStatus::check_fast();
+    let openai_auth = crate::megacode_base::auth::AuthStatus::check_fast();
 
     append_anthropic_routes(provider, &mut routes, has_oauth, has_api_key);
     append_openai_routes(provider, &mut routes, &openai_auth);
@@ -283,7 +283,7 @@ pub(super) fn multiprovider_model_routes(provider: &MultiProvider) -> Vec<ModelR
     }
 
     let total_ms = routes_started.elapsed().as_millis();
-    if total_ms >= 250 || std::env::var("ALPHACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
+    if total_ms >= 250 || std::env::var("MEGACODE_LOG_MODEL_PICKER_TIMING").is_ok() {
         crate::logging::info(&format!(
             "[TIMING] model_routes: routes={}, openrouter_configured={}, openrouter_models={}, openrouter_endpoint_cache_hits={}, openrouter_endpoint_routes={}, openrouter_scheduled_endpoint_refreshes={}, total={}ms",
             routes.len(),
@@ -386,7 +386,7 @@ fn append_anthropic_routes(
 fn append_openai_routes(
     provider: &MultiProvider,
     routes: &mut Vec<ModelRoute>,
-    openai_auth: &crate::alphacode_base::auth::AuthStatus,
+    openai_auth: &crate::megacode_base::auth::AuthStatus,
 ) {
     let openai_models = if let Some(openai) = provider.openai_provider() {
         openai.available_models_for_switching()
@@ -419,7 +419,7 @@ fn append_openai_routes(
         };
         // GPT Pro models are platform-API-only: never offer an OAuth route
         // for them (the Codex backend rejects them for ChatGPT accounts).
-        if crate::alphacode_provider_core::is_openai_api_only_pro_model(&model) {
+        if crate::megacode_provider_core::is_openai_api_only_pro_model(&model) {
             if openai_auth.openai_has_api_key {
                 routes.push(build_openai_api_key_route(
                     &model,
@@ -557,7 +557,7 @@ fn named_provider_profile_routes(
     let detail = if profile_config.base_url.trim().is_empty() {
         "configured provider profile".to_string()
     } else {
-        crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+        crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
             profile_name,
             profile_config.base_url.trim(),
         )
@@ -885,17 +885,17 @@ pub fn remote_model_routes_fallback(
     remote_available_entries: &[String],
 ) -> Vec<ModelRoute> {
     if remote_provider_name.is_some_and(|name| {
-        name.eq_ignore_ascii_case(crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME)
+        name.eq_ignore_ascii_case(crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME)
     }) {
         return remote_available_entries
             .iter()
             .filter(|model| is_listable_model_name(model))
             .map(|model| ModelRoute {
                 model: model.clone(),
-                provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-                api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+                provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+                api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
                 available: true,
-                detail: "alphacode subscription routing · managed server-side".to_string(),
+                detail: "megacode subscription routing · managed server-side".to_string(),
                 cheapness: None,
             })
             .collect();
@@ -989,7 +989,7 @@ pub fn remote_model_routes_fallback(
             }
         }
 
-        if crate::alphacode_provider_core::model_id::matches_known_model(model, ALL_OPENAI_MODELS) {
+        if crate::megacode_provider_core::model_id::matches_known_model(model, ALL_OPENAI_MODELS) {
             let availability = model_availability_for_account(model);
             let (available, detail) = if auth.openai == AuthState::NotConfigured {
                 (false, "no credentials".to_string())
@@ -1098,8 +1098,8 @@ pub fn remote_model_routes_lightweight_fallback(
     remote_available_entries: &[String],
     current_model: &str,
 ) -> Vec<ModelRoute> {
-    let is_alphacode_subscription = remote_provider_name.is_some_and(|name| {
-        name.eq_ignore_ascii_case(crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME)
+    let is_megacode_subscription = remote_provider_name.is_some_and(|name| {
+        name.eq_ignore_ascii_case(crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME)
     });
     let provider = remote_provider_name
         .map(str::to_string)
@@ -1112,14 +1112,14 @@ pub fn remote_model_routes_lightweight_fallback(
         routes.push(ModelRoute {
             model: model.clone(),
             provider: provider.clone(),
-            api_method: if is_alphacode_subscription {
-                crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string()
+            api_method: if is_megacode_subscription {
+                crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string()
             } else {
                 "remote-catalog".to_string()
             },
             available: true,
-            detail: if is_alphacode_subscription {
-                "alphacode subscription routing · managed server-side".to_string()
+            detail: if is_megacode_subscription {
+                "megacode subscription routing · managed server-side".to_string()
             } else {
                 "refreshing route details…".to_string()
             },
@@ -1163,7 +1163,7 @@ pub fn remote_current_openai_compatible_route_for_model(
         provider: resolved.display_name,
         api_method: format!("openai-compatible:{}", resolved.id),
         available: true,
-        detail: crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+        detail: crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
             &resolved.id,
             &resolved.api_base,
         ),
@@ -1192,7 +1192,7 @@ pub fn remote_openai_compatible_route_for_model(model: &str) -> Option<ModelRout
         else {
             continue;
         };
-        let gateway_note = crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+        let gateway_note = crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
             &resolved.id,
             &resolved.api_base,
         );
@@ -1228,7 +1228,7 @@ fn remote_openai_compatible_profile_models(
     };
 
     if let Some(cache) =
-        crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(&resolved.id)
+        crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(&resolved.id)
     {
         let source_matches = cache
             .source_api_base
@@ -1263,18 +1263,18 @@ pub fn remote_model_is_server_copilot_only(model: &str) -> bool {
 mod tests {
     #[test]
     fn simplified_alphax_alias_keeps_its_direct_profile() {
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
         let routes =
             super::simplified_model_routes_for_picker("OpenRouter", &alias, vec![alias.clone()]);
         assert_eq!(routes.len(), 1);
         assert_eq!(routes[0].model, alias);
-        assert_eq!(routes[0].provider, "Alphax Free");
+        assert_eq!(routes[0].provider, "MegaCode Free");
         assert_eq!(routes[0].api_method, "openai-compatible:alphax-free");
         assert!(routes[0].available);
     }
 
     use super::*;
-    use crate::alphacode_base::auth::{AuthState, ProviderAuth};
+    use crate::megacode_base::auth::{AuthState, ProviderAuth};
 
     struct EnvGuard {
         vars: Vec<(&'static str, Option<std::ffi::OsString>)>,
@@ -1287,11 +1287,11 @@ mod tests {
             let lock = crate::storage::lock_test_env();
             let temp = tempfile::tempdir().expect("tempdir");
             let vars = vec![
-                ("ALPHACODE_HOME", std::env::var_os("ALPHACODE_HOME")),
+                ("MEGACODE_HOME", std::env::var_os("MEGACODE_HOME")),
                 ("OPENCODE_API_KEY", std::env::var_os("OPENCODE_API_KEY")),
             ];
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-            crate::alphacode_core::env::set_var("OPENCODE_API_KEY", "sk-test-opencode");
+            crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+            crate::megacode_core::env::set_var("OPENCODE_API_KEY", "sk-test-opencode");
             Self {
                 vars,
                 _temp: temp,
@@ -1300,20 +1300,20 @@ mod tests {
         }
 
         fn save_opencode_cache(&self, source_api_base: &str, model_ids: &[&str]) {
-            let alphacode_home = std::env::var_os("ALPHACODE_HOME").expect("ALPHACODE_HOME set");
-            let cache_dir = std::path::PathBuf::from(alphacode_home).join("cache");
+            let megacode_home = std::env::var_os("MEGACODE_HOME").expect("MEGACODE_HOME set");
+            let cache_dir = std::path::PathBuf::from(megacode_home).join("cache");
             std::fs::create_dir_all(&cache_dir).expect("create cache dir");
-            let cache = crate::alphacode_provider_openrouter::DiskCache {
-                cached_at: crate::alphacode_provider_openrouter::current_unix_secs()
+            let cache = crate::megacode_provider_openrouter::DiskCache {
+                cached_at: crate::megacode_provider_openrouter::current_unix_secs()
                     .expect("current unix time"),
                 source_api_base: Some(source_api_base.to_string()),
                 models: model_ids
                     .iter()
-                    .map(|id| crate::alphacode_provider_openrouter::ModelInfo {
+                    .map(|id| crate::megacode_provider_openrouter::ModelInfo {
                         id: (*id).to_string(),
                         name: String::new(),
                         context_length: None,
-                        pricing: crate::alphacode_provider_openrouter::ModelPricing::default(),
+                        pricing: crate::megacode_provider_openrouter::ModelPricing::default(),
                         created: None,
                         ..Default::default()
                     })
@@ -1331,9 +1331,9 @@ mod tests {
         fn drop(&mut self) {
             for (key, value) in self.vars.drain(..) {
                 if let Some(value) = value {
-                    crate::alphacode_core::env::set_var(key, value);
+                    crate::megacode_core::env::set_var(key, value);
                 } else {
-                    crate::alphacode_core::env::remove_var(key);
+                    crate::megacode_core::env::remove_var(key);
                 }
             }
         }
@@ -1426,20 +1426,20 @@ mod tests {
     }
 
     fn save_openrouter_catalog_cache(model_ids: &[&str]) {
-        let alphacode_home = std::env::var_os("ALPHACODE_HOME").expect("ALPHACODE_HOME set");
-        let cache_dir = std::path::PathBuf::from(alphacode_home).join("cache");
+        let megacode_home = std::env::var_os("MEGACODE_HOME").expect("MEGACODE_HOME set");
+        let cache_dir = std::path::PathBuf::from(megacode_home).join("cache");
         std::fs::create_dir_all(&cache_dir).expect("create cache dir");
-        let cache = crate::alphacode_provider_openrouter::DiskCache {
-            cached_at: crate::alphacode_provider_openrouter::current_unix_secs()
+        let cache = crate::megacode_provider_openrouter::DiskCache {
+            cached_at: crate::megacode_provider_openrouter::current_unix_secs()
                 .expect("current unix time"),
             source_api_base: None,
             models: model_ids
                 .iter()
-                .map(|id| crate::alphacode_provider_openrouter::ModelInfo {
+                .map(|id| crate::megacode_provider_openrouter::ModelInfo {
                     id: (*id).to_string(),
                     name: String::new(),
                     context_length: None,
-                    pricing: crate::alphacode_provider_openrouter::ModelPricing::default(),
+                    pricing: crate::megacode_provider_openrouter::ModelPricing::default(),
                     created: None,
                     ..Default::default()
                 })

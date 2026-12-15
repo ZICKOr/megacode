@@ -1,7 +1,7 @@
 //! Skill tool - load, list, reload, and read skills
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::skill::SkillRegistry;
+use crate::megacode_app_core::skill::SkillRegistry;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -34,7 +34,7 @@ impl SkillTool {
 #[derive(Deserialize)]
 struct SkillInput {
     /// Action to perform: load (default), list, search, reload, reload_all, read, info.
-    /// `list` shows both loaded skills and the alphacode-endorsed catalog.
+    /// `list` shows both loaded skills and the megacode-endorsed catalog.
     /// `search` finds skills by keyword in name, description, or content.
     /// `info` shows detailed skill info including reference files.
     #[serde(default = "default_action")]
@@ -231,7 +231,7 @@ impl SkillTool {
                     name, install
                 ),
                 None => format!(
-                    "Skill '{}' is endorsed but not installed (source: {}). Install it into ~/.alphacode/skills/{}/SKILL.md, then run skill_manage reload_all.",
+                    "Skill '{}' is endorsed but not installed (source: {}). Install it into ~/.megacode/skills/{}/SKILL.md, then run skill_manage reload_all.",
                     name, endorsed.source, name
                 ),
             }
@@ -275,8 +275,8 @@ impl SkillTool {
 
         let mut output = if skills.is_empty() {
             format!(
-                "No skills loaded.\n\n\n            Skills are loaded from:\n\n            - ~/.alphacode/skills/<skill-name>/SKILL.md (global)\n\n            - ./.alphacode/skills/<skill-name>/SKILL.md (project-local)\n\n            - ./.claude/skills/<skill-name>/SKILL.md (compatibility)\n\n\n            Bundled skills (always available):\n{}",
-                crate::alphacode_base::bundled_skills::bundled_skill_names()
+                "No skills loaded.\n\n\n            Skills are loaded from:\n\n            - ~/.megacode/skills/<skill-name>/SKILL.md (global)\n\n            - ./.megacode/skills/<skill-name>/SKILL.md (project-local)\n\n            - ./.claude/skills/<skill-name>/SKILL.md (compatibility)\n\n\n            Bundled skills (always available):\n{}",
+                crate::megacode_base::bundled_skills::bundled_skill_names()
                     .iter()
                     .map(|n| format!("  /{}", n))
                     .collect::<Vec<_>>()
@@ -633,7 +633,7 @@ impl SkillTool {
     }
 }
 
-/// Append the curated alphacode-endorsed skill catalog to `output`, grouped by
+/// Append the curated megacode-endorsed skill catalog to `output`, grouped by
 /// category and marked with installed/not-installed status. `installed` is the
 /// set of skill names currently loaded in the registry.
 fn append_endorsed_skills(output: &mut String, installed: &std::collections::HashSet<&str>) {
@@ -642,7 +642,7 @@ fn append_endorsed_skills(output: &mut String, installed: &std::collections::Has
         return;
     }
 
-    output.push_str("\nEndorsed skills (recommended by alphacode)\n");
+    output.push_str("\nEndorsed skills (recommended by megacode)\n");
 
     // Group by category, preserving first-seen order.
     let mut category_order: Vec<&str> = Vec::new();
@@ -708,7 +708,7 @@ mod tests {
 
     fn create_test_tool_with_skill(name: &str) -> (SkillTool, tempfile::TempDir) {
         let temp_dir = tempfile::tempdir().unwrap();
-        let skill_dir = temp_dir.path().join(".alphacode").join("skills").join(name);
+        let skill_dir = temp_dir.path().join(".megacode").join("skills").join(name);
         std::fs::create_dir_all(&skill_dir).unwrap();
         std::fs::write(
             skill_dir.join("SKILL.md"),
@@ -760,7 +760,7 @@ mod tests {
     async fn test_list_empty() {
         let tool = create_test_tool();
         // Point the tool at an empty working directory so the project
-        // overlay (./.alphacode/skills/) does not leak test fixtures
+        // overlay (./.megacode/skills/) does not leak test fixtures
         // from the repo checkout into the "empty" registry.
         let empty_dir = tempfile::tempdir().unwrap();
         let mut ctx = create_test_context();
@@ -842,7 +842,7 @@ mod tests {
     async fn ambiguous_reference_requires_a_parent_skill() {
         let temp = tempfile::tempdir().unwrap();
         for name in ["alpha", "beta"] {
-            let dir = temp.path().join(".alphacode").join("skills").join(name);
+            let dir = temp.path().join(".megacode").join("skills").join(name);
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(
                 dir.join("SKILL.md"),

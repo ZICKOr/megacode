@@ -25,11 +25,11 @@ fn test_upsert_in_place_plan_bump_accumulates_stale_active_diagrams() {
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 
     // v1: task running.
     app.handle_server_event(
@@ -47,17 +47,17 @@ fn test_upsert_in_place_plan_bump_accumulates_stale_active_diagrams() {
     // mermaid render outside the deferred draw context) so the diagram
     // registers exactly like a transcript render would.
     let lines =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v1_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&v1_msg, 80, crate::config::DiffDisplayMode::Inline);
     assert!(
         !rendered_lines_to_text(&lines).is_empty(),
         "swarm plan message should render"
     );
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::active_diagram_count(),
+        crate::megacode_tui::tui::mermaid::active_diagram_count(),
         1,
         "first plan render registers one active diagram"
     );
-    let v1_hash = crate::alphacode_tui::tui::mermaid::get_active_diagrams()[0].hash;
+    let v1_hash = crate::megacode_tui::tui::mermaid::get_active_diagrams()[0].hash;
 
     // v2: same task flips to completed -> graph content changes -> the
     // trailing message is replaced IN PLACE (one transcript message)...
@@ -81,11 +81,11 @@ fn test_upsert_in_place_plan_bump_accumulates_stale_active_diagrams() {
         "status flip changes graph source"
     );
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v2_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&v2_msg, 80, crate::config::DiffDisplayMode::Inline);
 
     // ...but ACTIVE_DIAGRAMS now holds BOTH versions: nothing unregisters
     // the stale v1 diagram when its transcript message was overwritten.
-    let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+    let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
     assert_eq!(
         diagrams.len(),
         2,
@@ -112,7 +112,7 @@ fn test_upsert_in_place_plan_bump_accumulates_stale_active_diagrams() {
         Some(v1_hash),
         "claim 2 CONFIRMED: the pane can show the outdated plan version"
     );
-    let notice = crate::alphacode_tui::tui::TuiState::status_notice(&app);
+    let notice = crate::megacode_tui::tui::TuiState::status_notice(&app);
     assert_eq!(
         notice.as_deref(),
         Some("Diagram 2/2"),
@@ -135,15 +135,15 @@ fn test_upsert_in_place_plan_bump_accumulates_stale_active_diagrams() {
         "version-only bump keeps identical graph content"
     );
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v3_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&v3_msg, 80, crate::config::DiffDisplayMode::Inline);
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::active_diagram_count(),
+        crate::megacode_tui::tui::mermaid::active_diagram_count(),
         2,
         "claim 1 REFINED: accumulation is per distinct graph content, not per version"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Claim 4: the chat body prepare path renders EVERY display message at full
@@ -162,11 +162,11 @@ fn test_offscreen_plan_graph_message_still_registers_active_diagram() {
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 
     // Plan graph message lands first...
     app.handle_server_event(
@@ -185,19 +185,19 @@ fn test_offscreen_plan_graph_message_still_registers_active_diagram() {
     let backend = ratatui::backend::TestBackend::new(80, 24);
     let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
 
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    let mut registered = crate::alphacode_tui::tui::mermaid::active_diagram_count();
+    let mut registered = crate::megacode_tui::tui::mermaid::active_diagram_count();
     while registered == 0 && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(25));
         // Redraw so a completed deferred render (epoch bump) re-runs the
         // message render and registers via the now-warm cache.
         terminal
-            .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+            .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
             .expect("draw failed");
-        registered = crate::alphacode_tui::tui::mermaid::active_diagram_count();
+        registered = crate::megacode_tui::tui::mermaid::active_diagram_count();
     }
     assert!(
         registered >= 1,
@@ -205,8 +205,8 @@ fn test_offscreen_plan_graph_message_still_registers_active_diagram() {
          (body prepare renders all messages; windowing only slices lines)"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn test_swarm_plan_event_pushes_inline_plan_graph_message() {
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let item = crate::plan::PlanItem {
@@ -307,7 +307,7 @@ fn test_plan_scope_notification_stays_off_the_transcript() {
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let count_before = app.display_messages().len();
@@ -361,7 +361,7 @@ fn test_non_plan_swarm_message_between_plan_versions_moves_plan_graph_to_bottom(
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.handle_server_event(
@@ -415,7 +415,7 @@ fn test_out_of_order_older_swarm_plan_version_is_dropped() {
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let mut newer_item = swarm_plan_graph_item("haiku-1", "write a haiku");
@@ -458,18 +458,18 @@ fn test_out_of_order_older_swarm_plan_version_is_dropped() {
 #[test]
 fn test_swarm_plan_pushes_no_plan_graph_message_when_mermaid_disabled() {
     // Wiring-audit claim 4: with mermaid rendering disabled (opt-out, e.g.
-    // ALPHACODE_ENABLE_MERMAID=0) the SwarmPlan handler pushes no inline
+    // MEGACODE_ENABLE_MERMAID=0) the SwarmPlan handler pushes no inline
     // plan-graph message (raw mermaid source would be noise), while the plan
     // snapshot state is still applied. Uses the scoped thread-local override
     // instead of mutating the process env, which would race parallel tests.
     let mut app = create_plan_graph_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let count_before = app.display_messages().len();
-    crate::alphacode_tui::tui::markdown::with_mermaid_rendering_override(Some(false), || {
+    crate::megacode_tui::tui::markdown::with_mermaid_rendering_override(Some(false), || {
         app.handle_server_event(
             swarm_plan_event(7, vec![swarm_plan_graph_item("haiku-1", "write a haiku")]),
             &mut remote,
@@ -504,7 +504,7 @@ fn test_local_clear_command_clears_active_diagrams_but_keeps_swarm_plan_state() 
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let _stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
@@ -516,8 +516,8 @@ fn test_local_clear_command_clears_active_diagrams_but_keeps_swarm_plan_state() 
         "local /clear (reset_current_session)",
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Path 2: local `/rewind N` (commands.rs ~2004) and `/rewind undo`
@@ -536,7 +536,7 @@ fn test_local_rewind_and_undo_leave_stale_active_diagram_and_swarm_plan_state() 
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     // `/rewind N` needs rewindable stored messages.
@@ -575,8 +575,8 @@ fn test_local_rewind_and_undo_leave_stale_active_diagram_and_swarm_plan_state() 
         "local /rewind undo",
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Path 5: Ctrl+L is now the shared view-only clear
@@ -594,7 +594,7 @@ fn test_disconnected_ctrl_l_clears_view_but_keeps_queue_and_swarm_plan_state() {
     app.diagram_pane_enabled = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let _stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
@@ -610,8 +610,8 @@ fn test_disconnected_ctrl_l_clears_view_but_keeps_queue_and_swarm_plan_state() {
 
     assert_full_discard_clears_diagrams_but_keeps_plan_state(&mut app, "disconnected Ctrl+L");
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Stale accumulation reproduces in Margin mode: an in-place plan-graph
@@ -628,15 +628,15 @@ fn test_margin_mode_plan_bump_accumulates_stale_diagram_in_info_widget_list() {
     app.diagram_mode = crate::config::DiagramDisplayMode::Margin;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 
     // v1: task running. Render through the real swarm-message markdown path;
     // in Margin mode `mermaid_should_register_active()` is true (only None
-    // opts out, alphacode-tui-markdown/src/lib.rs mermaid_should_register_active),
+    // opts out, megacode-tui-markdown/src/lib.rs mermaid_should_register_active),
     // so the diagram registers like a transcript render would.
     app.handle_server_event(
         swarm_plan_event(1, vec![swarm_plan_graph_item("haiku-1", "write a haiku")]),
@@ -650,8 +650,8 @@ fn test_margin_mode_plan_bump_accumulates_stale_diagram_in_info_widget_list() {
         .expect("plan graph message")
         .clone();
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v1_msg, 80, crate::config::DiffDisplayMode::Inline);
-    let v1_list = crate::alphacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
+        crate::megacode_tui::tui::ui::render_swarm_message(&v1_msg, 80, crate::config::DiffDisplayMode::Inline);
+    let v1_list = crate::megacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
     assert_eq!(
         v1_list.len(),
         1,
@@ -681,9 +681,9 @@ fn test_margin_mode_plan_bump_accumulates_stale_diagram_in_info_widget_list() {
         "status flip changes graph source"
     );
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v2_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&v2_msg, 80, crate::config::DiffDisplayMode::Inline);
 
-    let diagrams = crate::alphacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
+    let diagrams = crate::megacode_tui::tui::TuiState::info_widget_data(&app).diagrams;
     assert_eq!(
         diagrams.len(),
         2,
@@ -715,13 +715,13 @@ fn test_margin_mode_plan_bump_accumulates_stale_diagram_in_info_widget_list() {
         "version-only bump keeps identical graph content"
     );
     let _ =
-        crate::alphacode_tui::tui::ui::render_swarm_message(&v3_msg, 80, crate::config::DiffDisplayMode::Inline);
+        crate::megacode_tui::tui::ui::render_swarm_message(&v3_msg, 80, crate::config::DiffDisplayMode::Inline);
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::info_widget_data(&app).diagrams.len(),
+        crate::megacode_tui::tui::TuiState::info_widget_data(&app).diagrams.len(),
         2,
         "accumulation is per distinct graph content, not per version number"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }

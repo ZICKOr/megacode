@@ -1,11 +1,11 @@
-//! Resolve the global "launch a new alphacode" hotkeys from config into a concrete
+//! Resolve the global "launch a new megacode" hotkeys from config into a concrete
 //! list of (chord, shell command, script file) tuples.
 //!
 //! There are two layers here:
 //!
 //! * The **pure** resolver ([`resolve_launch_hotkeys`]) turns a
 //!   [`LaunchHotkeysConfig`] plus the support-file paths into a list of
-//!   [`ResolvedLaunchHotkey`]s. An empty config reproduces alphacode's historical
+//!   [`ResolvedLaunchHotkey`]s. An empty config reproduces megacode's historical
 //!   three built-in hotkeys (home / last project / self-dev), so existing
 //!   installs behave identically until auto-import bakes a richer per-repo
 //!   mapping. This layer is unit-tested without touching the machine.
@@ -16,12 +16,12 @@
 //! Keeping the resolver pure means the chord/dir layout the user sees is exactly
 //! what we can assert in tests, and the listener stays a thin dispatcher.
 
-use crate::alphacode_config_types::{LaunchHotkeyEntry, LaunchHotkeysConfig};
+use crate::megacode_config_types::{LaunchHotkeyEntry, LaunchHotkeysConfig};
 #[cfg(any(test, target_os = "macos"))]
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-use crate::alphacode_setup_hints::keymap::KeyChord;
+use crate::megacode_setup_hints::keymap::KeyChord;
 
 /// POSIX single-quote escaping (turns `'` into `'\''`). Local copy so this
 /// module compiles on every platform without pulling in the macOS-only
@@ -30,11 +30,11 @@ fn escape_shell_single_quotes(input: &str) -> String {
     input.replace('\'', r#"'\''"#)
 }
 
-/// Build a alphacode launch snippet that pauses on non-zero exit so the user can
+/// Build a megacode launch snippet that pauses on non-zero exit so the user can
 /// read the error before the terminal closes. Mirrors the macOS launcher's
 /// behavior; kept local so the resolver is platform-independent.
 #[cfg(any(test, target_os = "macos"))]
-fn paused_alphacode_shell_command_with_args(exe_path: &str, args: &[String]) -> String {
+fn paused_megacode_shell_command_with_args(exe_path: &str, args: &[String]) -> String {
     let escaped_exe = escape_shell_single_quotes(exe_path);
     let mut arg_str = String::new();
     for arg in args {
@@ -43,7 +43,7 @@ fn paused_alphacode_shell_command_with_args(exe_path: &str, args: &[String]) -> 
         arg_str.push('\'');
     }
     format!(
-        r#"if [ ! -x '{exe}' ]; then printf 'alphacode executable not found.\n'; exit 127; fi; '{exe}'{args}; status=$?; if [ "$status" -ne 0 ]; then printf '\nAlphacode exited with status %s.\n' "$status"; printf 'Press Enter to close... '; read -r _; fi; exit "$status""#,
+        r#"if [ ! -x '{exe}' ]; then printf 'megacode executable not found.\n'; exit 127; fi; '{exe}'{args}; status=$?; if [ "$status" -ne 0 ]; then printf '\nMegacode exited with status %s.\n' "$status"; printf 'Press Enter to close... '; read -r _; fi; exit "$status""#,
         exe = escaped_exe,
         args = arg_str,
     )
@@ -63,17 +63,17 @@ pub(crate) struct PlanEntry {
 /// registration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ResolvedLaunchHotkey {
-    /// alphacode-style chord string, e.g. `cmd+;`.
+    /// megacode-style chord string, e.g. `cmd+;`.
     pub chord: String,
     /// Stable file name for this entry's launch script.
     pub script_file_name: String,
     /// Shell snippet that `cd`s into the target directory (with a `$HOME`
-    /// fallback) before launching alphacode.
+    /// fallback) before launching megacode.
     pub cd_prefix: String,
     /// Original configured directory target. May be a sentinel such as `$HOME`,
     /// `$LAST_DIR`, or `$LAST_REPO`; direct launchers resolve it at fire time.
     pub dir: String,
-    /// Extra CLI args passed to alphacode (e.g. `self-dev`).
+    /// Extra CLI args passed to megacode (e.g. `self-dev`).
     pub args: Vec<String>,
     /// Human label for notices.
     pub label: String,
@@ -107,7 +107,7 @@ fn cd_prefix_for_dir(dir: &str, last_dir_file: &str, last_repo_file: &str) -> St
 }
 
 /// A filesystem-safe, stable script name for a chord, e.g. `cmd+[` ->
-/// `launch_alphacode_cmd_bracketleft.sh`. Collisions are avoided by appending the
+/// `launch_megacode_cmd_bracketleft.sh`. Collisions are avoided by appending the
 /// slot index, since two distinct entries could in theory normalize the same.
 fn script_name_for(chord: &str, index: usize) -> String {
     let mut slug = String::new();
@@ -130,10 +130,10 @@ fn script_name_for(chord: &str, index: usize) -> String {
             _ => slug.push('x'),
         }
     }
-    format!("launch_alphacode_{index}_{slug}.sh")
+    format!("launch_megacode_{index}_{slug}.sh")
 }
 
-/// The built-in default entries, used when config has none. Mirrors alphacode's
+/// The built-in default entries, used when config has none. Mirrors megacode's
 /// historical `Cmd+;` / `Cmd+'` / `Cmd+Shift+'` layout.
 pub(crate) fn default_launch_entries() -> Vec<LaunchHotkeyEntry> {
     vec![
@@ -242,11 +242,11 @@ pub(crate) fn shell_command_for(entry: &ResolvedLaunchHotkey, exe_path: &str) ->
     format!(
         "{}{}",
         entry.cd_prefix,
-        paused_alphacode_shell_command_with_args(exe_path, &entry.args)
+        paused_megacode_shell_command_with_args(exe_path, &entry.args)
     )
 }
 
-/// Map a alphacode key token onto a `global_hotkey` `Code`. Returns `None` for
+/// Map a megacode key token onto a `global_hotkey` `Code`. Returns `None` for
 /// tokens we cannot register (the caller logs and skips).
 #[cfg(target_os = "macos")]
 pub(crate) fn key_token_to_code(key: &str) -> Option<global_hotkey::hotkey::Code> {
@@ -341,7 +341,7 @@ mod tests {
     fn empty_config_reproduces_three_builtins() {
         let resolved = resolve_launch_hotkeys(
             &LaunchHotkeysConfig::default(),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
@@ -365,7 +365,7 @@ mod tests {
                 label: "proj".to_string(),
                 self_dev: false,
             }]),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
@@ -393,7 +393,7 @@ mod tests {
                     self_dev: false,
                 },
             ]),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
@@ -418,7 +418,7 @@ mod tests {
                     self_dev: false,
                 },
             ]),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
@@ -449,7 +449,7 @@ mod tests {
                     self_dev: false,
                 },
             ]),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
@@ -477,12 +477,12 @@ mod tests {
                 label: "proj".to_string(),
                 self_dev: false,
             }]),
-            "/bin/alphacode",
+            "/bin/megacode",
             "/last_dir",
             "/last_repo",
         );
-        let cmd = shell_command_for(&resolved[0], "/bin/alphacode");
+        let cmd = shell_command_for(&resolved[0], "/bin/megacode");
         assert!(cmd.contains("/Users/jeremy/proj"));
-        assert!(cmd.contains("/bin/alphacode"));
+        assert!(cmd.contains("/bin/megacode"));
     }
 }

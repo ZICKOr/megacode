@@ -317,7 +317,7 @@ fn test_build_body_from_base_rerenders_stale_mermaid_pending_tail() {
     for boundary in &mut base.message_boundaries[1..] {
         boundary.wrapped_len += 1;
     }
-    let live_epoch = crate::alphacode_tui::tui::mermaid::deferred_render_epoch();
+    let live_epoch = crate::megacode_tui::tui::mermaid::deferred_render_epoch();
     base.mermaid_pending_epoch = Some(live_epoch.wrapping_sub(1));
 
     let (rebuilt, path) = super::prepare::build_body_from_base(
@@ -338,7 +338,7 @@ fn test_build_body_from_base_rerenders_stale_mermaid_pending_tail() {
     );
     assert!(
         rebuilt.mermaid_pending_epoch.is_none()
-            || rebuilt.mermaid_pending_epoch == Some(crate::alphacode_tui::tui::mermaid::deferred_render_epoch()),
+            || rebuilt.mermaid_pending_epoch == Some(crate::megacode_tui::tui::mermaid::deferred_render_epoch()),
         "rebuilt body must not keep a stale pending stamp"
     );
 }
@@ -359,7 +359,7 @@ fn test_build_body_from_base_keeps_current_mermaid_pending_base() {
     };
 
     let mut base = super::prepare::prepare_body(&state, width, false);
-    base.mermaid_pending_epoch = Some(crate::alphacode_tui::tui::mermaid::deferred_render_epoch());
+    base.mermaid_pending_epoch = Some(crate::megacode_tui::tui::mermaid::deferred_render_epoch());
     let base = Arc::new(base);
     let base_ptr = Arc::as_ptr(&base) as usize;
 
@@ -804,7 +804,7 @@ fn test_prepare_body_anchors_tool_image_after_tool_message() {
         "anchored image should produce exactly one Fit region in the body"
     );
     let region = &prepared.image_regions[0];
-    assert_eq!(region.render, crate::alphacode_tui_messages::ImageRegionRender::Fit);
+    assert_eq!(region.render, crate::megacode_tui_messages::ImageRegionRender::Fit);
     assert!(region.width > 2);
 
     // The region must sit between the tool message and the assistant reply.
@@ -860,7 +860,7 @@ fn test_prepare_body_incremental_anchors_image_on_new_tool_message() {
     );
     assert_eq!(
         incremented.image_regions[0].render,
-        crate::alphacode_tui_messages::ImageRegionRender::Fit
+        crate::megacode_tui_messages::ImageRegionRender::Fit
     );
 
     // Incremental output must match a full rebuild.

@@ -8,7 +8,7 @@ fn render_tool_message_uses_scheduled_card() {
     let _glyph_env = system_glyph_env_lock();
     let msg = DisplayMessage {
         role: "tool".to_string(),
-        content: "Scheduled task 'Follow up on the scheduler test' for in 1m (id: sched_abc123)\nWorking directory: /home/jeremy/alphacode\nRelevant files: src/tui/ui_messages.rs\nTarget: resume session session_test".to_string(),
+        content: "Scheduled task 'Follow up on the scheduler test' for in 1m (id: sched_abc123)\nWorking directory: /home/jeremy/megacode\nRelevant files: src/tui/ui_messages.rs\nTarget: resume session session_test".to_string(),
         tool_calls: Vec::new(),
         duration_secs: None,
         title: Some("scheduled: Follow up on the scheduler test".to_string()),
@@ -70,7 +70,7 @@ fn render_tool_message_prefers_subagent_title_with_model() {
 
 #[test]
 fn render_tool_message_shows_intent_and_technical_preview_on_one_line() {
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
     let msg = DisplayMessage {
         role: "tool".to_string(),
         content: "ok".to_string(),
@@ -81,7 +81,7 @@ fn render_tool_message_shows_intent_and_technical_preview_on_one_line() {
             id: "call_intent".to_string(),
             name: "bash".to_string(),
             input: serde_json::json!({
-                "command": "cargo test -p alphacode render_background_task --lib",
+                "command": "cargo test -p megacode render_background_task --lib",
                 "intent": "Verify compact progress card"
             }),
             intent: Some("Verify compact progress card".to_string()),
@@ -117,7 +117,7 @@ fn render_tool_message_shows_intent_and_technical_preview_on_one_line() {
             .all(|line| line.trim() == "ok" || line.trim().is_empty()),
         "only the short output preview may follow the row: {rendered_all}"
     );
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
 }
 
 /// Default (tool_call_details off): a row with an intent renders only the
@@ -135,7 +135,7 @@ fn render_tool_message_hides_technical_preview_by_default() {
             id: "call_intent".to_string(),
             name: "bash".to_string(),
             input: serde_json::json!({
-                "command": "cargo test -p alphacode render_background_task --lib",
+                "command": "cargo test -p megacode render_background_task --lib",
                 "intent": "Verify compact progress card"
             }),
             intent: Some("Verify compact progress card".to_string()),
@@ -247,9 +247,9 @@ fn render_tool_message_collapses_bash_output_body_by_default() {
 
     // With details on, the bounded inline body (and its remainder marker)
     // comes back.
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
     let lines = render_tool_message(&msg, 120, crate::config::DiffDisplayMode::Off);
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
     let expanded: Vec<String> = lines.iter().map(extract_line_text).collect();
     assert!(
         expanded
@@ -301,9 +301,9 @@ fn render_tool_message_collapses_read_preview_by_default() {
         "file body must stay hidden while details are off: {collapsed:?}"
     );
 
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
     let lines = render_tool_message(&msg, 120, crate::config::DiffDisplayMode::Off);
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
     let expanded: Vec<String> = lines.iter().map(extract_line_text).collect();
     assert!(
         expanded
@@ -514,7 +514,7 @@ fn render_batch_tool_message_shows_nested_gmail_draft_card() {
 
 #[test]
 fn render_batch_tool_message_shows_flat_and_nested_subcall_intents() {
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(true);
     let msg = DisplayMessage {
         role: "tool".to_string(),
         content: "--- [1] read ---\nflat output\n\n--- [2] read ---\nnested output\n\nCompleted: 2 succeeded, 0 failed".to_string(),
@@ -561,7 +561,7 @@ fn render_batch_tool_message_shows_flat_and_nested_subcall_intents() {
     );
     assert!(plain.contains("flat.rs"), "{plain}");
     assert!(plain.contains("nested.rs"), "{plain}");
-    crate::alphacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
+    crate::megacode_tui::tui::ui::tools_ui::tests_tool_call_details_override::set(false);
 }
 
 #[test]
@@ -826,8 +826,8 @@ fn render_tool_message_full_inline_mode_shows_full_diff() {
 
 #[test]
 fn render_tool_message_memory_recall_centered_mode_left_aligns_with_padding() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage {
         role: "tool".to_string(),
         content: concat!(
@@ -878,13 +878,13 @@ fn render_tool_message_memory_recall_centered_mode_left_aligns_with_padding() {
         "unexpected recall header: {rendered:?}"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_tool_message_memory_store_centered_mode_left_aligns_with_padding() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage {
         role: "tool".to_string(),
         content: "Saved memory".to_string(),
@@ -926,7 +926,7 @@ fn render_tool_message_memory_store_centered_mode_left_aligns_with_padding() {
         "centered saved-memory card should be left-aligned after padding"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
@@ -1004,9 +1004,9 @@ fn render_tool_message_batch_subcall_shows_swarm_dm_details() {
 }
 
 #[test]
-fn render_alphagrep_output_body_borders_each_line() {
+fn render_megagrep_output_body_borders_each_line() {
     let content = "crates/foo.rs\n  symbols: 1 matched\n    - fn bar @ 1-5";
-    let lines = super::super::render_alphagrep_output_body(content, 120);
+    let lines = super::super::render_megagrep_output_body(content, 120);
     let rendered = lines
         .iter()
         .map(extract_line_text)
@@ -1026,12 +1026,12 @@ fn render_alphagrep_output_body_borders_each_line() {
 }
 
 #[test]
-fn render_alphagrep_output_body_caps_huge_output() {
+fn render_megagrep_output_body_caps_huge_output() {
     let content = (0..1000)
         .map(|i| format!("line {i}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let lines = super::super::render_alphagrep_output_body(&content, 120);
+    let lines = super::super::render_megagrep_output_body(&content, 120);
     // 400-line cap plus a single truncation summary line.
     assert_eq!(lines.len(), 401, "should cap the body and add a summary");
     let last = extract_line_text(&lines[lines.len() - 1]);

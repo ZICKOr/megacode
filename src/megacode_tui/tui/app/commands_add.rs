@@ -1,6 +1,6 @@
 //! Import user-selected skill files and local plugin packages.
 use super::{App, DisplayMessage};
-use crate::alphacode_tui::tui::account_picker::{
+use crate::megacode_tui::tui::account_picker::{
     AccountPicker, AccountPickerCommand, AccountPickerItem,
 };
 use anyhow::{Context, Result, bail};
@@ -173,7 +173,7 @@ pub(super) fn poll_add(app: &mut App) -> bool {
                 *shared = *skills;
             }
             app.invalidate_command_candidates_cache();
-            crate::alphacode_tui::tui::ui::prepare::invalidate_header_prep_cache();
+            crate::megacode_tui::tui::ui::prepare::invalidate_header_prep_cache();
             if visible {
                 app.account_picker_overlay = None;
             }
@@ -259,7 +259,7 @@ fn import_path(path: &Path) -> Result<String> {
         path
     };
     if path.is_dir() {
-        let manifest: crate::alphacode_app_core::plugin::PluginManifest =
+        let manifest: crate::megacode_app_core::plugin::PluginManifest =
             serde_json::from_str(&std::fs::read_to_string(path.join("plugin.json"))?)?;
         // /add installs a new local package; replacement stays an explicit CLI operation.
         if manifest.name.is_empty()
@@ -270,7 +270,7 @@ fn import_path(path: &Path) -> Result<String> {
         {
             bail!("Plugin name must use letters, digits, hyphens or underscores");
         }
-        if crate::alphacode_app_core::plugin::plugins_dir()?
+        if crate::megacode_app_core::plugin::plugins_dir()?
             .join(&manifest.name)
             .try_exists()?
         {
@@ -283,7 +283,7 @@ fn import_path(path: &Path) -> Result<String> {
                 bail!("Linked or deeply nested plugin resources are unsupported");
             }
         }
-        let result = crate::alphacode_app_core::plugin::install_new_plugin(path)?;
+        let result = crate::megacode_app_core::plugin::install_new_plugin(path)?;
         Ok(format!(
             "Installed plugin {} with {} skill(s).\n{}\nCustom executable plugin tools are not supported.",
             result.plugin.manifest.name,

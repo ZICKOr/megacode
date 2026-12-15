@@ -8,7 +8,7 @@
 //! never user identity. Aggregates are flushed at most once per hour to
 //! `POST {sponsors.endpoint}/usage` and only while `sponsors.enabled` is
 //! true. The policy is disclosed at
-//! <https://alphacode.sh/sponsored-discovery> and in the connect-time
+//! <https://megacode.sh/sponsored-discovery> and in the connect-time
 //! UI line.
 //!
 //! Everything here is process-local and best-effort: metering failures
@@ -227,7 +227,7 @@ mod tests {
     fn enable_sponsors() -> (crate::storage::TestEnvGuard, tempfile::TempDir) {
         let guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         std::fs::write(
             temp.path().join("config.toml"),
             "[sponsors]\nenabled = true\n",
@@ -291,7 +291,7 @@ mod tests {
     fn disabled_sponsors_config_disables_everything() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         std::fs::write(
             temp.path().join("config.toml"),
             "[sponsors]\nenabled = false\n",

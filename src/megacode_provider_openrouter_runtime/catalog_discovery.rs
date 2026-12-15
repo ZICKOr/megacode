@@ -57,7 +57,7 @@ pub(super) async fn fetch_models_from_api_inner(
 
     if !response.status().is_success() {
         let status = response.status();
-        let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+        let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
         anyhow::bail!(
             "OpenAI-compatible model catalog request failed\n  endpoint: {}\n  auth: {}\n  status: {}\n  response: {}\nHint: verify the base URL includes the API version (usually /v1), the key is valid for this endpoint, and the provider supports GET /models.",
             url,
@@ -76,7 +76,7 @@ pub(super) async fn fetch_models_from_api_inner(
                 "Failed to parse OpenAI-compatible model catalog response\n  endpoint: {}\n  auth: {}\n  expected: JSON object with a `data` or `models` array, or a top-level array, with model objects containing at least `id` or `name`\n  response: {}",
                 url,
                 auth.label(),
-                crate::alphacode_base::util::truncate_str(&raw_body.trim().replace('\n', "\\n"), 1200)
+                crate::megacode_base::util::truncate_str(&raw_body.trim().replace('\n', "\\n"), 1200)
             )
         })?;
 
@@ -135,7 +135,7 @@ pub async fn discover_local_initial_model(
     api_key: Option<&str>,
 ) -> Result<String> {
     let url = openai_compat_models_url(api_base).context("invalid local model server URL")?;
-    let request = crate::alphacode_provider_core::shared_http_client()
+    let request = crate::megacode_provider_core::shared_http_client()
         .get(&url)
         .timeout(std::time::Duration::from_secs(5));
     let request = if let Some(key) = api_key.filter(|key| !key.trim().is_empty()) {
@@ -165,7 +165,7 @@ pub(super) fn select_local_initial_model<'a>(
     profile_id: &str,
 ) -> Option<&'a str> {
     models.iter().map(|model| model.id.trim()).find(|id| {
-        crate::alphacode_base::provider::is_listable_model_name(id)
+        crate::megacode_base::provider::is_listable_model_name(id)
             && crate::provider_catalog::openai_compatible_profile_model_supports_chat(
                 profile_id, id,
             )
@@ -322,7 +322,7 @@ impl OpenRouterProvider {
             configured_dynamic_bearer_provider().as_deref(),
             Some("azure")
         ) {
-            return crate::alphacode_base::auth::azure::has_configuration();
+            return crate::megacode_base::auth::azure::has_configuration();
         }
         if configured_allow_no_auth() {
             return true;
@@ -336,18 +336,18 @@ impl OpenRouterProvider {
         if let Some(provider) = configured_dynamic_bearer_provider() {
             return match provider.as_str() {
                 "azure" => {
-                    if crate::alphacode_base::auth::azure::has_configuration() {
+                    if crate::megacode_base::auth::azure::has_configuration() {
                         Ok(ProviderAuth::AzureEntra {
                             label: "Azure OpenAI Entra ID".to_string(),
                         })
                     } else {
                         anyhow::bail!(
-                            "Azure OpenAI is configured for Entra ID, but Azure settings are incomplete. Run `alphacode login --provider azure`."
+                            "Azure OpenAI is configured for Entra ID, but Azure settings are incomplete. Run `megacode login --provider azure`."
                         )
                     }
                 }
                 other => anyhow::bail!(
-                    "Unsupported ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER '{}'.",
+                    "Unsupported MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER '{}'.",
                     other
                 ),
             };
@@ -376,7 +376,7 @@ impl OpenRouterProvider {
         let key_name = configured_api_key_name();
         let api_key = Self::get_api_key().ok_or_else(|| {
             let env_file = configured_env_file_name();
-            let path = crate::alphacode_base::storage::app_config_dir()
+            let path = crate::megacode_base::storage::app_config_dir()
                 .map(|dir| dir.join(&env_file).display().to_string())
                 .unwrap_or_else(|_| env_file.clone());
             anyhow::anyhow!("{} not found in environment or {}", key_name, path)
@@ -534,7 +534,7 @@ impl OpenRouterProvider {
 
         if !response.status().is_success() {
             let status = response.status();
-            let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
             anyhow::bail!("Endpoints API error ({}): {}", status, body);
         }
 
@@ -594,7 +594,7 @@ impl OpenRouterProvider {
 
         if !response.status().is_success() {
             let status = response.status();
-            let body = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
             anyhow::bail!("Endpoints API error ({}): {}", status, body);
         }
 

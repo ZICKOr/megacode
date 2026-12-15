@@ -12,7 +12,7 @@ This manual carries the mandatory validation gates and security report template 
 
 **This section is mandatory. No finding may be described as submission-ready until every applicable gate has been evaluated.**
 
-AlphaCode must maintain separate states for technical validity, reproducibility, impact, scope, severity, and submission readiness.
+MegaCode must maintain separate states for technical validity, reproducibility, impact, scope, severity, and submission readiness.
 
 ## Finding lifecycle
 

@@ -2,11 +2,11 @@
 //!
 //! - Windows: suggest native Alt launch hotkeys plus Copilot-key setup and terminal setup.
 //! - macOS: if the user is on the default built-in Terminal.app, show a one-time
-//!   notice that it renders alphacode poorly and suggest a modern terminal (Ghostty).
+//!   notice that it renders megacode poorly and suggest a modern terminal (Ghostty).
 //! - Linux: create a .desktop launcher file.
 //!
 //! Each nudge can be dismissed permanently with "Don't ask again".
-//! State is persisted in `~/.alphacode/setup_hints.json`.
+//! State is persisted in `~/.megacode/setup_hints.json`.
 
 // Several launch-hotkey helpers are gated `#[cfg(any(test, target_os = "macos"))]`
 // because the unit tests exercise the macOS launch-hotkey notice logic on every
@@ -16,7 +16,7 @@
 // silence dead_code only for that specific build shape instead of deleting them.
 #![cfg_attr(all(test, not(target_os = "macos")), allow(dead_code))]
 
-use crate::alphacode_storage as storage;
+use crate::megacode_storage as storage;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use anyhow::Context;
 use anyhow::Result;
@@ -52,7 +52,7 @@ use macos_terminal::load_preferred_macos_terminal;
 #[cfg(any(test, target_os = "macos"))]
 use macos_terminal::{
     MacTerminalKind, effective_macos_terminal, escape_applescript_text, escape_shell_single_quotes,
-    launch_command_for_macos_terminal, paused_alphacode_shell_command,
+    launch_command_for_macos_terminal, paused_megacode_shell_command,
     save_preferred_macos_terminal,
 };
 #[cfg(windows)]
@@ -164,9 +164,9 @@ impl Default for SetupHintsState {
 ///   process is actually eligible to receive `RegisterEventHotKey` events.
 ///   Version 1 still never fired because the process had no window-server
 ///   connection.
-/// - 3: register three launch hotkeys instead of one. `Cmd+;` opens alphacode in
+/// - 3: register three launch hotkeys instead of one. `Cmd+;` opens megacode in
 ///   `$HOME`, `Cmd+'` opens it in the last project directory, and `Cmd+Shift+'`
-///   opens a self-dev session in the last alphacode repo. Existing users are
+///   opens a self-dev session in the last megacode repo. Existing users are
 ///   migrated so the extra scripts/registrations are installed on update.
 /// - 4: hotkeys are config-driven. The installer resolves `[launch_hotkeys]`
 ///   from config (empty -> the same three built-ins) into per-entry scripts and
@@ -174,9 +174,9 @@ impl Default for SetupHintsState {
 ///   migrate so the plan file and per-entry scripts are written, enabling the
 ///   baked per-repo hotkeys auto-import can add.
 /// - 5: the listener launches configured repos directly through
-///   `alphacode-terminal-launch`, avoiding the generated shell-script hop on hotkey
+///   `megacode-terminal-launch`, avoiding the generated shell-script hop on hotkey
 ///   press. Scripts/plan are still written for compatibility and diagnostics.
-/// - 6: direct launches pass `--spawn-hotkey` into the new Alphacode process so
+/// - 6: direct launches pass `--spawn-hotkey` into the new Megacode process so
 ///   global shortcut proficiency is recorded by the same cross-platform path.
 #[cfg(any(test, target_os = "macos"))]
 pub const HOTKEY_LISTENER_VERSION: u32 = 6;
@@ -223,7 +223,7 @@ impl StartupHints {
 
 impl SetupHintsState {
     fn path() -> Result<PathBuf> {
-        Ok(storage::alphacode_dir()?.join("setup_hints.json"))
+        Ok(storage::megacode_dir()?.join("setup_hints.json"))
     }
 
     pub fn load() -> Self {
@@ -292,17 +292,17 @@ impl SetupHintsState {
 
 #[cfg(any(test, target_os = "macos", target_os = "linux", windows))]
 fn mac_hotkey_support_dir() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("hotkey"))
+    Ok(storage::megacode_dir()?.join("hotkey"))
 }
 
-/// File holding the last project directory alphacode was launched from. The `Cmd+'`
-/// global hotkey reads this at fire time to reopen alphacode there.
+/// File holding the last project directory megacode was launched from. The `Cmd+'`
+/// global hotkey reads this at fire time to reopen megacode there.
 #[cfg(any(test, target_os = "macos", target_os = "linux", windows))]
 fn mac_hotkey_last_dir_file() -> Result<PathBuf> {
     Ok(mac_hotkey_support_dir()?.join("last_dir"))
 }
 
-/// File holding the last alphacode *repository* directory the user worked in. The
+/// File holding the last megacode *repository* directory the user worked in. The
 /// `Cmd+Shift+'` global hotkey reads this to open a self-dev session there.
 #[cfg(any(test, target_os = "macos", target_os = "linux", windows))]
 fn mac_hotkey_last_repo_file() -> Result<PathBuf> {
@@ -317,18 +317,18 @@ fn mac_hotkey_plan_file() -> Result<PathBuf> {
     Ok(mac_hotkey_support_dir()?.join("plan.json"))
 }
 
-/// Load the `[launch_hotkeys]` table from `~/.alphacode/config.toml`.
+/// Load the `[launch_hotkeys]` table from `~/.megacode/config.toml`.
 ///
 /// Returns the default (empty -> built-in 3 hotkeys) when the file is missing or
 /// the section is absent. Best-effort: a malformed config falls back to default
 /// rather than blocking hotkey install.
-fn load_launch_hotkeys_config() -> crate::alphacode_config_types::LaunchHotkeysConfig {
+fn load_launch_hotkeys_config() -> crate::megacode_config_types::LaunchHotkeysConfig {
     #[derive(serde::Deserialize, Default)]
     struct Wrapper {
         #[serde(default)]
-        launch_hotkeys: crate::alphacode_config_types::LaunchHotkeysConfig,
+        launch_hotkeys: crate::megacode_config_types::LaunchHotkeysConfig,
     }
-    let Ok(dir) = storage::alphacode_dir() else {
+    let Ok(dir) = storage::megacode_dir() else {
         return Default::default();
     };
     let path = dir.join("config.toml");
@@ -345,7 +345,7 @@ fn load_launch_hotkeys_config() -> crate::alphacode_config_types::LaunchHotkeysC
 /// Called once per interactive launch with the process's working directory.
 /// `$HOME` launches are ignored for the "last project" file so the `Cmd+'`
 /// hotkey keeps pointing at a real project rather than home (which already has
-/// its own `Cmd+;` hotkey). When `dir` is inside a alphacode repo, the repo root is
+/// its own `Cmd+;` hotkey). When `dir` is inside a megacode repo, the repo root is
 /// recorded for the self-dev hotkey.
 ///
 /// Best-effort and side-effect-only: failures are logged, never propagated, so
@@ -354,7 +354,7 @@ pub fn record_launch_dirs(dir: &std::path::Path, repo_dir: Option<&std::path::Pa
     #[cfg(any(target_os = "macos", target_os = "linux", windows))]
     {
         if let Err(err) = record_launch_dirs_inner(dir, repo_dir) {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "failed to record launch dirs for hotkeys: {err}"
             ));
         }
@@ -401,7 +401,7 @@ fn mac_hotkey_launch_agent_path() -> Result<PathBuf> {
     Ok(home
         .join("Library")
         .join("LaunchAgents")
-        .join("com.alphacode.hotkey.plist"))
+        .join("com.megacode.hotkey.plist"))
 }
 
 #[cfg(any(test, target_os = "macos"))]
@@ -417,7 +417,7 @@ fn mac_hotkey_launch_agent_plist(
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.alphacode.hotkey</string>
+    <string>com.megacode.hotkey</string>
     <key>ProgramArguments</key>
     <array>
         <string>{exe}</string>
@@ -436,7 +436,7 @@ fn mac_hotkey_launch_agent_plist(
     <string>{stderr_path}</string>
     <key>EnvironmentVariables</key>
     <dict>
-        <key>ALPHACODE_PREFERRED_TERMINAL</key>
+        <key>MEGACODE_PREFERRED_TERMINAL</key>
         <string>{terminal}</string>
     </dict>
 </dict>
@@ -445,8 +445,8 @@ fn mac_hotkey_launch_agent_plist(
     )
 }
 
-/// Launch a new alphacode window in the user's preferred macOS terminal, passing
-/// `extra_args` (e.g. `["--resume", "<session-id>"]`) to the alphacode invocation.
+/// Launch a new megacode window in the user's preferred macOS terminal, passing
+/// `extra_args` (e.g. `["--resume", "<session-id>"]`) to the megacode invocation.
 ///
 /// This reuses the same terminal detection as the global Cmd+; hotkey, but
 /// deliberately avoids AppleScript automation: callers like the menu bar
@@ -456,17 +456,17 @@ fn mac_hotkey_launch_agent_plist(
 /// the launch command to an executable `.command` file and `open` it, which
 /// Terminal/iTerm run in a new window without any automation permission.
 #[cfg(target_os = "macos")]
-pub fn launch_alphacode_in_macos_terminal(extra_args: &[String]) -> Result<()> {
+pub fn launch_megacode_in_macos_terminal(extra_args: &[String]) -> Result<()> {
     let terminal = effective_macos_terminal();
     let exe = std::env::current_exe()?;
     let exe_path = exe.to_string_lossy().into_owned();
     let shell_command =
-        macos_terminal::paused_alphacode_shell_command_with_args(&exe_path, extra_args);
+        macos_terminal::paused_megacode_shell_command_with_args(&exe_path, extra_args);
 
     let command = match macos_terminal::no_automation_launch(terminal, &shell_command) {
         macos_terminal::NoAutomationLaunch::Shell(command) => command,
         macos_terminal::NoAutomationLaunch::CommandFile { app } => {
-            let dir = storage::alphacode_dir()?.join("launcher");
+            let dir = storage::megacode_dir()?.join("launcher");
             std::fs::create_dir_all(&dir)?;
             let script_path = dir.join("open_session.command");
             std::fs::write(
@@ -491,7 +491,7 @@ pub fn launch_alphacode_in_macos_terminal(extra_args: &[String]) -> Result<()> {
         .arg("-c")
         .arg(&command)
         .status()
-        .context("failed to launch terminal for alphacode")?;
+        .context("failed to launch terminal for megacode")?;
     if !status.success() {
         anyhow::bail!(
             "terminal launch command exited with status {:?}",
@@ -587,7 +587,7 @@ fn install_macos_hotkey_listener(
     let status = std::process::Command::new("launchctl")
         .args(["load", "-w", plist_path.to_string_lossy().as_ref()])
         .status()
-        .context("failed to load alphacode LaunchAgent")?;
+        .context("failed to load megacode LaunchAgent")?;
     if !status.success() {
         anyhow::bail!("launchctl load failed with exit code {:?}", status.code());
     }
@@ -601,7 +601,7 @@ fn startup_hints_for_launch(_state: &SetupHintsState) -> Option<StartupHints> {
         None
     } else {
         Some(format!(
-            "Cmd+; launches a new alphacode in your home directory from anywhere, system-wide (opens in {}). Cmd+' reopens your last project; Cmd+Shift+' opens a self-dev session.",
+            "Cmd+; launches a new megacode in your home directory from anywhere, system-wide (opens in {}). Cmd+' reopens your last project; Cmd+Shift+' opens a self-dev session.",
             effective_macos_terminal().label()
         ))
     };
@@ -640,11 +640,10 @@ fn macos_terminal_notice(
         return None;
     }
 
-    let message = "The built-in macOS Terminal.app renders alphacode poorly (slow, limited colors, no inline images). Consider a modern terminal such as Ghostty, iTerm2, or Alacritty for a much better experience.".to_string();
+    let message = "The built-in macOS Terminal.app renders megacode poorly (slow, limited colors, no inline images). Consider a modern terminal such as Ghostty, iTerm2, or Alacritty for a much better experience.".to_string();
 
     Some(StartupHints::with_status_and_display(
-        "Tip: Terminal.app renders alphacode poorly. Try Ghostty, iTerm2, or Alacritty."
-            .to_string(),
+        "Tip: Terminal.app renders megacode poorly. Try Ghostty, iTerm2, or Alacritty.".to_string(),
         "Terminal",
         message,
     ))
@@ -659,7 +658,7 @@ fn nudge_macos_ghostty(state: &mut SetupHintsState) -> Option<StartupHints> {
     hints
 }
 
-/// Manual `alphacode setup-hotkey` command.
+/// Manual `megacode setup-hotkey` command.
 ///
 /// Runs the full interactive setup flow regardless of launch count.
 #[cfg_attr(
@@ -691,10 +690,10 @@ pub fn run_setup_hotkey(
 
         let mut state = SetupHintsState::load();
         let terminal = effective_macos_terminal();
-        eprintln!("\x1b[1malphacode setup-hotkey\x1b[0m");
+        eprintln!("\x1b[1mmegacode setup-hotkey\x1b[0m");
         eprintln!();
         eprintln!("  Preferred terminal: {}", terminal.label());
-        eprintln!("  Installing a LaunchAgent with three system-wide alphacode launch hotkeys.");
+        eprintln!("  Installing a LaunchAgent with three system-wide megacode launch hotkeys.");
         eprintln!();
 
         match install_macos_hotkey_listener(Some(terminal)) {
@@ -705,17 +704,17 @@ pub fn run_setup_hotkey(
                 state.launch_hotkey_tracking_version = LAUNCH_HOTKEY_TRACKING_VERSION;
                 let _ = state.save();
                 eprintln!(
-                    "  \x1b[32m✓\x1b[0m Created launch hotkeys → {} + alphacode",
+                    "  \x1b[32m✓\x1b[0m Created launch hotkeys → {} + megacode",
                     installed_terminal.label()
                 );
                 eprintln!();
                 eprintln!("  Press these anywhere, system-wide:");
-                eprintln!("    \x1b[1mCmd+;\x1b[0m       new alphacode in your home directory");
+                eprintln!("    \x1b[1mCmd+;\x1b[0m       new megacode in your home directory");
                 eprintln!(
-                    "    \x1b[1mCmd+'\x1b[0m       new alphacode in your last project directory"
+                    "    \x1b[1mCmd+'\x1b[0m       new megacode in your last project directory"
                 );
                 eprintln!(
-                    "    \x1b[1mCmd+Shift+'\x1b[0m new alphacode self-dev session (last alphacode repo)"
+                    "    \x1b[1mCmd+Shift+'\x1b[0m new megacode self-dev session (last megacode repo)"
                 );
                 install_cli_launch_hints_notice();
                 return Ok(());
@@ -730,7 +729,7 @@ pub fn run_setup_hotkey(
     #[cfg(target_os = "linux")]
     {
         let mut state = SetupHintsState::load();
-        eprintln!("\x1b[1malphacode setup-hotkey\x1b[0m");
+        eprintln!("\x1b[1mmegacode setup-hotkey\x1b[0m");
         eprintln!();
         if let Some(comp) = detect_linux_compositor() {
             let hotkeys = resolve_linux_hotkeys();
@@ -738,12 +737,12 @@ pub fn run_setup_hotkey(
                 Ok(changed) => {
                     if changed {
                         eprintln!(
-                            "  \x1b[32m✓\x1b[0m Installed alphacode launch hotkeys into your {} config.",
+                            "  \x1b[32m✓\x1b[0m Installed megacode launch hotkeys into your {} config.",
                             comp.name()
                         );
                     } else {
                         eprintln!(
-                            "  \x1b[32m✓\x1b[0m alphacode launch hotkeys already up to date in your {} config.",
+                            "  \x1b[32m✓\x1b[0m megacode launch hotkeys already up to date in your {} config.",
                             comp.name()
                         );
                     }
@@ -829,7 +828,7 @@ pub(crate) fn install_cli_launch_hints_notice() {
             }
         }
         Ok(_) => {}
-        Err(err) => crate::alphacode_logging::warn(&format!(
+        Err(err) => crate::megacode_logging::warn(&format!(
             "could not install external CLI launch-shortcut reminders: {err}"
         )),
     }
@@ -851,7 +850,7 @@ pub(crate) fn active_primary_launch_hotkey() -> Option<(String, String)> {
         }
         let exe_path = std::env::current_exe()
             .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|_| "alphacode".to_string());
+            .unwrap_or_else(|_| "megacode".to_string());
         let last_dir = mac_hotkey_last_dir_file()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default();
@@ -977,7 +976,7 @@ mod macos_run_loop {
 
 #[cfg(target_os = "macos")]
 fn run_macos_hotkey_listener() -> Result<()> {
-    use crate::alphacode_terminal_launch::{TerminalCommand, spawn_command_in_new_terminal_with};
+    use crate::megacode_terminal_launch::{TerminalCommand, spawn_command_in_new_terminal_with};
     use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
     // `global-hotkey` on macOS registers a Carbon hotkey (`RegisterEventHotKey`)
@@ -994,15 +993,15 @@ fn run_macos_hotkey_listener() -> Result<()> {
     //
     // This function is invoked directly from `main()` before the tokio runtime is
     // built, so it runs on the real main thread. We install an event handler that
-    // launches alphacode on key-down, then hand the thread to the event loop so the
+    // launches megacode on key-down, then hand the thread to the event loop so the
     // handler is invoked whenever the hotkey fires. Using the event handler
     // (rather than polling the channel) avoids both busy-spinning and latency.
 
     // The listener runs as its own launchd process and never goes through the
     // normal startup path, so initialize logging here. Diagnostics land in the
-    // standard alphacode log plus the plist's StandardOut/ErrorPath.
-    crate::alphacode_logging::init();
-    macos_hotkey_log("starting macOS alphacode launch hotkey listener");
+    // standard megacode log plus the plist's StandardOut/ErrorPath.
+    crate::megacode_logging::init();
+    macos_hotkey_log("starting macOS megacode launch hotkey listener");
 
     let status = macos_run_loop::promote_to_ui_element();
     if status != 0 {
@@ -1016,7 +1015,7 @@ fn run_macos_hotkey_listener() -> Result<()> {
         GlobalHotKeyManager::new().context("failed to initialize global hotkey manager")?;
 
     // Register each configured launch hotkey and map its registration id directly
-    // to a cwd + alphacode argv. Older versions dispatched through generated shell
+    // to a cwd + megacode argv. Older versions dispatched through generated shell
     // scripts; keeping this direct avoids a shell/AppleScript hop and prevents
     // stale script contents from disagreeing with the live config.
     let launches = load_direct_hotkey_launches();
@@ -1049,12 +1048,12 @@ fn run_macos_hotkey_listener() -> Result<()> {
     }
 
     if launch_for_id.is_empty() {
-        anyhow::bail!("failed to register any alphacode launch hotkey");
+        anyhow::bail!("failed to register any megacode launch hotkey");
     }
 
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
 
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
         if event.state != HotKeyState::Pressed {
@@ -1072,26 +1071,26 @@ fn run_macos_hotkey_listener() -> Result<()> {
             let command = TerminalCommand::new(&exe_path, args)
                 .fresh_spawn()
                 .kind("hotkey")
-                .spawn_env("ALPHACODE_SPAWN_LABEL", launch.label.clone());
+                .spawn_env("MEGACODE_SPAWN_LABEL", launch.label.clone());
             match spawn_command_in_new_terminal_with(&command, &cwd, |cmd| cmd.spawn().map(|_| ()))
             {
                 Ok(true) => {}
                 Ok(false) => {
-                    macos_hotkey_log("failed to launch alphacode: no terminal candidate worked")
+                    macos_hotkey_log("failed to launch megacode: no terminal candidate worked")
                 }
-                Err(err) => macos_hotkey_log(&format!("failed to launch alphacode: {err}")),
+                Err(err) => macos_hotkey_log(&format!("failed to launch megacode: {err}")),
             }
         }
     }));
 
-    macos_hotkey_log("macOS alphacode launch hotkeys registered; entering event loop");
+    macos_hotkey_log("macOS megacode launch hotkeys registered; entering event loop");
     // Keep the manager alive for the lifetime of the event loop so the hotkey
     // registration and event handler stay installed.
     let _manager = manager;
     // Hand the main thread to the Carbon event loop so hotkey events are
     // delivered. This normally never returns for our long-lived listener.
     macos_run_loop::run_forever();
-    macos_hotkey_log("macOS alphacode launch hotkey event loop exited");
+    macos_hotkey_log("macOS megacode launch hotkey event loop exited");
     Ok(())
 }
 
@@ -1121,7 +1120,7 @@ impl DirectHotkeyLaunch {
 fn load_direct_hotkey_launches() -> Vec<DirectHotkeyLaunch> {
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
     let last_dir = mac_hotkey_last_dir_file()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
@@ -1149,7 +1148,7 @@ fn load_direct_hotkey_launches() -> Vec<DirectHotkeyLaunch> {
 /// differently ordered spelling.
 pub fn record_launch_hotkey_use(chord: &str) {
     let Some(chord) = keymap::KeyChord::parse(chord).map(|chord| chord.canonical()) else {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "ignored invalid launch hotkey usage chord: {chord}"
         ));
         return;
@@ -1158,21 +1157,21 @@ pub fn record_launch_hotkey_use(chord: &str) {
     let uses = state.launch_hotkey_usage.entry(chord.clone()).or_insert(0);
     *uses = uses.saturating_add(1);
     if let Err(err) = state.save() {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "failed to record launch hotkey usage for {chord}: {err}"
         ));
     }
 }
 
-/// Log a hotkey-listener diagnostic to both the alphacode log and stderr.
+/// Log a hotkey-listener diagnostic to both the megacode log and stderr.
 ///
 /// The LaunchAgent redirects stdout/stderr to log files in the hotkey support
 /// dir, so emitting to stderr here makes the listener's lifecycle observable
 /// even before/without the structured logger.
 #[cfg(target_os = "macos")]
 fn macos_hotkey_log(message: &str) {
-    crate::alphacode_logging::info(message);
-    eprintln!("[alphacode hotkey] {message}");
+    crate::megacode_logging::info(message);
+    eprintln!("[megacode hotkey] {message}");
 }
 
 /// Decide what macOS hotkey listener action a launch should take, given the
@@ -1241,7 +1240,7 @@ pub fn maybe_show_setup_hints() -> Option<StartupHints> {
         match mac_hotkey_action_for_state(&state, load_launch_hotkeys_config().enabled) {
             MacHotkeyAction::Install => {
                 if let Err(err) = auto_install_macos_hotkey_listener(&mut state) {
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "failed to auto-install macOS Cmd+; hotkey listener: {err}"
                     ));
                 }
@@ -1251,14 +1250,14 @@ pub fn maybe_show_setup_hints() -> Option<StartupHints> {
                 // updated listener (and current binary path) takes effect on
                 // update without requiring them to re-run setup.
                 if let Err(err) = migrate_macos_hotkey_listener(&mut state) {
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "failed to migrate macOS Cmd+; hotkey listener: {err}"
                     ));
                 }
             }
             MacHotkeyAction::Disable => {
                 if let Err(err) = uninstall_macos_hotkey_listener() {
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "failed to remove disabled macOS hotkey listener: {err}"
                     ));
                 }
@@ -1284,19 +1283,19 @@ pub fn maybe_show_setup_hints() -> Option<StartupHints> {
                         state.launch_hotkey_tracking_version = LAUNCH_HOTKEY_TRACKING_VERSION;
                         let _ = state.save();
                         if action == LinuxHotkeySetupAction::Install {
-                            crate::alphacode_logging::info(&format!(
+                            crate::megacode_logging::info(&format!(
                                 "Automatically installed {} launch hotkeys on first launch",
                                 comp.name()
                             ));
                         } else {
-                            crate::alphacode_logging::info(&format!(
+                            crate::megacode_logging::info(&format!(
                                 "Migrated {} launch hotkeys to usage tracking v{}",
                                 comp.name(),
                                 LAUNCH_HOTKEY_TRACKING_VERSION
                             ));
                         }
                     }
-                    Err(err) => crate::alphacode_logging::warn(&format!(
+                    Err(err) => crate::megacode_logging::warn(&format!(
                         "failed to automatically configure {} launch hotkeys: {err}",
                         comp.name()
                     )),
@@ -1314,11 +1313,11 @@ pub fn maybe_show_setup_hints() -> Option<StartupHints> {
                 Ok(()) => {
                     state.launch_hotkey_tracking_version = LAUNCH_HOTKEY_TRACKING_VERSION;
                     let _ = state.save();
-                    crate::alphacode_logging::info(
+                    crate::megacode_logging::info(
                         "Migrated Windows launch hotkeys to usage tracking",
                     );
                 }
-                Err(err) => crate::alphacode_logging::warn(&format!(
+                Err(err) => crate::megacode_logging::warn(&format!(
                     "failed to migrate Windows launch hotkeys to usage tracking: {err}"
                 )),
             }
@@ -1335,7 +1334,7 @@ pub fn maybe_show_setup_hints() -> Option<StartupHints> {
     // On Windows, desktop shortcut creation shells out to PowerShell/COM and can
     // take tens of seconds or hang in some Windows Terminal/WSL launch contexts.
     // Do not run it on the critical startup path. Users can still run
-    // `alphacode setup-launcher` explicitly.
+    // `megacode setup-launcher` explicitly.
 
     let startup_hints = startup_hints_for_launch(&state);
 
@@ -1396,7 +1395,7 @@ fn macos_launch_hotkeys_notice(state: &SetupHintsState) -> Option<StartupHints> 
     }
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
     let last_dir = mac_hotkey_last_dir_file()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
@@ -1430,7 +1429,7 @@ fn macos_launch_hotkeys_notice(state: &SetupHintsState) -> Option<StartupHints> 
     Some(StartupHints::with_status_and_display(
         "Launch hotkeys available".to_string(),
         "Launch hotkeys",
-        format!("Configured Alphacode launch hotkeys:\n{}", lines.join("\n")),
+        format!("Configured Megacode launch hotkeys:\n{}", lines.join("\n")),
     ))
 }
 
@@ -1462,7 +1461,7 @@ fn xdg_config_home() -> Option<PathBuf> {
         .or_else(|| dirs::home_dir().map(|h| h.join(".config")))
 }
 
-/// Config file alphacode manages for a flat (`#`-commented) compositor config.
+/// Config file megacode manages for a flat (`#`-commented) compositor config.
 /// For i3 the legacy `~/.i3/config` location is honored when the XDG path is
 /// missing. GNOME/KDE do not use a spliceable config file and return `None`.
 #[cfg(target_os = "linux")]
@@ -1500,7 +1499,7 @@ fn kde_globalshortcutsrc_path() -> Option<PathBuf> {
     Some(xdg_config_home()?.join("kglobalshortcutsrc"))
 }
 
-/// Directory for alphacode's hidden KDE launcher desktop files.
+/// Directory for megacode's hidden KDE launcher desktop files.
 #[cfg(target_os = "linux")]
 fn kde_applications_dir() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_DATA_HOME")
@@ -1509,7 +1508,7 @@ fn kde_applications_dir() -> Option<PathBuf> {
     Some(base.join("applications"))
 }
 
-/// The config file alphacode would manage for the *current* session's compositor.
+/// The config file megacode would manage for the *current* session's compositor.
 #[cfg(target_os = "linux")]
 fn linux_hotkey_config_path(comp: linux_env::LinuxCompositor) -> Option<PathBuf> {
     match comp {
@@ -1538,7 +1537,7 @@ fn linux_hotkey_target_description(comp: linux_env::LinuxCompositor) -> String {
     }
 }
 
-/// The sentinel that marks alphacode's managed region in `path` for `comp`.
+/// The sentinel that marks megacode's managed region in `path` for `comp`.
 #[cfg(target_os = "linux")]
 fn linux_hotkey_sentinel(comp: linux_env::LinuxCompositor) -> &'static str {
     match comp {
@@ -1547,21 +1546,22 @@ fn linux_hotkey_sentinel(comp: linux_env::LinuxCompositor) -> &'static str {
     }
 }
 
-/// Whether alphacode's launch hotkeys are already installed for `comp`.
+/// Whether megacode's launch hotkeys are already installed for `comp`.
 #[cfg(target_os = "linux")]
 fn linux_hotkeys_installed(comp: linux_env::LinuxCompositor) -> bool {
     use linux_env::LinuxCompositor;
     match comp {
-        LinuxCompositor::Gnome => gnome_keybinding_list().contains("/alphacode-launch-"),
-        LinuxCompositor::Cinnamon => dconf_read("/org/cinnamon/desktop/keybindings/custom-list")
-            .contains("alphacode-launch-"),
-        LinuxCompositor::Mate => {
-            dconf_list("/org/mate/desktop/keybindings/").contains("alphacode-launch-")
+        LinuxCompositor::Gnome => gnome_keybinding_list().contains("/megacode-launch-"),
+        LinuxCompositor::Cinnamon => {
+            dconf_read("/org/cinnamon/desktop/keybindings/custom-list").contains("megacode-launch-")
         }
-        LinuxCompositor::Xfce => xfce_shortcut_commands_text().contains("/launch_alphacode_"),
+        LinuxCompositor::Mate => {
+            dconf_list("/org/mate/desktop/keybindings/").contains("megacode-launch-")
+        }
+        LinuxCompositor::Xfce => xfce_shortcut_commands_text().contains("/launch_megacode_"),
         LinuxCompositor::Kde => kde_globalshortcutsrc_path()
             .and_then(|p| std::fs::read_to_string(p).ok())
-            .map(|text| text.contains("[services][alphacode-launch-"))
+            .map(|text| text.contains("[services][megacode-launch-"))
             .unwrap_or(false),
         other => linux_hotkey_config_path(other)
             .and_then(|p| std::fs::read_to_string(p).ok())
@@ -1595,7 +1595,7 @@ fn linux_hotkey_setup_action(
     }
 }
 
-/// Pick a terminal emulator to launch alphacode in on Linux. Honors `$TERMINAL`,
+/// Pick a terminal emulator to launch megacode in on Linux. Honors `$TERMINAL`,
 /// otherwise probes common emulators on `PATH`, falling back to `kitty`.
 #[cfg(target_os = "linux")]
 fn linux_launch_terminal() -> String {
@@ -1639,7 +1639,7 @@ fn resolve_linux_hotkeys() -> Vec<linux_niri::NiriHotkey> {
     let config = load_launch_hotkeys_config();
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
     let last_dir = mac_hotkey_last_dir_file()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
@@ -1651,7 +1651,7 @@ fn resolve_linux_hotkeys() -> Vec<linux_niri::NiriHotkey> {
     resolved
         .into_iter()
         .filter_map(|entry| {
-            let chord = crate::alphacode_setup_hints::keymap::KeyChord::parse(&entry.chord)?;
+            let chord = crate::megacode_setup_hints::keymap::KeyChord::parse(&entry.chord)?;
             let cwd = launch_hotkeys::resolve_target_dir(&entry.dir, &last_dir, &last_repo);
             Some(linux_niri::NiriHotkey {
                 chord,
@@ -1709,7 +1709,7 @@ fn install_niri_launch_hotkeys() -> Result<bool> {
 
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
     let terminal = linux_launch_terminal();
     let hotkeys = resolve_linux_hotkeys();
 
@@ -1728,7 +1728,7 @@ fn install_niri_launch_hotkeys() -> Result<bool> {
 
     storage::write_bytes(&config_path, result.text.as_bytes())
         .with_context(|| format!("writing {}", config_path.display()))?;
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} niri launch hotkey(s) into {}",
         hotkeys.len(),
         config_path.display()
@@ -1738,7 +1738,7 @@ fn install_niri_launch_hotkeys() -> Result<bool> {
 
 /// Install (or refresh) the launch-hotkey binds for a flat `#`-commented
 /// compositor config (Hyprland/omarchy, sway, i3). Bind lines execute launch
-/// scripts written under `~/.alphacode/hotkey/`, so the config never embeds shell
+/// scripts written under `~/.megacode/hotkey/`, so the config never embeds shell
 /// one-liners. Writes a timestamped backup before modifying; no-op when the
 /// managed block already matches. Returns `Ok(true)` if the config changed.
 #[cfg(target_os = "linux")]
@@ -1785,7 +1785,7 @@ fn install_flat_launch_hotkeys(comp: linux_env::LinuxCompositor) -> Result<bool>
 
     storage::write_bytes(&config_path, result.text.as_bytes())
         .with_context(|| format!("writing {}", config_path.display()))?;
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} {} launch hotkey(s) into {}",
         binds.len(),
         comp.name(),
@@ -1893,7 +1893,7 @@ fn install_gnome_launch_hotkeys() -> Result<bool> {
         )?;
     }
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} GNOME launch hotkey(s) via dconf",
         keybindings.len()
     ));
@@ -1931,7 +1931,7 @@ fn install_cinnamon_launch_hotkeys() -> Result<bool> {
         )?;
     }
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} Cinnamon launch hotkey(s) via dconf",
         keybindings.len()
     ));
@@ -1958,7 +1958,7 @@ fn install_mate_launch_hotkeys() -> Result<bool> {
         changed |= dconf_write_checked(&format!("{base}binding"), &gvariant_string(&kb.binding))?;
     }
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} MATE launch hotkey(s) via dconf",
         keybindings.len()
     ));
@@ -1979,7 +1979,7 @@ fn xfce_shortcut_commands_text() -> String {
 }
 
 /// Install (or refresh) the launch hotkeys as XFCE keyboard shortcuts via
-/// xfconf-query. Stale alphacode entries bound to accelerators we no longer use
+/// xfconf-query. Stale megacode entries bound to accelerators we no longer use
 /// are removed so a re-baked chord layout never leaves orphaned bindings.
 #[cfg(target_os = "linux")]
 fn install_xfce_launch_hotkeys() -> Result<bool> {
@@ -1998,12 +1998,12 @@ fn install_xfce_launch_hotkeys() -> Result<bool> {
     let existing = xfce_shortcut_commands_text();
     let mut changed = false;
 
-    // Remove stale alphacode entries bound to accelerators we no longer use.
+    // Remove stale megacode entries bound to accelerators we no longer use.
     for line in existing.lines() {
         let Some((prop, value)) = line.split_once(char::is_whitespace) else {
             continue;
         };
-        if value.trim().contains("/launch_alphacode_") && !wanted.iter().any(|(p, _)| p == prop) {
+        if value.trim().contains("/launch_megacode_") && !wanted.iter().any(|(p, _)| p == prop) {
             let _ = std::process::Command::new("xfconf-query")
                 .args(["-c", "xfce4-keyboard-shortcuts", "-p", prop, "-r"])
                 .status();
@@ -2039,7 +2039,7 @@ fn install_xfce_launch_hotkeys() -> Result<bool> {
         changed = true;
     }
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} XFCE launch hotkey(s) via xfconf",
         wanted.len()
     ));
@@ -2086,7 +2086,7 @@ fn install_kde_launch_hotkeys() -> Result<bool> {
         .stderr(std::process::Stdio::null())
         .status();
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "installed {} KDE launch hotkey(s) ({} + desktop files)",
         shortcuts.len(),
         rc_path.display()
@@ -2095,9 +2095,9 @@ fn install_kde_launch_hotkeys() -> Result<bool> {
 }
 
 /// Write one executable launch script per resolved hotkey to
-/// `~/.alphacode/hotkey/` and return the chord -> script binds. The scripts `cd`
+/// `~/.megacode/hotkey/` and return the chord -> script binds. The scripts `cd`
 /// into the target (with `$HOME` fallback for stale/dynamic dirs) and exec the
-/// user's terminal running alphacode, so compositor bind lines stay trivial.
+/// user's terminal running megacode, so compositor bind lines stay trivial.
 #[cfg(target_os = "linux")]
 fn write_linux_launch_scripts() -> Result<Vec<linux_env::ScriptBind>> {
     let hotkey_dir = mac_hotkey_support_dir()?;
@@ -2105,7 +2105,7 @@ fn write_linux_launch_scripts() -> Result<Vec<linux_env::ScriptBind>> {
 
     let exe_path = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "alphacode".to_string());
+        .unwrap_or_else(|_| "megacode".to_string());
     let terminal = linux_launch_terminal();
     let last_dir = mac_hotkey_last_dir_file()?.to_string_lossy().into_owned();
     let last_repo = mac_hotkey_last_repo_file()?.to_string_lossy().into_owned();
@@ -2122,7 +2122,7 @@ fn write_linux_launch_scripts() -> Result<Vec<linux_env::ScriptBind>> {
         let self_dev = entry.args.iter().any(|a| a == "self-dev");
         let exec = linux_env::terminal_exec_command(&terminal, &exe_path, &entry.chord, self_dev);
         let script_body = format!(
-            "#!/bin/sh\n# Auto-generated by alphacode setup-hotkey; re-run it to refresh.\n{cd}exec {exec}\n",
+            "#!/bin/sh\n# Auto-generated by megacode setup-hotkey; re-run it to refresh.\n{cd}exec {exec}\n",
             cd = entry.cd_prefix,
         );
         let script_path = hotkey_dir.join(&entry.script_file_name);
@@ -2142,7 +2142,7 @@ fn write_linux_launch_scripts() -> Result<Vec<linux_env::ScriptBind>> {
     Ok(binds)
 }
 
-/// Timestamped backup matching the `.bak-alphacode-*` convention, taken before
+/// Timestamped backup matching the `.bak-megacode-*` convention, taken before
 /// modifying a user's compositor config. Best-effort.
 #[cfg(target_os = "linux")]
 fn backup_compositor_config(config_path: &std::path::Path) {
@@ -2154,9 +2154,9 @@ fn backup_compositor_config(config_path: &std::path::Path) {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "config".to_string());
-    let backup = config_path.with_file_name(format!("{file_name}.bak-alphacode-hotkeys-{ts}"));
+    let backup = config_path.with_file_name(format!("{file_name}.bak-megacode-hotkeys-{ts}"));
     if let Err(err) = std::fs::copy(config_path, &backup) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "failed to back up compositor config before hotkey install: {err}"
         ));
     }
@@ -2181,12 +2181,12 @@ fn reload_compositor_config(comp: linux_env::LinuxCompositor) {
         .status()
     {
         Ok(status) if status.success() => {}
-        Ok(status) => crate::alphacode_logging::warn(&format!(
+        Ok(status) => crate::megacode_logging::warn(&format!(
             "{} exited with {status} while reloading hotkey binds",
             cmd[0]
         )),
         Err(err) => {
-            crate::alphacode_logging::warn(&format!("failed to run {} reload: {err}", cmd[0]))
+            crate::megacode_logging::warn(&format!("failed to run {} reload: {err}", cmd[0]))
         }
     }
 }
@@ -2237,7 +2237,7 @@ fn linux_launch_hotkeys_notice(state: &SetupHintsState) -> Option<StartupHints> 
         "Launch hotkeys available".to_string(),
         "Launch hotkeys",
         format!(
-            "Configured Alphacode launch hotkeys ({}): {} {}",
+            "Configured Megacode launch hotkeys ({}): {} {}",
             comp.name(),
             lines.join("; "),
             footer
@@ -2264,7 +2264,7 @@ pub(crate) struct LaunchHotkeyRow {
 /// Policy:
 /// - Hide a per-repo binding once it has been used `LAUNCH_HOTKEY_LEARNED_USES`
 ///   times (the user has clearly internalized it).
-/// - Once the user has learned at least one binding and has launched alphacode at
+/// - Once the user has learned at least one binding and has launched megacode at
 ///   least `LAUNCH_HOTKEY_NOTICE_MIN_LAUNCHES_TO_STOP` times, drop the whole
 ///   notice so it never lingers for an experienced user.
 /// - Returns `None` when nothing should be shown.
@@ -2328,7 +2328,7 @@ pub(crate) fn conflict_hint_decision(signature: &str, previous: &str) -> Conflic
     }
 }
 
-/// Check whether alphacode's keybindings conflict with shortcuts owned by the
+/// Check whether megacode's keybindings conflict with shortcuts owned by the
 /// terminal or the OS, and return a one-time startup notice when the set of
 /// conflicts has changed since we last warned.
 ///
@@ -2341,7 +2341,7 @@ pub(crate) fn conflict_hint_decision(signature: &str, previous: &str) -> Conflic
 /// The actual diagnostics are always available on demand via the `/keys`
 /// command; this only surfaces the proactive heads-up.
 pub fn maybe_show_keymap_conflict_hint(
-    keybindings: &crate::alphacode_config_types::KeybindingsConfig,
+    keybindings: &crate::megacode_config_types::KeybindingsConfig,
 ) -> Option<StartupHints> {
     if !io::stdin().is_terminal() || !io::stderr().is_terminal() {
         return None;
@@ -2362,7 +2362,7 @@ pub fn maybe_show_keymap_conflict_hint(
 /// Returns the optional notice and whether `state` was mutated (and therefore
 /// should be persisted by the caller).
 pub(crate) fn keymap_conflict_hint_for(
-    keybindings: &crate::alphacode_config_types::KeybindingsConfig,
+    keybindings: &crate::megacode_config_types::KeybindingsConfig,
     snapshot: &keymap::KeymapSnapshot,
     state: &mut SetupHintsState,
 ) -> (Option<StartupHints>, bool) {
@@ -2386,13 +2386,13 @@ pub(crate) fn keymap_conflict_hint_for(
     }
 }
 
-/// Whether the current terminal triggers alphacode's glyph-safe color quantization
+/// Whether the current terminal triggers megacode's glyph-safe color quantization
 /// (macOS VS Code integrated terminal / Apple Terminal). Mirrors the detection
-/// in `alphacode-tui-style`'s color module and `alphacode-app-core::perf` so the
+/// in `megacode-tui-style`'s color module and `megacode-app-core::perf` so the
 /// disclosure fires exactly when the behavior is active. Overridable with
-/// `ALPHACODE_GLYPH_SAFE_MODE=on|off`.
+/// `MEGACODE_GLYPH_SAFE_MODE=on|off`.
 fn glyph_safe_mode_active() -> bool {
-    if let Ok(raw) = std::env::var("ALPHACODE_GLYPH_SAFE_MODE") {
+    if let Ok(raw) = std::env::var("MEGACODE_GLYPH_SAFE_MODE") {
         match raw.trim().to_ascii_lowercase().as_str() {
             "1" | "true" | "yes" | "on" => return true,
             "0" | "false" | "no" | "off" => return false,
@@ -2412,7 +2412,7 @@ fn glyph_safe_mode_active() -> bool {
 }
 
 /// One-time disclosure that glyph-safe mode (256-color quantization) is active,
-/// shown the first time alphacode launches in a fragile-glyph terminal. Discloses
+/// shown the first time megacode launches in a fragile-glyph terminal. Discloses
 /// the tradeoff (slightly reduced color fidelity) and how to opt out.
 pub fn maybe_show_glyph_safe_notice() -> Option<StartupHints> {
     if !io::stdin().is_terminal() || !io::stderr().is_terminal() {
@@ -2440,10 +2440,10 @@ pub(crate) fn glyph_safe_notice_for(
         "Glyph-safe mode: colors quantized to 256 to avoid this terminal's glyph corruption."
             .to_string();
     let display = "This terminal (VS Code integrated terminal / Apple Terminal on macOS) corrupts \
-its glyph cache under alphacode's full-color animations, rendering letters as boxes. \
-alphacode automatically quantizes colors to the 256-palette here to keep text readable; \
+its glyph cache under megacode's full-color animations, rendering letters as boxes. \
+megacode automatically quantizes colors to the 256-palette here to keep text readable; \
 the only tradeoff is slightly reduced color fidelity. Animations still run. \
-For full color, use Ghostty, iTerm2, kitty, or WezTerm, or set ALPHACODE_GLYPH_SAFE_MODE=off."
+For full color, use Ghostty, iTerm2, kitty, or WezTerm, or set MEGACODE_GLYPH_SAFE_MODE=off."
         .to_string();
     (
         Some(StartupHints::with_status_and_display(
@@ -2453,12 +2453,12 @@ For full color, use Ghostty, iTerm2, kitty, or WezTerm, or set ALPHACODE_GLYPH_S
     )
 }
 
-/// Manual `alphacode setup-launcher` command.
+/// Manual `megacode setup-launcher` command.
 pub fn run_setup_launcher() -> Result<()> {
     #[cfg(target_os = "macos")]
     {
         let mut state = SetupHintsState::load();
-        eprintln!("\x1b[1malphacode setup-launcher\x1b[0m");
+        eprintln!("\x1b[1mmegacode setup-launcher\x1b[0m");
         eprintln!();
 
         match install_macos_app_launcher() {
@@ -2470,11 +2470,11 @@ pub fn run_setup_launcher() -> Result<()> {
                     app_dir.display()
                 );
                 eprintln!(
-                    "  \x1b[32m✓\x1b[0m Spotlight/Launchpad/Dock will launch alphacode in {}",
+                    "  \x1b[32m✓\x1b[0m Spotlight/Launchpad/Dock will launch megacode in {}",
                     terminal.label()
                 );
                 eprintln!();
-                eprintln!("  Tip: pin Alphacode.app to your Dock or launch it with Cmd+Space.");
+                eprintln!("  Tip: pin Megacode.app to your Dock or launch it with Cmd+Space.");
                 return Ok(());
             }
             Err(e) => {
@@ -2487,11 +2487,11 @@ pub fn run_setup_launcher() -> Result<()> {
     #[cfg(windows)]
     {
         let mut state = SetupHintsState::load();
-        eprintln!("\x1b[1malphacode setup-launcher\x1b[0m");
+        eprintln!("\x1b[1mmegacode setup-launcher\x1b[0m");
         eprintln!();
         match create_windows_desktop_shortcut(&mut state) {
             Ok(()) => {
-                eprintln!("  \x1b[32m✓\x1b[0m Created desktop shortcut: alphacode.lnk");
+                eprintln!("  \x1b[32m✓\x1b[0m Created desktop shortcut: megacode.lnk");
                 Ok(())
             }
             Err(e) => {
@@ -2508,11 +2508,11 @@ pub fn run_setup_launcher() -> Result<()> {
     }
 }
 
-/// Create a desktop shortcut/launcher for alphacode.
+/// Create a desktop shortcut/launcher for megacode.
 ///
-/// - macOS: creates a alphacode.app bundle in ~/Applications/
+/// - macOS: creates a megacode.app bundle in ~/Applications/
 /// - Windows uses [`windows_setup::create_windows_desktop_shortcut`] via
-///   `alphacode setup-launcher` instead (PowerShell/COM is too slow for the
+///   `megacode setup-launcher` instead (PowerShell/COM is too slow for the
 ///   startup path).
 #[cfg(any(test, not(windows)))]
 fn create_desktop_shortcut(state: &mut SetupHintsState) -> Result<()> {
@@ -2523,7 +2523,7 @@ fn create_desktop_shortcut(state: &mut SetupHintsState) -> Result<()> {
         state.desktop_shortcut_created = true;
         let _ = state.save();
 
-        crate::alphacode_logging::info(&format!("Created macOS app bundle: {}", app_dir.display()));
+        crate::megacode_logging::info(&format!("Created macOS app bundle: {}", app_dir.display()));
     }
 
     #[cfg(not(any(test, target_os = "macos")))]
@@ -2548,8 +2548,8 @@ fn uninstall_macos_hotkey_listener() -> Result<()> {
         .args(["unload", plist_path.to_string_lossy().as_ref()])
         .status();
     std::fs::remove_file(&plist_path)
-        .context("failed to remove alphacode hotkey LaunchAgent plist")?;
-    crate::alphacode_logging::info(
+        .context("failed to remove megacode hotkey LaunchAgent plist")?;
+    crate::megacode_logging::info(
         "Removed macOS launch-hotkey LaunchAgent (launch_hotkeys.enabled = false)",
     );
     Ok(())
@@ -2563,7 +2563,7 @@ fn auto_install_macos_hotkey_listener(state: &mut SetupHintsState) -> Result<()>
     state.hotkey_listener_version = HOTKEY_LISTENER_VERSION;
     state.launch_hotkey_tracking_version = LAUNCH_HOTKEY_TRACKING_VERSION;
     state.save()?;
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "Installed macOS Cmd+; hotkey listener for {}",
         terminal.label()
     ));
@@ -2585,7 +2585,7 @@ fn migrate_macos_hotkey_listener(state: &mut SetupHintsState) -> Result<()> {
     state.hotkey_listener_version = HOTKEY_LISTENER_VERSION;
     state.launch_hotkey_tracking_version = LAUNCH_HOTKEY_TRACKING_VERSION;
     state.save()?;
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "Migrated macOS Cmd+; hotkey listener to v{} for {}",
         HOTKEY_LISTENER_VERSION,
         terminal.label()
@@ -2610,7 +2610,7 @@ pub fn reinstall_launch_hotkeys_after_config_change() {
             // Explicit opt-out: tear the LaunchAgent down instead of
             // rewriting it (issue #670).
             if let Err(err) = uninstall_macos_hotkey_listener() {
-                crate::alphacode_logging::warn(&format!(
+                crate::megacode_logging::warn(&format!(
                     "failed to remove disabled macOS hotkey listener: {err}"
                 ));
             }
@@ -2618,13 +2618,13 @@ pub fn reinstall_launch_hotkeys_after_config_change() {
         }
         let preferred = load_preferred_macos_terminal();
         match install_macos_hotkey_listener(preferred) {
-            Ok(terminal) => crate::alphacode_logging::info(&format!(
+            Ok(terminal) => crate::megacode_logging::info(&format!(
                 "Reinstalled launch hotkeys after config change for {}",
                 terminal.label()
             )),
-            Err(err) => crate::alphacode_logging::warn(&format!(
-                "failed to reinstall launch hotkeys: {err}"
-            )),
+            Err(err) => {
+                crate::megacode_logging::warn(&format!("failed to reinstall launch hotkeys: {err}"))
+            }
         }
     }
 
@@ -2642,12 +2642,12 @@ pub fn reinstall_launch_hotkeys_after_config_change() {
             return;
         }
         match install_linux_launch_hotkeys(comp) {
-            Ok(true) => crate::alphacode_logging::info(&format!(
+            Ok(true) => crate::megacode_logging::info(&format!(
                 "Refreshed {} launch hotkeys after config change",
                 comp.name()
             )),
             Ok(false) => {}
-            Err(err) => crate::alphacode_logging::warn(&format!(
+            Err(err) => crate::megacode_logging::warn(&format!(
                 "failed to refresh {} launch hotkeys: {err}",
                 comp.name()
             )),

@@ -130,8 +130,8 @@ impl AccountPicker {
                         Style::default().fg(if folder {
                             panel_border_active()
                         } else {
-                            crate::alphacode_tui_style::role_color(
-                                crate::alphacode_tui_style::Role::AiText,
+                            crate::megacode_tui_style::role_color(
+                                crate::megacode_tui_style::Role::AiText,
                             )
                         })
                     };

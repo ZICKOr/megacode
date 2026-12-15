@@ -1,7 +1,7 @@
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, SidePanelUpdated};
+use crate::megacode_app_core::bus::{Bus, BusEvent, SidePanelUpdated};
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;

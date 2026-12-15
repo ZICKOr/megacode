@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn signal_coverage_scorecard() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let registry = signal_registry();
         let scored: Vec<&SignalSpec> = registry.iter().filter(|s| s.status == SignalStatus::Scored).collect();
         let deferred: Vec<&SignalSpec> = registry.iter().filter(|s| s.status == SignalStatus::Deferred).collect();

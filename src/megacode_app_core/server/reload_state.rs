@@ -7,7 +7,7 @@ use std::time::Duration;
 const RELOAD_HANDOFF_EVENT_POLL_MS: i32 = 100;
 
 pub fn reload_marker_path() -> PathBuf {
-    crate::storage::runtime_dir().join("alphacode.reload")
+    crate::storage::runtime_dir().join("megacode.reload")
 }
 
 pub fn write_reload_marker() {
@@ -605,9 +605,9 @@ mod tests {
 
     impl EnvGuard {
         fn set_runtime_dir(path: &std::path::Path) -> Self {
-            let key = "ALPHACODE_RUNTIME_DIR";
+            let key = "MEGACODE_RUNTIME_DIR";
             let old = std::env::var_os(key);
-            crate::alphacode_core::env::set_var(key, path);
+            crate::megacode_core::env::set_var(key, path);
             Self { key, old }
         }
     }
@@ -615,9 +615,9 @@ mod tests {
     impl Drop for EnvGuard {
         fn drop(&mut self) {
             if let Some(old) = &self.old {
-                crate::alphacode_core::env::set_var(self.key, old);
+                crate::megacode_core::env::set_var(self.key, old);
             } else {
-                crate::alphacode_core::env::remove_var(self.key);
+                crate::megacode_core::env::remove_var(self.key);
             }
         }
     }
@@ -637,7 +637,7 @@ mod tests {
         );
 
         let status = inspect_reload_wait_status(
-            &temp.path().join("alphacode.sock"),
+            &temp.path().join("megacode.sock"),
             Duration::from_secs(5),
             None,
         )
@@ -694,7 +694,7 @@ mod tests {
         );
 
         let status = inspect_reload_wait_status(
-            &temp.path().join("alphacode.sock"),
+            &temp.path().join("megacode.sock"),
             Duration::from_secs(5),
             None,
         )
@@ -751,7 +751,7 @@ mod tests {
         let _lock = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
         let _guard = EnvGuard::set_runtime_dir(temp.path());
-        let socket_path = temp.path().join("alphacode.sock");
+        let socket_path = temp.path().join("megacode.sock");
 
         for idx in 0..5 {
             write_reload_state(

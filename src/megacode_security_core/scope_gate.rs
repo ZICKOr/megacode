@@ -11,7 +11,7 @@
 //! out-of-scope rules always win over in-scope rules, so redirects and
 //! discovered subdomains can never silently widen the engagement.
 //!
-//! See `alphacode_app_core::tool::scope` for the per-session wiring that turns
+//! See `megacode_app_core::tool::scope` for the per-session wiring that turns
 //! this module into a gate in front of every tool call.
 
 use serde::{Deserialize, Serialize};

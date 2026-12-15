@@ -33,7 +33,7 @@ fn clear_side_panel_for_new_session_drops_pages_and_focus() {
         "precondition: the panel should hold the old session's page"
     );
 
-    crate::alphacode_tui::tui::app::commands_review::clear_side_panel_for_new_session(&mut app);
+    crate::megacode_tui::tui::app::commands_review::clear_side_panel_for_new_session(&mut app);
 
     assert!(
         !app.side_panel.has_pages(),
@@ -53,7 +53,7 @@ fn reset_current_session_also_clears_the_side_panel() {
     app.apply_side_panel_snapshot(side_panel_snapshot_with_one_page());
     assert!(app.side_panel.has_pages());
 
-    crate::alphacode_tui::tui::app::commands_review::reset_current_session(&mut app);
+    crate::megacode_tui::tui::app::commands_review::reset_current_session(&mut app);
 
     assert!(
         !app.side_panel.has_pages(),

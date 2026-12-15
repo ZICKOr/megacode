@@ -65,7 +65,7 @@ pub(super) fn queued_suffix_for_segment(queued_suffix: &str) -> Option<String> {
 
 /// Compact, human-readable cache-miss label: "12k cache miss", "800 cache
 /// miss", or a bare "kv cache miss" when the provider didn't report a size.
-pub(super) fn cache_miss_label(problem: crate::alphacode_tui::tui::KvCacheProblem) -> String {
+pub(super) fn cache_miss_label(problem: crate::megacode_tui::tui::KvCacheProblem) -> String {
     let miss_tokens = problem.affected_tokens.unwrap_or(0);
     let miss_str = if miss_tokens >= 1000 {
         format!("{}k", miss_tokens / 1000)

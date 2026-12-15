@@ -3,7 +3,7 @@ fn test_handle_server_event_available_models_updated_replaces_remote_model_catal
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_available_entries = vec!["old-model".to_string()];
@@ -117,7 +117,7 @@ fn test_remote_available_models_updated_after_refresh_shows_summary_and_updates_
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.pending_remote_model_refresh_snapshot = Some((
@@ -187,12 +187,12 @@ fn test_remote_runtime_activity_notification_renders_as_system_message() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: crate::protocol::NotificationType::Message {
                 scope: Some("auth_activity".to_string()),
                 channel: None,
@@ -216,17 +216,17 @@ fn test_remote_runtime_activity_notification_renders_as_system_message() {
 #[test]
 fn test_remote_auth_activity_notification_is_status_only_during_onboarding() {
     let mut app = create_test_app();
-    let mut flow = crate::alphacode_tui::tui::app::onboarding_flow::OnboardingFlow::begin();
-    flow.phase = crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase::Login { import: None };
+    let mut flow = crate::megacode_tui::tui::app::onboarding_flow::OnboardingFlow::begin();
+    flow.phase = crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase::Login { import: None };
     app.onboarding_flow = Some(flow);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: crate::protocol::NotificationType::Message {
                 scope: Some("auth_activity".to_string()),
                 channel: None,
@@ -254,13 +254,13 @@ fn test_remote_final_catalog_activity_is_two_lines_and_completes_model_setup() {
     app.auth_catalog_refresh_pending = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let message = "**Model ready:** `gpt-5.6-sol`\nOpenAI catalog changed: models +14/-10, routes +24/-19/~3. Use `/model`.";
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: crate::protocol::NotificationType::Message {
                 scope: Some("catalog_activity".to_string()),
                 channel: None,
@@ -291,7 +291,7 @@ fn test_remote_auth_model_change_does_not_add_a_third_visible_line() {
     app.auth_catalog_refresh_pending = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::ModelChanged {
@@ -310,18 +310,18 @@ fn test_remote_auth_model_change_does_not_add_a_third_visible_line() {
 #[test]
 fn test_remote_onboarding_catalog_activity_completes_model_setup_without_chat_noise() {
     let mut app = create_test_app();
-    let mut flow = crate::alphacode_tui::tui::app::onboarding_flow::OnboardingFlow::begin();
-    flow.phase = crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase::Login { import: None };
+    let mut flow = crate::megacode_tui::tui::app::onboarding_flow::OnboardingFlow::begin();
+    flow.phase = crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase::Login { import: None };
     app.onboarding_flow = Some(flow);
     app.auth_catalog_refresh_pending = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: crate::protocol::NotificationType::Message {
                 scope: Some("catalog_activity".to_string()),
                 channel: None,
@@ -342,7 +342,7 @@ fn test_remote_catalog_activity_notification_upserts_progress_card() {
     app.auth_catalog_refresh_pending = true;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     for message in [
         crate::message::format_model_refresh_progress_markdown(
@@ -356,8 +356,8 @@ fn test_remote_catalog_activity_notification_upserts_progress_card() {
     ] {
         app.handle_server_event(
             crate::protocol::ServerEvent::Notification {
-                from_session: "alphacode".to_string(),
-                from_name: Some("Alphacode".to_string()),
+                from_session: "megacode".to_string(),
+                from_name: Some("Megacode".to_string()),
                 notification_type: crate::protocol::NotificationType::Message {
                     scope: Some("catalog_activity".to_string()),
                     channel: None,
@@ -419,7 +419,7 @@ fn test_model_picker_remote_comtegra_model_uses_comtegra_route_not_copilot() {
     // flake that passed solo). Same contract as the neighboring bedrock test.
     let _guard = crate::storage::lock_test_env();
     let prev_key = std::env::var("COMTEGRA_API_KEY").ok();
-    crate::alphacode_core::env::set_var("COMTEGRA_API_KEY", "test-key");
+    crate::megacode_core::env::set_var("COMTEGRA_API_KEY", "test-key");
 
     let mut app = create_test_app();
     app.is_remote = true;
@@ -428,8 +428,8 @@ fn test_model_picker_remote_comtegra_model_uses_comtegra_route_not_copilot() {
     app.open_model_picker();
 
     match prev_key {
-        Some(value) => crate::alphacode_core::env::set_var("COMTEGRA_API_KEY", value),
-        None => crate::alphacode_core::env::remove_var("COMTEGRA_API_KEY"),
+        Some(value) => crate::megacode_core::env::set_var("COMTEGRA_API_KEY", value),
+        None => crate::megacode_core::env::remove_var("COMTEGRA_API_KEY"),
     }
 
     let picker = app
@@ -461,14 +461,14 @@ fn test_model_picker_remote_comtegra_model_uses_comtegra_route_not_copilot() {
 #[test]
 fn test_model_picker_remote_bedrock_model_has_bedrock_route_when_configured() {
     let _guard = crate::storage::lock_test_env();
-    let prev_home = std::env::var("ALPHACODE_HOME").ok();
+    let prev_home = std::env::var("MEGACODE_HOME").ok();
     let prev_key = std::env::var(crate::provider::bedrock::API_KEY_ENV).ok();
     let prev_region = std::env::var(crate::provider::bedrock::REGION_ENV).ok();
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path().display().to_string());
-    crate::alphacode_core::env::set_var(crate::provider::bedrock::API_KEY_ENV, "test-bedrock-key");
-    crate::alphacode_core::env::set_var(crate::provider::bedrock::REGION_ENV, "us-east-2");
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path().display().to_string());
+    crate::megacode_core::env::set_var(crate::provider::bedrock::API_KEY_ENV, "test-bedrock-key");
+    crate::megacode_core::env::set_var(crate::provider::bedrock::REGION_ENV, "us-east-2");
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     let mut app = create_test_app();
     app.is_remote = true;
@@ -477,18 +477,18 @@ fn test_model_picker_remote_bedrock_model_has_bedrock_route_when_configured() {
     app.open_model_picker();
 
     match prev_home {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
     }
     match prev_key {
-        Some(value) => crate::alphacode_core::env::set_var(crate::provider::bedrock::API_KEY_ENV, value),
-        None => crate::alphacode_core::env::remove_var(crate::provider::bedrock::API_KEY_ENV),
+        Some(value) => crate::megacode_core::env::set_var(crate::provider::bedrock::API_KEY_ENV, value),
+        None => crate::megacode_core::env::remove_var(crate::provider::bedrock::API_KEY_ENV),
     }
     match prev_region {
-        Some(value) => crate::alphacode_core::env::set_var(crate::provider::bedrock::REGION_ENV, value),
-        None => crate::alphacode_core::env::remove_var(crate::provider::bedrock::REGION_ENV),
+        Some(value) => crate::megacode_core::env::set_var(crate::provider::bedrock::REGION_ENV, value),
+        None => crate::megacode_core::env::remove_var(crate::provider::bedrock::REGION_ENV),
     }
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     let picker = app
         .inline_interactive_state

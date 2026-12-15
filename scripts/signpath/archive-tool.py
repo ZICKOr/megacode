@@ -31,7 +31,7 @@ import os
 import sys
 import zipfile
 
-DEFAULT_REQUIRED = ("alphacode.exe", "AlphaCode.Desktop.exe")
+DEFAULT_REQUIRED = ("megacode.exe", "MegaCode.Desktop.exe")
 
 
 def main(argv: list[str]) -> int:

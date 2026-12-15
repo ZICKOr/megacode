@@ -6,10 +6,10 @@ impl SelfDevTool {
             r#"cargo() {{
   case "${{1:-}}" in
     test|check|build|clippy|bench)
-      if [[ "${{ALPHACODE_IN_DEV_CARGO:-0}}" == "1" || -z "${{ALPHACODE_DEV_CARGO_SCRIPT:-}}" ]]; then
+      if [[ "${{MEGACODE_IN_DEV_CARGO:-0}}" == "1" || -z "${{MEGACODE_DEV_CARGO_SCRIPT:-}}" ]]; then
         command cargo "$@"
       else
-        ALPHACODE_IN_DEV_CARGO=1 "${{ALPHACODE_DEV_CARGO_SCRIPT}}" "$@"
+        MEGACODE_IN_DEV_CARGO=1 "${{MEGACODE_DEV_CARGO_SCRIPT}}" "$@"
       fi
       ;;
     *) command cargo "$@" ;;
@@ -91,15 +91,15 @@ export -f cargo
         output_path: PathBuf,
     ) -> Result<TaskResult> {
         let mut cmd = tokio::process::Command::new(&command.program);
-        crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+        crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
         cmd.args(&command.args).current_dir(&repo_dir);
         let cargo_wrapper = repo_dir.join("scripts").join("dev_cargo.sh");
         if cargo_wrapper.is_file() {
-            cmd.env("ALPHACODE_DEV_CARGO_SCRIPT", cargo_wrapper);
+            cmd.env("MEGACODE_DEV_CARGO_SCRIPT", cargo_wrapper);
         } else {
             // Never point the shell function at a missing executable. Falling
             // back to `command cargo` is slower but valid and diagnosable.
-            cmd.env_remove("ALPHACODE_DEV_CARGO_SCRIPT");
+            cmd.env_remove("MEGACODE_DEV_CARGO_SCRIPT");
         }
         cmd.kill_on_drop(true)
             .stdout(Stdio::piped())
@@ -476,14 +476,14 @@ export -f cargo
     /// build against another package's binary reads a stale artefact from some earlier
     /// build and fails a build that actually succeeded.
     fn desktop_binary_name(command: &SelfDevBuildCommand) -> Option<&'static str> {
-        if command.display.contains("-p alphacode ") {
+        if command.display.contains("-p megacode ") {
             return None;
         }
-        if command.display.contains("-p alphacode-desktop2") {
+        if command.display.contains("-p megacode-desktop2") {
             return Some(if cfg!(windows) {
-                "alphacode-desktop2.exe"
+                "megacode-desktop2.exe"
             } else {
-                "alphacode-desktop2"
+                "megacode-desktop2"
             });
         }
         None
@@ -504,7 +504,7 @@ export -f cargo
 
         let output = std::process::Command::new(&binary)
             .arg("--version")
-            .env("ALPHACODE_NON_INTERACTIVE", "1")
+            .env("MEGACODE_NON_INTERACTIVE", "1")
             .output()?;
         if !output.status.success() {
             anyhow::bail!(
@@ -546,7 +546,7 @@ export -f cargo
         let repo_dir =
             SelfDevTool::resolve_repo_dir(ctx.working_dir.as_deref()).ok_or_else(|| {
                 anyhow::anyhow!(
-                    "Could not find the alphacode repository directory for selfdev build"
+                    "Could not find the megacode repository directory for selfdev build"
                 )
             })?;
 
@@ -951,13 +951,11 @@ export -f cargo
             .unwrap_or_else(|| command.clone());
         let repo_dir =
             SelfDevTool::resolve_repo_dir(ctx.working_dir.as_deref()).ok_or_else(|| {
-                anyhow::anyhow!(
-                    "Could not find the alphacode repository directory for selfdev test"
-                )
+                anyhow::anyhow!("Could not find the megacode repository directory for selfdev test")
             })?;
         let requested_source = SelfDevTool::requested_source_state(&repo_dir)?;
         #[cfg(windows)]
-        let shell_program = crate::alphacode_base::platform::git_bash_path()
+        let shell_program = crate::megacode_base::platform::git_bash_path()
             .map(|path| path.to_string_lossy().into_owned())
             .ok_or_else(|| {
                 anyhow::anyhow!(
@@ -1167,10 +1165,10 @@ mod desktop_binary_tests {
     #[test]
     fn each_desktop_build_validates_its_own_binary() {
         let desktop2 = SelfDevTool::desktop_binary_name(&command(
-            "scripts/dev_cargo.sh build --profile selfdev -p alphacode-desktop2 --bin alphacode-desktop2",
+            "scripts/dev_cargo.sh build --profile selfdev -p megacode-desktop2 --bin megacode-desktop2",
         ));
         assert!(
-            desktop2.is_some_and(|name| name.starts_with("alphacode-desktop2")),
+            desktop2.is_some_and(|name| name.starts_with("megacode-desktop2")),
             "desktop2 build resolved to {desktop2:?}"
         );
     }
@@ -1180,8 +1178,8 @@ mod desktop_binary_tests {
     #[test]
     fn tui_and_combined_builds_are_not_desktop_only() {
         for display in [
-            "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode",
-            "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode -p alphacode-desktop2",
+            "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode",
+            "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode -p megacode-desktop2",
         ] {
             assert_eq!(
                 SelfDevTool::desktop_binary_name(&command(display)),

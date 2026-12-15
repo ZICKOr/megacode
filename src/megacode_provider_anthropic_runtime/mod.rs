@@ -1,13 +1,13 @@
 //! Direct Anthropic Messages API provider runtime (OAuth subscription + API
 //! key, SSE streaming, service tiers, reasoning efforts), moved out of
-//! `alphacode-base` so provider edits compile only this crate plus a binary
+//! `megacode-base` so provider edits compile only this crate plus a binary
 //! relink instead of rebuilding the base -> app-core -> tui spine. The
 //! binary's composition root registers [`AnthropicProvider`] with
-//! `crate::alphacode_base::provider::external` at startup.
+//! `crate::megacode_base::provider::external` at startup.
 //!
 //! Pure header/attribution helpers that base's usage/sidecar code needs
 //! (`apply_oauth_attribution_headers`, `CLAUDE_CLI_USER_AGENT`, API-key
-//! loading, cache-TTL toggles) stay in `crate::alphacode_base::provider::anthropic`;
+//! loading, cache-TTL toggles) stay in `crate::megacode_base::provider::anthropic`;
 //! this crate re-uses them from there.
 
 //! Direct Anthropic API provider
@@ -15,22 +15,22 @@
 //! Uses the Anthropic Messages API directly without the Python SDK.
 //! This provides better control and eliminates the Python dependency.
 
-use crate::alphacode_base::auth;
-use crate::alphacode_base::auth::oauth;
-use crate::alphacode_provider_core::{EventStream, NativeToolResultSender, Provider};
+use crate::megacode_base::auth;
+use crate::megacode_base::auth::oauth;
+use crate::megacode_provider_core::{EventStream, NativeToolResultSender, Provider};
 fn oauth_beta_headers(model: &str) -> &'static str {
-    crate::alphacode_provider_core::anthropic_oauth_beta_headers(model)
+    crate::megacode_provider_core::anthropic_oauth_beta_headers(model)
 }
 
-use crate::alphacode_base::provider::anthropic::{
+use crate::megacode_base::provider::anthropic::{
     AVAILABLE_MODELS, AnthropicCredentialMode, CLAUDE_CLI_USER_AGENT,
     apply_oauth_attribution_headers, is_cache_ttl_1h, load_anthropic_api_key,
 };
-use crate::alphacode_message_types::{Message, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_anthropic::{
+use crate::megacode_message_types::{Message, StreamEvent, ToolDefinition};
+use crate::megacode_provider_anthropic::{
     ApiMessage, ApiMetadata, ApiOutputConfig, ApiRequest, ApiSystem, ApiThinking, ApiTool,
 };
-use crate::alphacode_provider_core::{
+use crate::megacode_provider_core::{
     anthropic_is_1m_model as is_1m_model,
     anthropic_map_tool_name_from_oauth as map_tool_name_from_oauth,
     anthropic_strip_1m_suffix as strip_1m_suffix,
@@ -84,7 +84,7 @@ struct OAuthClientMetadata {
 }
 
 fn load_official_claude_client_metadata() -> OAuthClientMetadata {
-    let path = match crate::alphacode_base::storage::user_home_path(".claude.json") {
+    let path = match crate::megacode_base::storage::user_home_path(".claude.json") {
         Ok(path) => path,
         Err(_) => return OAuthClientMetadata::default(),
     };
@@ -129,7 +129,7 @@ fn oauth_request_metadata(session_id: &str) -> ApiMetadata {
 }
 
 /// Quality-first default shared with model routing and first-run selection.
-const DEFAULT_MODEL: &str = crate::alphacode_provider_core::DEFAULT_CLAUDE_MODEL;
+const DEFAULT_MODEL: &str = crate::megacode_provider_core::DEFAULT_CLAUDE_MODEL;
 
 /// API version header
 const API_VERSION: &str = "2023-06-01";
@@ -156,7 +156,7 @@ pub struct AnthropicProvider {
     /// Cached OAuth credentials (None if using API key)
     credentials: Arc<RwLock<Option<CachedCredentials>>>,
     credential_mode: Arc<RwLock<AnthropicCredentialMode>>,
-    /// Explicit `ALPHACODE_ANTHROPIC_MAX_TOKENS` override. When unset, the output
+    /// Explicit `MEGACODE_ANTHROPIC_MAX_TOKENS` override. When unset, the output
     /// budget is derived per model so newer generations are not clamped to the
     /// legacy 32K default.
     max_tokens_override: Option<u32>,
@@ -165,7 +165,7 @@ pub struct AnthropicProvider {
 
 impl AnthropicProvider {
     fn is_usage_exhausted() -> bool {
-        let usage = crate::alphacode_base::usage::get_sync();
+        let usage = crate::megacode_base::usage::get_sync();
         usage.last_error.is_none()
             && !usage.is_stale()
             && usage.five_hour >= 0.99
@@ -187,9 +187,9 @@ impl AnthropicProvider {
     /// The `claude` login provider is specifically the OAuth/subscription path,
     /// while `claude-api` is the API-key path. The doctor must test the path
     /// implied by the provider id under test, regardless of what
-    /// `ALPHACODE_RUNTIME_PROVIDER` happens to be in the current process (e.g. a
+    /// `MEGACODE_RUNTIME_PROVIDER` happens to be in the current process (e.g. a
     /// self-dev session may have it set to `claude-api`). This also updates
-    /// `ALPHACODE_RUNTIME_PROVIDER` so any provider instances the probes build
+    /// `MEGACODE_RUNTIME_PROVIDER` so any provider instances the probes build
     /// afterwards inherit the same mode. Errors if the requested credential is
     /// not available, so the doctor can record a clear AUTH failure.
     pub fn pin_credential_mode_for_doctor(&self, oauth: bool) -> Result<()> {
@@ -213,20 +213,18 @@ impl AnthropicProvider {
             anyhow::bail!("resolved an empty Anthropic access token");
         }
         let catalog = if is_oauth {
-            crate::alphacode_base::provider::fetch_anthropic_model_catalog_oauth(&token).await?
+            crate::megacode_base::provider::fetch_anthropic_model_catalog_oauth(&token).await?
         } else {
-            crate::alphacode_base::provider::fetch_anthropic_model_catalog(&token).await?
+            crate::megacode_base::provider::fetch_anthropic_model_catalog(&token).await?
         };
         // Persist so the rest of the process benefits from the warm catalog,
         // exactly like the runtime's own prefetch.
-        crate::alphacode_base::provider::persist_anthropic_model_catalog(&catalog);
+        crate::megacode_base::provider::persist_anthropic_model_catalog(&catalog);
         if !catalog.context_limits.is_empty() {
-            crate::alphacode_base::provider::populate_context_limits(
-                catalog.context_limits.clone(),
-            );
+            crate::megacode_base::provider::populate_context_limits(catalog.context_limits.clone());
         }
         if !catalog.available_models.is_empty() {
-            crate::alphacode_base::provider::populate_anthropic_models(
+            crate::megacode_base::provider::populate_anthropic_models(
                 catalog.available_models.clone(),
             );
         }
@@ -234,7 +232,7 @@ impl AnthropicProvider {
     }
 
     pub fn new() -> Self {
-        let model = std::env::var("ALPHACODE_ANTHROPIC_MODEL").unwrap_or_else(|_| {
+        let model = std::env::var("MEGACODE_ANTHROPIC_MODEL").unwrap_or_else(|_| {
             if Self::is_usage_exhausted() {
                 "claude-sonnet-4-6".to_string()
             } else {
@@ -242,10 +240,10 @@ impl AnthropicProvider {
             }
         });
 
-        let max_tokens_override = std::env::var("ALPHACODE_ANTHROPIC_MAX_TOKENS")
+        let max_tokens_override = std::env::var("MEGACODE_ANTHROPIC_MAX_TOKENS")
             .ok()
             .and_then(|v| v.trim().parse::<u32>().ok());
-        let reasoning_effort = crate::alphacode_base::config::config()
+        let reasoning_effort = crate::megacode_base::config::config()
             .provider
             .anthropic_reasoning_effort
             .as_deref()
@@ -253,13 +251,13 @@ impl AnthropicProvider {
             .map(|effort| Self::store_effort_for_model(&model, &effort));
 
         Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             model: Arc::new(std::sync::RwLock::new(model)),
             reasoning_effort: Arc::new(std::sync::RwLock::new(reasoning_effort)),
             service_tier: Arc::new(std::sync::RwLock::new(None)),
             credentials: Arc::new(RwLock::new(None)),
             credential_mode: Arc::new(RwLock::new(AnthropicCredentialMode::from_runtime_env(
-                crate::alphacode_provider_core::DualAuthProvider::Anthropic,
+                crate::megacode_provider_core::DualAuthProvider::Anthropic,
             ))),
             max_tokens_override,
             oauth_session_id: Uuid::new_v4().to_string(),
@@ -272,21 +270,21 @@ impl AnthropicProvider {
 
     fn model_supports_output_effort(model: &str) -> bool {
         // Shared capability table (with an optimistic default for unknown 5.x+
-        // generations); see `crate::alphacode_provider_core::anthropic_reasoning_caps`.
+        // generations); see `crate::megacode_provider_core::anthropic_reasoning_caps`.
         // Fable 5 verified live 2026-07-01; Sonnet 5 verified live 2026-07-07.
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).output_effort
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).output_effort
     }
 
     fn model_supports_adaptive_thinking(model: &str) -> bool {
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).adaptive_thinking
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).adaptive_thinking
     }
 
     fn model_supports_manual_thinking(model: &str) -> bool {
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).manual_thinking
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).manual_thinking
     }
 
     fn model_supports_xhigh_effort(model: &str) -> bool {
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).xhigh_effort
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).xhigh_effort
     }
 
     /// `max` effort ("absolute maximum capability with no constraints on token
@@ -294,11 +292,11 @@ impl AnthropicProvider {
     /// except Claude Opus 4.5 where manual thinking keeps `max` as an alias for
     /// the strongest supported level.
     fn model_supports_max_effort(model: &str) -> bool {
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).max_effort
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).max_effort
     }
 
     fn model_supports_reasoning_effort(model: &str) -> bool {
-        crate::alphacode_provider_core::anthropic_reasoning_caps(model).supports_reasoning_effort()
+        crate::megacode_provider_core::anthropic_reasoning_caps(model).supports_reasoning_effort()
     }
 
     fn normalize_reasoning_effort(raw: &str) -> Option<String> {
@@ -314,7 +312,7 @@ impl AnthropicProvider {
                 Some(value)
             }
             other => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Warning: Ignoring unsupported Anthropic reasoning effort '{}'; expected none|low|medium|high|xhigh|max.",
                     other
                 ));
@@ -324,7 +322,7 @@ impl AnthropicProvider {
     }
 
     fn actual_effort_for_model(model: &str, effort: &str) -> String {
-        if crate::alphacode_base::prompt::is_swarm_effort(effort) {
+        if crate::megacode_base::prompt::is_swarm_effort(effort) {
             // Swarm rungs sit above `max` on the ladder and mean "strongest
             // reasoning the model supports", so cycling upward never lowers
             // the wire effort.
@@ -353,10 +351,10 @@ impl AnthropicProvider {
     /// the chosen swarm mode. Used when persisting the user's choice; request
     /// building resolves swarm to a real effort.
     fn store_effort_for_model(model: &str, effort: &str) -> String {
-        if crate::alphacode_base::prompt::is_deep_swarm_effort(effort) {
-            crate::alphacode_base::prompt::SWARM_DEEP_EFFORT.to_string()
-        } else if crate::alphacode_base::prompt::is_swarm_effort(effort) {
-            crate::alphacode_base::prompt::SWARM_EFFORT.to_string()
+        if crate::megacode_base::prompt::is_deep_swarm_effort(effort) {
+            crate::megacode_base::prompt::SWARM_DEEP_EFFORT.to_string()
+        } else if crate::megacode_base::prompt::is_swarm_effort(effort) {
+            crate::megacode_base::prompt::SWARM_EFFORT.to_string()
         } else {
             Self::actual_effort_for_model(model, effort)
         }
@@ -449,7 +447,7 @@ impl AnthropicProvider {
     /// 128K-output models to 32K and truncate long agentic turns mid-tool-call.
     fn max_tokens_for(&self, model: &str) -> u32 {
         self.max_tokens_override.unwrap_or_else(|| {
-            crate::alphacode_provider_core::anthropic::anthropic_max_output_tokens(model)
+            crate::megacode_provider_core::anthropic::anthropic_max_output_tokens(model)
         })
     }
 
@@ -459,7 +457,7 @@ impl AnthropicProvider {
             "medium" => 4_096,
             "high" => 8_192,
             "xhigh" | "max" => 16_384,
-            e if crate::alphacode_base::prompt::is_swarm_effort(e) => 16_384,
+            e if crate::megacode_base::prompt::is_swarm_effort(e) => 16_384,
             _ => return None,
         };
         let budget = desired.min(max_tokens.saturating_sub(1));
@@ -474,9 +472,7 @@ impl AnthropicProvider {
         // `display.show_thinking` is a request to *see* the model's reasoning.
         // Anthropic only streams thinking summaries when a thinking request is
         // present, so opting into the display must also opt into generating it.
-        let show_thinking = crate::alphacode_base::config::config()
-            .display
-            .show_thinking;
+        let show_thinking = crate::megacode_base::config::config().display.show_thinking;
         self.build_reasoning_request_parts_inner(model, is_oauth, show_thinking)
     }
 
@@ -551,7 +547,7 @@ impl AnthropicProvider {
 
         // Auto mode prefers OAuth (Claude subscription), but only while those
         // credentials can actually produce a usable access token. A stale
-        // alphacode OAuth account may still deserialize successfully even after its
+        // megacode OAuth account may still deserialize successfully even after its
         // refresh token has been revoked. Treating that as "OAuth available"
         // prevented the configured API key from ever being tried and made
         // imported Claude Code sessions fail with a 401 on their first turn.
@@ -560,7 +556,7 @@ impl AnthropicProvider {
                 Ok(token) => return Ok(token),
                 Err(oauth_err) => match load_anthropic_api_key() {
                     Ok(key) => {
-                        crate::alphacode_base::logging::warn(&format!(
+                        crate::megacode_base::logging::warn(&format!(
                             "Claude OAuth is unusable in automatic credential mode ({oauth_err:#}); falling back to the configured Anthropic API key"
                         ));
                         return Ok((key, false));
@@ -594,7 +590,7 @@ impl AnthropicProvider {
             && !oauth::claude_scopes_have_inference(&fresh_creds.scopes)
         {
             anyhow::bail!(
-                "Claude OAuth credentials are missing the required user:inference scope (scopes: {}). Run `alphacode login --provider claude` to mint a fresh Claude.ai OAuth token, or import/use a fresh Claude Code login.",
+                "Claude OAuth credentials are missing the required user:inference scope (scopes: {}). Run `megacode login --provider claude` to mint a fresh Claude.ai OAuth token, or import/use a fresh Claude Code login.",
                 fresh_creds.scopes.join(" ")
             );
         }
@@ -612,11 +608,11 @@ impl AnthropicProvider {
                 &fresh_creds.refresh_token,
             ) {
                 anyhow::bail!(
-                    "Claude OAuth refresh token was previously rejected by Anthropic and cannot be refreshed. Run `alphacode login --provider claude` to mint a fresh token."
+                    "Claude OAuth refresh token was previously rejected by Anthropic and cannot be refreshed. Run `megacode login --provider claude` to mint a fresh token."
                 );
             }
 
-            crate::alphacode_base::logging::info(
+            crate::megacode_base::logging::info(
                 "OAuth token expired or expiring soon, attempting refresh...",
             );
 
@@ -629,7 +625,7 @@ impl AnthropicProvider {
             .await
             {
                 Ok(refreshed) => {
-                    crate::alphacode_base::logging::info("OAuth token refreshed successfully");
+                    crate::megacode_base::logging::info("OAuth token refreshed successfully");
 
                     // Cache the refreshed credentials
                     let mut cached = self.credentials.write().await;
@@ -642,7 +638,7 @@ impl AnthropicProvider {
                     return Ok((refreshed.access_token, true));
                 }
                 Err(e) => {
-                    crate::alphacode_base::logging::error(&format!(
+                    crate::megacode_base::logging::error(&format!(
                         "OAuth token refresh failed: {}",
                         e
                     ));
@@ -659,7 +655,7 @@ impl AnthropicProvider {
 
         if fresh_creds.expires_at <= now {
             anyhow::bail!(
-                "Claude OAuth token is expired and no usable refresh token is available. Run `alphacode login --provider claude` to refresh OAuth credentials"
+                "Claude OAuth token is expired and no usable refresh token is available. Run `megacode login --provider claude` to refresh OAuth credentials"
             );
         }
 
@@ -699,10 +695,10 @@ impl AnthropicProvider {
         // method that requests will actually use, instead of inferring it from
         // credential presence. `Auto` leaves the existing identity untouched.
         if let Some(route) =
-            mode.auth_route(crate::alphacode_provider_core::DualAuthProvider::Anthropic)
+            mode.auth_route(crate::megacode_provider_core::DualAuthProvider::Anthropic)
         {
-            crate::alphacode_base::env::set_var(
-                "ALPHACODE_RUNTIME_PROVIDER",
+            crate::megacode_base::env::set_var(
+                "MEGACODE_RUNTIME_PROVIDER",
                 route.runtime_provider_key(),
             );
         }
@@ -710,7 +706,7 @@ impl AnthropicProvider {
         // cached probe (auto-mode resolution, usage availability, account labels)
         // re-derive from the new credential choice on their next read instead of
         // lingering on a snapshot taken before the switch.
-        crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+        crate::megacode_base::auth::AuthStatus::invalidate_cached_status();
         Ok(())
     }
 
@@ -724,13 +720,13 @@ impl AnthropicProvider {
     /// Convert our Message type to Anthropic API format
     /// Also repairs dangling tool_uses by injecting synthetic tool_results
     fn format_messages(&self, messages: &[Message], is_oauth: bool) -> Vec<ApiMessage> {
-        crate::alphacode_provider_anthropic::format_messages(messages, is_oauth)
+        crate::megacode_provider_anthropic::format_messages(messages, is_oauth)
     }
 
     /// Convert tool definitions to Anthropic API format
     /// Adds cache_control to the last tool for prompt caching
     fn format_tools(&self, tools: &[ToolDefinition], is_oauth: bool) -> Vec<ApiTool> {
-        crate::alphacode_provider_anthropic::format_tools(tools, is_oauth, is_cache_ttl_1h())
+        crate::megacode_provider_anthropic::format_tools(tools, is_oauth, is_cache_ttl_1h())
     }
 }
 
@@ -750,7 +746,7 @@ fn log_anthropic_canonical_input(
     // The fingerprint is a diagnostic. Building the canonical payload copies
     // the whole request three times (DOM -> deep clone -> `json!` re-insert),
     // so bail before any of that work happens.
-    if !crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+    if !crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
         return;
     }
     let messages_value = serde_json::to_value(&request.messages).unwrap_or(Value::Null);
@@ -780,7 +776,7 @@ fn log_anthropic_canonical_input(
         .cloned()
         .unwrap_or_default();
 
-    crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+    crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
         "anthropic",
         model,
         format,
@@ -805,12 +801,12 @@ fn log_anthropic_canonical_input(
 /// behaviour.
 fn is_retryable_error(error_str: &str) -> bool {
     let lower = error_str.to_ascii_lowercase();
-    if crate::alphacode_provider_core::retry::embedded_http_status(&lower) == Some(429)
+    if crate::megacode_provider_core::retry::embedded_http_status(&lower) == Some(429)
         || lower.contains("rate_limit_error")
     {
         return false;
     }
-    if crate::alphacode_provider_core::retry::is_retryable_message(&lower) {
+    if crate::megacode_provider_core::retry::is_retryable_message(&lower) {
         return true;
     }
     // API-level server errors (SSE error events)
@@ -880,21 +876,21 @@ fn anthropic_model_quality_rank(model: &str) -> usize {
     if anthropic_model_is_retired(model) {
         return usize::MAX;
     }
-    let normalized = crate::alphacode_provider_core::model_id::strip_date_suffix(
-        &crate::alphacode_provider_core::model_id::canonical(model),
+    let normalized = crate::megacode_provider_core::model_id::strip_date_suffix(
+        &crate::megacode_provider_core::model_id::canonical(model),
     )
     .to_string();
-    crate::alphacode_provider_core::ALL_CLAUDE_MODELS
+    crate::megacode_provider_core::ALL_CLAUDE_MODELS
         .iter()
         .position(|candidate| {
-            crate::alphacode_provider_core::model_id::strip_date_suffix(
-                &crate::alphacode_provider_core::model_id::canonical(candidate),
+            crate::megacode_provider_core::model_id::strip_date_suffix(
+                &crate::megacode_provider_core::model_id::canonical(candidate),
             ) == normalized
         })
         // Curated models keep their position; unknown-but-not-retired models sort
         // just after the curated list so they only win when nothing curated is
         // available.
-        .unwrap_or(crate::alphacode_provider_core::ALL_CLAUDE_MODELS.len())
+        .unwrap_or(crate::megacode_provider_core::ALL_CLAUDE_MODELS.len())
 }
 
 /// Parse a server-recommended replacement model from a 404 body, e.g.
@@ -925,7 +921,7 @@ fn anthropic_recommended_model_from_error(error_str: &str) -> Option<String> {
         return None;
     }
     // Score each known catalog model by how many hint tokens it contains.
-    crate::alphacode_base::provider::known_anthropic_model_ids()
+    crate::megacode_base::provider::known_anthropic_model_ids()
         .into_iter()
         .filter(|candidate| !anthropic_model_is_retired(candidate))
         .map(|candidate| {
@@ -973,7 +969,7 @@ fn anthropic_fallback_model(tried: &[String], error_str: &str) -> Option<String>
     }
 
     // 2. Best available by curated quality order, skipping retired and tried.
-    crate::alphacode_base::provider::known_anthropic_model_ids()
+    crate::megacode_base::provider::known_anthropic_model_ids()
         .into_iter()
         .filter(|candidate| !already_tried(candidate) && !anthropic_model_is_retired(candidate))
         .min_by_key(|candidate| anthropic_model_quality_rank(candidate))
@@ -1023,7 +1019,7 @@ fn parse_sse_event(buffer: &mut String) -> Option<SseEvent> {
     for line in event_str.lines() {
         if let Some(rest) = line.strip_prefix("event: ") {
             event_type = rest.to_string();
-        } else if let Some(rest) = crate::alphacode_base::util::sse_data_line(line) {
+        } else if let Some(rest) = crate::megacode_base::util::sse_data_line(line) {
             data = rest.to_string();
         }
     }
@@ -1074,13 +1070,13 @@ fn process_sse_event(
             if let Ok(parsed) = serde_json::from_str::<MessageStartEvent>(&event.data) {
                 // The server echoes the model that actually served the request.
                 // Log it so we can confirm there was no silent server-side
-                // substitution (and surface it under ALPHACODE_LOG_SERVED_MODEL).
+                // substitution (and surface it under MEGACODE_LOG_SERVED_MODEL).
                 if let Some(served) = parsed.message.model.as_deref() {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Anthropic served model={}",
                         served
                     ));
-                    if std::env::var("ALPHACODE_LOG_SERVED_MODEL").is_ok() {
+                    if std::env::var("MEGACODE_LOG_SERVED_MODEL").is_ok() {
                         eprintln!("[anthropic] served model={served}");
                     }
                     // Anthropic can silently alias an unavailable/retired model
@@ -1094,7 +1090,7 @@ fn process_sse_event(
                         && served_base != state.requested_model_base
                     {
                         state.warned_model_substitution = true;
-                        crate::alphacode_base::logging::warn(&format!(
+                        crate::megacode_base::logging::warn(&format!(
                             "Anthropic served a DIFFERENT model than requested: requested '{}', served '{}'. The requested model is likely unavailable and is being substituted server-side.",
                             state.requested_model_base, served_base
                         ));
@@ -1112,11 +1108,11 @@ fn process_sse_event(
                     state.cache_creation_input_tokens =
                         usage.cache_creation_input_tokens.map(|t| t as u64);
                     if let Some(tier) = usage.service_tier.as_deref() {
-                        crate::alphacode_base::logging::info(&format!(
+                        crate::megacode_base::logging::info(&format!(
                             "Anthropic granted service_tier={}",
                             tier
                         ));
-                        if std::env::var("ALPHACODE_LOG_SERVICE_TIER").is_ok() {
+                        if std::env::var("MEGACODE_LOG_SERVICE_TIER").is_ok() {
                             eprintln!("[anthropic] granted service_tier={tier}");
                         }
                     }
@@ -1159,7 +1155,7 @@ fn process_sse_event(
                         // Newer/unsupported block type. Parsing succeeded, so
                         // the rest of the stream stays intact; there is simply
                         // nothing for this build to surface.
-                        crate::alphacode_base::logging::warn(
+                        crate::megacode_base::logging::warn(
                             "Anthropic stream sent an unrecognized content_block_start type; ignoring the block",
                         );
                     }
@@ -1218,11 +1214,11 @@ fn process_sse_event(
             // downstream consumers (the TUI stall guard) need to see *some*
             // event to know the stream is alive (issue #451).
             events.push(StreamEvent::ConnectionPhase {
-                phase: crate::alphacode_message_types::ConnectionPhase::Streaming,
+                phase: crate::megacode_message_types::ConnectionPhase::Streaming,
             });
         }
         "error" => {
-            crate::alphacode_base::logging::error(&format!(
+            crate::megacode_base::logging::error(&format!(
                 "Anthropic stream error: {}",
                 event.data
             ));
@@ -1244,7 +1240,7 @@ fn process_sse_event(
 // ============================================================================
 
 fn build_system_param(system: &str, is_oauth: bool) -> Option<ApiSystem> {
-    crate::alphacode_provider_anthropic::build_system_param(system, is_oauth, is_cache_ttl_1h())
+    crate::megacode_provider_anthropic::build_system_param(system, is_oauth, is_cache_ttl_1h())
 }
 
 fn build_system_param_split(
@@ -1252,7 +1248,7 @@ fn build_system_param_split(
     dynamic_part: &str,
     is_oauth: bool,
 ) -> Option<ApiSystem> {
-    crate::alphacode_provider_anthropic::build_system_param_split(
+    crate::megacode_provider_anthropic::build_system_param_split(
         static_part,
         dynamic_part,
         is_oauth,
@@ -1261,7 +1257,7 @@ fn build_system_param_split(
 }
 
 fn format_messages_with_identity(messages: Vec<ApiMessage>, is_oauth: bool) -> Vec<ApiMessage> {
-    crate::alphacode_provider_anthropic::format_messages_with_identity(
+    crate::megacode_provider_anthropic::format_messages_with_identity(
         messages,
         is_oauth,
         is_cache_ttl_1h(),

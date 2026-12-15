@@ -38,7 +38,7 @@ fn normal_questions_submit_without_becoming_pasted_content() {
 
 #[test]
 fn control_v_terminal_delivery_collapses_like_alt_v() {
-    use crate::alphacode_tui::bus::{
+    use crate::megacode_tui::bus::{
         ClipboardPasteCompleted, ClipboardPasteContent, ClipboardPasteKind,
     };
 
@@ -87,7 +87,7 @@ fn pasting_matching_text_does_not_silently_discard_the_paste() {
 
 #[test]
 fn control_v_does_not_duplicate_a_terminal_paste_token() {
-    use crate::alphacode_tui::bus::{
+    use crate::megacode_tui::bus::{
         ClipboardPasteCompleted, ClipboardPasteContent, ClipboardPasteKind,
     };
     let mut app = create_test_app();
@@ -110,7 +110,7 @@ fn bare_enter_immediately_after_paste_does_not_submit() {
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
     let mut app = create_test_app();
-    crate::alphacode_tui::tui::app::input::handle_paste(&mut app, "hello world\n".to_string());
+    crate::megacode_tui::tui::app::input::handle_paste(&mut app, "hello world\n".to_string());
     assert_eq!(app.input, "[pasted content]");
 
     app.handle_key_press_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
@@ -127,7 +127,7 @@ fn bare_enter_immediately_after_paste_does_not_submit() {
     // A later, human-timed Enter still submits.  Expire only the timestamp so
     // this also catches a regression where `Event::Paste` leaves the
     // in-flight flag set forever.
-    crate::alphacode_tui::tui::app::input::paste_guard_expire_trailing_window_for_test();
+    crate::megacode_tui::tui::app::input::paste_guard_expire_trailing_window_for_test();
     app.handle_key_press_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
         .unwrap();
     assert!(app.input.is_empty(), "later Enter should submit normally");
@@ -237,7 +237,7 @@ fn repeated_continuations_build_a_multi_line_draft() {
 
 #[test]
 fn bracketed_paste_is_one_draft_in_local_remote_and_streaming_modes() {
-    use crate::alphacode_tui::tui::terminal_events::ImmediateEvents;
+    use crate::megacode_tui::tui::terminal_events::ImmediateEvents;
     use crossterm::event::{Event, KeyEvent};
     use futures::StreamExt;
     let text = "x\n".to_owned() + &"next line 世界 👩‍💻\n".repeat(200);
@@ -253,7 +253,7 @@ fn bracketed_paste_is_one_draft_in_local_remote_and_streaming_modes() {
             };
             let runtime = tokio::runtime::Runtime::new().unwrap();
             let _entered = runtime.enter();
-            let mut connection = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+            let mut connection = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
             runtime.block_on(async {
                 let events = vec![Ok::<_, std::io::Error>(Event::Paste(text.clone()))];
                 let mut source = ImmediateEvents::from_source(futures::stream::iter(events));
@@ -295,7 +295,7 @@ fn bracketed_paste_is_one_draft_in_local_remote_and_streaming_modes() {
 
 #[test]
 fn control_v_clipboard_and_native_chunks_reconcile_in_either_order() {
-    use crate::alphacode_tui::bus::{
+    use crate::megacode_tui::bus::{
         ClipboardPasteCompleted, ClipboardPasteContent, ClipboardPasteKind,
     };
     let chunks = ["first\n", "second 世界\n", "third\n"];
@@ -648,11 +648,11 @@ fn regression_fallback_resend_distinguishes_drafts_with_identical_tokens() {
     for new_draft in [false, true] {
         let mut app = create_test_app();
         app.is_remote = true;
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote.mark_history_loaded();
         app.handle_paste("failed payload".into());
         let prepared = input::take_prepared_input(&mut app);
-        app.pending_fallback_resend = Some(crate::alphacode_tui::tui::app::FallbackResendPayload {
+        app.pending_fallback_resend = Some(crate::megacode_tui::tui::app::FallbackResendPayload {
             content: prepared.expanded.clone(),
             images: Vec::new(),
             is_system: false,
@@ -686,11 +686,11 @@ fn regression_failed_fallback_switch_restores_its_owned_paste() {
     let _guard = rt.enter();
     let mut app = create_test_app();
     app.is_remote = true;
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
     app.handle_paste("fallback payload".into());
     let prepared = input::take_prepared_input(&mut app);
-    app.pending_fallback_resend = Some(crate::alphacode_tui::tui::app::FallbackResendPayload {
+    app.pending_fallback_resend = Some(crate::megacode_tui::tui::app::FallbackResendPayload {
         content: prepared.expanded,
         images: Vec::new(),
         is_system: false,

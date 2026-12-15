@@ -4,7 +4,7 @@ use super::helpers::{
     model_entry_saved_spec,
 };
 use super::*;
-use crate::alphacode_tui::tui::{
+use crate::megacode_tui::tui::{
     AgentModelTarget, InlineInteractiveState, PickerAction, PickerEntry, PickerKind, PickerOption,
 };
 
@@ -77,7 +77,7 @@ impl App {
     }
 
     fn open_auth_provider_picker_inline(&mut self, logout: bool) {
-        let status = crate::alphacode_base::auth::AuthStatus::check_fast();
+        let status = crate::megacode_base::auth::AuthStatus::check_fast();
         let providers = crate::provider_catalog::tui_login_providers();
         let mut models = providers
             .into_iter()
@@ -94,7 +94,7 @@ impl App {
                 let assessment = status.assessment_for_provider(provider);
                 let auth_state = assessment.state;
                 let state_label = match auth_state {
-                    crate::alphacode_base::auth::AuthState::Available => {
+                    crate::megacode_base::auth::AuthState::Available => {
                         if matches!(
                             provider.target,
                             crate::provider_catalog::LoginProviderTarget::AutoImport
@@ -104,8 +104,8 @@ impl App {
                             "configured"
                         }
                     }
-                    crate::alphacode_base::auth::AuthState::Expired => "attention",
-                    crate::alphacode_base::auth::AuthState::NotConfigured => "setup",
+                    crate::megacode_base::auth::AuthState::Expired => "attention",
+                    crate::megacode_base::auth::AuthState::NotConfigured => "setup",
                 };
                 PickerEntry {
                     name: provider.display_name.to_string(),
@@ -123,7 +123,7 @@ impl App {
                         PickerAction::Login(provider)
                     },
                     selected_option: 0,
-                    is_current: auth_state == crate::alphacode_base::auth::AuthState::Available,
+                    is_current: auth_state == crate::megacode_base::auth::AuthState::Available,
                     is_default: false,
                     is_favorite: false,
                     recommended: provider.recommended,

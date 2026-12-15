@@ -203,6 +203,29 @@ impl Bridge {
                 let res = self.doctor().await;
                 json!({"ok": res["ok"], "action": "slash_command", "command": cmd, "kind": "doctor", "data": res})
             }
+            "/update" => {
+                match tokio::task::spawn_blocking(crate::update::run_update_blocking).await {
+                    Ok(Ok(outcome)) => json!({
+                        "ok": true,
+                        "action": "slash_command",
+                        "command": cmd,
+                        "kind": "update",
+                        "data": outcome.message(),
+                    }),
+                    Ok(Err(error)) => json!({
+                        "ok": false,
+                        "action": "slash_command",
+                        "command": cmd,
+                        "error": format!("Update failed: {error:#}"),
+                    }),
+                    Err(error) => json!({
+                        "ok": false,
+                        "action": "slash_command",
+                        "command": cmd,
+                        "error": format!("Update task failed: {error}"),
+                    }),
+                }
+            }
             "/config" => {
                 let res = if let Some(kv) = rest.strip_prefix("set ")
                     && let Some((k, v)) = kv.split_once(' ')

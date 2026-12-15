@@ -31,14 +31,14 @@ mod usage_render;
 use super::info_widget_overview::{InfoPageKind, MAX_TODO_LINES, compute_page_layout};
 use super::known_context_limit;
 use super::workspace_map::VisibleWorkspaceRow;
-use crate::alphacode_tui::ambient::AmbientStatus;
-pub use crate::alphacode_tui::memory_types::{
+use crate::megacode_tui::ambient::AmbientStatus;
+pub use crate::megacode_tui::memory_types::{
     InjectedMemoryItem, MemoryActivity, MemoryEvent, MemoryEventKind, MemoryState, PipelineState,
     StepResult, StepStatus,
 };
-use crate::alphacode_tui::prompt::ContextInfo;
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
-use crate::alphacode_tui::todo::TodoItem;
+use crate::megacode_tui::prompt::ContextInfo;
+use crate::megacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui::todo::TodoItem;
 use memory_render::{render_memory_expanded, render_memory_widget};
 use ratatui::{
     prelude::*,
@@ -573,7 +573,7 @@ impl MemoryInfo {
     }
 }
 
-pub use crate::alphacode_tui_mermaid::DiagramInfo;
+pub use crate::megacode_tui_mermaid::DiagramInfo;
 
 /// Git repository status for the info widget
 #[derive(Debug, Clone)]
@@ -1567,10 +1567,10 @@ fn render_single_widget(frame: &mut Frame, placement: &WidgetPlacement, data: &I
     // Unified border style using the refreshed palette for consistency
     // across all widget frames. Uses a subtle, professional border that
     // blends with the dark theme.
-    let border_color = crate::alphacode_tui_style::theme::border_color();
+    let border_color = crate::megacode_tui_style::theme::border_color();
     let mut block = Block::default()
         .borders(Borders::ALL)
-        .border_type(crate::alphacode_tui_style::Radius::Card.to_border_type())
+        .border_type(crate::megacode_tui_style::Radius::Card.to_border_type())
         .border_style(Style::default().fg(border_color));
 
     // Widget titles unify on palette roles and single-width marks.
@@ -1582,7 +1582,7 @@ fn render_single_widget(frame: &mut Frame, placement: &WidgetPlacement, data: &I
     // double-width glyph in a one-row border title shifts everything after it
     // and can invalidate ratatui's cell-width cache mid-frame; the geometric
     // marks below are all one cell and one colour role.
-    use crate::alphacode_tui_style::{Role, role_color};
+    use crate::megacode_tui_style::{Role, role_color};
     let title_style = |_role: Role| Style::default().fg(role_color(Role::Accent)).bold();
 
     match placement.kind {
@@ -1730,7 +1730,7 @@ fn overview_tab_bar(
     selected: InfoPageKind,
     todos_are_swarm_plan: bool,
 ) -> (Line<'static>, Vec<(InfoPageKind, Rect)>) {
-    use crate::alphacode_tui_style::{Role, role_color};
+    use crate::megacode_tui_style::{Role, role_color};
 
     let mut spans = Vec::new();
     let mut targets = Vec::new();
@@ -2025,7 +2025,7 @@ fn render_context_widget(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static
         Some(ContextReading::Updating) => {
             return vec![Line::styled(
                 "Context updating",
-                Style::default().fg(crate::alphacode_tui_style::theme::warning_color()),
+                Style::default().fg(crate::megacode_tui_style::theme::warning_color()),
             )];
         }
         None => return Vec::new(),
@@ -2287,7 +2287,7 @@ fn push_wrapped_identity(
     if text_width == 0 {
         lines.push(Line::from(Span::styled(
             truncate_smart(&format!("{label}{text}"), width),
-            Style::default().fg(crate::alphacode_tui_style::theme::accent_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::accent_color()),
         )));
         return;
     }
@@ -2306,12 +2306,12 @@ fn push_wrapped_identity(
             lines.push(Line::from(vec![
                 Span::styled(
                     label,
-                    Style::default().fg(crate::alphacode_tui_style::theme::muted_text_color()),
+                    Style::default().fg(crate::megacode_tui_style::theme::muted_text_color()),
                 ),
                 Span::styled(
                     part,
                     Style::default()
-                        .fg(crate::alphacode_tui_style::theme::header_name_color())
+                        .fg(crate::megacode_tui_style::theme::header_name_color())
                         .bold(),
                 ),
             ]));
@@ -2321,7 +2321,7 @@ fn push_wrapped_identity(
                 Span::styled(
                     part,
                     Style::default()
-                        .fg(crate::alphacode_tui_style::theme::header_name_color())
+                        .fg(crate::megacode_tui_style::theme::header_name_color())
                         .bold(),
                 ),
             ]));
@@ -2345,10 +2345,10 @@ fn render_sections(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static>> {
     {
         lines.push(Line::from(Span::styled(
             truncate_smart(dir, usize::from(inner.width)),
-            Style::default().fg(crate::alphacode_tui_style::theme::muted_text_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::muted_text_color()),
         )));
     } else if let Some(model) = &data.model {
-        let mut label = crate::alphacode_tui::tui::session_facts::pretty_model(model);
+        let mut label = crate::megacode_tui::tui::session_facts::pretty_model(model);
         if let Some(provider) = data
             .provider_name
             .as_deref()
@@ -2361,7 +2361,7 @@ fn render_sections(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static>> {
         lines.push(Line::from(Span::styled(
             truncate_smart(&label, inner.width as usize),
             Style::default()
-                .fg(crate::alphacode_tui_style::theme::header_name_color())
+                .fg(crate::megacode_tui_style::theme::header_name_color())
                 .bold(),
         )));
     }
@@ -2404,7 +2404,7 @@ fn render_sections(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static>> {
     if lines.is_empty() {
         lines.push(Line::from(Span::styled(
             truncate_smart("Waiting for session details", usize::from(inner.width)),
-            Style::default().fg(crate::alphacode_tui_style::theme::muted_text_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::muted_text_color()),
         )));
     }
 
@@ -2554,9 +2554,9 @@ fn render_overview_telemetry(data: &InfoWidgetData, width: u16) -> Option<Line<'
     Some(Line::from(Span::styled(
         label,
         Style::default().fg(if alert {
-            crate::alphacode_tui_style::theme::warning_color()
+            crate::megacode_tui_style::theme::warning_color()
         } else {
-            crate::alphacode_tui_style::theme::muted_text_color()
+            crate::megacode_tui_style::theme::muted_text_color()
         }),
     )))
 }

@@ -133,7 +133,7 @@ impl Tool for QuestionTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tool_core::ToolExecutionMode;
+    use crate::megacode_tool_core::ToolExecutionMode;
 
     #[tokio::test]
     async fn question_tool_formats_structured_card_without_stdin() {

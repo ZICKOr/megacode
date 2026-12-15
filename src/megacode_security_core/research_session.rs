@@ -367,14 +367,12 @@ impl ResearchSession {
 
     /// Where this session's checkpoint lives inside a workspace root.
     pub fn checkpoint_path(root: &Path) -> PathBuf {
-        root.join(".alphacode")
-            .join("research")
-            .join("session.json")
+        root.join(".megacode").join("research").join("session.json")
     }
 
     /// Where the human-readable findings ledger is exported.
     pub fn ledger_path(root: &Path) -> PathBuf {
-        root.join(".alphacode").join("research").join("FINDINGS.md")
+        root.join(".megacode").join("research").join("FINDINGS.md")
     }
 
     /// Checkpoint atomically: write to a sibling temp file, then rename over
@@ -843,9 +841,9 @@ pub(crate) fn write_private_atomic(path: &Path, bytes: &[u8]) -> std::io::Result
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "artifact has no parent")
     })?;
     std::fs::create_dir_all(parent)?;
-    crate::alphacode_core::fs::set_directory_permissions_owner_only(parent)?;
+    crate::megacode_core::fs::set_directory_permissions_owner_only(parent)?;
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
-    crate::alphacode_core::fs::set_permissions_owner_only(temporary.path())?;
+    crate::megacode_core::fs::set_permissions_owner_only(temporary.path())?;
     temporary.write_all(bytes)?;
     temporary.as_file().sync_all()?;
     temporary.persist(path).map_err(|error| error.error)?;
@@ -897,15 +895,15 @@ impl std::error::Error for SessionLoadError {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::VulnerabilityClass;
-    use crate::alphacode_security_core::source_integrity::{
+    use crate::megacode_security_core::finding::VulnerabilityClass;
+    use crate::megacode_security_core::source_integrity::{
         CloneHealth, EligibilityVerdict, NegativeControl, RepositoryEligibility, SourceChannel,
         SourceObservation,
     };
 
     fn temp_root() -> PathBuf {
         let dir = tempfile::Builder::new()
-            .prefix("alphacode-session-")
+            .prefix("megacode-session-")
             .tempdir()
             .expect("temp dir");
         let path = dir.path().to_path_buf();
@@ -1049,12 +1047,12 @@ mod tests {
         for _ in 0..7 {
             finding.advance("walk".into()).expect("allowed");
         }
-        finding.stage = crate::alphacode_security_core::finding::FindingStage::ConfirmedFinding;
+        finding.stage = crate::megacode_security_core::finding::FindingStage::ConfirmedFinding;
         finding
             .stage_history
-            .push(crate::alphacode_security_core::finding::StageTransition {
-                from: Some(crate::alphacode_security_core::finding::FindingStage::ProgramCheck),
-                to: crate::alphacode_security_core::finding::FindingStage::ConfirmedFinding,
+            .push(crate::megacode_security_core::finding::StageTransition {
+                from: Some(crate::megacode_security_core::finding::FindingStage::ProgramCheck),
+                to: crate::megacode_security_core::finding::FindingStage::ConfirmedFinding,
                 timestamp: Utc::now().to_rfc3339(),
                 reason: "proof verified (test)".into(),
             });
@@ -1069,7 +1067,7 @@ mod tests {
     fn ledger_lists_candidates_separately_from_confirmed() {
         let mut session = ResearchSession::new("s1", "objective");
         let mut confirmed = sample_finding("f-confirmed");
-        confirmed.stage = crate::alphacode_security_core::finding::FindingStage::ConfirmedFinding;
+        confirmed.stage = crate::megacode_security_core::finding::FindingStage::ConfirmedFinding;
         session.add_finding(confirmed);
         session.add_finding(sample_finding("f-candidate"));
 

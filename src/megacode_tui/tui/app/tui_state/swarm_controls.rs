@@ -142,7 +142,7 @@ impl App {
             return;
         }
         let order =
-            crate::alphacode_tui::tui::info_widget::swarm_gallery::members_display_order(&members);
+            crate::megacode_tui::tui::info_widget::swarm_gallery::members_display_order(&members);
         let idx = self.swarm_panel_selected.min(order.len().saturating_sub(1));
         let Some(session_id) = order.get(idx).cloned() else {
             self.set_status_notice("No swarm agent selected");
@@ -154,9 +154,9 @@ impl App {
             .and_then(|m| m.friendly_name.clone())
             .unwrap_or_else(|| session_id.chars().take(8).collect());
 
-        let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("alphacode"));
+        let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("megacode"));
         let cwd = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-        match crate::alphacode_app_core::session_launch::spawn_resume_in_new_terminal(
+        match crate::megacode_app_core::session_launch::spawn_resume_in_new_terminal(
             &exe,
             &session_id,
             &cwd,
@@ -201,7 +201,7 @@ pub(crate) fn swarm_panel_action_for_key(
     // macOS Option+letter often arrives as a transformed glyph with no ALT
     // modifier; normalize through the shared shortcut helper.
     let macos_letter =
-        crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
     match code {
         KeyCode::Down | KeyCode::Char('j') if alt => Some(SwarmPanelAction::SelectNext),
         KeyCode::Up | KeyCode::Char('k') if alt => Some(SwarmPanelAction::SelectPrev),

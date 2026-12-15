@@ -6,7 +6,7 @@ fn ctrl_end_resumes_tail_follow_and_keeps_the_draft_in_every_mode() {
     let _render_lock = scroll_render_test_lock();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let mut app = create_test_app();
     app.input = "first line\nsecond line".into();
     app.cursor_pos = 2;
@@ -39,13 +39,13 @@ fn test_history_anchor_keeps_distance_from_bottom_after_prepend() {
 
     // Render at a scrolled-up position so the statics reflect a real frame.
     render_and_snap(&app, &mut terminal);
-    let total_before = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
+    let total_before = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
     assert!(total_before > 0, "expected a rendered transcript");
 
     app.scroll_offset = 4;
     app.auto_scroll_paused = true;
     render_and_snap(&app, &mut terminal);
-    let total_before = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
+    let total_before = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
 
     // Simulate the reader sitting 4 lines from the top: capture an anchor as if a
     // load were triggered, then "prepend" by growing the transcript.
@@ -75,14 +75,14 @@ fn test_history_anchor_keeps_distance_from_bottom_after_prepend() {
     app.bump_display_messages_version();
     render_and_snap(&app, &mut terminal);
 
-    let total_after = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
+    let total_after = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
     assert!(
         total_after > total_before,
         "prepend should grow the transcript ({} -> {})",
         total_before,
         total_after
     );
-    let resolved = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+    let resolved = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
     let distance_after = total_after.saturating_sub(resolved);
     assert_eq!(
         distance_after, expected_from_bottom,
@@ -127,7 +127,7 @@ fn test_history_anchor_reconciles_into_scroll_offset_after_render() {
     );
     app.bump_display_messages_version();
     render_and_snap(&app, &mut terminal);
-    let resolved = crate::alphacode_tui::tui::ui::last_resolved_chat_scroll();
+    let resolved = crate::megacode_tui::tui::ui::last_resolved_chat_scroll();
 
     assert!(
         app.reconcile_history_anchor(),

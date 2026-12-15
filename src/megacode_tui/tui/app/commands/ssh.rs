@@ -85,7 +85,7 @@ pub(super) fn begin_ssh_target_prompt(app: &mut App, name: &str) {
     app.push_display_message(DisplayMessage::system(format!(
         "SSH setup: {}
 
-Step 1/4: Tell Alphacode where to connect.
+Step 1/4: Tell Megacode where to connect.
 
 Enter only the SSH target, meaning the part after ssh:
 
@@ -94,9 +94,9 @@ Enter only the SSH target, meaning the part after ssh:
 You can also enter an SSH config alias like school.
 
 Security model
-  - Alphacode stores this host/user target so you can run /ssh {} later.
-  - Alphacode does not ask for or store your SSH password.
-  - If a password is needed, it will be typed into your system ssh prompt, not into Alphacode.
+  - Megacode stores this host/user target so you can run /ssh {} later.
+  - Megacode does not ask for or store your SSH password.
+  - If a password is needed, it will be typed into your system ssh prompt, not into Megacode.
 
 Type cancel to stop setup.",
         name, name
@@ -116,7 +116,7 @@ Start with:
 
   /ssh school
 
-Alphacode will ask for the SSH target, then use your system SSH client for authentication. Alphacode never stores SSH passwords."
+Megacode will ask for the SSH target, then use your system SSH client for authentication. Megacode never stores SSH passwords."
                     .to_string(),
             ));
         }
@@ -139,7 +139,7 @@ Alphacode will ask for the SSH target, then use your system SSH client for authe
                     .to_string(),
             );
             lines.push("".to_string());
-            lines.push("Security: Alphacode stores targets only, never SSH passwords.".to_string());
+            lines.push("Security: Megacode stores targets only, never SSH passwords.".to_string());
             app.push_display_message(DisplayMessage::system(lines.join("\n")));
         }
         Err(error) => app.push_display_message(DisplayMessage::error(format!(
@@ -162,14 +162,14 @@ pub(super) fn connect_ssh_remote(app: &mut App, profile: crate::ssh_remote::SshR
 
 Step 4/4: Connected.
 
-Alphacode verified that {} is reachable through your system SSH client.
+Megacode verified that {} is reachable through your system SSH client.
 
 What this means:
   - Authentication is handled by OpenSSH / your SSH agent.
-  - Alphacode did not see or store your password.
-  - The SSH connection setup is ready for remote Alphacode tools.
+  - Megacode did not see or store your password.
+  - The SSH connection setup is ready for remote Megacode tools.
 
-Next implementation step: start the remote Alphacode server over this verified SSH connection.",
+Next implementation step: start the remote Megacode server over this verified SSH connection.",
             profile.name, profile.ssh_target
         )));
         app.set_status_notice(format!("SSH {} connected 4/4", profile.name));
@@ -183,17 +183,17 @@ Next implementation step: start the remote Alphacode server over this verified S
 
 Step 2/4: Opening secure SSH login terminal.
 
-Alphacode could not connect without an interactive login, so it opened a separate terminal running your system ssh command.
+Megacode could not connect without an interactive login, so it opened a separate terminal running your system ssh command.
 
 What to expect in that terminal
   1. OpenSSH may ask for your password or two-factor prompt.
-  2. You type credentials into OpenSSH, not into Alphacode.
+  2. You type credentials into OpenSSH, not into Megacode.
   3. After login, SSH creates a temporary background control socket.
   4. The terminal verifies that socket before closing.
 
 Security model
-  - Alphacode cannot read what you type in the SSH terminal.
-  - Alphacode stores only the target {}.
+  - Megacode cannot read what you type in the SSH terminal.
+  - Megacode stores only the target {}.
   - Close or disconnect later with /ssh disconnect {}.",
                 profile.name, profile.ssh_target, profile.name
             )));
@@ -204,15 +204,15 @@ Security model
 
 Step 2/4: Manual login needed.
 
-Alphacode could not open a terminal automatically. Run this command yourself:
+Megacode could not open a terminal automatically. Run this command yourself:
 
   ssh -f -M -S {} -N {}
 
-Type your password into that SSH prompt if asked. Alphacode will not see or store it.",
+Type your password into that SSH prompt if asked. Megacode will not see or store it.",
             profile.name,
             crate::ssh_remote::control_socket_path(&profile.name)
                 .map(|p| p.display().to_string())
-                .unwrap_or_else(|_| "~/.alphacode/ssh-control/remote.sock".to_string()),
+                .unwrap_or_else(|_| "~/.megacode/ssh-control/remote.sock".to_string()),
             profile.ssh_target
         ))),
         Err(error) => app.push_display_message(DisplayMessage::error(format!(

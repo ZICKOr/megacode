@@ -6,7 +6,7 @@ fn harden_secret_file_permissions_sets_owner_only_modes() {
     use std::os::unix::fs::PermissionsExt;
 
     let dir = tempfile::TempDir::new().expect("create temp dir");
-    let secret_dir = dir.path().join("alphacode");
+    let secret_dir = dir.path().join("megacode");
     std::fs::create_dir_all(&secret_dir).expect("create secret dir");
 
     let secret_file = secret_dir.join("openrouter.env");
@@ -35,11 +35,11 @@ fn harden_secret_file_permissions_sets_owner_only_modes() {
 }
 
 #[test]
-fn user_home_path_uses_external_dir_under_alphacode_home() {
+fn user_home_path_uses_external_dir_under_megacode_home() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let resolved = user_home_path(".codex/auth.json").expect("resolve user home path");
     assert_eq!(
@@ -51,9 +51,9 @@ fn user_home_path_uses_external_dir_under_alphacode_home() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -73,19 +73,19 @@ fn validate_external_auth_file_rejects_symlink() {
 }
 
 #[test]
-fn app_config_dir_uses_alphacode_home_when_set() {
+fn app_config_dir_uses_megacode_home_when_set() {
     let _guard = lock_test_env();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let resolved = app_config_dir().expect("resolve app config dir");
-    assert_eq!(resolved, temp.path().join("config").join("alphacode"));
+    assert_eq!(resolved, temp.path().join("config").join("megacode"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 

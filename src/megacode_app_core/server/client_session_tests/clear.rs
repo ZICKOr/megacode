@@ -78,19 +78,19 @@ async fn handle_clear_session_replaces_runtime_handles_and_updates_shutdown_regi
     // resuming the old id cannot resurrect the leftover plan.
     crate::todo::save_todos(
         old_session_id,
-        &[crate::alphacode_task_types::TodoItem {
+        &[crate::megacode_task_types::TodoItem {
             content: "leftover work".to_string(),
             status: "pending".to_string(),
             priority: "medium".to_string(),
             id: "leftover".to_string(),
-            ..crate::alphacode_task_types::TodoItem::default()
+            ..crate::megacode_task_types::TodoItem::default()
         }],
     )?;
     crate::todo::save_plan(
         old_session_id,
-        &crate::alphacode_task_types::TodoPlan {
+        &crate::megacode_task_types::TodoPlan {
             user_intention: Some("leftover intention".to_string()),
-            ..crate::alphacode_task_types::TodoPlan::default()
+            ..crate::megacode_task_types::TodoPlan::default()
         },
     )?;
 
@@ -128,18 +128,18 @@ async fn handle_clear_session_replaces_runtime_handles_and_updates_shutdown_regi
     );
     assert_eq!(
         crate::todo::load_plan(old_session_id)?,
-        crate::alphacode_task_types::TodoPlan::default(),
+        crate::megacode_task_types::TodoPlan::default(),
         "clear must remove the old session's persisted plan"
     );
 
     old_queue
         .lock()
         .map_err(|_| anyhow!("old queue lock"))?
-        .push(crate::alphacode_agent_runtime::SoftInterruptMessage {
+        .push(crate::megacode_agent_runtime::SoftInterruptMessage {
             content: "stale queued message".to_string(),
             images: Vec::new(),
             urgent: false,
-            source: crate::alphacode_agent_runtime::SoftInterruptSource::User,
+            source: crate::megacode_agent_runtime::SoftInterruptSource::User,
         });
     old_background_signal.fire();
     old_cancel_signal.fire();

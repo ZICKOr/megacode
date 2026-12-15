@@ -3,7 +3,7 @@ fn test_handle_server_event_updates_status_detail() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::StatusDetail {
@@ -20,7 +20,7 @@ fn test_handle_server_event_transcript_replace_updates_input() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.input = "old draft".to_string();
     app.cursor_pos = app.input.len();
@@ -51,7 +51,7 @@ fn test_local_bus_dictation_completion_applies_transcript() {
     app.dictation_request_id = Some("dictation_123".to_string());
     app.dictation_target_session_id = Some(session_id.clone());
 
-    crate::alphacode_tui::tui::app::local::handle_bus_event(
+    crate::megacode_tui::tui::app::local::handle_bus_event(
         &mut app,
         Ok(crate::bus::BusEvent::DictationCompleted {
             dictation_id: "dictation_123".to_string(),
@@ -93,7 +93,7 @@ fn test_handle_server_event_swarm_status_announces_member_completion() {
     let self_id = app.session.id.clone();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let version_before = app.display_messages_version;
 
     // First snapshot: two of our workers running plus an unrelated agent.

@@ -16,7 +16,7 @@ pub(crate) fn copy_badge_alt_label() -> String {
 /// math region, moves to its top-left, invokes Handterm's native LaTeX APC, and
 /// restores the cursor where Ratatui expects it after printing one cell.
 fn handterm_native_latex_cell_symbol(source: &str, rows: u16, cols: u16) -> Option<String> {
-    let apc = crate::alphacode_tui::tui::markdown::encode_handterm_latex_apc(source)?;
+    let apc = crate::megacode_tui::tui::markdown::encode_handterm_latex_apc(source)?;
     let mut symbol = String::with_capacity(apc.len() + 32);
     symbol.push_str("\x1b[s");
     if rows > 1 {
@@ -120,7 +120,7 @@ fn resolve_tail_follow_scroll(max_scroll: usize, viewport_height: usize) -> usiz
 
 use super::selection_highlight::{highlight_line_selection, highlight_search_hits};
 pub(crate) fn truncate_line_in_place_to_width(line: &mut Line<'static>, max_width: usize) {
-    *line = crate::alphacode_tui_render::truncate_line_to_width(line, max_width);
+    *line = crate::megacode_tui_render::truncate_line_to_width(line, max_width);
 }
 
 /// Remove trailing plain spaces from a line so an appended badge sits exactly
@@ -198,7 +198,7 @@ pub(crate) fn pick_copy_badge_line(
 
 pub(crate) fn copy_badge_reserved_width(
     key: char,
-    copy_badge_ui: &crate::alphacode_tui::tui::app::CopyBadgeUiState,
+    copy_badge_ui: &crate::megacode_tui::tui::app::CopyBadgeUiState,
     now: std::time::Instant,
 ) -> usize {
     let mut reserved = copy_badge_shortcut_width();
@@ -300,7 +300,7 @@ pub(crate) fn reserve_copy_badge_margins(
     scroll: usize,
     visible_end: usize,
     badge_assignments: &[(usize, char)],
-    copy_badge_ui: &crate::alphacode_tui::tui::app::CopyBadgeUiState,
+    copy_badge_ui: &crate::megacode_tui::tui::app::CopyBadgeUiState,
     now: std::time::Instant,
 ) {
     for &(badge_line, key) in badge_assignments {
@@ -358,7 +358,7 @@ pub(super) fn draw_messages(
     if let Some(index) = app.transcript_search_index()
         && let Some(view) = app.transcript_search()
     {
-        crate::alphacode_tui::tui::transcript_search::refresh_index(
+        crate::megacode_tui::tui::transcript_search::refresh_index(
             index,
             &view.query,
             view.case_sensitive,
@@ -871,8 +871,8 @@ pub(super) fn draw_messages(
     }
 
     if let Some(range) = app.copy_selection_range().filter(|range| {
-        range.start.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat
-            && range.end.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat
+        range.start.pane == crate::megacode_tui::tui::CopySelectionPane::Chat
+            && range.end.pane == crate::megacode_tui::tui::CopySelectionPane::Chat
     }) {
         let (start, end) = if (range.start.abs_line, range.start.column)
             <= (range.end.abs_line, range.end.column)
@@ -914,7 +914,7 @@ pub(super) fn draw_messages(
     // is not painted over it (cold cache after a reload, prewarm in flight,
     // pinned mode). Video export is the one consumer that intentionally
     // scans printable markers out of the buffer, so it keeps them.
-    if !crate::alphacode_tui::tui::mermaid::is_video_export_mode() {
+    if !crate::megacode_tui::tui::mermaid::is_video_export_mode() {
         let marker_start = prepared
             .image_regions
             .partition_point(|region| region.abs_line_idx < scroll);
@@ -1000,10 +1000,10 @@ pub(super) fn draw_messages(
             let hash = region.hash;
             let total_height = region.height;
             let image_end = region.end_line;
-            let is_fit = region.render == crate::alphacode_tui_messages::ImageRegionRender::Fit;
+            let is_fit = region.render == crate::megacode_tui_messages::ImageRegionRender::Fit;
 
             if let Some(native_latex) =
-                crate::alphacode_tui::tui::markdown::handterm_native_latex_for_hash(hash)
+                crate::megacode_tui::tui::markdown::handterm_native_latex_for_hash(hash)
             {
                 // Native math writes real terminal cells rather than an overlay,
                 // so draw it only when the complete reserved region is visible.
@@ -1072,7 +1072,7 @@ pub(super) fn draw_messages(
                             // Kitty re-addresses terminal-retained pixels;
                             // other protocols crop a pre-scaled source so the
                             // visible slice never changes the image's scale.
-                            if crate::alphacode_tui::tui::mermaid::render_image_widget_fit_stable(
+                            if crate::megacode_tui::tui::mermaid::render_image_widget_fit_stable(
                                 hash,
                                 image_area,
                                 frame.buffer_mut(),
@@ -1084,7 +1084,7 @@ pub(super) fn draw_messages(
                             ) {
                                 image_area.height
                             } else {
-                                crate::alphacode_tui::tui::mermaid::render_image_widget_fit(
+                                crate::megacode_tui::tui::mermaid::render_image_widget_fit(
                                     hash,
                                     image_area,
                                     frame.buffer_mut(),
@@ -1093,7 +1093,7 @@ pub(super) fn draw_messages(
                                 )
                             }
                         } else {
-                            crate::alphacode_tui::tui::mermaid::render_image_widget(
+                            crate::megacode_tui::tui::mermaid::render_image_widget(
                                 hash,
                                 image_area,
                                 frame.buffer_mut(),
@@ -1129,7 +1129,7 @@ pub(super) fn draw_messages(
                             // skip the hidden rows instead of rescaling into the
                             // smaller visible portion on every protocol.
                             let skip_rows = (visible_start - abs_idx) as u16;
-                            if !crate::alphacode_tui::tui::mermaid::render_image_widget_fit_stable(
+                            if !crate::megacode_tui::tui::mermaid::render_image_widget_fit_stable(
                                 hash,
                                 image_area,
                                 frame.buffer_mut(),
@@ -1139,7 +1139,7 @@ pub(super) fn draw_messages(
                                 centered,
                                 true,
                             ) {
-                                crate::alphacode_tui::tui::mermaid::render_image_widget_fit(
+                                crate::megacode_tui::tui::mermaid::render_image_widget_fit(
                                     hash,
                                     image_area,
                                     frame.buffer_mut(),
@@ -1148,7 +1148,7 @@ pub(super) fn draw_messages(
                                 );
                             }
                         } else {
-                            crate::alphacode_tui::tui::mermaid::render_image_widget(
+                            crate::megacode_tui::tui::mermaid::render_image_widget(
                                 hash,
                                 image_area,
                                 frame.buffer_mut(),
@@ -1185,7 +1185,7 @@ pub(super) fn draw_messages(
                 // Only inline raster images use the prewarm pipeline; mermaid
                 // crops build their own state at draw time. In pinned mode the
                 // raster images still render in the flow, so always prefetch.
-                if region.render != crate::alphacode_tui_messages::ImageRegionRender::Fit {
+                if region.render != crate::megacode_tui_messages::ImageRegionRender::Fit {
                     continue;
                 }
                 // Skip the ones already on screen; the draw pass above warmed
@@ -1342,7 +1342,7 @@ fn pinned_todo_band_lines(
         }
     }
 
-    let msg = crate::alphacode_tui::tui::DisplayMessage::todos(payload.to_string());
+    let msg = crate::megacode_tui::tui::DisplayMessage::todos(payload.to_string());
     // Zero-copy variant: the shared render is reused instead of deep-cloning
     // every line of the card just to keep a handful of them.
     let card_lines = super::messages::get_cached_message_lines_shared(
@@ -1357,7 +1357,7 @@ fn pinned_todo_band_lines(
     // The band is a todo card visible in the viewport this frame, so the
     // side-panel Todos widget must step aside instead of showing the same
     // todos twice.
-    crate::alphacode_tui::tui::ui_todo_suppress::note_todo_card_visible();
+    crate::megacode_tui::tui::ui_todo_suppress::note_todo_card_visible();
     // Band budget: compact summary, max 6 lines so it never blocks the view.
     //
     // The minimum is 4, not 2, and the distinction is load-bearing. The budget

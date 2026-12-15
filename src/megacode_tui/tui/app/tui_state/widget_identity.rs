@@ -11,7 +11,7 @@ impl App {
 
 impl App {
     pub(super) fn configured_remote_provider_hint(&self) -> Option<String> {
-        std::env::var("ALPHACODE_PROVIDER")
+        std::env::var("MEGACODE_PROVIDER")
             .ok()
             .or_else(|| crate::config::config().provider.default_provider.clone())
             .map(|provider| provider.trim().to_string())
@@ -22,7 +22,7 @@ impl App {
 impl App {
     pub(super) fn configured_remote_model_hint(&self) -> Option<String> {
         Self::sanitize_remote_model_hint(
-            std::env::var("ALPHACODE_MODEL")
+            std::env::var("MEGACODE_MODEL")
                 .ok()
                 .or_else(|| crate::config::config().provider.default_model.clone()),
         )
@@ -42,7 +42,7 @@ impl App {
 impl App {
     /// Provider/model identity used for reasoning-effort UI decisions in remote
     /// mode. Prefers the server-reported values, falling back to the same hints
-    /// the header uses (session stub, `ALPHACODE_MODEL`, config default) so effort
+    /// the header uses (session stub, `MEGACODE_MODEL`, config default) so effort
     /// cycling works during the pre-History bootstrap window instead of
     /// reporting "not available" until the server payload settles.
     pub(in crate::megacode_tui::tui::app) fn remote_effort_identity(
@@ -202,7 +202,7 @@ impl App {
     ///   credential the next request will actually use the instant the user
     ///   switches OAuth<->API (model picker, `/account`, header toggle). That
     ///   read is in-memory and cache-free, so it never lingers on a stale
-    ///   [`AuthStatus`] snapshot (cached up to 60s) or a `ALPHACODE_RUNTIME_PROVIDER`
+    ///   [`AuthStatus`] snapshot (cached up to 60s) or a `MEGACODE_RUNTIME_PROVIDER`
     ///   pin that drifted out of sync with the provider. When the provider is in
     ///   auto mode (no explicit pin) it falls back to
     ///   [`resolve_dual_credential_auth`] -- shared with the header tag and
@@ -213,8 +213,8 @@ impl App {
     pub(super) fn dual_credential_active(
         &self,
         route: WidgetRouteInfo,
-        provider: crate::alphacode_provider_core::ActiveProvider,
-    ) -> Option<crate::alphacode_base::auth::ActiveCredential> {
+        provider: crate::megacode_provider_core::ActiveProvider,
+    ) -> Option<crate::megacode_base::auth::ActiveCredential> {
         if route.is_remote {
             if let Some(resolved) = self.remote_resolved_credential {
                 return Some(resolved.into());
@@ -229,7 +229,7 @@ impl App {
                 .session
                 .route_api_method
                 .as_deref()
-                .and_then(crate::alphacode_provider_core::AuthRoute::parse)
+                .and_then(crate::megacode_provider_core::AuthRoute::parse)
                 .filter(|auth_route| auth_route.active_provider() == provider)
                 .map(|auth_route| auth_route.resolved_credential().into());
         }
@@ -252,9 +252,9 @@ impl App {
         // the frame thread, which shows up as a periodic stall while typing.
         // `auth_status()` above already made this choice; these sibling
         // per-frame lookups must match it.
-        let auth_status = crate::alphacode_base::auth::AuthStatus::check_fast_nonblocking();
+        let auth_status = crate::megacode_base::auth::AuthStatus::check_fast_nonblocking();
         let runtime_provider = active_runtime_provider_key();
-        crate::alphacode_base::auth::resolve_dual_credential_auth(
+        crate::megacode_base::auth::resolve_dual_credential_auth(
             provider,
             &auth_status,
             runtime_provider.as_deref(),
@@ -267,15 +267,15 @@ impl App {
     pub(super) fn widget_auth_method(
         &self,
         route: WidgetRouteInfo,
-    ) -> crate::alphacode_tui::tui::info_widget::AuthMethod {
-        use crate::alphacode_tui::auth::ActiveCredential;
-        use crate::alphacode_tui::tui::info_widget::AuthMethod;
+    ) -> crate::megacode_tui::tui::info_widget::AuthMethod {
+        use crate::megacode_tui::auth::ActiveCredential;
+        use crate::megacode_tui::tui::info_widget::AuthMethod;
 
         match route.provider {
             WidgetProviderKind::Anthropic => {
                 match self.dual_credential_active(
                     route,
-                    crate::alphacode_provider_core::ActiveProvider::Claude,
+                    crate::megacode_provider_core::ActiveProvider::Claude,
                 ) {
                     Some(ActiveCredential::OAuth) => AuthMethod::AnthropicOAuth,
                     Some(ActiveCredential::ApiKey) => AuthMethod::AnthropicApiKey,
@@ -285,7 +285,7 @@ impl App {
             WidgetProviderKind::OpenAI => {
                 match self.dual_credential_active(
                     route,
-                    crate::alphacode_provider_core::ActiveProvider::OpenAI,
+                    crate::megacode_provider_core::ActiveProvider::OpenAI,
                 ) {
                     Some(ActiveCredential::OAuth) => AuthMethod::OpenAIOAuth,
                     Some(ActiveCredential::ApiKey) => AuthMethod::OpenAIApiKey,
@@ -298,7 +298,7 @@ impl App {
             // and let the local heuristics run only for local sessions.
             _ if route.is_remote => AuthMethod::Unknown,
             WidgetProviderKind::OpenCode => {
-                crate::alphacode_tui::tui::info_widget::AuthMethod::OpenCodeApiKey
+                crate::megacode_tui::tui::info_widget::AuthMethod::OpenCodeApiKey
             }
             WidgetProviderKind::OpenRouter => {
                 let runtime_provider = active_runtime_provider_key();
@@ -307,30 +307,30 @@ impl App {
                         runtime_provider.as_deref(),
                     );
                 if transport_state.is_real_openrouter() {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::OpenRouterApiKey
+                    crate::megacode_tui::tui::info_widget::AuthMethod::OpenRouterApiKey
                 } else if transport_state.accrues_user_api_key_cost() {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::ApiKey
+                    crate::megacode_tui::tui::info_widget::AuthMethod::ApiKey
                 } else {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+                    crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
                 }
             }
             WidgetProviderKind::CostBasedApiKey => {
-                crate::alphacode_tui::tui::info_widget::AuthMethod::ApiKey
+                crate::megacode_tui::tui::info_widget::AuthMethod::ApiKey
             }
             WidgetProviderKind::Copilot => {
-                crate::alphacode_tui::tui::info_widget::AuthMethod::CopilotOAuth
+                crate::megacode_tui::tui::info_widget::AuthMethod::CopilotOAuth
             }
             WidgetProviderKind::Gemini => {
                 // Per-frame: never block the render thread on a credential probe.
-                let auth_status = crate::alphacode_base::auth::AuthStatus::check_fast_nonblocking();
-                if auth_status.gemini == crate::alphacode_base::auth::AuthState::Available {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::GeminiOAuth
+                let auth_status = crate::megacode_base::auth::AuthStatus::check_fast_nonblocking();
+                if auth_status.gemini == crate::megacode_base::auth::AuthState::Available {
+                    crate::megacode_tui::tui::info_widget::AuthMethod::GeminiOAuth
                 } else {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+                    crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
                 }
             }
             WidgetProviderKind::Unknown => {
-                crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+                crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
             }
         }
     }
@@ -340,8 +340,8 @@ impl App {
     pub(super) fn widget_usage_info(
         &self,
         route: WidgetRouteInfo,
-        auth_method: crate::alphacode_tui::tui::info_widget::AuthMethod,
-    ) -> Option<crate::alphacode_tui::tui::info_widget::UsageInfo> {
+        auth_method: crate::megacode_tui::tui::info_widget::AuthMethod,
+    ) -> Option<crate::megacode_tui::tui::info_widget::UsageInfo> {
         let output_tps = if matches!(self.status, ProcessingStatus::Streaming) {
             self.compute_streaming_tps()
         } else {
@@ -365,8 +365,8 @@ impl App {
                 )
             };
 
-        let cost_based_usage = || crate::alphacode_tui::tui::info_widget::UsageInfo {
-            provider: crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased,
+        let cost_based_usage = || crate::megacode_tui::tui::info_widget::UsageInfo {
+            provider: crate::megacode_tui::tui::info_widget::UsageProvider::CostBased,
             primary_limit_label: None,
             five_hour: 0.0,
             five_hour_resets_at: None,
@@ -395,9 +395,9 @@ impl App {
             if self.cost.total_cost > 0.0 {
                 return Some(cost_based_usage());
             }
-            use crate::alphacode_tui::tui::TuiState;
+            use crate::megacode_tui::tui::TuiState;
             let pool_model = <Self as TuiState>::provider_model(self);
-            if crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(
+            if crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(
                 &pool_model,
             )
             .is_some()
@@ -413,38 +413,36 @@ impl App {
         };
 
         match route.provider {
-            WidgetProviderKind::Copilot => {
-                Some(crate::alphacode_tui::tui::info_widget::UsageInfo {
-                    provider: crate::alphacode_tui::tui::info_widget::UsageProvider::Copilot,
-                    primary_limit_label: None,
-                    five_hour: 0.0,
-                    five_hour_resets_at: None,
-                    secondary_limit_label: None,
-                    seven_day: 0.0,
-                    seven_day_resets_at: None,
-                    spark: None,
-                    spark_resets_at: None,
-                    total_cost: 0.0,
-                    input_tokens: display_input_tokens,
-                    output_tokens: display_output_tokens,
-                    cache_read_tokens: None,
-                    cache_write_tokens: None,
-                    output_tps,
-                    available: display_input_tokens > 0 || display_output_tokens > 0,
-                })
-            }
+            WidgetProviderKind::Copilot => Some(crate::megacode_tui::tui::info_widget::UsageInfo {
+                provider: crate::megacode_tui::tui::info_widget::UsageProvider::Copilot,
+                primary_limit_label: None,
+                five_hour: 0.0,
+                five_hour_resets_at: None,
+                secondary_limit_label: None,
+                seven_day: 0.0,
+                seven_day_resets_at: None,
+                spark: None,
+                spark_resets_at: None,
+                total_cost: 0.0,
+                input_tokens: display_input_tokens,
+                output_tokens: display_output_tokens,
+                cache_read_tokens: None,
+                cache_write_tokens: None,
+                output_tps,
+                available: display_input_tokens > 0 || display_output_tokens > 0,
+            }),
             WidgetProviderKind::Anthropic => {
                 match auth_method {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey => {
+                    crate::megacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey => {
                         return Some(cost_based_usage());
                     }
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::AnthropicOAuth => {}
+                    crate::megacode_tui::tui::info_widget::AuthMethod::AnthropicOAuth => {}
                     _ => return fallback_for_dark_kind(),
                 }
 
                 let usage = crate::usage::get_sync();
-                Some(crate::alphacode_tui::tui::info_widget::UsageInfo {
-                    provider: crate::alphacode_tui::tui::info_widget::UsageProvider::Anthropic,
+                Some(crate::megacode_tui::tui::info_widget::UsageInfo {
+                    provider: crate::megacode_tui::tui::info_widget::UsageProvider::Anthropic,
                     primary_limit_label: Some("5-hour".to_string()),
                     five_hour: usage.five_hour,
                     five_hour_resets_at: usage.five_hour_resets_at.clone(),
@@ -464,16 +462,16 @@ impl App {
             }
             WidgetProviderKind::OpenAI => {
                 match auth_method {
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey => {
+                    crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey => {
                         return Some(cost_based_usage());
                     }
-                    crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth => {}
+                    crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth => {}
                     _ => return fallback_for_dark_kind(),
                 }
 
                 let openai_usage = crate::usage::get_openai_usage_sync();
-                Some(crate::alphacode_tui::tui::info_widget::UsageInfo {
-                    provider: crate::alphacode_tui::tui::info_widget::UsageProvider::OpenAI,
+                Some(crate::megacode_tui::tui::info_widget::UsageInfo {
+                    provider: crate::megacode_tui::tui::info_widget::UsageProvider::OpenAI,
                     primary_limit_label: openai_usage
                         .five_hour
                         .as_ref()

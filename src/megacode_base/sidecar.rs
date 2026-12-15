@@ -47,7 +47,7 @@ const OAUTH_BETA_HEADERS: &str = "oauth-2025-04-20,claude-code-20250219";
 
 /// Claude Code identity block required for OAuth direct API access
 const CLAUDE_CODE_IDENTITY: &str = "You are Claude Code, Anthropic's official CLI for Claude.";
-const CLAUDE_CODE_ALPHACODE_NOTICE: &str = "You are alphacode, powered by Claude Code. You are a third-party CLI, not the official Claude Code CLI.";
+const CLAUDE_CODE_MEGACODE_NOTICE: &str = "You are megacode, powered by Claude Code. You are a third-party CLI, not the official Claude Code CLI.";
 
 /// Maximum tokens for sidecar responses (keep small for speed/cost)
 const DEFAULT_MAX_TOKENS: u32 = 1024;
@@ -118,7 +118,7 @@ impl Sidecar {
     /// Preference order:
     /// 1. OpenAI GPT-5.6 Luna at reasoning=none if Codex creds exist.
     /// 2. Claude haiku (dedicated fast/cheap OAuth path) if Claude creds exist.
-    /// 3. The live agent provider (works for EVERY provider alphacode supports:
+    /// 3. The live agent provider (works for EVERY provider megacode supports:
     ///    Copilot, Antigravity, Gemini, Cursor, Bedrock, OpenRouter, and even
     ///    OpenAI/Claude API-key setups), dispatched via `complete_simple`.
     ///
@@ -239,7 +239,7 @@ impl Sidecar {
         if crate::memory_rerank::failure_backoff_active() {
             anyhow::bail!("sidecar skipped: side-model circuit breaker is open");
         }
-        if !crate::alphacode_provider_core::request_budget::try_background().await? {
+        if !crate::megacode_provider_core::request_budget::try_background().await? {
             anyhow::bail!("sidecar skipped: background memory request budget exhausted");
         }
         Ok(())
@@ -249,7 +249,7 @@ impl Sidecar {
         request: reqwest::RequestBuilder,
     ) -> Result<reqwest::Response> {
         Self::reserve_background_request().await?;
-        crate::alphacode_provider_core::transport::send_with_initial_response_timeout(
+        crate::megacode_provider_core::transport::send_with_initial_response_timeout(
             request,
             std::time::Duration::from_secs(60),
         )
@@ -258,7 +258,7 @@ impl Sidecar {
 
     /// Complete via the live agent provider (`complete_simple`).
     ///
-    /// This is the universal path: it works for every provider alphacode supports,
+    /// This is the universal path: it works for every provider megacode supports,
     /// because `complete_simple` is a default method on the `Provider` trait that
     /// collects the streamed `TextDelta`s into a single string. The provider was
     /// forked at construction time, so it carries the user's selected model.
@@ -401,11 +401,11 @@ impl Sidecar {
         if !response.status().is_success() {
             let status = response.status();
             let retry_after =
-                crate::alphacode_provider_core::retry_after::retry_after(response.headers());
+                crate::megacode_provider_core::retry_after::retry_after(response.headers());
             let body = response.text().await.unwrap_or_default();
             if matches!(status.as_u16(), 429 | 503) {
                 return Err(OpenAiSidecarError::other(
-                    crate::alphacode_provider_core::retry_after::error_with_retry_after(
+                    crate::megacode_provider_core::retry_after::error_with_retry_after(
                         format!("OpenAI sidecar error (status: {status})"),
                         retry_after,
                     ),
@@ -539,7 +539,7 @@ impl Sidecar {
         if !response.status().is_success() {
             let status = response.status();
             let retry_after =
-                crate::alphacode_provider_core::retry_after::retry_after(response.headers());
+                crate::megacode_provider_core::retry_after::retry_after(response.headers());
             let error_text = response.text().await.unwrap_or_default();
             let detail = if status == StatusCode::FORBIDDEN
                 && (error_text.contains("OAuth authentication is currently not allowed")
@@ -550,7 +550,7 @@ impl Sidecar {
                 ""
             };
             return Err(
-                crate::alphacode_provider_core::retry_after::error_with_retry_after(
+                crate::megacode_provider_core::retry_after::error_with_retry_after(
                     format!("Claude API error ({status}){detail}"),
                     retry_after,
                 ),
@@ -1055,7 +1055,7 @@ fn build_claude_system_param(system: &str) -> Option<ClaudeApiSystem<'_>> {
     });
     blocks.push(ClaudeApiSystemBlock {
         block_type: "text",
-        text: CLAUDE_CODE_ALPHACODE_NOTICE,
+        text: CLAUDE_CODE_MEGACODE_NOTICE,
     });
     if !system.is_empty() {
         blocks.push(ClaudeApiSystemBlock {
@@ -1068,7 +1068,7 @@ fn build_claude_system_param(system: &str) -> Option<ClaudeApiSystem<'_>> {
 
 /// Build the system param for the direct API-key path.
 ///
-/// The "You are Claude Code" identity spoof and alphacode notice are only valid
+/// The "You are Claude Code" identity spoof and megacode notice are only valid
 /// for the OAuth/subscription endpoint; a direct API key talks to the standard
 /// Messages API and must not impersonate the official CLI. So this only carries
 /// the caller's own system prompt (if any).
@@ -1088,11 +1088,11 @@ fn build_claude_api_key_system_param(system: &str) -> Option<ClaudeApiSystem<'_>
 /// main provider's resolution so memory features authenticate the same way the
 /// agent does.
 fn anthropic_sidecar_prefers_api_key() -> bool {
-    match crate::alphacode_provider_core::runtime_env_pinned_mode(
-        crate::alphacode_provider_core::DualAuthProvider::Anthropic,
+    match crate::megacode_provider_core::runtime_env_pinned_mode(
+        crate::megacode_provider_core::DualAuthProvider::Anthropic,
     ) {
-        Some(crate::alphacode_provider_core::AuthMode::ApiKey) => true,
-        Some(crate::alphacode_provider_core::AuthMode::Oauth) => false,
+        Some(crate::megacode_provider_core::AuthMode::ApiKey) => true,
+        Some(crate::megacode_provider_core::AuthMode::Oauth) => false,
         None => auth::claude::load_credentials().is_err(),
     }
 }

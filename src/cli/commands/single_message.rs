@@ -13,7 +13,7 @@ pub async fn run_single_message_command(
     // setup as plain runs, including when no credentials are available.
     let provider = super::super::provider_init::init_provider_for_validation(choice, model).await?;
     let registry = crate::tool::Registry::new(provider.clone()).await;
-    // Load MCP servers from ~/.alphacode/mcp.json so headless `alphacode run` has the
+    // Load MCP servers from ~/.megacode/mcp.json so headless `megacode run` has the
     // same `mcp__*` tools as interactive/server sessions. This is non-blocking:
     // `register_mcp_tools` advertises cached tool schemas synchronously (so the
     // first locked tool snapshot already contains MCP tools, for zero
@@ -24,9 +24,9 @@ pub async fn run_single_message_command(
         registry.register_mcp_tools(None, None, None).await;
         // Cold-cache gap: when a configured MCP server has no cached schema yet
         // (first ever use, or reconfigured), advertise-early registers nothing
-        // for it, and a single-turn `alphacode run` locks its tool snapshot before
+        // for it, and a single-turn `megacode run` locks its tool snapshot before
         // the background connection finishes, so the model would never see those
-        // tools. Long-lived sessions recover on a later turn, but `alphacode run`
+        // tools. Long-lived sessions recover on a later turn, but `megacode run`
         // has no later turn. So, only when the cache is cold for some configured
         // server, briefly wait for the first connection to register tools before
         // the agent runs. Warm runs skip this entirely and stay instant. (#390)
@@ -55,7 +55,7 @@ pub async fn run_single_message_command(
 }
 
 pub(super) fn run_command_auto_poke_enabled() -> bool {
-    std::env::var("ALPHACODE_RUN_AUTO_POKE")
+    std::env::var("MEGACODE_RUN_AUTO_POKE")
         .ok()
         .map(|value| {
             let value = value.trim().to_ascii_lowercase();
@@ -64,11 +64,11 @@ pub(super) fn run_command_auto_poke_enabled() -> bool {
         .unwrap_or_else(|| crate::config::config().features.auto_poke)
 }
 
-/// Whether headless `alphacode run` should load MCP servers from `~/.alphacode/mcp.json`.
-/// Enabled by default; set `ALPHACODE_RUN_MCP=0` (or `false`/`off`/`no`) to skip MCP
+/// Whether headless `megacode run` should load MCP servers from `~/.megacode/mcp.json`.
+/// Enabled by default; set `MEGACODE_RUN_MCP=0` (or `false`/`off`/`no`) to skip MCP
 /// registration for latency-sensitive scripting. (#390)
 pub(super) fn run_command_mcp_enabled() -> bool {
-    std::env::var("ALPHACODE_RUN_MCP")
+    std::env::var("MEGACODE_RUN_MCP")
         .ok()
         .map(|value| {
             let value = value.trim().to_ascii_lowercase();
@@ -77,11 +77,11 @@ pub(super) fn run_command_mcp_enabled() -> bool {
         .unwrap_or(true)
 }
 
-/// Max time `alphacode run` waits for cold-cache MCP servers to register their
-/// tools before running the single turn. Override with `ALPHACODE_RUN_MCP_WAIT_MS`
+/// Max time `megacode run` waits for cold-cache MCP servers to register their
+/// tools before running the single turn. Override with `MEGACODE_RUN_MCP_WAIT_MS`
 /// (0 disables the wait).
 pub(super) fn run_command_mcp_cold_wait() -> std::time::Duration {
-    let ms = std::env::var("ALPHACODE_RUN_MCP_WAIT_MS")
+    let ms = std::env::var("MEGACODE_RUN_MCP_WAIT_MS")
         .ok()
         .and_then(|value| value.trim().parse::<u64>().ok())
         .unwrap_or(5000);
@@ -106,7 +106,7 @@ pub(super) fn cold_cache_mcp_servers() -> Vec<String> {
         .collect()
 }
 
-/// Bridge the cold-cache gap for `alphacode run`: if any configured MCP server has
+/// Bridge the cold-cache gap for `megacode run`: if any configured MCP server has
 /// no cached schema, briefly poll the registry until its `mcp__*` tools appear
 /// (or the budget elapses) so the single turn's locked tool snapshot includes
 /// them. Warm caches return immediately because `cold_cache_mcp_servers` is
@@ -121,7 +121,7 @@ pub(super) async fn wait_for_cold_cache_mcp_tools(registry: &crate::tool::Regist
         return;
     }
     crate::logging::info(&format!(
-        "alphacode run: waiting up to {}ms for cold-cache MCP server(s) to register tools: {}",
+        "megacode run: waiting up to {}ms for cold-cache MCP server(s) to register tools: {}",
         budget.as_millis(),
         cold_servers.join(", ")
     ));
@@ -134,13 +134,13 @@ pub(super) async fn wait_for_cold_cache_mcp_tools(registry: &crate::tool::Regist
         });
         if covered {
             crate::logging::info(
-                "alphacode run: cold-cache MCP server(s) registered tools; proceeding",
+                "megacode run: cold-cache MCP server(s) registered tools; proceeding",
             );
             return;
         }
         if std::time::Instant::now() >= deadline {
             crate::logging::warn(
-                "alphacode run: timed out waiting for cold-cache MCP server(s); \
+                "megacode run: timed out waiting for cold-cache MCP server(s); \
                  their tools may be missing from this run",
             );
             return;
@@ -164,7 +164,7 @@ pub(crate) fn parse_run_auto_poke_max_turns(value: Option<&str>) -> Option<usize
 
 pub(super) fn run_command_auto_poke_max_turns() -> Option<usize> {
     parse_run_auto_poke_max_turns(
-        std::env::var("ALPHACODE_RUN_AUTO_POKE_MAX_TURNS")
+        std::env::var("MEGACODE_RUN_AUTO_POKE_MAX_TURNS")
             .ok()
             .as_deref(),
     )
@@ -342,7 +342,7 @@ pub(super) async fn run_single_message_command_plain_with_auto_poke(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set ALPHACODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set MEGACODE_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -362,7 +362,7 @@ pub(super) async fn run_single_message_command_plain_with_auto_poke(
                 confidence_spike_challenged |= confidence_spike_challenge;
                 next_message = message;
                 eprintln!(
-                    "Todos are done. Asking the agent for a final confidence check. Set ALPHACODE_RUN_AUTO_POKE=0 to disable."
+                    "Todos are done. Asking the agent for a final confidence check. Set MEGACODE_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -385,7 +385,7 @@ pub(super) async fn run_single_message_command_plain_with_auto_poke(
                 }
                 next_message = message;
                 eprintln!(
-                    "{} incomplete todo(s). We poked the agent for you. Set ALPHACODE_RUN_AUTO_POKE=0 to disable.",
+                    "{} incomplete todo(s). We poked the agent for you. Set MEGACODE_RUN_AUTO_POKE=0 to disable.",
                     count
                 );
             }
@@ -436,7 +436,7 @@ pub(super) async fn run_single_message_command_capture_with_auto_poke(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set ALPHACODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set MEGACODE_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -584,7 +584,7 @@ pub(super) async fn run_single_message_command_ndjson(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set ALPHACODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set MEGACODE_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }

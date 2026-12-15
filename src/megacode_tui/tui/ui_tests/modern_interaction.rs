@@ -212,7 +212,7 @@ fn command_menu_is_framed_left_aligned_and_keeps_the_selected_token_visible() {
 #[test]
 fn history_menu_clamps_selection_and_sanitizes_multiline_text() {
     let state = TestState {
-        history_search: Some(crate::alphacode_tui::tui::PromptHistorySearchView {
+        history_search: Some(crate::megacode_tui::tui::PromptHistorySearchView {
             query: "fix\nparser".to_string(),
             matches: vec![
                 "first prompt".to_string(),
@@ -241,7 +241,7 @@ fn history_menu_clamps_selection_and_sanitizes_multiline_text() {
 #[test]
 fn narrow_history_menu_keeps_the_end_of_the_query_visible_at_the_caret() {
     let state = TestState {
-        history_search: Some(crate::alphacode_tui::tui::PromptHistorySearchView {
+        history_search: Some(crate::megacode_tui::tui::PromptHistorySearchView {
             query: "prefix-1234567890123456世界".to_owned(),
             matches: vec!["recent prompt".to_owned()],
             selected: 0,
@@ -270,7 +270,7 @@ fn narrow_history_menu_keeps_the_end_of_the_query_visible_at_the_caret() {
 #[test]
 fn history_menu_highlights_a_file_match_after_a_long_prefix() {
     let state = TestState {
-        history_search: Some(crate::alphacode_tui::tui::PromptHistorySearchView {
+        history_search: Some(crate::megacode_tui::tui::PromptHistorySearchView {
             query: "prompt_history".to_owned(),
             matches: vec![format!(
                 "{} src/app/prompt_history.rs",

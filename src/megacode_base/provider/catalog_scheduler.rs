@@ -15,7 +15,7 @@
 //!   configured profiles on a fixed interval and asks the runtime hook to
 //!   refresh only the caches that are actually stale or missing.
 //!
-//! The runtime-side scheduler (`alphacode-provider-openrouter-runtime`) still
+//! The runtime-side scheduler (`megacode-provider-openrouter-runtime`) still
 //! applies its own per-profile single-flight guard and exponential failure
 //! backoff, so a sweep is cheap and idempotent.
 
@@ -94,13 +94,13 @@ pub(crate) fn profile_catalog_cache_needs_refresh(
 
 /// Check if the background catalog sweeper is disabled via environment variable.
 ///
-/// `ALPHACODE_DISABLE_CATALOG_REFRESH=1` completely disables all background
+/// `MEGACODE_DISABLE_CATALOG_REFRESH=1` completely disables all background
 /// catalog refresh sweeps. This is useful for users on free-tier providers
 /// (GMI Cloud, OpenRouter free) who want to minimize background API calls
 /// to avoid rate limits. Models will only be fetched on-demand (first use)
 /// from disk cache.
 fn catalog_sweeper_disabled() -> bool {
-    std::env::var("ALPHACODE_DISABLE_CATALOG_REFRESH")
+    std::env::var("MEGACODE_DISABLE_CATALOG_REFRESH")
         .ok()
         .is_some_and(|v| {
             let v = v.trim().to_ascii_lowercase();
@@ -130,7 +130,7 @@ pub(super) fn refresh_configured_profile_catalogs(context: &'static str) -> usiz
     {
         // The automatic free alias has no live catalog; its gateway's broader
         // /models response must never leak unrelated paid models into /model.
-        if profile.id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
+        if profile.id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
             continue;
         }
         if !crate::provider_catalog::openai_compatible_profile_is_configured(profile) {

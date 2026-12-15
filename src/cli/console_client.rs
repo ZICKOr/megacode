@@ -1,15 +1,15 @@
 use anyhow::{Context, Result};
 use std::io::{self, IsTerminal, Write};
 
-use crate::alphacode_base::output_style::error_message;
-use crate::alphacode_core::output_style::{colorized, terminal_text, truecolor};
+use crate::megacode_base::output_style::error_message;
+use crate::megacode_core::output_style::{colorized, terminal_text, truecolor};
 use crate::protocol::ServerEvent;
 use crate::server::Client;
 
 pub async fn run_client() -> Result<()> {
     let client = Client::connect()
         .await
-        .context("Could not connect to the Alphacode server")?;
+        .context("Could not connect to the Megacode server")?;
     let stdin = io::stdin();
     let stdout = io::stdout();
     let interactive = stdin.is_terminal() && stdout.is_terminal();
@@ -55,13 +55,13 @@ async fn run_console_chat(
         writeln!(
             stdout,
             "{}",
-            colorized("Connected to Alphacode", "\u{1b}[38;5;10m")
+            colorized("Connected to Megacode", "\u{1b}[38;5;10m")
         )?;
         writeln!(stdout, "Enter sends a message. Type quit to leave.\n")?;
-        let (r, g, b) = crate::alphacode_core::output_enhance::pick_for_terminal_bg(
-            crate::alphacode_core::output_enhance::PaletteToken::Accent,
+        let (r, g, b) = crate::megacode_core::output_enhance::pick_for_terminal_bg(
+            crate::megacode_core::output_enhance::PaletteToken::Accent,
         );
-        let marker = if crate::alphacode_core::console::unicode_supported() {
+        let marker = if crate::megacode_core::console::unicode_supported() {
             "› "
         } else {
             "> "
@@ -93,7 +93,7 @@ async fn run_console_chat(
         let msg_id = client
             .send_message(input.trim_end_matches(['\r', '\n']))
             .await
-            .context("Failed to send message to Alphacode")?;
+            .context("Failed to send message to Megacode")?;
 
         let mut line_open = false;
         let response = loop {
@@ -128,7 +128,7 @@ async fn run_console_chat(
         };
 
         finish_response_line(&mut stdout, &mut line_open)?;
-        response.context("Failed to receive response from Alphacode")?;
+        response.context("Failed to receive response from Megacode")?;
     }
 
     Ok(())
@@ -143,13 +143,13 @@ fn finish_response_line(stdout: &mut impl Write, line_open: &mut bool) -> io::Re
 }
 
 fn server_reloading() -> anyhow::Error {
-    anyhow::anyhow!("Alphacode is restarting. Run `alphacode connect` when the server is ready.")
+    anyhow::anyhow!("Megacode is restarting. Run `megacode connect` when the server is ready.")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_base::transport::Listener;
+    use crate::megacode_base::transport::Listener;
     use crate::protocol::Request;
     use std::time::Duration;
     use tokio::io::{AsyncBufReadExt, AsyncWrite, AsyncWriteExt, BufReader};

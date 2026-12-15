@@ -43,7 +43,7 @@ impl HttpFlowTool {
         // session. Instead, each named session gets its own jar below and we
         // attach the `cookie` header manually so sessions stay isolated.
         let client = reqwest::Client::builder()
-            .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .connect_timeout(std::time::Duration::from_secs(20))
             .redirect(reqwest::redirect::Policy::none())
             .build()
@@ -704,7 +704,7 @@ impl HttpFlowTool {
                     // the session scope before it is followed. This loop had no
                     // validation at all before: not scope, and not even the
                     // SSRF guard `webfetch` applies.
-                    if let Err(reason) = crate::alphacode_app_core::tool::scope::check_redirect(
+                    if let Err(reason) = crate::megacode_app_core::tool::scope::check_redirect(
                         ctx.session_id.as_str(),
                         "httpflow",
                         url,

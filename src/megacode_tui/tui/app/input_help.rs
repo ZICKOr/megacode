@@ -38,7 +38,7 @@ impl App {
             | "provider test coverage"
             | "model-status"
             | "model status" => {
-                "/provider-test-coverage\nShow alphacode live verification evidence for the current provider/model.\n\n/provider-test-coverage <provider> <model>\nLook up a specific provider/model pair in the live-test coverage ledger.\n\nThe report shows last-tested time, alphacode build, passed/missing checkpoints, readiness gaps, and a caveat that missing evidence is not a provider failure."
+                "/provider-test-coverage\nShow megacode live verification evidence for the current provider/model.\n\n/provider-test-coverage <provider> <model>\nLook up a specific provider/model pair in the live-test coverage ledger.\n\nThe report shows last-tested time, megacode build, passed/missing checkpoints, readiness gaps, and a caveat that missing evidence is not a provider failure."
             }
             "engagement" | "security engagement" => {
                 "/engagement [status]\nShow the current local security-engagement checkpoint: scope-rule counts, hypothesis states, ledger budgets, in-flight work, assets without validated experiments, and the highest-ranked in-scope lead. This is a read-only view and does not send requests.\n\nA missing checkpoint or empty candidate list is not evidence that a target is secure or that coverage is complete. Remote engagement state is held by the server; ask the connected agent to run investigation status."
@@ -50,7 +50,7 @@ impl App {
                 "/agents\nOpen the agent-model config picker.\n\n/agents <swarm|review|judge|memory|ambient>\nJump straight to that agent role's saved model override."
             }
             "swarm-prompt" => {
-                "/swarm-prompt\nOpen the active swarm routing prompt in $VISUAL or $EDITOR.\n\nAlphacode uses a nonblank project override at ./.alphacode/swarm-prompt.md when present, then ~/.alphacode/swarm-prompt.md, then the built-in default. If no editable override exists, this command creates the global file from the built-in default. Restart or reload Alphacode after editing because running agent tool registries cache the prompt."
+                "/swarm-prompt\nOpen the active swarm routing prompt in $VISUAL or $EDITOR.\n\nMegacode uses a nonblank project override at ./.megacode/swarm-prompt.md when present, then ~/.megacode/swarm-prompt.md, then the built-in default. If no editable override exists, this command creates the global file from the built-in default. Restart or reload Megacode after editing because running agent tool registries cache the prompt."
             }
             "subagent" => {
                 "/subagent <prompt>\nLaunch a subagent immediately.\n\nOptional flags:\n  --type <kind>         sets the subagent type (default general)\n  --model <name>        overrides the subagent model for this run\n  --continue <id>       resumes an existing subagent session"
@@ -83,7 +83,7 @@ impl App {
                 "/remote-release\nSame as /commit-push, then push the release tag without running any local build.\n\nThe agent picks the semver bump, updates Cargo.toml/Cargo.lock and the changelog, commits and pushes, then runs scripts/quick-release.sh --remote. GitHub Actions builds, signs, checksums, and publishes every platform; the release remains a draft until the remote gates pass."
             }
             "triage" => {
-                "/triage [focus]\nTriage open GitHub issues for the current repo, then autonomously fix the safe ones.\n\nThe agent lists untriaged issues with gh, classifies each (auto-fix, needs-info, needs-human, duplicate, question), applies existing labels, fixes and verifies the clear-cut bugs, and reports back with a summary table. Every public comment is clearly signed as the Alphacode agent, and issues are never closed as wontfix/invalid without your confirmation.\n\nOptional focus text narrows the triage, for example /triage only crash reports."
+                "/triage [focus]\nTriage open GitHub issues for the current repo, then autonomously fix the safe ones.\n\nThe agent lists untriaged issues with gh, classifies each (auto-fix, needs-info, needs-human, duplicate, question), applies existing labels, fixes and verifies the clear-cut bugs, and reports back with a summary table. Every public comment is clearly signed as the Megacode agent, and issues are never closed as wontfix/invalid without your confirmation.\n\nOptional focus text narrows the triage, for example /triage only crash reports."
             }
             "catchup" => {
                 "/catchup\nOpen the Catch Up picker for finished sessions that need attention.\n\n/catchup next\nTeleport to the next session needing attention and open a Catch Up brief in the side panel.\n\n/catchup list\nAlias for opening the picker."
@@ -114,7 +114,7 @@ impl App {
             }
             "memory" => "/memory [on|off|status]\nToggle memory features for this session.",
             "log" => {
-                "/log mark [note]\nWrite a distinctive ALPHACODE_LOG_MARK line to ~/.alphacode/logs/alphacode-YYYY-MM-DD.log with the current session, provider, model, working directory, and optional note. Use this to mark a spot for agents to inspect later."
+                "/log mark [note]\nWrite a distinctive MEGACODE_LOG_MARK line to ~/.megacode/logs/megacode-YYYY-MM-DD.log with the current session, provider, model, working directory, and optional note. Use this to mark a spot for agents to inspect later."
             }
             "goals" => {
                 "/goals\nOpen the goals overview in the side panel.\n\n/goals resume\nResume the most relevant active goal for this session/project.\n\n/goals show <id>\nOpen a specific goal in the side panel."
@@ -124,12 +124,12 @@ impl App {
                 "/overnight <hours>[h|m] [mission]\nStart one overnight coordinator with a target wake/report time. The coordinator prioritizes verifiable, low-risk work, maintains structured logs, updates review notes, and generates a review HTML page.\n\n/overnight status\nShow the latest overnight run status.\n\n/overnight log\nShow recent overnight events.\n\n/overnight review\nOpen the generated review page.\n\n/overnight cancel\nRequest cancellation after the current coordinator turn reaches a safe boundary."
             }
             "dictate" | "dictation" => {
-                "/dictate\nRun the configured external speech-to-text command and inject the transcript into alphacode.\n\nConfigure [dictation] in ~/.alphacode/config.toml:\n  command       shell command that prints transcript to stdout,\n                for example ~/.local/bin/my-whisper-script --grammar-target code\n  mode          insert|append|replace|send\n  key           optional hotkey (for example alt+;)\n  timeout_secs  max wait time"
+                "/dictate\nRun the configured external speech-to-text command and inject the transcript into megacode.\n\nConfigure [dictation] in ~/.megacode/config.toml:\n  command       shell command that prints transcript to stdout,\n                for example ~/.local/bin/my-whisper-script --grammar-target code\n  mode          insert|append|replace|send\n  key           optional hotkey (for example alt+;)\n  timeout_secs  max wait time"
             }
             "poke" => {
                 "/poke [on|off|status]\nPoke the model to resume when it has stopped with incomplete todos.\n\n\
                 Auto-poke now starts enabled by default, and Ctrl+P toggles it on/off.\n\
-                Set auto_poke = false under [features] in ~/.alphacode/config.toml to start with it disabled.\n\
+                Set auto_poke = false under [features] in ~/.megacode/config.toml to start with it disabled.\n\
                 /poke or /poke on arms auto-poke and immediately pokes if work remains.\n\
                 /poke off disarms auto-poke and clears any queued poke follow-ups.\n\
                 /poke status shows whether auto-poke is currently armed.\n\
@@ -138,7 +138,7 @@ impl App {
                 finish the work, update the todo list to reflect what is done, or ask for user input if genuinely blocked."
             }
             "transfer" => {
-                "/transfer\nCompact the current session into a summary-only handoff, copy the current todo list to a fresh session, and open that transferred session in a new window.\n\nIf a turn is currently running, alphacode first soft-pauses the current session at the next safe point, then performs the transfer."
+                "/transfer\nCompact the current session into a summary-only handoff, copy the current todo list to a fresh session, and open that transferred session in a new window.\n\nIf a turn is currently running, megacode first soft-pauses the current session at the next safe point, then performs the transfer."
             }
             "plan" => {
                 "/plan [goal]\nDraft a plan without implementing anything. The model inspects the repo, then presents a structured plan (Goal, Scope, Approach, Validation, Open questions) as a dedicated plan card in the conversation.\n\nNothing is edited: it stops after presenting the plan. Once you approve, it converts the plan into a todo list and starts the work.\n\n/plan with no goal plans the task currently in focus."
@@ -153,16 +153,16 @@ impl App {
                 "/reload\nReload into the newest available binary if one is ready. This is fast and does not rebuild."
             }
             "restart" => {
-                "/restart\nRestart alphacode with the current binary. Session is preserved.\nUseful after config changes, MCP server updates, or env var changes."
+                "/restart\nRestart megacode with the current binary. Session is preserved.\nUseful after config changes, MCP server updates, or env var changes."
             }
             "rebuild" => {
-                "/rebuild\nRun git pull --ff-only, cargo build --release, and release tests in the background. alphacode stays usable and reloads automatically when the build is ready."
+                "/rebuild\nRun git pull --ff-only, cargo build --release, and release tests in the background. megacode stays usable and reloads automatically when the build is ready."
             }
             "selfdev" => {
-                "/selfdev\nSpawn a new self-dev alphacode session in a separate terminal.\n\n/selfdev <prompt>\nSpawn a new self-dev session and auto-deliver the prompt to it.\n\n/selfdev status\nShow current self-dev/build status."
+                "/selfdev\nSpawn a new self-dev megacode session in a separate terminal.\n\n/selfdev <prompt>\nSpawn a new self-dev session and auto-deliver the prompt to it.\n\n/selfdev status\nShow current self-dev/build status."
             }
             "fork" | "split" => {
-                "/fork\nFork the current session into a new terminal pane or window. Clones the full conversation history so both sessions continue from the same point. Inside tmux, alphacode automatically opens a right-side pane.\n\n/fork <prompt>\nFork the session and start the new pane/window by answering the prompt. The original session keeps working uninterrupted.\n\n/split\nAlias for /fork."
+                "/fork\nFork the current session into a new terminal pane or window. Clones the full conversation history so both sessions continue from the same point. Inside tmux, megacode automatically opens a right-side pane.\n\n/fork <prompt>\nFork the session and start the new pane/window by answering the prompt. The original session keeps working uninterrupted.\n\n/split\nAlias for /fork."
             }
             "resume" | "sessions" => {
                 "/resume\nOpen the interactive session picker. Browse and search all sessions, preview conversation history, and resume the highlighted session. By default, Enter resumes in the current terminal and Ctrl+Enter opens a new terminal; keybindings.session_picker_enter can swap those actions.{resume_shortcut}\n\nPress Esc to return to your current session."
@@ -175,14 +175,14 @@ impl App {
                 "/usage\nFetch and display usage limits for connected providers. This command only reports real connected-provider usage windows and reset times."
             }
             "subscription" => {
-                "/subscription\nShow curated alphacode subscription status for this session, including router config, runtime mode, curated models, and planned tier budget scaffolding."
+                "/subscription\nShow curated megacode subscription status for this session, including router config, runtime mode, curated models, and planned tier budget scaffolding."
             }
             "subscribe" => {
-                "/subscribe\nWhy subscribe to alphacode: more tokens on curated frontier models, one browser sign-in with no API keys, failover routing, and funding open-source development. Lists plans and prices, then start with /login alphacode."
+                "/subscribe\nWhy subscribe to megacode: more tokens on curated frontier models, one browser sign-in with no API keys, failover routing, and funding open-source development. Lists plans and prices, then start with /login megacode."
             }
-            "version" => "/version\nShow alphacode version/build details.",
+            "version" => "/version\nShow megacode version/build details.",
             "changelog" => "/changelog\nShow recent changes embedded in this build.",
-            "quit" => "/quit\nExit alphacode.",
+            "quit" => "/quit\nExit megacode.",
             "config" => {
                 "/config\nShow active configuration.\n\n/config ui\nOpen the interactive settings overlay (arrows to move, Space/Enter to toggle, Esc to close).\n\n/config init\nCreate default config file.\n\n/config edit\nOpen config in $EDITOR."
             }
@@ -192,14 +192,14 @@ impl App {
             "compact-notifications" => {
                 "/compact-notifications\nShow whether swarm/file-activity notifications are compact.\n\n/compact-notifications on\nCollapse file-activity notifications to a single line (path · summary), dropping the intent and diff preview.\n\n/compact-notifications off\nRestore the full multi-line notification cards."
             }
-            "show-alphagrep-output" => {
-                "/show-alphagrep-output\nShow whether full alphagrep search output renders inline in the transcript.\n\n/show-alphagrep-output on\nRender the full alphagrep search results inline beneath each alphagrep call instead of just the one-line summary.\n\n/show-alphagrep-output off\nShow only the compact one-line alphagrep summary."
+            "show-megagrep-output" => {
+                "/show-megagrep-output\nShow whether full megagrep search output renders inline in the transcript.\n\n/show-megagrep-output on\nRender the full megagrep search results inline beneath each megagrep call instead of just the one-line summary.\n\n/show-megagrep-output off\nShow only the compact one-line megagrep summary."
             }
             "tool-call-details" => {
                 "/tool-call-details\nCheck whether tool output previews are enabled.\n\n/tool-call-details on\nShow commands, paths, and bounded output previews.\n\n/tool-call-details off\nKeep tool rows compact. Shell failures still show a short diagnostic preview."
             }
             "auth" | "login" | "provider" | "providers" => {
-                "/auth\nShow authentication status for all providers.\n\n/provider  or  /login\nInteractive provider selection (green indicates already configured).\n\n/provider <name>  or  /login <name>\nConfigure or sign in to a specific provider directly (including custom endpoints with /free add <id> <url> <key> [model]).\n\nUse /login alphacode for curated subscription access via your router."
+                "/auth\nShow authentication status for all providers.\n\n/provider  or  /login\nInteractive provider selection (green indicates already configured).\n\n/provider <name>  or  /login <name>\nConfigure or sign in to a specific provider directly (including custom endpoints with /free add <id> <url> <key> [model]).\n\nUse /login megacode for curated subscription access via your router."
             }
             "account" | "accounts" => {
                 "/account\nOpen the inline account picker showing both Claude and OpenAI accounts together. It lists saved accounts plus new/replace actions for each provider.\n\n/account claude  or  /account openai\nOpen the inline picker filtered to that provider.\n\n/account <provider> settings\nShow provider-specific account/settings details.\n\n/account <provider> login\nStart or refresh credentials for a provider.\n\n/account claude add  or  /account openai add\nCreate the next numbered OAuth account directly.\n\n/account <provider> switch <label>\nSwitch the active account for multi-account providers.\n\n/account <provider> remove <label>\nRemove a saved account.\n\n/account default-provider <provider|auto>\nSet the preferred default provider for future sessions.\n\n/account default-model <model|clear>\nSet the preferred default model for future sessions.\n\nOpenAI-specific settings:\n  /account openai transport ...\n  /account openai effort ...\n  /account openai fast on|off\n\nCustom provider settings:\n  /account openai-compatible api-base ...\n  /account openai-compatible api-key-name ...\n  /account openai-compatible env-file ...\n  /account openai-compatible default-model ..."
@@ -211,7 +211,7 @@ impl App {
                 "/colors\nList every configurable color role.\n\n/colors <role> <#rrggbb>\nSet one role's color (saved to config).\n\n/colors reset [role]\nReset one role, or all of them.\n\n/colors harmony\nScore the palette and list what to fix.\n\n/colors generate <#rrggbb>\nBuild a whole harmonious palette from one seed color.\n\n/colors export\nPrint the palette as config TOML."
             }
             "keys" | "keybindings" => {
-                "/keys\nShow detected terminal and OS shortcuts and any conflicts with alphacode's own keybindings.\n\n/keys refresh\nRescan the machine instead of reusing the cached snapshot (up to a day old)."
+                "/keys\nShow detected terminal and OS shortcuts and any conflicts with megacode's own keybindings.\n\n/keys refresh\nRescan the machine instead of reusing the cached snapshot (up to a day old)."
             }
             "diff" => {
                 "/diff\nCycle the diff display mode (off -> inline -> full -> pinned -> file).\n\n/diff <off|inline|full|pinned|file>\nSet a specific mode.\n\n/diff status\nShow the current mode."
@@ -239,7 +239,7 @@ impl App {
                 "/remote\nReach this session from another machine over the network.\n\n/remote on | off\nEnable or disable the gateway.\n\n/remote pair\nShow a pairing code and QR for a new device.\n\n/remote revoke <device>\nRemove a paired device.\n\nSetup: /remote on, restart the server, then /remote pair."
             }
             "ssh" => {
-                "/ssh\nList configured SSH remotes.\n\n/ssh add [name]\nAdd a remote (alphacode asks for the target).\n\n/ssh <name>\nConnect to a remote.\n\n/ssh status\nShow connection status.\n\n/ssh disconnect <name>\nDisconnect. Alphacode stores targets only, never SSH passwords."
+                "/ssh\nList configured SSH remotes.\n\n/ssh add [name]\nAdd a remote (megacode asks for the target).\n\n/ssh <name>\nConnect to a remote.\n\n/ssh status\nShow connection status.\n\n/ssh disconnect <name>\nDisconnect. Megacode stores targets only, never SSH passwords."
             }
             "workspace" => {
                 "/workspace\nShow workspace status.\n\n/workspace on | off\nEnable or disable workspace mode.\n\n/workspace add [right|up|down]\nSplit the current session and place it in the workspace."
@@ -249,12 +249,12 @@ impl App {
             }
             "record" => "/record\nRecord a demo capture of the current session.",
             "telemetry" => {
-                "/telemetry\nShow what anonymous telemetry alphacode sends.\n\n/telemetry <everything|no-prompts|nothing>\nSet the telemetry level."
+                "/telemetry\nShow what anonymous telemetry megacode sends.\n\n/telemetry <everything|no-prompts|nothing>\nSet the telemetry level."
             }
-            "feedback" => "/feedback\nSend feedback about alphacode.",
+            "feedback" => "/feedback\nSend feedback about megacode.",
             "support" => "/support\nOpen a support email draft with your diagnostics prefilled.",
             "skills" => {
-                "/skills\nList loaded skills and alphacode-endorsed recommendations.\n\nActivate a skill by typing its slash command (for example /optimization)."
+                "/skills\nList loaded skills and megacode-endorsed recommendations.\n\nActivate a skill by typing its slash command (for example /optimization)."
             }
             "add" => {
                 "/add [path]\nBrowse the current directory or a supplied directory; select a skill file of any name. Files need YAML name and description plus instructions. Use quotes around paths with spaces. A directory containing plugin.json installs a local plugin. Existing installations are preserved. Standard references, scripts, assets and agents folders are copied with skills."
@@ -301,9 +301,9 @@ impl App {
         };
         let help = help.replace(
             "{effort_keys}",
-            &crate::alphacode_tui::tui::keybind::effort_switch_keys_label(),
+            &crate::megacode_tui::tui::keybind::effort_switch_keys_label(),
         );
-        let resume_shortcut = match crate::alphacode_tui::tui::keybind::load_open_resume_key().label
+        let resume_shortcut = match crate::megacode_tui::tui::keybind::load_open_resume_key().label
         {
             Some(label) => format!(" You can also press {label} to open it directly."),
             None => String::new(),
@@ -312,7 +312,7 @@ impl App {
         // Mac keyboards have no "Alt" key; show the ⌥ keycap instead.
         let help = help.replace(
             "Alt+",
-            &format!("{}+", crate::alphacode_tui_core::keybind::alt_label()),
+            &format!("{}+", crate::megacode_tui_core::keybind::alt_label()),
         );
         Some(help)
     }
@@ -322,7 +322,7 @@ impl App {
     /// `/help <cmd>` used to answer with "Unknown command" for any command the
     /// palette advertised but the hand-written topic table had not covered —
     /// currently most of the registry. That is the worst possible answer from a
-    /// *help* command: the user asked about a command alphacode just suggested,
+    /// *help* command: the user asked about a command megacode just suggested,
     /// and the reply claimed it does not exist.
     ///
     /// Two salvage paths, both derived from the single registry the palette and
@@ -338,7 +338,7 @@ impl App {
     /// *is* its detailed help.
     pub(super) fn registry_help(&self, topic: &str) -> Option<String> {
         let needle = format!("/{}", topic.trim().trim_start_matches('/').to_lowercase());
-        let (name, help) = crate::alphacode_tui::tui::app::registered_command_entries()
+        let (name, help) = crate::megacode_tui::tui::app::registered_command_entries()
             .find(|(name, _)| name.to_lowercase() == needle)?;
 
         // An alias row names its target; the target's own help is far more
@@ -369,9 +369,9 @@ impl App {
             return Vec::new();
         }
         let mut scored: Vec<(i32, String)> =
-            crate::alphacode_tui::tui::app::registered_command_entries()
+            crate::megacode_tui::tui::app::registered_command_entries()
                 .filter_map(|(name, _)| {
-                    crate::alphacode_tui::tui::fuzzy::fuzzy_score(&needle, &name.to_lowercase())
+                    crate::megacode_tui::tui::fuzzy::fuzzy_score(&needle, &name.to_lowercase())
                         .or_else(|| {
                             // A trailing replacement (them3 → theme) can fall below
                             // the palette's score floor. Help should still offer a

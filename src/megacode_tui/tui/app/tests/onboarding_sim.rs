@@ -1,7 +1,7 @@
 // Tests for the onboarding simulator (Alt+5 reset, Cmd+5 toggle, and
 // `/onboarding-sim`).
 //
-// `include!`d into `crate::alphacode_tui::tui::app::tests`, so it shares the `create_test_app`
+// `include!`d into `crate::megacode_tui::tui::app::tests`, so it shares the `create_test_app`
 // harness and the onboarding type imports from the sibling includes.
 
 
@@ -100,7 +100,7 @@ fn alt_5_resets_onboarding_sim_to_a_pristine_first_screen() {
     app.onboarding_import_error = Some("stale import error".to_string());
     app.onboarding_import_failed_provider = Some("stale-provider".to_string());
     app.onboarding_pending_model_validation = Some(
-        crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation::new(
+        crate::megacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation::new(
             "stale-session".to_string(),
         ),
     );
@@ -171,7 +171,7 @@ fn onboarding_sim_includes_telemetry_settings_screen() {
     assert!(found, "sim should include a telemetry settings screen");
 
     // Down/Up preview the three options without persisting anything.
-    use crate::alphacode_tui::tui::app::onboarding_flow::TelemetryLevel;
+    use crate::megacode_tui::tui::app::onboarding_flow::TelemetryLevel;
     app.handle_key(KeyCode::Down, KeyModifiers::NONE).unwrap();
     match app.onboarding_phase() {
         Some(OnboardingPhase::Login {
@@ -190,7 +190,7 @@ fn onboarding_sim_includes_telemetry_settings_screen() {
 
 #[test]
 fn onboarding_sim_summary_arrows_preview_the_three_pills() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::SummaryPill;
+    use crate::megacode_tui::tui::app::onboarding_flow::SummaryPill;
     let mut app = create_test_app();
     app.start_onboarding_simulator();
     // Screen 2 is the read-only import summary.

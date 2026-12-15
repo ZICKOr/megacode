@@ -2,7 +2,7 @@ use super::{
     ClientConnectionInfo, ClientDebugState, DebugJob, FileAccess, FileTouchService, ServerIdentity,
     SessionInterruptQueues, SharedContext, SwarmEvent, SwarmMember, VersionedPlan,
 };
-use crate::alphacode_app_core::agent::Agent;
+use crate::megacode_app_core::agent::Agent;
 use anyhow::Result;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -105,9 +105,7 @@ pub(super) async fn maybe_handle_server_state_command(
     channel_subscriptions_by_session: &ChannelSubscriptions,
     debug_jobs: &Arc<RwLock<HashMap<String, DebugJob>>>,
     event_history: &Arc<RwLock<VecDeque<SwarmEvent>>>,
-    shutdown_signals: &Arc<
-        RwLock<HashMap<String, crate::alphacode_agent_runtime::InterruptSignal>>,
-    >,
+    shutdown_signals: &Arc<RwLock<HashMap<String, crate::megacode_agent_runtime::InterruptSignal>>>,
     soft_interrupt_queues: &SessionInterruptQueues,
 ) -> Result<Option<String>> {
     if cmd == "sessions" {
@@ -230,7 +228,7 @@ pub(super) async fn maybe_handle_server_state_command(
         // turn ran the LLM judge vs converted (intended opt-out/cadence vs the
         // degradations we drive to zero). See `memory_judge_metrics`.
         return Ok(Some(
-            serde_json::to_string_pretty(&crate::alphacode_base::memory_judge_metrics::snapshot())
+            serde_json::to_string_pretty(&crate::megacode_base::memory_judge_metrics::snapshot())
                 .unwrap_or_else(|_| "{}".to_string()),
         ));
     }
@@ -517,7 +515,7 @@ async fn build_server_memory_incident_payload(
                     "priority": 1,
                     "action": "Pause or cap the producer that is creating headless sessions before doing allocator work.",
                     "why": "The heap is live, so allocator purge cannot release the Agent runtimes.",
-                    "commands": ["alphacode debug 'swarm:list'", "alphacode debug 'server:memory-incident'"]
+                    "commands": ["megacode debug 'swarm:list'", "megacode debug 'server:memory-incident'"]
                 }),
                 serde_json::json!({
                     "priority": 2,
@@ -529,13 +527,13 @@ async fn build_server_memory_incident_payload(
                     "priority": 3,
                     "action": "Re-run this report after cleanup and verify both live_sessions and allocator_live_bytes fall.",
                     "why": "A falling live heap confirms session retention was causal.",
-                    "commands": ["alphacode debug 'server:memory-incident'", "python scripts/analyze_runtime_memory_log.py --days 1"]
+                    "commands": ["megacode debug 'server:memory-incident'", "python scripts/analyze_runtime_memory_log.py --days 1"]
                 }),
                 serde_json::json!({
                     "priority": 4,
                     "action": "Only purge the allocator if retained_resident_bytes remains high after live sessions are reduced.",
                     "why": "Purge is a second-stage response for freed-but-held pages, not live Agents.",
-                    "commands": ["alphacode debug 'allocator:purge'"]
+                    "commands": ["megacode debug 'allocator:purge'"]
                 }),
             ],
         ),
@@ -546,12 +544,12 @@ async fn build_server_memory_incident_payload(
                     "priority": 1,
                     "action": "Capture this report, purge the allocator, and compare PSS immediately.",
                     "why": "A large drop proves allocator retention rather than live application state.",
-                    "commands": ["alphacode debug 'allocator:purge'", "alphacode debug 'server:memory-incident'"]
+                    "commands": ["megacode debug 'allocator:purge'", "megacode debug 'server:memory-incident'"]
                 }),
                 serde_json::json!({
                     "priority": 2,
                     "action": "If retention repeatedly regrows, inspect allocation churn and allocator decay settings.",
-                    "commands": ["alphacode debug 'allocator'", "alphacode debug 'allocator:decay:1000'"]
+                    "commands": ["megacode debug 'allocator'", "megacode debug 'allocator:decay:1000'"]
                 }),
             ],
         ),
@@ -561,12 +559,12 @@ async fn build_server_memory_incident_payload(
                 serde_json::json!({
                     "priority": 1,
                     "action": "Capture full attribution and identify which tracked subsystem is missing from the live heap.",
-                    "commands": ["alphacode debug 'server:memory'", "python scripts/analyze_runtime_memory_log.py --days 1"]
+                    "commands": ["megacode debug 'server:memory'", "python scripts/analyze_runtime_memory_log.py --days 1"]
                 }),
                 serde_json::json!({
                     "priority": 2,
                     "action": "Escalate to a jemalloc-prof build and heap dump if attribution remains below 50% of live heap.",
-                    "commands": ["alphacode debug 'allocator:profile:on'", "alphacode debug 'allocator:profile:dump /tmp/alphacode-server.heap'"]
+                    "commands": ["megacode debug 'allocator:profile:on'", "megacode debug 'allocator:profile:dump /tmp/megacode-server.heap'"]
                 }),
             ],
         ),
@@ -583,7 +581,7 @@ async fn build_server_memory_incident_payload(
             vec![serde_json::json!({
                 "priority": 1,
                 "action": "Continue normal monitoring; compare this report if memory begins to grow.",
-                "commands": ["alphacode debug 'server:memory-incident'"]
+                "commands": ["megacode debug 'server:memory-incident'"]
             })],
         ),
     };
@@ -668,9 +666,7 @@ async fn build_server_memory_payload(
     channel_subscriptions_by_session: &ChannelSubscriptions,
     debug_jobs: &Arc<RwLock<HashMap<String, DebugJob>>>,
     event_history: &Arc<RwLock<VecDeque<SwarmEvent>>>,
-    shutdown_signals: &Arc<
-        RwLock<HashMap<String, crate::alphacode_agent_runtime::InterruptSignal>>,
-    >,
+    shutdown_signals: &Arc<RwLock<HashMap<String, crate::megacode_agent_runtime::InterruptSignal>>>,
     soft_interrupt_queues: &SessionInterruptQueues,
 ) -> serde_json::Value {
     let process = crate::process_memory::snapshot_with_source("server:memory");

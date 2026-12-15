@@ -148,7 +148,7 @@ pub(super) fn retain_margin_safe_widgets(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::info_widget::{Margins, Side, WidgetKind, WidgetPlacement};
+    use crate::megacode_tui::tui::info_widget::{Margins, Side, WidgetKind, WidgetPlacement};
 
     fn placement(side: Side, x: u16, y: u16, w: u16, h: u16) -> WidgetPlacement {
         WidgetPlacement {

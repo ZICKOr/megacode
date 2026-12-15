@@ -1,7 +1,7 @@
 use anyhow::Result;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-use crate::alphacode_app_core::server;
+use crate::megacode_app_core::server;
 
 pub async fn run_debug_command(
     command: &str,
@@ -21,7 +21,7 @@ pub async fn run_debug_command(
         let filename = main_path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("alphacode.sock");
+            .unwrap_or("megacode.sock");
         let debug_filename = filename.replace(".sock", "-debug.sock");
         main_path.with_file_name(debug_filename)
     } else {
@@ -31,12 +31,12 @@ pub async fn run_debug_command(
     if !crate::transport::is_socket_path(&debug_socket) {
         eprintln!("Debug socket not found at {:?}", debug_socket);
         eprintln!("\nMake sure:");
-        eprintln!("  1. A alphacode server is running (alphacode or alphacode serve)");
-        eprintln!("  2. debug_socket is enabled in ~/.alphacode/config.toml");
+        eprintln!("  1. A megacode server is running (megacode or megacode serve)");
+        eprintln!("  2. debug_socket is enabled in ~/.megacode/config.toml");
         eprintln!("     [display]");
         eprintln!("     debug_socket = true");
-        eprintln!("\nOr use 'alphacode debug start' to start a server.");
-        eprintln!("Use 'alphacode debug list' to see running servers.");
+        eprintln!("\nOr use 'megacode debug start' to start a server.");
+        eprintln!("Use 'megacode debug list' to see running servers.");
         anyhow::bail!("Debug socket not available");
     }
 
@@ -118,7 +118,7 @@ async fn debug_list_servers() -> Result<()> {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if let Some(name) = path.file_name().and_then(|n| n.to_str())
-                    && name.starts_with("alphacode")
+                    && name.starts_with("megacode")
                     && name.ends_with(".sock")
                     && !name.contains("-debug")
                 {
@@ -129,19 +129,19 @@ async fn debug_list_servers() -> Result<()> {
     }
 
     if servers.is_empty() {
-        println!("No running alphacode servers found.");
-        println!("\nStart one with: alphacode debug start");
+        println!("No running megacode servers found.");
+        println!("\nStart one with: megacode debug start");
         return Ok(());
     }
 
-    println!("Running alphacode servers:\n");
+    println!("Running megacode servers:\n");
 
     for socket_path in servers {
         let debug_socket = {
             let filename = socket_path
                 .file_name()
                 .and_then(|n| n.to_str())
-                .unwrap_or("alphacode.sock");
+                .unwrap_or("megacode.sock");
             let debug_filename = filename.replace(".sock", "-debug.sock");
             socket_path.with_file_name(debug_filename)
         };
@@ -178,7 +178,7 @@ async fn debug_list_servers() -> Result<()> {
     }
 
     println!("\nUse -s/--socket to target a specific server:");
-    println!("  alphacode debug -s /path/to/socket.sock sessions");
+    println!("  megacode debug -s /path/to/socket.sock sessions");
 
     Ok(())
 }
@@ -236,7 +236,7 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
             .is_ok()
     {
         eprintln!("Server already running at {}", socket);
-        eprintln!("Use 'alphacode debug list' to see all servers.");
+        eprintln!("Use 'megacode debug list' to see all servers.");
         return Ok(());
     }
 
@@ -244,13 +244,13 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
         let filename = socket_pathbuf
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("alphacode.sock");
+            .unwrap_or("megacode.sock");
         let debug_filename = filename.replace(".sock", "-debug.sock");
         socket_pathbuf.with_file_name(debug_filename)
     };
     let _ = std::fs::remove_file(&debug_socket);
 
-    eprintln!("Starting alphacode server...");
+    eprintln!("Starting megacode server...");
 
     let exe = std::env::current_exe()?;
     let mut cmd = std::process::Command::new(&exe);
@@ -287,7 +287,7 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
     if crate::transport::is_socket_path(&debug_socket) {
         eprintln!("✓ Debug socket at {}", debug_socket.display());
     } else {
-        eprintln!("⚠ Debug socket not enabled. Add to ~/.alphacode/config.toml:");
+        eprintln!("⚠ Debug socket not enabled. Add to ~/.megacode/config.toml:");
         eprintln!("  [display]");
         eprintln!("  debug_socket = true");
     }

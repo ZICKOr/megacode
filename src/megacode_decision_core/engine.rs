@@ -1,5 +1,5 @@
-use crate::alphacode_decision_core::config::DecisionConfig;
-use crate::alphacode_decision_core::types::*;
+use crate::megacode_decision_core::config::DecisionConfig;
+use crate::megacode_decision_core::types::*;
 use anyhow::Result;
 use async_trait::async_trait;
 use std::collections::HashMap;

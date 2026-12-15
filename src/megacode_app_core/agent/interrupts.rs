@@ -1,11 +1,11 @@
 use super::Agent;
-use crate::alphacode_agent_runtime::{
+use crate::megacode_agent_runtime::{
     InterruptSignal, SoftInterruptMessage, SoftInterruptQueue, SoftInterruptSource,
 };
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::message::{ContentBlock, Role};
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::session::StoredDisplayRole;
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::message::{ContentBlock, Role};
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::session::StoredDisplayRole;
 use anyhow::Result;
 use std::sync::Arc;
 

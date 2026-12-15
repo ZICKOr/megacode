@@ -1,4 +1,4 @@
-use crate::alphacode_plan::PlanItem;
+use crate::megacode_plan::PlanItem;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -576,7 +576,7 @@ pub fn normalize_completion_report(report: Option<String>) -> Option<String> {
         cut = space;
     }
 
-    let suffix = "\n\n[Report truncated by alphacode before delivery.]";
+    let suffix = "\n\n[Report truncated by megacode before delivery.]";
     let mut truncated: String = collapsed.chars().take(cut).collect();
     truncated.push_str(suffix);
     Some(truncated)
@@ -878,7 +878,7 @@ mod tests {
             "normalized length {} is too short",
             normalized.chars().count()
         );
-        assert!(normalized.ends_with("[Report truncated by alphacode before delivery.]"));
+        assert!(normalized.ends_with("[Report truncated by megacode before delivery.]"));
     }
 
     #[test]

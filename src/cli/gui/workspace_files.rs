@@ -27,7 +27,7 @@ pub(super) async fn pick_folder() -> Value {
         // thread also lets the bridge shut down if the picker is still open.
         let (tx, rx) = oneshot::channel();
         let worker = std::thread::Builder::new()
-            .name("alphacode-folder-picker".into())
+            .name("megacode-folder-picker".into())
             .spawn(move || {
                 let _ = tx.send(pick_folder_windows());
             });
@@ -462,7 +462,7 @@ pub(crate) async fn shell_exec_in_workspace(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true);
-    crate::alphacode_core::env::strip_internal_env(&mut cmd);
+    crate::megacode_core::env::strip_internal_env(&mut cmd);
 
     let started = Instant::now();
     let mut child = cmd

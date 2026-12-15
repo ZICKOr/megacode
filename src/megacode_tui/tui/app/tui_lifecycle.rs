@@ -1,6 +1,6 @@
 use super::state_ui::RestoredReloadInput;
 use super::*;
-use crate::alphacode_tui::tui::{backend, keybind};
+use crate::megacode_tui::tui::{backend, keybind};
 
 impl App {
     pub(super) fn apply_restored_reload_input(&mut self, restored: RestoredReloadInput) {
@@ -16,11 +16,11 @@ impl App {
         let clean_prefix =
             super::input::strip_terminal_control_sequences(&restored.input[..source_cursor]);
         let clean_cursor = clean_prefix.len().min(self.input.len());
-        let grapheme_index = crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(
+        let grapheme_index = crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(
             &self.input,
             clean_cursor,
         );
-        self.cursor_pos = crate::alphacode_tui::tui::core::grapheme_index_to_byte_offset(
+        self.cursor_pos = crate::megacode_tui::tui::core::grapheme_index_to_byte_offset(
             &self.input,
             grapheme_index,
         );
@@ -302,7 +302,7 @@ impl App {
         // Surface the streak as an explicit auth_failed telemetry event to
         // distinguish "breaker tripped on a dead credential" from blips.
         let reason =
-            crate::alphacode_base::auth::login_diagnostics::classify_auth_failure_message(message);
+            crate::megacode_base::auth::login_diagnostics::classify_auth_failure_message(message);
         let provider = self.provider_name().to_string();
         crate::telemetry::record_auth_failed_reason(&provider, "session", reason.label());
 
@@ -756,7 +756,7 @@ impl App {
             productivity_refreshing: false,
             last_overnight_card_refresh: None,
             workspace_client:
-                crate::alphacode_tui::tui::workspace_client::WorkspaceClientState::default(),
+                crate::megacode_tui::tui::workspace_client::WorkspaceClientState::default(),
             prompt_history_search: None,
             transcript_search: None,
             persisted_prompt_history: None,
@@ -1233,7 +1233,7 @@ impl App {
             productivity_refreshing: false,
             last_overnight_card_refresh: None,
             workspace_client:
-                crate::alphacode_tui::tui::workspace_client::WorkspaceClientState::default(),
+                crate::megacode_tui::tui::workspace_client::WorkspaceClientState::default(),
             prompt_history_search: None,
             transcript_search: None,
             persisted_prompt_history: None,
@@ -1296,7 +1296,7 @@ impl App {
             let (rendered_messages, rendered_images) =
                 crate::session::render_messages_and_images(&session);
             let display_messages =
-                crate::alphacode_tui_messages::display_messages_from_rendered_messages(
+                crate::megacode_tui_messages::display_messages_from_rendered_messages(
                     rendered_messages,
                 );
             self.replace_display_messages(display_messages);

@@ -10,8 +10,8 @@
 //! ## Methodology
 //!
 //! - Every scenario is **deterministic**: scripted inputs over the real
-//!   public seams (`alphacode_decision_core`, `alphacode_plan::dag`,
-//!   `alphacode_compaction_core`). No model, no network, no clock
+//!   public seams (`megacode_decision_core`, `megacode_plan::dag`,
+//!   `megacode_compaction_core`). No model, no network, no clock
 //!   dependence. A scenario either meets its expectation or it does not,
 //!   so the pass bar is 100% and any failure is a regression, not noise.
 //! - Metrics, in §18 terms: *task success* = scenario expectation met;
@@ -28,10 +28,10 @@
 //!
 //! Run with: `cargo test --test agent_eval`
 
-use alphacode::alphacode_compaction_core::TopicDetector;
-use alphacode::alphacode_decision_core::agent_loop::{AgentAction, AgentDecisionLoop};
-use alphacode::alphacode_decision_core::config::DecisionConfig;
-use alphacode::alphacode_plan::dag::{
+use megacode::megacode_compaction_core::TopicDetector;
+use megacode::megacode_decision_core::agent_loop::{AgentAction, AgentDecisionLoop};
+use megacode::megacode_decision_core::config::DecisionConfig;
+use megacode::megacode_plan::dag::{
     DagError, HandoffArtifact, Mode, NodeKind, NodeSpec, TaskGraph, complete_node, dispatch,
     ready_nodes, seed,
 };

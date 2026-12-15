@@ -44,7 +44,7 @@ impl SessionPicker {
             .unwrap_or_default()
             .as_millis()
             .saturating_div(u128::from(
-                crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAME_MS,
+                crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAME_MS,
             )) as usize
     }
 
@@ -242,8 +242,8 @@ impl SessionPicker {
                     None => "working".to_string(),
                 };
                 Some((
-                    crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES[spinner_frame
-                        % crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES.len()],
+                    crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES[spinner_frame
+                        % crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES.len()],
                     role_color(Role::Warning),
                     label,
                 ))
@@ -498,8 +498,8 @@ impl SessionPicker {
         let server_color = role_color(Role::Accent);
         let dim = role_color(Role::MutedText);
         let spinner_frame = Self::running_spinner_frame();
-        let spinner = crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES[spinner_frame
-            % crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES.len()];
+        let spinner = crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES
+            [spinner_frame % crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FRAMES.len()];
 
         let items: Vec<ListItem> = if let Some(message) = self.loading_message.as_deref() {
             vec![
@@ -519,7 +519,7 @@ impl SessionPicker {
             ]
         } else if self.items.is_empty()
             && self.search_query.is_empty()
-            && self.filter_mode == crate::alphacode_tui_session_picker::SessionFilterMode::Active
+            && self.filter_mode == crate::megacode_tui_session_picker::SessionFilterMode::Active
         {
             vec![
                 ListItem::new(Line::from(vec![Span::styled(
@@ -659,7 +659,7 @@ impl SessionPicker {
                 "· Loading ",
                 Style::default().fg(role_color(Role::Warning)),
             ));
-        } else if self.filter_mode == crate::alphacode_tui_session_picker::SessionFilterMode::Active
+        } else if self.filter_mode == crate::megacode_tui_session_picker::SessionFilterMode::Active
         {
             // The Active view breaks the count down into "still working" vs
             // "ready for input" so the user can triage at a glance. Counts are

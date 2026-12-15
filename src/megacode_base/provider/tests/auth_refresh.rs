@@ -95,7 +95,7 @@ fn test_on_auth_changed_hot_initializes_openai_and_marks_routes_available() {
             post_auth_refreshes_pending: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
 
-        crate::alphacode_base::auth::codex::upsert_account_from_tokens(
+        crate::megacode_base::auth::codex::upsert_account_from_tokens(
             "openai-1",
             "test-access-token",
             "test-refresh-token",
@@ -119,7 +119,7 @@ fn test_on_auth_changed_refreshes_existing_openai_provider_credentials() {
         let runtime = enter_test_runtime();
         let _enter = runtime.enter();
 
-        crate::alphacode_base::auth::codex::upsert_account_from_tokens(
+        crate::megacode_base::auth::codex::upsert_account_from_tokens(
             "openai-1",
             "stale-access-token",
             "test-refresh-token",
@@ -129,12 +129,12 @@ fn test_on_auth_changed_refreshes_existing_openai_provider_credentials() {
         .expect("save stale test OpenAI auth");
 
         // The concrete OpenAI runtime lives downstream; token refresh itself is
-        // covered by alphacode-provider-openai-runtime's tests. Here we assert the
+        // covered by megacode-provider-openai-runtime's tests. Here we assert the
         // MultiProvider wiring: on_auth_changed must call reload_credentials()
         // on an existing OpenAI runtime instead of replacing it.
         let existing = test_openai_runtime();
 
-        crate::alphacode_base::auth::codex::upsert_account_from_tokens(
+        crate::megacode_base::auth::codex::upsert_account_from_tokens(
             "openai-1",
             "fresh-access-token",
             "test-refresh-token",
@@ -203,7 +203,7 @@ fn test_on_auth_changed_hot_initializes_anthropic_and_marks_routes_available() {
             post_auth_refreshes_pending: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
 
-        crate::alphacode_base::auth::claude::upsert_account(crate::alphacode_base::auth::claude::AnthropicAccount {
+        crate::megacode_base::auth::claude::upsert_account(crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "test-access-token".to_string(),
             refresh: "test-refresh-token".to_string(),
@@ -279,8 +279,8 @@ fn test_startup_initializes_anthropic_from_saved_api_key_and_marks_routes_availa
         )
         .expect("save test Anthropic API key");
 
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
-        let provider = MultiProvider::new_with_auth_status(crate::alphacode_base::auth::AuthStatus::check());
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
+        let provider = MultiProvider::new_with_auth_status(crate::megacode_base::auth::AuthStatus::check());
 
         assert!(provider.anthropic_provider().is_some());
         assert!(provider.model_routes().iter().any(|route| {
@@ -316,7 +316,7 @@ fn test_anthropic_model_routes_keep_plain_4_6_available_without_extra_usage() {
             post_auth_refreshes_pending: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
 
-        crate::alphacode_base::auth::claude::upsert_account(crate::alphacode_base::auth::claude::AnthropicAccount {
+        crate::megacode_base::auth::claude::upsert_account(crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "test-access-token".to_string(),
             refresh: "test-refresh-token".to_string(),
@@ -358,7 +358,7 @@ fn test_anthropic_model_routes_keep_plain_4_6_available_without_extra_usage() {
 fn test_on_auth_changed_hot_initializes_openrouter_and_marks_routes_available() {
     with_clean_provider_test_env(|| {
         with_env_var("OPENROUTER_API_KEY", "test-openrouter-key", || {
-            with_env_var("ALPHACODE_OPENROUTER_MODEL_CATALOG", "0", || {
+            with_env_var("MEGACODE_OPENROUTER_MODEL_CATALOG", "0", || {
                 let runtime = enter_test_runtime();
                 let _enter = runtime.enter();
 
@@ -401,7 +401,7 @@ fn test_on_auth_changed_hot_initializes_openrouter_and_marks_routes_available() 
 fn test_on_auth_changed_hot_initializes_copilot_and_marks_routes_available() {
     with_clean_provider_test_env(|| {
         with_env_var("GITHUB_TOKEN", "gho_test_token", || {
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             let runtime = enter_test_runtime();
             let _enter = runtime.enter();
 
@@ -454,7 +454,7 @@ fn test_startup_initializes_antigravity_when_cached_tokens_are_expired() {
             test_antigravity_runtime()
         });
 
-        crate::alphacode_base::auth::antigravity::save_tokens(&crate::alphacode_base::auth::antigravity::AntigravityTokens {
+        crate::megacode_base::auth::antigravity::save_tokens(&crate::megacode_base::auth::antigravity::AntigravityTokens {
             access_token: "expired-access-token".to_string(),
             refresh_token: "refresh-token".to_string(),
             expires_at: 1,
@@ -463,7 +463,7 @@ fn test_startup_initializes_antigravity_when_cached_tokens_are_expired() {
         })
         .expect("save expired antigravity auth");
 
-        let auth_status = crate::alphacode_base::auth::AuthStatus::check_fast();
+        let auth_status = crate::megacode_base::auth::AuthStatus::check_fast();
         let provider = MultiProvider::from_auth_status(auth_status);
 
         assert!(provider.antigravity_provider().is_some());
@@ -485,7 +485,7 @@ fn test_on_auth_changed_hot_initializes_antigravity_when_tokens_exist_but_are_ex
             test_antigravity_runtime()
         });
 
-        crate::alphacode_base::auth::antigravity::save_tokens(&crate::alphacode_base::auth::antigravity::AntigravityTokens {
+        crate::megacode_base::auth::antigravity::save_tokens(&crate::megacode_base::auth::antigravity::AntigravityTokens {
             access_token: "expired-access-token".to_string(),
             refresh_token: "refresh-token".to_string(),
             expires_at: 1,
@@ -622,7 +622,7 @@ fn test_on_auth_changed_hot_initializes_gemini_and_marks_routes_available() {
         let _enter = runtime.enter();
 
         // The concrete Gemini runtime lives downstream in
-        // alphacode-provider-gemini-runtime, so base tests register a stub through
+        // megacode-provider-gemini-runtime, so base tests register a stub through
         // the same composition-root registry the binary uses. This also
         // exercises the external-provider hot-init path end to end.
         struct StubGeminiRuntime;
@@ -654,7 +654,7 @@ fn test_on_auth_changed_hot_initializes_gemini_and_marks_routes_available() {
             std::sync::Arc::new(StubGeminiRuntime)
         });
 
-        crate::alphacode_base::auth::gemini::save_tokens(&crate::alphacode_base::auth::gemini::GeminiTokens {
+        crate::megacode_base::auth::gemini::save_tokens(&crate::megacode_base::auth::gemini::GeminiTokens {
             access_token: "test-access-token".to_string(),
             refresh_token: "test-refresh-token".to_string(),
             expires_at: i64::MAX,
@@ -696,12 +696,12 @@ fn test_on_auth_changed_hot_initializes_gemini_and_marks_routes_available() {
 fn test_on_auth_changed_hot_initializes_cursor_and_marks_routes_available() {
     with_clean_provider_test_env(|| {
         with_env_var("CURSOR_API_KEY", "cursor-test-key", || {
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             let runtime = enter_test_runtime();
             let _enter = runtime.enter();
 
             // The concrete Cursor runtime lives downstream in
-            // alphacode-provider-cursor-runtime; register the shared test stub
+            // megacode-provider-cursor-runtime; register the shared test stub
             // through the same composition-root registry the binary uses.
             external::register_external_provider(external::CURSOR_RUNTIME, || {
                 test_cursor_runtime()

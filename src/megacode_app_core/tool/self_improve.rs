@@ -1,5 +1,5 @@
-use crate::alphacode_tool_core::{Tool, ToolContext};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::{Tool, ToolContext};
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -36,14 +36,14 @@ pub struct LearnedSkill {
 fn skills_store_path() -> PathBuf {
     dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".alphacode")
+        .join(".megacode")
         .join("learned_skills.json")
 }
 
 fn records_store_path() -> PathBuf {
     dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".alphacode")
+        .join(".megacode")
         .join("task_records.json")
 }
 

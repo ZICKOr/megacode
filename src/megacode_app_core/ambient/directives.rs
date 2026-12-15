@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 use super::paths::ambient_dir;
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 
 // ---------------------------------------------------------------------------
 // User Directives (from email replies)

@@ -1,6 +1,6 @@
 use super::{InfoWidgetData, UsageInfo, UsageProvider};
-use crate::alphacode_tui_style::palette::{Role, role_color};
-use crate::alphacode_tui_style::role::themed_rgb;
+use crate::megacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_style::role::themed_rgb;
 use ratatui::prelude::*;
 use unicode_width::UnicodeWidthStr;
 

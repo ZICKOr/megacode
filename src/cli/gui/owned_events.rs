@@ -253,7 +253,7 @@ pub(super) fn apply_owned_server_event(
             let matched = guard.session_id.as_deref() == Some(session_id.as_str());
             if matched {
                 guard.title = Some(display_title.clone());
-                crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+                crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
             }
             drop(guard);
             if matched {
@@ -776,7 +776,7 @@ pub(super) async fn run_owned_chat(
             state.api_call_started_at = Some(Instant::now());
         }
         {
-            if !crate::alphacode_app_core::server::auto_title::is_greeting_or_command_for_auto_title(
+            if !crate::megacode_app_core::server::auto_title::is_greeting_or_command_for_auto_title(
                 &prompt.content,
             ) && let Some(smart_title) = session_index::smart_title_from_text(&prompt.content)
             {
@@ -786,8 +786,8 @@ pub(super) async fn run_owned_chat(
                     tr.is_empty()
                         || tr.eq_ignore_ascii_case("New Conversation")
                         || tr.eq_ignore_ascii_case("MegaCode chat")
-                        || tr.eq_ignore_ascii_case("AlphaCode chat")
-                        || tr.eq_ignore_ascii_case("AlphaCode Companion")
+                        || tr.eq_ignore_ascii_case("MegaCode chat")
+                        || tr.eq_ignore_ascii_case("MegaCode Companion")
                         || tr.eq_ignore_ascii_case("New Chat")
                 });
                 if is_default {

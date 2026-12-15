@@ -25,7 +25,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-BUNDLE_MARKER = "ALPHACODE_EMBEDDED_GUI_UI_V1"
+BUNDLE_MARKER = "MEGACODE_EMBEDDED_GUI_UI_V1"
 
 
 def escape_rust_string(value: str) -> str:

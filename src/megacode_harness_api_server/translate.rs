@@ -1,8 +1,8 @@
 //! Pure JSON-to-JSON translation between the harness API and the legacy
 //! internal protocol. Kept side-effect free so it is trivially unit-testable.
 
-use crate::alphacode_harness_api::{ApiEvent, ErrorCode, HistoryMessage, ServerFrame, SessionInfo};
-use crate::alphacode_harness_api_server::background_progress::parse_background_notification;
+use crate::megacode_harness_api::{ApiEvent, ErrorCode, HistoryMessage, ServerFrame, SessionInfo};
+use crate::megacode_harness_api_server::background_progress::parse_background_notification;
 
 /// Default number of messages a `peek_session` returns. A preview is a glance,
 /// so this is a tail rather than a transcript: enough to recognise which
@@ -105,14 +105,14 @@ impl BridgeState {
                     "id": id,
                     "working_dir": working_dir,
                 });
-                // Sessions rooted inside a alphacode checkout are self-dev
+                // Sessions rooted inside a megacode checkout are self-dev
                 // sessions: the daemon only enables the self-dev tools and
                 // prompt when the subscribe says so, and a client that opens
                 // the repo without saying so gets an agent that cannot build
                 // the very app it is running in.
                 if working_dir
                     .as_deref()
-                    .is_some_and(Self::path_is_inside_alphacode_repo)
+                    .is_some_and(Self::path_is_inside_megacode_repo)
                 {
                     subscribe["selfdev"] = json!(true);
                 }
@@ -479,11 +479,11 @@ impl BridgeState {
         }
     }
 
-    /// True when `path`, or any ancestor, looks like a alphacode source checkout.
+    /// True when `path`, or any ancestor, looks like a megacode source checkout.
     ///
     /// Matched by content (a Cargo workspace manifest next to the source tree)
     /// rather than by name, so a clone in any directory is recognised.
-    fn path_is_inside_alphacode_repo(path: &str) -> bool {
+    fn path_is_inside_megacode_repo(path: &str) -> bool {
         let mut current = Some(std::path::Path::new(path));
         while let Some(dir) = current {
             if dir.join("Cargo.toml").is_file() && dir.join("src/megacode_base").is_dir() {
@@ -504,7 +504,7 @@ impl BridgeState {
     fn resolve_working_dir(session_id: &str) -> Option<String> {
         let home = std::env::var_os("HOME")?;
         let path = std::path::Path::new(&home)
-            .join(".alphacode")
+            .join(".megacode")
             .join("sessions")
             .join(format!("{session_id}.json"));
         // A missing or malformed record is expected (a session may predate the
@@ -525,7 +525,7 @@ impl BridgeState {
     fn transcript_bytes(session_id: &str) -> Option<u64> {
         let home = std::env::var_os("HOME")?;
         let path = std::path::Path::new(&home)
-            .join(".alphacode")
+            .join(".megacode")
             .join("sessions")
             .join(format!("{session_id}.json"));
         std::fs::metadata(path).ok().map(|meta| meta.len())
@@ -541,7 +541,7 @@ impl BridgeState {
             return vec![];
         };
         let path = std::path::Path::new(&home)
-            .join(".alphacode")
+            .join(".megacode")
             .join("sessions")
             .join(format!("{session_id}.json"));
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -619,7 +619,7 @@ mod tests {
     //!
     //! They intentionally avoid the filesystem-backed helpers (`stored_tail`,
     //! `transcript_bytes`, `resolve_working_dir`) because those run on the
-    //! host's real `~/.alphacode/sessions` and would couple this crate to the
+    //! host's real `~/.megacode/sessions` and would couple this crate to the
     //! test environment's home directory. Covering them would mean either
     //! injecting the home directory (a refactor) or asserting only the
     //! missing-record path (low value). The pure translation logic is the

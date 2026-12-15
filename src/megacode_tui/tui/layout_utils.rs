@@ -1,5 +1,5 @@
 use super::visual_debug::RectCapture;
-pub(crate) use crate::alphacode_tui_render::layout::{
+pub(crate) use crate::megacode_tui_render::layout::{
     parse_area_spec, point_in_rect, rect_contains,
 };
 use ratatui::layout::Rect;

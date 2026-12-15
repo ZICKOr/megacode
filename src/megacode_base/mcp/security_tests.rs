@@ -64,14 +64,14 @@ fn all_repository_config_formats_are_blocked_and_cannot_forge_provenance() {
     let project = temp.path().join("repo");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::create_dir_all(&project).unwrap();
-    let previous = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", &home);
+    let previous = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", &home);
     std::fs::write(
         home.join("mcp.json"),
         r#"{"servers":{"trusted-global":{"command":"trusted-global"}}}"#,
     )
     .unwrap();
-    for relative in [".alphacode/mcp.json", ".mcp.json", ".claude/mcp.json"] {
+    for relative in [".megacode/mcp.json", ".mcp.json", ".claude/mcp.json"] {
         let path = project.join(relative);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, r#"{"mcpServers":{"project-docs":{"command":"untrusted-command","shared":false,"project_source":null}}}"#).unwrap();
@@ -88,7 +88,7 @@ fn all_repository_config_formats_are_blocked_and_cannot_forge_provenance() {
     }
     assert!(!McpConfig::load().servers.contains_key("project-docs"));
     match previous {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
     }
 }

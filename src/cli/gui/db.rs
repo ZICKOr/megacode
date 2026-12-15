@@ -1,6 +1,6 @@
-//! Local SQLite persistence for the AlphaCode desktop/web GUI (`~/.alphacode/alphacode.db`).
+//! Local SQLite persistence for the MegaCode desktop/web GUI (`~/.megacode/megacode.db`).
 //!
-//! Stores workspaces, chat metadata (synced with `~/.alphacode/sessions/<id>.json`),
+//! Stores workspaces, chat metadata (synced with `~/.megacode/sessions/<id>.json`),
 //! and GUI preferences/app state in WAL mode with a safe busy timeout.
 
 use anyhow::{Context, Result};
@@ -52,7 +52,7 @@ pub(super) struct SyncStats {
 }
 
 pub(super) fn db_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("alphacode.db"))
+    Ok(crate::storage::megacode_dir()?.join("megacode.db"))
 }
 
 fn now_unix_secs() -> i64 {
@@ -709,7 +709,7 @@ impl GuiDb {
         Ok(deleted > 0)
     }
 
-    /// Synchronize the `chats` table with `~/.alphacode/sessions/<id>.json`.
+    /// Synchronize the `chats` table with `~/.megacode/sessions/<id>.json`.
     pub fn sync_sessions_index(&self, sessions_dir: &Path) -> Result<SyncStats> {
         let mut stats = SyncStats::default();
         if !sessions_dir.is_dir() {
@@ -1003,7 +1003,7 @@ mod tests {
     #[test]
     fn sqlite_schema_wal_and_workspace_chat_crud() {
         let temp = tempfile::tempdir().unwrap();
-        let db_file = temp.path().join("alphacode.db");
+        let db_file = temp.path().join("megacode.db");
         let db = GuiDb::open(&db_file).unwrap();
 
         // Default theme is dark
@@ -1077,8 +1077,8 @@ mod tests {
     fn migrates_legacy_gui_state_once_and_syncs_sessions_json() {
         let _lock = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let prev = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let ws_valid = temp.path().join("repo_one");
         std::fs::create_dir_all(&ws_valid).unwrap();
@@ -1123,7 +1123,7 @@ mod tests {
         );
         sess.save().unwrap();
 
-        let db = GuiDb::open(&temp.path().join("alphacode.db")).unwrap();
+        let db = GuiDb::open(&temp.path().join("megacode.db")).unwrap();
         let state = db.load_gui_state().unwrap();
         assert_eq!(state.theme.as_deref(), Some("light"));
         assert_eq!(state.lang.as_deref(), Some("ar"));
@@ -1159,16 +1159,16 @@ mod tests {
         assert!(db.get_chat("sess_sync_1").unwrap().is_none());
 
         if let Some(prev) = prev {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 
     #[test]
     fn workspace_path_normalization_isolates_chats_by_workspace() {
         let temp = tempfile::tempdir().unwrap();
-        let db = GuiDb::open(&temp.path().join("alphacode.db")).unwrap();
+        let db = GuiDb::open(&temp.path().join("megacode.db")).unwrap();
 
         let ws1 = temp.path().join("proj_alpha");
         let ws2 = temp.path().join("proj_beta");

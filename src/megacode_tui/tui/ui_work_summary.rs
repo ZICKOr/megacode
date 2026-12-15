@@ -74,7 +74,7 @@ impl WorkSummary {
             }
             if succeeded {
                 self.edits += 1;
-                let (add, del) = crate::alphacode_tui::tui::ui_diff::diff_change_counts(output);
+                let (add, del) = crate::megacode_tui::tui::ui_diff::diff_change_counts(output);
                 self.additions = self.additions.saturating_add(add);
                 self.deletions = self.deletions.saturating_add(del);
             }
@@ -123,7 +123,7 @@ impl WorkSummary {
                 // An overwrite's input alone does not reveal removed lines.
                 // Count write lines only when its result contains a real diff.
                 let (add, del) = if name == "write" {
-                    crate::alphacode_tui::tui::ui_diff::diff_change_counts(output)
+                    crate::megacode_tui::tui::ui_diff::diff_change_counts(output)
                 } else {
                     super::diff_change_counts_for_tool(tool, output)
                 };

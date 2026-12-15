@@ -69,17 +69,17 @@ fn default_named_openai_compatible_with_catalog_uses_direct_compatible_request_p
     // factories are registered before startup paths need them.
     register_test_external_runtimes();
     let temp = tempfile::TempDir::new().expect("create temp home");
-    let alphacode_home = temp.path().join("alphacode-home");
-    let _alphacode_home = OrEnvVarGuard::set("ALPHACODE_HOME", &alphacode_home);
+    let megacode_home = temp.path().join("megacode-home");
+    let _megacode_home = OrEnvVarGuard::set("MEGACODE_HOME", &megacode_home);
     let _home = OrEnvVarGuard::set("HOME", temp.path());
     let _appdata = OrEnvVarGuard::set("APPDATA", temp.path().join("AppData").join("Roaming"));
     let _env = isolate_openrouter_autodetect_env_or();
     let _key = OrEnvVarGuard::set("TEST_DEFAULT_COMPAT_KEY", "test-key");
     let (api_base, request_rx) = spawn_single_response_chat_server_or();
 
-    std::fs::create_dir_all(&alphacode_home).expect("create test config dir");
+    std::fs::create_dir_all(&megacode_home).expect("create test config dir");
     std::fs::write(
-        alphacode_home.join("config.toml"),
+        megacode_home.join("config.toml"),
         format!(
             r#"
 [provider]
@@ -96,7 +96,7 @@ default_model = "opaque/model@id"
     .expect("write test config");
     crate::config::invalidate_config_cache();
 
-    let provider = MultiProvider::new_with_auth_status(crate::alphacode_base::auth::AuthStatus::default());
+    let provider = MultiProvider::new_with_auth_status(crate::megacode_base::auth::AuthStatus::default());
     assert_eq!(provider.active_provider(), ActiveProvider::OpenRouter);
     let openrouter = provider
         .openrouter_provider()
@@ -159,8 +159,8 @@ fn runtime_display_name_tracks_active_openai_compatible_profile() {
     // factories are registered before startup paths need them.
     register_test_external_runtimes();
     let temp = tempfile::TempDir::new().expect("create temp home");
-    let alphacode_home = temp.path().join("alphacode-home");
-    let _alphacode_home = OrEnvVarGuard::set("ALPHACODE_HOME", &alphacode_home);
+    let megacode_home = temp.path().join("megacode-home");
+    let _megacode_home = OrEnvVarGuard::set("MEGACODE_HOME", &megacode_home);
     let _home = OrEnvVarGuard::set("HOME", temp.path());
     let _appdata = OrEnvVarGuard::set("APPDATA", temp.path().join("AppData").join("Roaming"));
     let _env = isolate_openrouter_autodetect_env_or();
@@ -172,7 +172,7 @@ fn runtime_display_name_tracks_active_openai_compatible_profile() {
     let _nim_key = OrEnvVarGuard::set("NVIDIA_API_KEY", "nim-test-key");
     crate::config::invalidate_config_cache();
 
-    let provider = MultiProvider::new_with_auth_status(crate::alphacode_base::auth::AuthStatus::default());
+    let provider = MultiProvider::new_with_auth_status(crate::megacode_base::auth::AuthStatus::default());
 
     // Switch to a NVIDIA NIM model via the profile-prefixed model request.
     provider

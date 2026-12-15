@@ -4,12 +4,12 @@ use super::{
     App, ContentBlock, DisplayMessage, Message, ProcessingStatus, Role, SendAction, commands,
     ctrl_bracket_fallback_to_esc, remote,
 };
-use crate::alphacode_tui::bus::{
+use crate::megacode_tui::bus::{
     Bus, BusEvent, ClipboardPasteCompleted, ClipboardPasteContent, ClipboardPasteKind,
     InputShellCompleted,
 };
-use crate::alphacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
-use crate::alphacode_tui::util::truncate_str;
+use crate::megacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
+use crate::megacode_tui::util::truncate_str;
 use anyhow::Result;
 use base64::Engine;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -66,10 +66,10 @@ pub(super) fn floor_char_boundary(text: &str, index: usize) -> usize {
 
 /// Remove reasoning-marked lines from committed transcript text. Reasoning lines
 /// are wrapped in emphasis containing the invisible [`REASONING_SENTINEL`]
-/// (see `crate::alphacode_tui_markdown::reasoning_line_markup`). Trailing blank lines left
+/// (see `crate::megacode_tui_markdown::reasoning_line_markup`). Trailing blank lines left
 /// behind are trimmed so the remaining answer renders cleanly.
 pub(super) fn strip_reasoning_lines(content: &str) -> String {
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
     let mut out_lines: Vec<&str> = Vec::new();
     for line in content.split('\n') {
         if line.contains(sentinel) {
@@ -120,7 +120,7 @@ fn build_input_shell_command(command: &str) -> std::process::Command {
     {
         use std::os::windows::process::CommandExt;
 
-        let mut cmd = crate::alphacode_base::platform::helper_command("cmd.exe");
+        let mut cmd = crate::megacode_base::platform::helper_command("cmd.exe");
         cmd.args(["/D", "/S", "/C"])
             .raw_arg(format!("\"{command}\""));
         cmd
@@ -306,7 +306,7 @@ pub(super) fn send_action(app: &App, alternate_shortcut: bool) -> SendAction {
         return SendAction::Submit;
     }
     let input = app.input.trim();
-    if (input.starts_with('/') && !crate::alphacode_tui::tui::composer_token::is_typing_path(input))
+    if (input.starts_with('/') && !crate::megacode_tui::tui::composer_token::is_typing_path(input))
         || input.starts_with('!')
     {
         return SendAction::Submit;
@@ -745,7 +745,7 @@ impl App {
             .unwrap_or(false)
     }
 
-    /// Spawn a brand-new alphacode session in a new terminal window.
+    /// Spawn a brand-new megacode session in a new terminal window.
     pub(crate) fn handle_new_terminal_hotkey(&mut self) {
         let cwd = commands::active_working_dir(self)
             .filter(|path| path.is_dir())
@@ -754,7 +754,7 @@ impl App {
         match super::spawn_fresh_session_in_new_terminal(&cwd) {
             Ok(true) => self.set_status_notice("↗ New terminal opened"),
             Ok(false) => {
-                self.set_status_notice("No supported terminal found; run `alphacode` manually")
+                self.set_status_notice("No supported terminal found; run `megacode` manually")
             }
             Err(error) => self.set_status_notice(format!("New terminal failed: {}", error)),
         }
@@ -896,7 +896,7 @@ impl App {
         &mut self,
         content: String,
         images: Vec<(String, String)>,
-        remote: &mut crate::alphacode_tui::tui::backend::RemoteConnection,
+        remote: &mut crate::megacode_tui::tui::backend::RemoteConnection,
     ) {
         remote::send_interleave_now(self, content, images, remote).await;
     }

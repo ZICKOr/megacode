@@ -32,7 +32,7 @@ fn test_autojudge_command_toggles_session_preference() {
 
 #[test]
 fn test_transcript_path_command_reports_current_session_file() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let expected = crate::session::session_path(&app.session.id).expect("session path");
 
@@ -50,7 +50,7 @@ fn test_transcript_path_command_reports_current_session_file() {
 
 #[test]
 fn test_overnight_start_queues_remote_turn_without_stuck_sending() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         assert!(commands::handle_session_command(
@@ -73,7 +73,7 @@ fn test_overnight_start_queues_remote_turn_without_stuck_sending() {
 
 #[test]
 fn auto_poke_waits_for_requested_user_input_and_resumes_after_reply() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,

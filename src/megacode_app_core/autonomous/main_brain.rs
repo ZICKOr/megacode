@@ -25,7 +25,7 @@ use super::{
     AgentLimits, AgentReport, AgentSpec, Checkpoint, FileConflict, PhaseStatus, PlanPhase,
     QualityGateResult, ReviewResult, TaskComplexity, detect_file_conflicts,
 };
-use crate::alphacode_app_core::memory_manager::{
+use crate::megacode_app_core::memory_manager::{
     MemoryManager, ProjectIndex, ProjectState, ProjectStatistics,
 };
 use std::sync::Arc;
@@ -71,7 +71,7 @@ pub struct MainBrain {
     /// Current project index (from analyzer).
     index: ProjectIndex,
     /// Decision Plane integration for bounded judgment inference.
-    decision_plane: Option<Arc<crate::alphacode_decision_core::DecisionIntegration>>,
+    decision_plane: Option<Arc<crate::megacode_decision_core::DecisionIntegration>>,
 }
 
 impl MainBrain {
@@ -132,20 +132,19 @@ impl MainBrain {
     }
 
     /// Initialize Decision Plane from config.
-    fn init_decision_plane() -> Option<Arc<crate::alphacode_decision_core::DecisionIntegration>> {
+    fn init_decision_plane() -> Option<Arc<crate::megacode_decision_core::DecisionIntegration>> {
         let cfg = crate::config::config();
         let dp_cfg = &cfg.features.decisions;
-        if dp_cfg.mode == crate::alphacode_config_types::DecisionPlaneMode::Off {
+        if dp_cfg.mode == crate::megacode_config_types::DecisionPlaneMode::Off {
             return None;
         }
-        let decision_cfg =
-            crate::alphacode_decision_core::DecisionConfig::from_config_types(dp_cfg);
-        let engine = Arc::new(crate::alphacode_decision_core::DecisionEngine::heuristic(
+        let decision_cfg = crate::megacode_decision_core::DecisionConfig::from_config_types(dp_cfg);
+        let engine = Arc::new(crate::megacode_decision_core::DecisionEngine::heuristic(
             decision_cfg,
         ));
         Some(Arc::new(
-            crate::alphacode_decision_core::DecisionIntegration::new(
-                crate::alphacode_decision_core::DecisionConfig::from_config_types(dp_cfg),
+            crate::megacode_decision_core::DecisionIntegration::new(
+                crate::megacode_decision_core::DecisionConfig::from_config_types(dp_cfg),
                 engine,
             ),
         ))

@@ -45,7 +45,7 @@ fn streaming_markdown_cost() {
     let eol = text.len();
     println!("streaming-markdown baseline: {eol} bytes total");
 
-    let mut renderer = crate::alphacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(100));
+    let mut renderer = crate::megacode_tui_markdown::IncrementalMarkdownRenderer::new(Some(100));
     // Batch size approximating one streamed token burst.
     let batch = 512usize;
     let mut idx = 0usize;

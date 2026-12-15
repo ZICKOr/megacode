@@ -1,4 +1,4 @@
-pub use crate::alphacode_tui_mermaid::{
+pub use crate::megacode_tui_mermaid::{
     DiagramBlock, DiagramCacheKey, DiagramId, DiagramInfo, DiagramOrigin, DiagramRenderProfile,
     DiagramRenderRequest, ImageStateInfo, InlineFitReadiness, MermaidCacheEntry, MermaidContent,
     MermaidDebugStats, MermaidDebugStatsDelta, MermaidFlickerBenchmark, MermaidMemoryBenchmark,
@@ -32,29 +32,29 @@ pub use crate::alphacode_tui_mermaid::{
     transcript_preferred_aspect_ratio_with_font, uses_text_image_fallback,
     with_image_protocol_override, with_preferred_aspect_ratio, write_video_export_marker,
 };
-pub use crate::alphacode_tui_mermaid::{ImageScrollBenchmark, cache_stat_syscalls};
+pub use crate::megacode_tui_mermaid::{ImageScrollBenchmark, cache_stat_syscalls};
 
 #[cfg(test)]
-pub use crate::alphacode_tui_mermaid::active_diagram_test_lock;
+pub use crate::megacode_tui_mermaid::active_diagram_test_lock;
 /// Force a Kitty picker so tests that assert a rendered diagram have the
 /// native image protocol the markdown renderer requires. Without it the plan
 /// graph degrades to raw Mermaid source (see `plan_graph_diagram_renderable`).
 #[cfg(test)]
-pub use crate::alphacode_tui_mermaid::force_test_kitty_picker;
+pub use crate::megacode_tui_mermaid::force_test_kitty_picker;
 #[cfg(test)]
-pub use crate::alphacode_tui_mermaid::pin_test_image_protocol;
+pub use crate::megacode_tui_mermaid::pin_test_image_protocol;
 
 #[cfg(feature = "mmdr-size-api")]
-pub use crate::alphacode_tui_mermaid::terminal_theme;
+pub use crate::megacode_tui_mermaid::terminal_theme;
 
-pub fn install_alphacode_mermaid_hooks() {
-    crate::alphacode_tui_mermaid::set_log_hooks(crate::logging::info, crate::logging::warn);
-    crate::alphacode_tui_mermaid::set_render_completed_hook(|| {
+pub fn install_megacode_mermaid_hooks() {
+    crate::megacode_tui_mermaid::set_log_hooks(crate::logging::info, crate::logging::warn);
+    crate::megacode_tui_mermaid::set_render_completed_hook(|| {
         crate::bus::Bus::global().publish(crate::bus::BusEvent::MermaidRenderCompleted);
     });
-    crate::alphacode_tui_mermaid::set_memory_snapshot_hook(|| {
+    crate::megacode_tui_mermaid::set_memory_snapshot_hook(|| {
         let snapshot = crate::process_memory::snapshot_with_source("client:mermaid:memory");
-        crate::alphacode_tui_mermaid::ProcessMemorySnapshot {
+        crate::megacode_tui_mermaid::ProcessMemorySnapshot {
             rss_bytes: snapshot.rss_bytes,
             peak_rss_bytes: snapshot.peak_rss_bytes,
             virtual_bytes: snapshot.virtual_bytes,

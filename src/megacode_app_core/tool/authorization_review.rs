@@ -1,6 +1,6 @@
 //! Offline authorization evidence review; supplied labels are not live captures.
 use super::{Tool, ToolContext, ToolExecutionClass, ToolOutput};
-use crate::alphacode_security_core::authz::{AccessCase, AuthorizationVerdict, analyze_matrix};
+use crate::megacode_security_core::authz::{AccessCase, AuthorizationVerdict, analyze_matrix};
 use anyhow::{Result, ensure};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -114,7 +114,7 @@ impl Tool for AuthorizationReviewTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::authz::{ResourceRef, Role, TestIdentity};
+    use crate::megacode_security_core::authz::{ResourceRef, Role, TestIdentity};
 
     #[test]
     fn review_exposes_missing_evidence_without_claiming_discovery() {

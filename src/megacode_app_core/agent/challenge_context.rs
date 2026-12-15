@@ -211,7 +211,7 @@ impl super::Agent {
     /// Emit a single bounded reminder when an open mission has no actionable
     /// todo.
     ///
-    /// A security engagement that produced no plan is the state where alphacode
+    /// A security engagement that produced no plan is the state where megacode
     /// historically gave up: the turn ended with "recommended next steps",
     /// nothing was tested, and no further call was made because
     /// `has_actionable_todo` was false and the continuation returned silently.
@@ -296,7 +296,7 @@ impl super::Agent {
     }
 }
 
-pub(super) fn has_actionable_todo(todos: &[crate::alphacode_task_types::TodoItem]) -> bool {
+pub(super) fn has_actionable_todo(todos: &[crate::megacode_task_types::TodoItem]) -> bool {
     todos.iter().any(|todo| {
         matches!(todo.status.as_str(), "pending" | "in_progress")
             && todo.blocked_by.iter().all(|blocker| {
@@ -399,25 +399,25 @@ mod tests {
     async fn open_security_mission_without_a_plan_is_nudged_once_not_abandoned() {
         let _env_lock = crate::storage::lock_test_env();
         let temp_home = tempfile::tempdir().unwrap();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+        let previous_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
         struct Provider;
         #[async_trait::async_trait]
-        impl crate::alphacode_app_core::provider::Provider for Provider {
+        impl crate::megacode_app_core::provider::Provider for Provider {
             async fn complete(
                 &self,
-                _messages: &[crate::alphacode_app_core::message::Message],
-                _tools: &[crate::alphacode_message_types::ToolDefinition],
+                _messages: &[crate::megacode_app_core::message::Message],
+                _tools: &[crate::megacode_message_types::ToolDefinition],
                 _system: &str,
                 _resume_session_id: Option<&str>,
-            ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
+            ) -> anyhow::Result<crate::megacode_app_core::provider::EventStream> {
                 Ok(Box::pin(tokio_stream::iter(Vec::new())))
             }
             fn name(&self) -> &str {
                 "no-plan-test"
             }
-            fn fork(&self) -> std::sync::Arc<dyn crate::alphacode_app_core::provider::Provider> {
+            fn fork(&self) -> std::sync::Arc<dyn crate::megacode_app_core::provider::Provider> {
                 std::sync::Arc::new(Provider)
             }
         }
@@ -441,7 +441,7 @@ mod tests {
                     .iter()
                     .filter_map(|message| {
                         message.content.iter().find_map(|block| match block {
-                            crate::alphacode_app_core::message::ContentBlock::Text {
+                            crate::megacode_app_core::message::ContentBlock::Text {
                                 text, ..
                             } if text.contains("has no actionable") => Some(text.clone()),
                             _ => None,
@@ -455,9 +455,9 @@ mod tests {
         };
 
         if let Some(previous) = previous_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
 
         let (first, nudged, second) = result;
@@ -471,12 +471,12 @@ mod tests {
 
     #[test]
     fn only_actionable_challenge_tasks_trigger_continuation() {
-        let mut prerequisite = crate::alphacode_task_types::TodoItem {
+        let mut prerequisite = crate::megacode_task_types::TodoItem {
             id: "credentials".into(),
             status: "blocked".into(),
             ..Default::default()
         };
-        let next = crate::alphacode_task_types::TodoItem {
+        let next = crate::megacode_task_types::TodoItem {
             id: "verify".into(),
             status: "pending".into(),
             blocked_by: vec![prerequisite.id.clone()],

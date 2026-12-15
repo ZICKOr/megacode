@@ -18,7 +18,7 @@ fn replacement_server_status_renders_in_the_terminal_buffer() {
     let backend = ratatui::backend::TestBackend::new(160, 35);
     let mut terminal = ratatui::Terminal::new(backend).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
         .unwrap();
     let buffer = terminal.backend().buffer();
     let rendered = (0..35)

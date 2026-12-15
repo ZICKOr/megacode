@@ -40,21 +40,21 @@ pub const AUTO_IMPORT_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDes
     order: LoginProviderSurfaceOrder::new(Some(1), Some(1), None, None, None),
 };
 
-pub const ALPHACODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
-    id: "alphacode",
+pub const MEGACODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
+    id: "megacode",
     display_name: "MegaCode Subscription",
     auth_kind: LoginProviderAuthKind::ApiKey,
-    auth_state_key: LoginProviderAuthStateKey::Alphacode,
+    auth_state_key: LoginProviderAuthStateKey::Megacode,
     auth_status_method: "API key",
     aliases: &[
         "subscription",
-        "alphacode-subscription",
+        "megacode-subscription",
         "megacode",
         "megacode-subscription",
     ],
     menu_detail: "curated MegaCode subscription models",
     recommended: false,
-    target: LoginProviderTarget::Alphacode,
+    target: LoginProviderTarget::Megacode,
     order: LoginProviderSurfaceOrder::new(Some(3), Some(3), Some(3), Some(3), Some(3)),
 };
 
@@ -1059,14 +1059,14 @@ pub const TYPHOON_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescrip
     order: LoginProviderSurfaceOrder::new(Some(64), Some(64), Some(64), Some(64), Some(64)),
 };
 
-pub(crate) const LOGIN_PROVIDERS: [LoginProviderDescriptor; 79] = [
+pub(crate) static LOGIN_PROVIDERS: [LoginProviderDescriptor; 79] = [
     AUTO_IMPORT_LOGIN_PROVIDER,
     CLAUDE_LOGIN_PROVIDER,
     ALPHAX_FREE_LOGIN_PROVIDER,
     ANTHROPIC_API_LOGIN_PROVIDER,
     OPENAI_LOGIN_PROVIDER,
     OPENAI_API_LOGIN_PROVIDER,
-    ALPHACODE_LOGIN_PROVIDER,
+    MEGACODE_LOGIN_PROVIDER,
     OPENROUTER_LOGIN_PROVIDER,
     BEDROCK_LOGIN_PROVIDER,
     AZURE_LOGIN_PROVIDER,

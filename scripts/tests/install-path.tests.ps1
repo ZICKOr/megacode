@@ -12,7 +12,7 @@
 # -- including CI, where a mistake would otherwise rewrite the runner's PATH.
 #
 # Deliberately NOT tested here: the effectful appliers
-# (Add-AlphacodeToUserPath / Remove-AlphacodeFromUserPath) and the installer's
+# (Add-MegacodeToUserPath / Remove-MegacodeFromUserPath) and the installer's
 # own top-level run. Those touch HKCU and cannot be exercised without mutating
 # the machine. What is verified is that the decision they make -- the only part
 # with real logic -- is correct, and that the entry point refuses to run on a dry
@@ -86,9 +86,9 @@ function Get-InstallerDefinitions {
 $installerFunctions = Get-InstallerDefinitions -Path $Installer
 . $installerFunctions.Definition
 
-# install.ps1 assigns $script:AlphacodeIsHosted at the top level. That is a
+# install.ps1 assigns $script:MegacodeIsHosted at the top level. That is a
 # statement, not a function, so the AST extraction above does not carry it --
-# and Test-AlphacodeHost returns it, meaning the helper answers $null rather
+# and Test-MegacodeHost returns it, meaning the helper answers $null rather
 # than a boolean until the assignment is supplied here. Without this line the
 # assertion below fails with "cannot call a method on a null-valued
 # expression", which says nothing about the installer.
@@ -96,7 +96,7 @@ $installerFunctions = Get-InstallerDefinitions -Path $Installer
 # The value mirrors the installer's own: a function created by
 # [scriptblock]::Create() has no file origin, so $PSCommandPath is empty
 # inside it and "hosted" is the correct answer for this harness.
-$script:AlphacodeIsHosted = $true
+$script:MegacodeIsHosted = $true
 
 # Verify the functions are actually callable, not merely present in the AST.
 # A name-only check passed while every test failed with "not recognized",
@@ -107,14 +107,14 @@ if ($missing.Count -gt 0) {
     throw "these functions were extracted but are not callable: $($missing -join ', ')"
 }
 foreach ($required in @(
-    'Get-AlphacodePathPlan',
-    'ConvertTo-AlphacodeComparablePathEntry',
-    'Add-AlphacodeToUserPath',
-    'Add-AlphacodeToSessionPath',
-    'Get-AlphacodeWindowsArch',
-    'Test-AlphacodeWindows',
-    'Test-AlphacodeHost',
-    'Stop-AlphacodeInstall'
+    'Get-MegacodePathPlan',
+    'ConvertTo-MegacodeComparablePathEntry',
+    'Add-MegacodeToUserPath',
+    'Add-MegacodeToSessionPath',
+    'Get-MegacodeWindowsArch',
+    'Test-MegacodeWindows',
+    'Test-MegacodeHost',
+    'Stop-MegacodeInstall'
 )) {
     if ($installerFunctions.Names -notcontains $required) {
         throw "expected function '$required' was not found in install.ps1 (found: $($installerFunctions.Names -join ', '))"
@@ -205,71 +205,71 @@ Write-Host "install.ps1 PATH logic" -ForegroundColor Cyan
 # ---------------------------------------------------------------------------
 
 It 'appends the bin dir to a non-empty user PATH' {
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\a;C:\b' -BinDir 'C:\tools\alphacode\bin'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\a;C:\b' -BinDir 'C:\tools\megacode\bin'
     Assert-True -Condition (-not $plan.AlreadyPresent) -Because 'the dir was absent'
-    Assert-Equal 'C:\a;C:\b;C:\tools\alphacode\bin' $plan.Value
+    Assert-Equal 'C:\a;C:\b;C:\tools\megacode\bin' $plan.Value
 }
 
 It 'uses the bin dir alone when there is no user PATH' {
     foreach ($empty in @($null, '')) {
-        $plan = Get-AlphacodePathPlan -UserPath $empty -BinDir 'C:\tools\bin'
+        $plan = Get-MegacodePathPlan -UserPath $empty -BinDir 'C:\tools\bin'
         Assert-Equal 'C:\tools\bin' $plan.Value "user PATH was [$empty]"
     }
 }
 
 It 'is idempotent' {
-    $first = Get-AlphacodePathPlan -UserPath 'C:\a' -BinDir 'C:\b'
-    $second = Get-AlphacodePathPlan -UserPath $first.Value -BinDir 'C:\b'
+    $first = Get-MegacodePathPlan -UserPath 'C:\a' -BinDir 'C:\b'
+    $second = Get-MegacodePathPlan -UserPath $first.Value -BinDir 'C:\b'
     Assert-True $second.AlreadyPresent -Because 'the second run must see it present'
     Assert-Equal $first.Value $second.Value -Because 'a re-run must not change the value'
 }
 
 It 'treats a trailing separator as the same directory' {
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\tools\alphacode\bin\' -BinDir 'C:\tools\alphacode\bin'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\tools\megacode\bin\' -BinDir 'C:\tools\megacode\bin'
     Assert-True $plan.AlreadyPresent -Because 'Windows treats these as one directory'
 }
 
 It 'matches case-insensitively' {
-    $plan = Get-AlphacodePathPlan -UserPath 'c:\TOOLS\Alphacode\BIN' -BinDir 'C:\tools\alphacode\bin'
+    $plan = Get-MegacodePathPlan -UserPath 'c:\TOOLS\Megacode\BIN' -BinDir 'C:\tools\megacode\bin'
     Assert-True $plan.AlreadyPresent -Because 'PATH comparison must be case-insensitive'
 }
 
 It 'collapses doubled separators without losing entries' {
     # A hand-edited PATH routinely contains ';;'. Every real entry must survive
     # the rewrite; only the empty segment is dropped.
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\a;;C:\b;' -BinDir 'C:\c'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\a;;C:\b;' -BinDir 'C:\c'
     Assert-Equal 'C:\a;C:\b;C:\c' $plan.Value
 }
 
 It 'preserves %VAR% references verbatim' {
     # The whole reason the applier reads the registry raw. If a %VAR% were
     # expanded here it would be frozen to today's literal path.
-    $plan = Get-AlphacodePathPlan -UserPath '%USERPROFILE%\bin;C:\a' -BinDir 'C:\c'
+    $plan = Get-MegacodePathPlan -UserPath '%USERPROFILE%\bin;C:\a' -BinDir 'C:\c'
     Assert-Equal '%USERPROFILE%\bin;C:\a;C:\c' $plan.Value
 }
 
 It 'preserves entries containing spaces' {
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\Program Files\Git\cmd' -BinDir 'C:\c'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\Program Files\Git\cmd' -BinDir 'C:\c'
     Assert-Equal 'C:\Program Files\Git\cmd;C:\c' $plan.Value
 }
 
 It 'does not treat a sibling directory as the target' {
     # Prefix confusion: removing/appending must match the whole entry, not a
     # string prefix of it.
-    foreach ($sibling in @('C:\tools\alphacode\bin-old', 'C:\tools\alphacode\bin2', 'C:\tools\alphacode')) {
-        $plan = Get-AlphacodePathPlan -UserPath $sibling -BinDir 'C:\tools\alphacode\bin'
+    foreach ($sibling in @('C:\tools\megacode\bin-old', 'C:\tools\megacode\bin2', 'C:\tools\megacode')) {
+        $plan = Get-MegacodePathPlan -UserPath $sibling -BinDir 'C:\tools\megacode\bin'
         Assert-True (-not $plan.AlreadyPresent) -Because "[$sibling] is a different directory"
     }
 }
 
 It 'appends rather than prepends, so no existing entry changes precedence' {
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\first;C:\second' -BinDir 'C:\zzz'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\first;C:\second' -BinDir 'C:\zzz'
     Assert-Equal 'C:\first;C:\second;C:\zzz' $plan.Value -Because 'order must be unchanged'
     Assert-True ($plan.Value.StartsWith('C:\first;')) -Because 'the first entry must still be first'
 }
 
 It 'rejects an empty bin dir instead of writing a stray separator' {
-    Assert-Throws { Get-AlphacodePathPlan -UserPath 'C:\a' -BinDir '   ' } `
+    Assert-Throws { Get-MegacodePathPlan -UserPath 'C:\a' -BinDir '   ' } `
         -Because 'an empty BinDir must be refused'
 }
 
@@ -278,7 +278,7 @@ It 'never derives the new value from the session PATH' {
     # merged) and writing that back would silently drop session-only entries for
     # every future shell. The planner only ever sees what it is handed.
     $sessionBefore = $env:PATH
-    $plan = Get-AlphacodePathPlan -UserPath 'C:\only-user-entry' -BinDir 'C:\c'
+    $plan = Get-MegacodePathPlan -UserPath 'C:\only-user-entry' -BinDir 'C:\c'
     Assert-Equal $sessionBefore $env:PATH -Because 'planning must not touch the session PATH'
     # The planner splits on ';' because it handles Windows user PATH values;
     # checking with [IO.Path]::PathSeparator would use ':' on non-Windows CI
@@ -297,10 +297,10 @@ It 'never derives the new value from the session PATH' {
 It 'prepends the bin dir to the current session PATH' {
     $before = $env:PATH
     try {
-        $result = Add-AlphacodeToSessionPath -BinDir 'C:\session\test\bin'
+        $result = Add-MegacodeToSessionPath -BinDir 'C:\session\test\bin'
         Assert-Equal 'added' $result.Status
         Assert-True ($env:PATH.StartsWith('C:\session\test\bin;')) `
-            -Because 'the bin dir must lead so `alphacode` wins'
+            -Because 'the bin dir must lead so `megacode` wins'
         Assert-True ($env:PATH.Length -gt 3) -Because 'the rest of PATH must be preserved'
     } finally {
         $env:PATH = $before
@@ -310,9 +310,9 @@ It 'prepends the bin dir to the current session PATH' {
 It 'is idempotent in the session PATH' {
     $before = $env:PATH
     try {
-        [void](Add-AlphacodeToSessionPath -BinDir 'C:\session\idem\bin')
+        [void](Add-MegacodeToSessionPath -BinDir 'C:\session\idem\bin')
         $afterFirst = $env:PATH
-        $result = Add-AlphacodeToSessionPath -BinDir 'C:\session\idem\bin'
+        $result = Add-MegacodeToSessionPath -BinDir 'C:\session\idem\bin'
         Assert-Equal 'already-present' $result.Status
         Assert-Equal $afterFirst $env:PATH -Because 'a second call must not change PATH'
         # Exactly one occurrence, not two.
@@ -326,8 +326,8 @@ It 'is idempotent in the session PATH' {
 It 'treats a trailing separator as the same dir in the session PATH' {
     $before = $env:PATH
     try {
-        [void](Add-AlphacodeToSessionPath -BinDir 'C:\session\sep\bin\')
-        $result = Add-AlphacodeToSessionPath -BinDir 'C:\session\sep\bin'
+        [void](Add-MegacodeToSessionPath -BinDir 'C:\session\sep\bin\')
+        $result = Add-MegacodeToSessionPath -BinDir 'C:\session\sep\bin'
         Assert-Equal 'already-present' $result.Status -Because 'both denote one directory'
     } finally {
         $env:PATH = $before
@@ -344,47 +344,47 @@ It 'treats a trailing separator as the same dir in the session PATH' {
 # ---------------------------------------------------------------------------
 
 It 'maps AMD64 to x86_64' {
-    Assert-Equal 'x86_64' (Get-AlphacodeWindowsArch -NativeArch 'AMD64')
+    Assert-Equal 'x86_64' (Get-MegacodeWindowsArch -NativeArch 'AMD64')
 }
 
 It 'maps ARM64 to arm64' {
-    Assert-Equal 'arm64' (Get-AlphacodeWindowsArch -NativeArch 'ARM64')
+    Assert-Equal 'arm64' (Get-MegacodeWindowsArch -NativeArch 'ARM64')
 }
 
 It 'is case-insensitive' {
-    Assert-Equal 'x86_64' (Get-AlphacodeWindowsArch -NativeArch 'amd64')
-    Assert-Equal 'arm64'   (Get-AlphacodeWindowsArch -NativeArch 'arm64')
+    Assert-Equal 'x86_64' (Get-MegacodeWindowsArch -NativeArch 'amd64')
+    Assert-Equal 'arm64'   (Get-MegacodeWindowsArch -NativeArch 'arm64')
 }
 
 It 'uses PROCESSOR_ARCHITEW6432 when a 32-bit shell sees x86' {
     # The bug: a 32-bit PowerShell on x64 Windows reports PROCESSOR_ARCHITECTURE=x86
     # and PROCESSOR_ARCHITEW6432=AMD64. Reading only the former made the install
     # impossible on a perfectly capable machine.
-    $arch = Get-AlphacodeWindowsArch -NativeArch 'x86' -Wow64Arch 'AMD64'
+    $arch = Get-MegacodeWindowsArch -NativeArch 'x86' -Wow64Arch 'AMD64'
     Assert-Equal 'x86_64' $arch -Because 'the WOW64 token names the real OS architecture'
 }
 
 It 'prefers the OS architecture over an emulated x64 process on ARM64' {
     # An x64 process emulated on ARM64 Windows reports AMD64 natively, but
     # PROCESSOR_ARCHITECTURE_WINDOWS=ARM64 describes the machine.
-    $arch = Get-AlphacodeWindowsArch -NativeArch 'AMD64' -OsArch 'ARM64'
+    $arch = Get-MegacodeWindowsArch -NativeArch 'AMD64' -OsArch 'ARM64'
     Assert-Equal 'arm64' $arch
 }
 
 It 'falls back to the native token when the extra vars are unset' {
-    Assert-Equal 'x86_64' (Get-AlphacodeWindowsArch -NativeArch 'AMD64' -Wow64Arch '' -OsArch '')
-    Assert-Equal 'arm64'   (Get-AlphacodeWindowsArch -NativeArch 'ARM64' -Wow64Arch $null -OsArch $null)
+    Assert-Equal 'x86_64' (Get-MegacodeWindowsArch -NativeArch 'AMD64' -Wow64Arch '' -OsArch '')
+    Assert-Equal 'arm64'   (Get-MegacodeWindowsArch -NativeArch 'ARM64' -Wow64Arch $null -OsArch $null)
 }
 
 It 'returns null for an architecture it cannot classify' {
     # Must return null, not throw: the caller turns this into an actionable
-    # message that names ALPHACODE_ARCH, rather than dying on a bare switch.
-    $arch = Get-AlphacodeWindowsArch -NativeArch 'MIPS'
+    # message that names MEGACODE_ARCH, rather than dying on a bare switch.
+    $arch = Get-MegacodeWindowsArch -NativeArch 'MIPS'
     Assert-True ($null -eq $arch) -Because "got [$arch]"
 }
 
 It 'returns null when nothing is set at all' {
-    $arch = Get-AlphacodeWindowsArch -NativeArch '' -Wow64Arch '' -OsArch ''
+    $arch = Get-MegacodeWindowsArch -NativeArch '' -Wow64Arch '' -OsArch ''
     Assert-True ($null -eq $arch) -Because "got [$arch]"
 }
 
@@ -399,33 +399,33 @@ It 'returns null when nothing is set at all' {
 # a warning.
 # ---------------------------------------------------------------------------
 
-It 'Stop-AlphacodeInstall throws instead of exiting' {
+It 'Stop-MegacodeInstall throws instead of exiting' {
     # If it called exit, this scriptblock would terminate the test host and the
     # suite would die here. Reaching the assertion proves it returned.
     $threw = $false
-    try { Stop-AlphacodeInstall 'expected test failure' } catch { $threw = $true }
-    Assert-True $threw -Because 'Stop-AlphacodeInstall must raise a terminating error'
+    try { Stop-MegacodeInstall 'expected test failure' } catch { $threw = $true }
+    Assert-True $threw -Because 'Stop-MegacodeInstall must raise a terminating error'
 }
 
-It 'Stop-AlphacodeInstall throws a framework type, not a custom class' {
+It 'Stop-MegacodeInstall throws a framework type, not a custom class' {
     # A custom class was tried and then removed on purpose: Windows PowerShell
     # 5.1 cannot parse a constructor inside a PowerShell class, so such a
     # class either failed to load or -- when it only carried a field -- lost
     # its text in $_.Exception.Message. A framework type has neither problem.
     $caught = $null
-    try { Stop-AlphacodeInstall 'typed' } catch { $caught = $_ }
+    try { Stop-MegacodeInstall 'typed' } catch { $caught = $_ }
     Assert-True ($caught -is [System.Management.Automation.ErrorRecord]) `
         -Because 'must surface as an ErrorRecord'
     Assert-True ($caught.Exception -is [System.InvalidOperationException]) `
         -Because 'this is the type the PS 5.1-safe abort path throws'
 }
 
-It 'Stop-AlphacodeInstall carries its message through' {
+It 'Stop-MegacodeInstall carries its message through' {
     # Asserted on .Message, because that is what the installer's tail prints as
     # `[fail] <message>` and therefore what the user reads. This is the whole
     # reason the implementation avoids a custom class.
     $caught = $null
-    try { Stop-AlphacodeInstall 'the specific message' } catch { $caught = $_ }
+    try { Stop-MegacodeInstall 'the specific message' } catch { $caught = $_ }
     Assert-Equal 'the specific message' $caught.Exception.Message
 }
 
@@ -433,7 +433,7 @@ It 'Stop-AlphacodeInstall carries its message through' {
 # Host detection: which failures are allowed to exit.
 # ---------------------------------------------------------------------------
 
-It 'Test-AlphacodeHost keys off $PSCommandPath, not $MyInvocation' {
+It 'Test-MegacodeHost keys off $PSCommandPath, not $MyInvocation' {
     # Unit-level assertions on the returned value are not possible here: this
     # suite dot-sources the extracted definitions, and a function defined in a
     # `[scriptblock]::Create()` has no file origin, so $PSCommandPath is empty
@@ -444,23 +444,23 @@ It 'Test-AlphacodeHost keys off $PSCommandPath, not $MyInvocation' {
     # So the real behaviour is asserted end-to-end below, in a child process,
     # where the invocation style is genuinely different. Here we only pin the
     # contract: the helper exists, returns a boolean, and reads $PSCommandPath.
-    $r = Test-AlphacodeHost
+    $r = Test-MegacodeHost
     Assert-True ($r -is [bool]) -Because "got [$($r.GetType().Name)]"
 
     # The helper spans several lines, so scan the whole comment-stripped source
     # rather than a single line. A one-line filter finds nothing here -- which
     # is exactly how the previous version of this assertion passed vacuously.
-    Assert-True ($installerCode -match 'function\s+Test-AlphacodeHost') `
-        -Because 'expected at least one definition of Test-AlphacodeHost'
+    Assert-True ($installerCode -match 'function\s+Test-MegacodeHost') `
+        -Because 'expected at least one definition of Test-MegacodeHost'
     # The helper answers from a top-level flag rather than reading
     # $PSCommandPath itself, so the read has moved to that flag's definition --
     # assert it there, or this would pass while the flag was assigned from
     # anything at all.
-    Assert-True ($installerCode -match 'AlphacodeIsHosted\s*=\s*\[string\]::IsNullOrEmpty\(\$PSCommandPath\)') `
+    Assert-True ($installerCode -match 'MegacodeIsHosted\s*=\s*\[string\]::IsNullOrEmpty\(\$PSCommandPath\)') `
         -Because 'the hosted flag must be derived from $PSCommandPath, which is populated for a -File run'
-    Assert-True ($installerCode -match 'function\s+Test-AlphacodeHost[\s\S]{0,300}?AlphacodeIsHosted') `
-        -Because 'Test-AlphacodeHost must answer from that flag, not re-derive it'
-    Assert-True ($installerCode -notmatch 'AlphacodeIsHosted\s*=\s*\[string\]::IsNullOrEmpty\(\$MyInvocation') `
+    Assert-True ($installerCode -match 'function\s+Test-MegacodeHost[\s\S]{0,300}?MegacodeIsHosted') `
+        -Because 'Test-MegacodeHost must answer from that flag, not re-derive it'
+    Assert-True ($installerCode -notmatch 'MegacodeIsHosted\s*=\s*\[string\]::IsNullOrEmpty\(\$MyInvocation') `
         -Because '$MyInvocation.ScriptName is empty at the top level of a -File script, so using it would suppress the exit code CI relies on'
 }
 
@@ -468,13 +468,13 @@ It 'a failed -File install returns exit code 1' {
     # End-to-end check of the "fail without killing the caller's shell" rule,
     # in the invocation style CI uses. Run in a child process so a real `exit`
     # cannot take this suite with it.
-    if (-not (Test-AlphacodeWindows)) { return }
+    if (-not (Test-MegacodeWindows)) { return }
 
     $probe = Join-Path ([System.IO.Path]::GetTempPath()) ("ac-hostprobe-" + [guid]::NewGuid().ToString('N') + '.ps1')
     # Same shape as the installer's tail: a try/catch that reports the failure,
     # then exits only when the script owns the process.
     @'
-function Test-AlphacodeHost {
+function Test-MegacodeHost {
     [CmdletBinding()] param()
     return [string]::IsNullOrEmpty($PSCommandPath)
 }
@@ -483,7 +483,7 @@ try {
 } catch {
     Write-Host "[fail] $($_.Exception.Message)"
     $global:LASTEXITCODE = 1
-    if (-not (Test-AlphacodeHost)) { exit 1 }
+    if (-not (Test-MegacodeHost)) { exit 1 }
     return
 }
 '@ | Set-Content -LiteralPath $probe -Encoding UTF8
@@ -501,11 +501,11 @@ It 'a failed iwr|iex install does NOT terminate the caller session' {
     # which under `iwr ... | iex` closes the user's terminal. The sentinel below
     # is printed by the HOST session after the installer runs, so if the
     # installer had exited, the sentinel would never appear.
-    if (-not (Test-AlphacodeWindows)) { return }
+    if (-not (Test-MegacodeWindows)) { return }
 
     $probe = Join-Path ([System.IO.Path]::GetTempPath()) ("ac-iexprobe-" + [guid]::NewGuid().ToString('N') + '.ps1')
     @'
-function Test-AlphacodeHost {
+function Test-MegacodeHost {
     [CmdletBinding()] param()
     return [string]::IsNullOrEmpty($PSCommandPath)
 }
@@ -515,7 +515,7 @@ try {
 } catch {
     Write-Host "[fail] $($_.Exception.Message)"
     $global:LASTEXITCODE = 1
-    if (-not (Test-AlphacodeHost)) { exit 1 }
+    if (-not (Test-MegacodeHost)) { exit 1 }
     return
 }
 '@ | Set-Content -LiteralPath $probe -Encoding UTF8
@@ -552,12 +552,12 @@ It 'detects Windows without relying on $IsWindows' {
     # so the helper must agree with the runtime wherever it runs -- true on
     # Windows, false elsewhere. Asserting an unconditional true would make this
     # test fail on every non-Windows runner even though the code is right.
-    Assert-True -Condition ((Test-AlphacodeWindows) -eq $onWindows) `
+    Assert-True -Condition ((Test-MegacodeWindows) -eq $onWindows) `
         -Because 'the helper must agree with the runtime, not with a PS6-only variable'
 }
 
 It 'dry run reports a plan and writes nothing' {
-    if (-not (Test-AlphacodeWindows)) { return }   # the applier is a no-op off Windows
+    if (-not (Test-MegacodeWindows)) { return }   # the applier is a no-op off Windows
     $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $false)
     try {
         $before = if ($null -ne $key -and ($key.GetValueNames() -contains 'Path')) {
@@ -567,8 +567,8 @@ It 'dry run reports a plan and writes nothing' {
 
     $beforeProcess = $env:PATH
     # A directory that cannot plausibly already be on the PATH.
-    $probe = 'C:\alphacode-path-test-' + [guid]::NewGuid().ToString('N')
-    $result = Add-AlphacodeToUserPath -BinDir $probe -DryRun
+    $probe = 'C:\megacode-path-test-' + [guid]::NewGuid().ToString('N')
+    $result = Add-MegacodeToUserPath -BinDir $probe -DryRun
 
     Assert-Equal 'dry-run' $result.Status
     Assert-Contains $result.Value $probe
@@ -601,7 +601,7 @@ It 'draws nothing at all when output is redirected' {
     # down replaces it. The bar is carriage-return based, so in a captured log
     # it would smear hundreds of half-written lines into the file.
     if (-not [Console]::IsOutputRedirected) { return }
-    $drawn = Write-AlphacodeProgressLine -Received 6800000 -Total 21800000 -Rate 312000 6>&1 | Out-String
+    $drawn = Write-MegacodeProgressLine -Received 6800000 -Total 21800000 -Rate 312000 6>&1 | Out-String
     Assert-Equal '' $drawn.Trim() -Because 'a redirected run must not emit progress frames'
 }
 
@@ -609,13 +609,13 @@ It 'draws nothing at all when output is redirected' {
 # false whenever output is redirected, which is always the case for a piped
 # suite, so the rendering tests below would otherwise assert on nothing. The
 # installer functions were dot-sourced into this scope, so this replaces them.
-function Test-AlphacodeConsole { [CmdletBinding()] param(); return $true }
+function Test-MegacodeConsole { [CmdletBinding()] param(); return $true }
 
 It 'renders a sized progress frame with percentage, rate and ETA' {
     # Rate is the whole point of the bar: throughput is what distinguishes a
     # link that is slow from one that has stopped, which no amount of bar fill
     # conveys on its own.
-    $drawn = Write-AlphacodeProgressLine -Received 6800000 -Total 21800000 -Rate 312000 -Done 6>&1 |
+    $drawn = Write-MegacodeProgressLine -Received 6800000 -Total 21800000 -Rate 312000 -Done 6>&1 |
              Out-String
     Assert-Contains $drawn '['   -Because 'the bar itself must be drawn'
     Assert-Contains $drawn '31%' -Because 'the percentage must be shown'
@@ -625,13 +625,13 @@ It 'renders a sized progress frame with percentage, rate and ETA' {
 }
 
 It 'shows an indeterminate marker rather than a fake percentage when the size is unknown' {
-    $drawn = Write-AlphacodeProgressLine -Received 65536 -Total 0 -Rate 32000 -Done 6>&1 | Out-String
+    $drawn = Write-MegacodeProgressLine -Received 65536 -Total 0 -Rate 32000 -Done 6>&1 | Out-String
     Assert-True ($drawn -notmatch '\d+%') `
         -Because 'with no Content-Length a percentage would be invented, not measured'
 }
 
 It 'renders an ETA of --:-- instead of a number when the rate is unknown' {
-    $drawn = Write-AlphacodeProgressLine -Received 1024 -Total 21800000 -Rate 0 -Done 6>&1 | Out-String
+    $drawn = Write-MegacodeProgressLine -Received 1024 -Total 21800000 -Rate 0 -Done 6>&1 | Out-String
     Assert-Contains $drawn 'eta --:--' `
         -Because 'dividing by a zero rate would produce an ETA that means nothing'
 }
@@ -645,7 +645,7 @@ It 'streams the release asset instead of buffering it through Invoke-WebRequest'
     # Asserted on code with comments stripped: the comment block above the new
     # function names Invoke-WebRequest while explaining why it is not used, so a
     # raw-text search would match that explanation and stay green forever.
-    Assert-True ($installerCode -match 'function\s+Invoke-AlphacodeStreamingDownload') `
+    Assert-True ($installerCode -match 'function\s+Invoke-MegacodeStreamingDownload') `
         -Because 'the streaming transfer is what draws the bar as bytes arrive'
     Assert-True ($installerCode -notmatch 'Invoke-WebRequest[^\r\n]*-OutFile') `
         -Because 'a buffered -OutFile download cannot show progress and must not return'
@@ -696,12 +696,12 @@ It 'does not gate the platform on $IsWindows' {
 }
 
 It 'keeps the default install prefix under Programs\' {
-    # The old default was $LOCALAPPDATA\alphacode, which put the binary inside
+    # The old default was $LOCALAPPDATA\megacode, which put the binary inside
     # the app's own data directory and disagreed with the documented location.
     #
     # Asserted on $installerCode (comments stripped), not $installerText: the
     # usage banner at the top of the file also mentions
-    # "%LOCALAPPDATA%\Programs\alphacode", so a raw-text search was satisfied by
+    # "%LOCALAPPDATA%\Programs\megacode", so a raw-text search was satisfied by
     # a comment and stayed green after the default was reverted.
     #
     # The variable holding LOCALAPPDATA has been renamed more than once
@@ -716,20 +716,20 @@ It 'keeps the default install prefix under Programs\' {
     Assert-True ($installerCode -match 'Join-Path\s+\$[\w:]+\s+''Programs\\megacode''') `
         -Because 'the computed default prefix must be <LOCALAPPDATA>\Programs\megacode'
 
-    # Machine scope legitimately uses (Join-Path $pf 'alphacode') for Program
+    # Machine scope legitimately uses (Join-Path $pf 'megacode') for Program
     # Files, so this rules out only the *user* scope falling back to the data
     # directory, which is what the prefix above exists to avoid.
-    Assert-True ($installerCode -notmatch 'Join-Path\s+\$(env:)?LOCALAPPDATA\s+''alphacode''') `
+    Assert-True ($installerCode -notmatch 'Join-Path\s+\$(env:)?LOCALAPPDATA\s+''megacode''') `
         -Because 'the binary must not live in the app data directory'
 }
 
 
 It 'activates the bin dir in the current session PATH' {
-    # Tests Add-AlphacodeToSessionPath in isolation, so on its own this proves
+    # Tests Add-MegacodeToSessionPath in isolation, so on its own this proves
     # nothing about the installer. What matters is that the body CALLS it:
     # deleting the call line left the whole suite green, which is exactly what
     # mutation testing surfaced. Assert the call site explicitly.
-    Assert-True ($installerCode -like '*Add-AlphacodeToSessionPath -BinDir $BinDir*') `
+    Assert-True ($installerCode -like '*Add-MegacodeToSessionPath -BinDir $BinDir*') `
         -Because 'the installer must activate the binary in the running shell, not only in the registry'
     # And it must be skipped on a dry run, which promises to write nothing.
     Assert-True ($installerCode -like '*if (-not $PathDryRun)*') `
@@ -775,8 +775,8 @@ It 'compares the checksum outside the catch that tolerates network errors' {
         if ($l -match '^\s*#') { continue }
         if ($fetchIdx   -lt 0 -and $l -like '*could not fetch SHA256SUMS*') { $fetchIdx = $i }
         # The abort helper was `Fail` when this guard was written and is
-        # `Stop-AlphacodeInstall` now; only the surrounding shape matters.
-        if ($mismatchIdx -lt 0 -and $l -match 'Stop-AlphacodeInstall\s*\(\s*\(?\s*"Checksum mismatch') {
+        # `Stop-MegacodeInstall` now; only the surrounding shape matters.
+        if ($mismatchIdx -lt 0 -and $l -match 'Stop-MegacodeInstall\s*\(\s*\(?\s*"Checksum mismatch') {
             $mismatchIdx = $i
         }
     }

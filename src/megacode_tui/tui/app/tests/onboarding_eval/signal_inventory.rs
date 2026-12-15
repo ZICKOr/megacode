@@ -115,8 +115,8 @@ pub(super) fn detect_feature_classes(text: &str) -> Vec<FeatureClass> {
 
 /// Every user-facing welcome screen, rendered to text, for the Layer C probe.
 pub(super) fn all_welcome_screen_texts() -> Vec<(&'static str, String)> {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
     let now = std::time::Instant::now();
     let review =
         ImportReview::new(vec![ExternalAuthReviewCandidate::fixture("OpenAI/Codex", "Codex auth.json")])
@@ -171,7 +171,7 @@ pub(super) fn render_login_picker_overlay_text() -> String {
     let backend = TestBackend::new(90, 36);
     let mut terminal = Terminal::new(backend).unwrap();
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app as &dyn crate::alphacode_tui::tui::TuiState))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app as &dyn crate::megacode_tui::tui::TuiState))
         .unwrap();
     let buffer = terminal.backend().buffer().clone();
     let mut rows: Vec<String> = Vec::new();

@@ -38,23 +38,23 @@ use self::tools::{
     print_tool_summary, tool_output_side_pane_images, tool_output_to_content_blocks,
 };
 use self::utils::trace_enabled;
-use crate::alphacode_app_core::build;
-use crate::alphacode_app_core::bus::{Bus, BusEvent, SubagentStatus, ToolEvent, ToolStatus};
-use crate::alphacode_app_core::cache_tracker::CacheTracker;
-use crate::alphacode_app_core::compaction::CompactionEvent;
-use crate::alphacode_app_core::id;
-use crate::alphacode_app_core::logging;
-use crate::alphacode_app_core::message::{
+use crate::megacode_app_core::build;
+use crate::megacode_app_core::bus::{Bus, BusEvent, SubagentStatus, ToolEvent, ToolStatus};
+use crate::megacode_app_core::cache_tracker::CacheTracker;
+use crate::megacode_app_core::compaction::CompactionEvent;
+use crate::megacode_app_core::id;
+use crate::megacode_app_core::logging;
+use crate::megacode_app_core::message::{
     ContentBlock, Message, Role, StreamEvent, TOOL_OUTPUT_MISSING_TEXT, ToolCall, ToolDefinition,
 };
-use crate::alphacode_app_core::protocol::{HistoryMessage, NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::{Provider, ProviderRuntimeState};
-use crate::alphacode_app_core::session::{
+use crate::megacode_app_core::protocol::{HistoryMessage, NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::{Provider, ProviderRuntimeState};
+use crate::megacode_app_core::session::{
     GitState, Session, SessionStatus, StoredDisplayRole, StoredMessage,
 };
-use crate::alphacode_app_core::skill::SkillRegistry;
-use crate::alphacode_app_core::tool::{Registry, ToolContext, ToolExecutionMode};
-use crate::alphacode_tool_core::ToolExecutionClass;
+use crate::megacode_app_core::skill::SkillRegistry;
+use crate::megacode_app_core::tool::{Registry, ToolContext, ToolExecutionMode};
+use crate::megacode_tool_core::ToolExecutionClass;
 use anyhow::Result;
 use futures::StreamExt;
 use std::collections::{HashMap, HashSet};
@@ -65,13 +65,13 @@ use std::sync::{Arc, LazyLock, Mutex as StdMutex};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
-pub use crate::alphacode_agent_runtime::{
+pub use crate::megacode_agent_runtime::{
     BackgroundToolSignal, GracefulShutdownSignal, InterruptSignal, SoftInterruptMessage,
     SoftInterruptQueue, SoftInterruptSource, StreamError,
 };
 use interrupts::{NoToolCallOutcome, PostToolInterruptOutcome};
 
-const ALPHACODE_NATIVE_TOOLS: &[&str] = &["selfdev", "communicate"];
+const MEGACODE_NATIVE_TOOLS: &[&str] = &["selfdev", "communicate"];
 static RECOVERED_TEXT_WRAPPED_TOOL_CALLS: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
 static MISSING_TOOL_OUTPUT_REPAIRS: std::sync::atomic::AtomicU64 =
@@ -103,17 +103,16 @@ pub(crate) fn note_provider_error_auto_recovered() {
 pub(crate) fn provider_errors_auto_recovered() -> u64 {
     PROVIDER_ERRORS_AUTO_RECOVERED.load(std::sync::atomic::Ordering::Relaxed)
 }
-static ALPHACODE_REPO_SOURCE_STATE: LazyLock<(Option<String>, Option<bool>)> =
-    LazyLock::new(|| {
-        crate::build::get_repo_dir()
-            .map(|repo_dir| {
-                (
-                    build::current_git_hash(&repo_dir).ok(),
-                    build::is_working_tree_dirty(&repo_dir).ok(),
-                )
-            })
-            .unwrap_or((None, None))
-    });
+static MEGACODE_REPO_SOURCE_STATE: LazyLock<(Option<String>, Option<bool>)> = LazyLock::new(|| {
+    crate::build::get_repo_dir()
+        .map(|repo_dir| {
+            (
+                build::current_git_hash(&repo_dir).ok(),
+                build::is_working_tree_dirty(&repo_dir).ok(),
+            )
+        })
+        .unwrap_or((None, None))
+});
 static WORKING_GIT_STATE_CACHE: LazyLock<StdMutex<HashMap<PathBuf, Option<GitState>>>> =
     LazyLock::new(|| StdMutex::new(HashMap::new()));
 const STREAM_KEEPALIVE_PONG_ID: u64 = 0;
@@ -314,18 +313,18 @@ pub struct Agent {
     /// mission's success_criteria, enforced by the goal evaluator on every
     /// tool result. `None` when no mission is active or the contract hasn't
     /// been created yet.
-    pub(crate) goal_contract: Option<crate::alphacode_task_types::goal_contract::GoalContract>,
+    pub(crate) goal_contract: Option<crate::megacode_task_types::goal_contract::GoalContract>,
     /// Budget enforcer for the current goal contract. Tracks per-phase call
     /// counts, wall-clock time, and consecutive tool failures.
     pub(crate) budget_enforcer: budget_enforcer::BudgetEnforcer,
     /// Decision Plane integration for bounded judgment inference.
     /// `None` when Decision Plane is disabled.
-    decision_plane: Option<Arc<crate::alphacode_decision_core::DecisionIntegration>>,
+    decision_plane: Option<Arc<crate::megacode_decision_core::DecisionIntegration>>,
 }
 
 impl Agent {
     fn should_track_client_cache(&self) -> bool {
-        match std::env::var("ALPHACODE_TRACK_CLIENT_CACHE") {
+        match std::env::var("MEGACODE_TRACK_CLIENT_CACHE") {
             Ok(value) => {
                 let value = value.trim();
                 !value.is_empty() && value != "0" && !value.eq_ignore_ascii_case("false")
@@ -388,21 +387,20 @@ impl Agent {
     }
 
     /// Initialize the Decision Plane from config, if enabled.
-    fn init_decision_plane() -> Option<Arc<crate::alphacode_decision_core::DecisionIntegration>> {
+    fn init_decision_plane() -> Option<Arc<crate::megacode_decision_core::DecisionIntegration>> {
         let cfg = crate::config::config();
         let dp_cfg = &cfg.features.decisions;
         let mode = dp_cfg.mode;
-        if mode == crate::alphacode_config_types::DecisionPlaneMode::Off {
+        if mode == crate::megacode_config_types::DecisionPlaneMode::Off {
             return None;
         }
-        let decision_cfg =
-            crate::alphacode_decision_core::DecisionConfig::from_config_types(dp_cfg);
-        let engine = Arc::new(crate::alphacode_decision_core::DecisionEngine::heuristic(
+        let decision_cfg = crate::megacode_decision_core::DecisionConfig::from_config_types(dp_cfg);
+        let engine = Arc::new(crate::megacode_decision_core::DecisionEngine::heuristic(
             decision_cfg,
         ));
         Some(Arc::new(
-            crate::alphacode_decision_core::DecisionIntegration::new(
-                crate::alphacode_decision_core::DecisionConfig::from_config_types(dp_cfg),
+            crate::megacode_decision_core::DecisionIntegration::new(
+                crate::megacode_decision_core::DecisionConfig::from_config_types(dp_cfg),
                 engine,
             ),
         ))
@@ -750,7 +748,7 @@ impl Agent {
                         manager.discard_oversized_openai_native_compaction();
                     let messages = {
                         let all_messages = self.session.provider_messages();
-                        if self.provider.uses_alphacode_compaction() {
+                        if self.provider.uses_megacode_compaction() {
                             let action = manager
                                 .ensure_context_fits(all_messages, self.provider.clone())
                                 .await;
@@ -830,7 +828,7 @@ impl Agent {
         }
 
         let fast_snapshot =
-            if !self.provider.uses_alphacode_compaction() && self.session.compaction.is_none() {
+            if !self.provider.uses_megacode_compaction() && self.session.compaction.is_none() {
                 let previous_count = self.cache_tracker.previous_message_count();
                 let prefix_hashes = self.session.provider_message_prefix_hashes();
                 let current_count = prefix_hashes.len();

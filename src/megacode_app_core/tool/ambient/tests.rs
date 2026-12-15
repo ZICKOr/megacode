@@ -410,13 +410,13 @@ fn test_parse_schedule_target_rejects_removed_session_alias() {
 #[tokio::test]
 #[allow(
     clippy::await_holding_lock,
-    reason = "test intentionally serializes process-wide ALPHACODE_HOME/env state across async tool execution"
+    reason = "test intentionally serializes process-wide MEGACODE_HOME/env state across async tool execution"
 )]
 async fn test_schedule_tool_defaults_to_resuming_originating_session() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let tool = ScheduleTool::new();
     let input = json!({
@@ -457,9 +457,9 @@ async fn test_schedule_tool_defaults_to_resuming_originating_session() {
     );
 
     if let Some(prev) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 

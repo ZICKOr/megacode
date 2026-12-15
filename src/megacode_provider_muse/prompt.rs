@@ -1,26 +1,26 @@
 //! Prompt construction and tool-request parsing for the Muse provider.
 //!
-//! Muse is a prose agent: it has no native function calling, so Alphacode asks
+//! Muse is a prose agent: it has no native function calling, so Megacode asks
 //! for a tool request in one explicit, marked JSON block. Only that block is
 //! interpreted — a JSON object appearing in ordinary prose is never executed —
-//! and the requested tool name is still validated against Alphacode's own
+//! and the requested tool name is still validated against Megacode's own
 //! registry and run under its own permissions.
 
-use crate::alphacode_message_types::{ContentBlock, Message, Role, ToolDefinition};
+use crate::megacode_message_types::{ContentBlock, Message, Role, ToolDefinition};
 
 /// Begin marker for the structured tool request.
-pub const TOOL_MARKER_OPEN: &str = "ALPHACODE_TOOL";
+pub const TOOL_MARKER_OPEN: &str = "MEGACODE_TOOL";
 /// End marker for the structured tool request.
-pub const TOOL_MARKER_CLOSE: &str = "END_ALPHACODE_TOOL";
+pub const TOOL_MARKER_CLOSE: &str = "END_MEGACODE_TOOL";
 
 /// The tool-contract block Muse is taught to answer with, plus the catalog of
-/// tools Alphacode will run locally. Kept as its own function so the contract
+/// tools Megacode will run locally. Kept as its own function so the contract
 /// can be re-sent to a side chat that predates the current tool set (a resumed
-/// chat, or one opened before Alphacode's tools were advertised).
+/// chat, or one opened before Megacode's tools were advertised).
 fn tool_contract(tools: &[ToolDefinition]) -> String {
     let mut block = String::new();
     block.push_str(
-        "You are running inside Alphacode, which executes tools on the user's own \
+        "You are running inside Megacode, which executes tools on the user's own \
          machine. To run one of these tools, reply with ONLY this block and nothing \
          else:\n\n",
     );
@@ -28,7 +28,7 @@ fn tool_contract(tools: &[ToolDefinition]) -> String {
     block.push_str("\n{\"name\": \"<tool name>\", \"input\": {}}\n");
     block.push_str(TOOL_MARKER_CLOSE);
     block.push_str(
-        "\n\nAlphacode runs that tool locally under its own permissions and sends you \
+        "\n\nMegacode runs that tool locally under its own permissions and sends you \
          the result as the next message. Otherwise answer normally, in prose.\n\n\
          Available tools:\n",
     );
@@ -49,7 +49,7 @@ fn tool_contract(tools: &[ToolDefinition]) -> String {
 }
 
 /// Re-send the system prompt and tool contract to a side chat that is already
-/// open. Used when Alphacode cannot be sure the chat ever received the tool
+/// open. Used when Megacode cannot be sure the chat ever received the tool
 /// catalog (a resumed chat, or one opened before tools were advertised): the
 /// catalogue is re-stated once, then the current turn follows.
 pub fn build_rearm_prompt(messages: &[Message], tools: &[ToolDefinition], system: &str) -> String {
@@ -68,7 +68,7 @@ pub fn build_rearm_prompt(messages: &[Message], tools: &[ToolDefinition], system
 /// Build the message Muse receives for this turn.
 ///
 /// Carries the system prompt, the tool contract, the conversation so far, and
-/// any tool results Alphacode produced for an earlier request.
+/// any tool results Megacode produced for an earlier request.
 ///
 /// This is the **first** turn of a remote side chat. Later turns use
 /// [`build_followup_prompt`]: Muse keeps its own conversation state, so
@@ -93,7 +93,7 @@ pub fn build_prompt(messages: &[Message], tools: &[ToolDefinition], system: &str
 /// Messages that arrived after the last assistant turn.
 ///
 /// Muse already knows everything up to and including its own previous reply, so
-/// a follow-up turn only needs the new user text and any tool results Alphacode
+/// a follow-up turn only needs the new user text and any tool results Megacode
 /// produced since then.
 pub fn messages_since_last_assistant(messages: &[Message]) -> &[Message] {
     match messages

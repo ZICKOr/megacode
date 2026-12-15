@@ -6,7 +6,7 @@ pub(super) enum PickerInitMode {
     Probe,
 }
 
-/// Terminal multiplexers / agent-multiplexers that sit between alphacode and the
+/// Terminal multiplexers / agent-multiplexers that sit between megacode and the
 /// real outer terminal. Inside any of these the outer terminal's identity env
 /// vars (TERM_PROGRAM, KITTY_WINDOW_ID, ...) are masked or rewritten, so
 /// env-based protocol detection cannot see whether the outer terminal supports
@@ -40,7 +40,7 @@ fn env_is_set(value: Option<&str>) -> bool {
     value.map(|v| !v.trim().is_empty()).unwrap_or(false)
 }
 
-/// Detect whether alphacode is running inside a known multiplexer, using the same
+/// Detect whether megacode is running inside a known multiplexer, using the same
 /// signals the multiplexers themselves expose to child processes.
 pub(super) fn detect_multiplexer(
     term: Option<&str>,
@@ -90,7 +90,7 @@ fn parse_env_bool(raw: &str) -> Option<bool> {
 
 /// Decide how to initialize the picker.
 ///
-/// * `probe_override` is the parsed value of `ALPHACODE_MERMAID_PICKER_PROBE`
+/// * `probe_override` is the parsed value of `MEGACODE_MERMAID_PICKER_PROBE`
 ///   (`Some(true)`/`Some(false)` when set explicitly, `None` otherwise) and
 ///   always wins so users can force either behavior.
 /// * When the override is absent, startup stays on the environment-based fast
@@ -98,7 +98,7 @@ fn parse_env_bool(raw: &str) -> Option<bool> {
 ///   does not answer, which made an optional image capability dominate the TUI
 ///   critical path. Users behind multiplexers that hide the outer terminal can
 ///   still opt into the authoritative probe with
-///   `ALPHACODE_MERMAID_PICKER_PROBE=1`.
+///   `MEGACODE_MERMAID_PICKER_PROBE=1`.
 pub(super) fn decide_picker_init_mode(
     probe_override: Option<bool>,
     _env_protocol: Option<ProtocolType>,
@@ -111,7 +111,7 @@ pub(super) fn decide_picker_init_mode(
     }
 }
 
-/// Parse only the explicit `ALPHACODE_MERMAID_PICKER_PROBE` override into a mode,
+/// Parse only the explicit `MEGACODE_MERMAID_PICKER_PROBE` override into a mode,
 /// ignoring env/multiplexer detection. `Some(true)` probes; unset or any other
 /// value keeps the historical fast default. Used for the force-on/off path and
 /// as a focused unit-test seam.
@@ -155,10 +155,10 @@ pub(super) fn infer_protocol_from_env(
     }
 
     if term_program.contains("iterm") || term.contains("iterm") || lc_terminal.contains("iterm") {
-        // Real iTerm2 renders alphacode's inline images incorrectly (corrupted
+        // Real iTerm2 renders megacode's inline images incorrectly (corrupted
         // scrollback / broken layout), so treat it as having no usable image
         // protocol and fall back to Mermaid source text. Set
-        // ALPHACODE_ITERM2_IMAGES=1 to opt back in.
+        // MEGACODE_ITERM2_IMAGES=1 to opt back in.
         if iterm2_images_opt_in() {
             return Some(ProtocolType::Iterm2);
         }
@@ -195,7 +195,7 @@ pub(super) fn real_iterm2_without_opt_in() -> bool {
 
 /// Whether the user explicitly opted iTerm2 image output back in.
 pub(super) fn iterm2_images_opt_in() -> bool {
-    std::env::var("ALPHACODE_ITERM2_IMAGES")
+    std::env::var("MEGACODE_ITERM2_IMAGES")
         .ok()
         .as_deref()
         .and_then(parse_env_bool)
@@ -208,7 +208,7 @@ fn query_font_size() -> (u16, u16) {
             let fw = ws.width / ws.columns;
             let fh = ws.height / ws.rows;
             if fw > 0 && fh > 0 {
-                crate::alphacode_tui_mermaid::log_info(&format!(
+                crate::megacode_tui_mermaid::log_info(&format!(
                     "Detected terminal font size: {}x{} pixels/cell (window {}x{} px, {}x{} cells)",
                     fw, fh, ws.width, ws.height, ws.columns, ws.rows
                 ));
@@ -262,19 +262,19 @@ fn probe_picker() -> Picker {
         Ok(probed) => {
             let mut protocol = probed.protocol_type();
             if protocol == ProtocolType::Iterm2 && real_iterm2_without_opt_in() {
-                crate::alphacode_tui_mermaid::log_info(
+                crate::megacode_tui_mermaid::log_info(
                     "Probe reported iTerm2 images, but iTerm2 image output is disabled;                      falling back to halfblocks",
                 );
                 protocol = ProtocolType::Halfblocks;
             }
-            crate::alphacode_tui_mermaid::log_info(&format!(
+            crate::megacode_tui_mermaid::log_info(&format!(
                 "Mermaid picker stdio probe detected protocol: {:?}",
                 protocol
             ));
             picker.set_protocol_type(protocol);
         }
         Err(err) => {
-            crate::alphacode_tui_mermaid::log_warn(&format!(
+            crate::megacode_tui_mermaid::log_warn(&format!(
                 "Mermaid picker probe failed ({}); using fast picker fallback",
                 err
             ));
@@ -296,7 +296,7 @@ fn probe_picker() -> Picker {
 pub(crate) fn prewarm_svg_font_db_async() {
     SVG_FONT_DB_PREWARM_STARTED.get_or_init(|| {
         let _ = std::thread::Builder::new()
-            .name("alphacode-mermaid-fontdb-prewarm".to_string())
+            .name("megacode-mermaid-fontdb-prewarm".to_string())
             .spawn(|| {
                 let _ = &*SVG_FONT_DB;
             });
@@ -304,8 +304,8 @@ pub(crate) fn prewarm_svg_font_db_async() {
 }
 
 /// Initialize the global picker.
-/// By default alphacode uses environment-based detection and never blocks startup
-/// on terminal capability responses. Set ALPHACODE_MERMAID_PICKER_PROBE=1 to run an
+/// By default megacode uses environment-based detection and never blocks startup
+/// on terminal capability responses. Set MEGACODE_MERMAID_PICKER_PROBE=1 to run an
 /// authoritative stdio probe when a multiplexer masks the outer terminal, or
 /// =0 to explicitly retain the fast path. Cache eviction runs once before image
 /// rendering can begin so it cannot delete a file between materialization and
@@ -319,12 +319,12 @@ pub fn init_picker() {
             std::env::var("KITTY_WINDOW_ID").ok().as_deref(),
         );
         let multiplexer = detect_multiplexer_from_env();
-        let probe_override = std::env::var("ALPHACODE_MERMAID_PICKER_PROBE")
+        let probe_override = std::env::var("MEGACODE_MERMAID_PICKER_PROBE")
             .ok()
             .as_deref()
             .and_then(parse_env_bool);
         let mode = decide_picker_init_mode(probe_override, env_protocol, multiplexer);
-        crate::alphacode_tui_mermaid::log_info(&format!(
+        crate::megacode_tui_mermaid::log_info(&format!(
             "Mermaid picker init: mode={:?} multiplexer={} env_protocol={:?} probe_override={:?}",
             mode,
             multiplexer.label(),
@@ -642,7 +642,7 @@ mod tests {
         use image::{ImageBuffer, Rgba};
 
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-external-image-{}-{:?}",
+            "megacode-external-image-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
@@ -687,7 +687,7 @@ mod tests {
     #[test]
     fn rediscovery_fails_when_the_external_image_file_is_gone() {
         let path = std::env::temp_dir().join(format!(
-            "alphacode-missing-external-image-{}-{:?}.png",
+            "megacode-missing-external-image-{}-{:?}.png",
             std::process::id(),
             std::thread::current().id()
         ));

@@ -2,7 +2,7 @@
 //!
 //! The daemon's only channel for background work is a `notification` carrying
 //! the markdown its own UI renders (`format_background_task_progress_markdown`
-//! and `format_background_task_notification_markdown` in `alphacode-base`). This
+//! and `format_background_task_notification_markdown` in `megacode-base`). This
 //! module reads the two facts an API client actually needs out of that prose:
 //! which task, and how far along.
 //!
@@ -10,7 +10,7 @@
 //! the bridge is a thin translation layer, and pulling the whole application
 //! foundation in to read one header line would make it anything but.
 
-use crate::alphacode_harness_api::ApiEvent;
+use crate::megacode_harness_api::ApiEvent;
 
 /// A background task's state, as far as a notification revealed it.
 #[derive(Debug, Clone, PartialEq)]

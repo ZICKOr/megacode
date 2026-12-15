@@ -119,11 +119,11 @@ export function Composer({
       if (document.visibilityState === 'hidden') flush();
     };
     window.addEventListener('pagehide', flush);
-    window.addEventListener('alphacode:flush-drafts', flush);
+    window.addEventListener('megacode:flush-drafts', flush);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pagehide', flush);
-      window.removeEventListener('alphacode:flush-drafts', flush);
+      window.removeEventListener('megacode:flush-drafts', flush);
       document.removeEventListener('visibilitychange', onVisibility);
       flush();
     };
@@ -203,7 +203,7 @@ export function Composer({
     && hasDraft && !isTooLarge && !readingFiles && !hasUnsupportedImages;
   const attachmentLabel = isAr ? 'إرفاق ملفات' : 'Attach files';
 
-  // Sync real models & capabilities from AlphaCode engine
+  // Sync real models & capabilities from MegaCode engine
   useEffect(() => {
     const offStatus = bridge.onStatus(setConnection);
     const offModel = bridge.onModelInfo(setModelInfo);
@@ -261,14 +261,14 @@ ${detail.prompt}` : detail.prompt;
         }, 20);
       }
     };
-    window.addEventListener('alphacode:open-model-picker', onOpenModelPicker);
-    window.addEventListener('alphacode:prefill-prompt', onPrefillPrompt);
+    window.addEventListener('megacode:open-model-picker', onOpenModelPicker);
+    window.addEventListener('megacode:prefill-prompt', onPrefillPrompt);
     return () => {
       offStatus();
       offModel();
       offCap();
-      window.removeEventListener('alphacode:open-model-picker', onOpenModelPicker);
-      window.removeEventListener('alphacode:prefill-prompt', onPrefillPrompt);
+      window.removeEventListener('megacode:open-model-picker', onOpenModelPicker);
+      window.removeEventListener('megacode:prefill-prompt', onPrefillPrompt);
     };
   }, [isAr, setText, setAttachments]);
 

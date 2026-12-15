@@ -1,5 +1,5 @@
-use crate::alphacode_app_core::protocol::{AwaitedMemberStatus, ServerEvent};
-use crate::alphacode_app_core::server::durable_state::{
+use crate::megacode_app_core::protocol::{AwaitedMemberStatus, ServerEvent};
+use crate::megacode_app_core::server::durable_state::{
     hashed_request_key, load_json_state, now_unix_ms, save_json_state, state_dir,
 };
 use anyhow::Context;
@@ -9,7 +9,7 @@ use std::sync::{Arc, LazyLock, Mutex as StdMutex, Weak};
 use std::time::Duration;
 use tokio::sync::{RwLock, mpsc};
 
-const AWAIT_MEMBERS_DIR: &str = "alphacode-await-members";
+const AWAIT_MEMBERS_DIR: &str = "megacode-await-members";
 const FINAL_STATE_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 const PENDING_STATE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 

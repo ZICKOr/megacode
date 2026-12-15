@@ -1,9 +1,9 @@
 #[cfg(feature = "aws-sdk")]
-use crate::alphacode_message_types::{ContentBlock as JContentBlock, Role as JRole, StreamEvent};
-use crate::alphacode_message_types::{Message as JMessage, ToolDefinition};
+use crate::megacode_message_types::{ContentBlock as JContentBlock, Role as JRole, StreamEvent};
+use crate::megacode_message_types::{Message as JMessage, ToolDefinition};
 #[cfg(feature = "aws-sdk")]
-use crate::alphacode_provider_core::summarize_model_catalog_refresh;
-use crate::alphacode_provider_core::{
+use crate::megacode_provider_core::summarize_model_catalog_refresh;
+use crate::megacode_provider_core::{
     DEFAULT_CONTEXT_LIMIT, EventStream, ModelCatalogRefreshSummary, ModelRoute, Provider,
     RouteCheapnessEstimate, RouteCostConfidence, RouteCostSource,
 };
@@ -48,10 +48,10 @@ const DEFAULT_MODEL: &str = "anthropic.claude-3-5-sonnet-20241022-v2:0";
 const DEFAULT_MAX_OUTPUT_TOKENS: usize = 4096;
 pub const ENV_FILE: &str = "bedrock.env";
 pub const API_KEY_ENV: &str = "AWS_BEARER_TOKEN_BEDROCK";
-pub const REGION_ENV: &str = "ALPHACODE_BEDROCK_REGION";
+pub const REGION_ENV: &str = "MEGACODE_BEDROCK_REGION";
 #[cfg(not(feature = "aws-sdk"))]
 const NO_AWS_SDK_SUPPORT: &str =
-    "alphacode was built without AWS Bedrock support (feature `bedrock` disabled)";
+    "megacode was built without AWS Bedrock support (feature `bedrock` disabled)";
 
 #[derive(Debug, Clone)]
 struct BedrockModelInfo {
@@ -89,7 +89,7 @@ pub struct BedrockProvider {
 impl BedrockProvider {
     pub fn new() -> Self {
         let model =
-            std::env::var("ALPHACODE_BEDROCK_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
+            std::env::var("MEGACODE_BEDROCK_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
         let provider = Self {
             model: Arc::new(RwLock::new(model)),
             fetched_models: Arc::new(RwLock::new(Vec::new())),
@@ -103,7 +103,7 @@ impl BedrockProvider {
     }
 
     pub fn has_credentials() -> bool {
-        let explicitly_enabled = std::env::var("ALPHACODE_BEDROCK_ENABLE")
+        let explicitly_enabled = std::env::var("MEGACODE_BEDROCK_ENABLE")
             .ok()
             .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
             .unwrap_or(false);
@@ -134,7 +134,7 @@ impl BedrockProvider {
         if let Some(profile) = profile {
             // Pin the credential provider itself, not just the profile name.
             // The default AWS chain checks process-wide AWS_ACCESS_KEY_ID first,
-            // which could otherwise override an explicit Alphacode Bedrock profile.
+            // which could otherwise override an explicit Megacode Bedrock profile.
             if let Some(credentials) = Self::credentials_from_aws_login_profile(&profile).await {
                 loader = loader.credentials_provider(credentials);
             } else {
@@ -217,7 +217,7 @@ impl BedrockProvider {
 
     #[cfg(feature = "aws-sdk")]
     async fn validate_credentials_if_requested() -> Result<()> {
-        let validate = std::env::var("ALPHACODE_BEDROCK_VALIDATE_STS")
+        let validate = std::env::var("MEGACODE_BEDROCK_VALIDATE_STS")
             .ok()
             .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no"))
             .unwrap_or(false);
@@ -243,12 +243,12 @@ impl BedrockProvider {
     }
 
     fn configured_profile() -> Option<String> {
-        Self::env_or_config("ALPHACODE_BEDROCK_PROFILE")
+        Self::env_or_config("MEGACODE_BEDROCK_PROFILE")
             .or_else(|| Self::env_or_config("AWS_PROFILE"))
     }
 
     pub fn configured_bearer_token() -> Option<String> {
-        crate::alphacode_provider_env::load_api_key_from_env_or_config(API_KEY_ENV, ENV_FILE)
+        crate::megacode_provider_env::load_api_key_from_env_or_config(API_KEY_ENV, ENV_FILE)
     }
 
     #[cfg_attr(not(feature = "aws-sdk"), allow(dead_code))]
@@ -265,17 +265,17 @@ impl BedrockProvider {
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty())
             .or_else(|| {
-                crate::alphacode_provider_env::load_env_value_from_env_or_config(name, ENV_FILE)
+                crate::megacode_provider_env::load_env_value_from_env_or_config(name, ENV_FILE)
             })
     }
 
     fn persisted_catalog_path() -> Result<std::path::PathBuf> {
-        Ok(crate::alphacode_storage::app_config_dir()?.join("bedrock_models_cache.json"))
+        Ok(crate::megacode_storage::app_config_dir()?.join("bedrock_models_cache.json"))
     }
 
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
         let path = Self::persisted_catalog_path().ok()?;
-        crate::alphacode_storage::read_json(&path).ok()
+        crate::megacode_storage::read_json(&path).ok()
     }
 
     // Only written from aws-sdk catalog refreshes, but kept ungated so cached
@@ -300,8 +300,8 @@ impl BedrockProvider {
             region: Self::configured_region(),
             fetched_at_rfc3339: chrono::Utc::now().to_rfc3339(),
         };
-        if let Err(err) = crate::alphacode_storage::write_json(&path, &payload) {
-            crate::alphacode_logging::warn(&format!(
+        if let Err(err) = crate::megacode_storage::write_json(&path, &payload) {
+            crate::megacode_logging::warn(&format!(
                 "Failed to persist Bedrock model catalog {}: {}",
                 path.display(),
                 err
@@ -313,7 +313,7 @@ impl BedrockProvider {
         if let Some(catalog) = Self::load_persisted_catalog() {
             let configured_region = Self::configured_region();
             if catalog.region.as_deref() != configured_region.as_deref() {
-                crate::alphacode_logging::info(&format!(
+                crate::megacode_logging::info(&format!(
                     "Ignoring Bedrock model cache for region {:?}; configured region is {:?}",
                     catalog.region, configured_region
                 ));
@@ -397,7 +397,7 @@ impl BedrockProvider {
         {
             "Bedrock throttled the request. Retry later or request a quota increase."
         } else if lower.contains("region") && lower.contains("missing") {
-            "AWS region is missing. Set AWS_REGION or ALPHACODE_BEDROCK_REGION."
+            "AWS region is missing. Set AWS_REGION or MEGACODE_BEDROCK_REGION."
         } else {
             "Bedrock request failed. Check AWS credentials, region, model access, and IAM permissions."
         };
@@ -658,19 +658,19 @@ impl BedrockProvider {
 
     #[cfg(feature = "aws-sdk")]
     fn inference_config() -> Option<InferenceConfiguration> {
-        let max_tokens = std::env::var("ALPHACODE_BEDROCK_MAX_TOKENS")
+        let max_tokens = std::env::var("MEGACODE_BEDROCK_MAX_TOKENS")
             .ok()
             .and_then(|v| v.trim().parse::<i32>().ok())
             .filter(|v| *v > 0);
-        let temperature = std::env::var("ALPHACODE_BEDROCK_TEMPERATURE")
+        let temperature = std::env::var("MEGACODE_BEDROCK_TEMPERATURE")
             .ok()
             .and_then(|v| v.trim().parse::<f32>().ok())
             .filter(|v| (0.0..=1.0).contains(v));
-        let top_p = std::env::var("ALPHACODE_BEDROCK_TOP_P")
+        let top_p = std::env::var("MEGACODE_BEDROCK_TOP_P")
             .ok()
             .and_then(|v| v.trim().parse::<f32>().ok())
             .filter(|v| (0.0..=1.0).contains(v));
-        let stop_sequences = std::env::var("ALPHACODE_BEDROCK_STOP_SEQUENCES")
+        let stop_sequences = std::env::var("MEGACODE_BEDROCK_STOP_SEQUENCES")
             .ok()
             .map(|v| {
                 v.split(',')
@@ -1114,7 +1114,7 @@ impl BedrockProvider {
                 );
             }
             Err(err) => {
-                crate::alphacode_logging::info(&format!(
+                crate::megacode_logging::info(&format!(
                     "Bedrock inference profile discovery skipped: {}",
                     Self::classify_error_message(&Self::sdk_error_message(&err))
                 ));

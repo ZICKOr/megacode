@@ -55,7 +55,7 @@ impl ServerSpawnArgs<'_> {
         }
         // Validate in production too: schema changes fail here with context,
         // before a detached child can fail invisibly during startup.
-        Args::try_parse_from(std::iter::once(OsString::from("alphacode")).chain(argv.clone()))?;
+        Args::try_parse_from(std::iter::once(OsString::from("megacode")).chain(argv.clone()))?;
         Ok(argv)
     }
 }
@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn every_server_launch_shape_round_trips_through_real_parser() {
         let socket = Path::new("runtime with spaces/server.sock");
-        let binary = Path::new("install with spaces/alphacode");
+        let binary = Path::new("install with spaces/megacode");
         let cases = [
             ServerSpawnArgs::default(),
             ServerSpawnArgs {
@@ -97,7 +97,7 @@ mod tests {
         for spec in cases {
             let argv = spec.argv().expect("valid server launch");
             let parsed =
-                Args::try_parse_from(std::iter::once(OsString::from("alphacode")).chain(argv))
+                Args::try_parse_from(std::iter::once(OsString::from("megacode")).chain(argv))
                     .expect("real CLI parses exact spawn argv");
             let Some(Command::Serve {
                 temporary_server,

@@ -1,6 +1,6 @@
 ---
 name: writeup-corpus
-description: Map of the 0xNotNull Medium writeup lists (bug-bounty-critical, BAC & logic, XSS, SQLi, OTP, API, info disclosure...) to the matching alphacode hunt-* skill for each topic, with the gaps they were distilled to fill.
+description: Map of the 0xNotNull Medium writeup lists (bug-bounty-critical, BAC & logic, XSS, SQLi, OTP, API, info disclosure...) to the matching megacode hunt-* skill for each topic, with the gaps they were distilled to fill.
 ---
 
 # WRITEUP CORPUS → SKILL MAP
@@ -12,7 +12,7 @@ the relevant class reference as needed. A topic list or report title alone does
 not establish that its reports were read, that a mechanism was learned, or that
 the target is vulnerable.
 
-| List (stories) | alphacode skill(s) |
+| List (stories) | megacode skill(s) |
 |---|---|
 | OTP bypass / MFA / 2FA (149) | `hunt-otp` (+ `hunt-race`, `hunt-auth-bypass`) |
 | Authentication bypass (418) | `hunt-auth-bypass`, `hunt-idor`, `hunt-jwt`, `hunt-oauth` |
@@ -35,7 +35,7 @@ the target is vulnerable.
 | Desync / smuggling (44) | `hunt-desync`, `hunt-ssrf-advanced` |
 
 ## THE THREE GAPS → the skills distilled from them
-- **OTP (149 stories, no alphacode skill existed)** → `hunt-otp`: code value, comparison, flow-state, rate-limit classes.
+- **OTP (149 stories, no megacode skill existed)** → `hunt-otp`: code value, comparison, flow-state, rate-limit classes.
 - **Auth bypass (418 stories)** → `hunt-auth-bypass`: credential, logic, token, and authz-differential classes.
 - **CSPT (3 stories, almost undocumented)** → `hunt-cspt`: client-side path traversal recon, confirmation, and pollution-gadget pairing.
 

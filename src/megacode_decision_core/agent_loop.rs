@@ -1,8 +1,8 @@
-use crate::alphacode_decision_core::config::{DecisionConfig, DecisionMode};
-use crate::alphacode_decision_core::engine::DecisionEngine;
-use crate::alphacode_decision_core::questions::*;
-use crate::alphacode_decision_core::telemetry::DecisionTrace;
-use crate::alphacode_decision_core::types::*;
+use crate::megacode_decision_core::config::{DecisionConfig, DecisionMode};
+use crate::megacode_decision_core::engine::DecisionEngine;
+use crate::megacode_decision_core::questions::*;
+use crate::megacode_decision_core::telemetry::DecisionTrace;
+use crate::megacode_decision_core::types::*;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -38,7 +38,7 @@ impl AgentDecisionLoop {
         let mode = config.mode;
         let engine = Arc::new(DecisionEngine::new(
             config,
-            Arc::new(crate::alphacode_decision_core::engine::HeuristicDecisionProvider),
+            Arc::new(crate::megacode_decision_core::engine::HeuristicDecisionProvider),
         ));
         let trace = Arc::new(DecisionTrace::new(4096));
         Self {

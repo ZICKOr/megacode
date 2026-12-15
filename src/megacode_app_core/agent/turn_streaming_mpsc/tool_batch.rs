@@ -114,7 +114,7 @@ impl Agent {
                 continue;
             }
 
-            let is_native_tool = ALPHACODE_NATIVE_TOOLS.contains(&tc.name.as_str());
+            let is_native_tool = MEGACODE_NATIVE_TOOLS.contains(&tc.name.as_str());
 
             if let Some((sdk_content, sdk_is_error)) = sdk_tool_results.remove(&tc.id) {
                 // For native tools, ignore SDK errors and execute locally
@@ -174,7 +174,7 @@ impl Agent {
                         usize,
                         ToolCall,
                         super::super::parallel_tools::OwnedToolTask<
-                            anyhow::Result<crate::alphacode_tool_types::ToolOutput>,
+                            anyhow::Result<crate::megacode_tool_types::ToolOutput>,
                         >,
                     )> = Vec::with_capacity(pending.len());
                     let mut early_outcomes = Vec::new();

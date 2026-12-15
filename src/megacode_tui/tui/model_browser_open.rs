@@ -26,7 +26,7 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use crate::alphacode_tui::tui::model_browser::{
+use crate::megacode_tui::tui::model_browser::{
     BrowserRow, ModelBrowserState, RowDelta, build_rows_from_options,
 };
 
@@ -72,7 +72,7 @@ impl BrowserCacheSignature {
 /// deterministic for any permutation of the input because we sort by
 /// `(provider, model, api_method, detail)` first.
 pub fn signature_from_routes(
-    routes: &[crate::alphacode_tui::tui::PickerOption],
+    routes: &[crate::megacode_tui::tui::PickerOption],
     current_model: &str,
     task_hint: Option<&str>,
 ) -> BrowserCacheSignature {
@@ -142,7 +142,7 @@ pub enum OpenOutcome {
 /// is complete, then `rx` is closed.
 pub fn open_browser<F>(
     cached: Option<&BrowserCacheSlot>,
-    routes: &[crate::alphacode_tui::tui::PickerOption],
+    routes: &[crate::megacode_tui::tui::PickerOption],
     current_model: &str,
     task_hint: Option<&str>,
     favorites: &HashSet<String>,
@@ -150,7 +150,7 @@ pub fn open_browser<F>(
     routes_fn: F,
 ) -> OpenOutcome
 where
-    F: FnOnce() -> Vec<crate::alphacode_tui::tui::PickerOption> + Send + 'static,
+    F: FnOnce() -> Vec<crate::megacode_tui::tui::PickerOption> + Send + 'static,
 {
     let sig = signature_from_routes(routes, current_model, task_hint);
 
@@ -204,7 +204,7 @@ where
                 // here. Log it explicitly: without this a failed build looks
                 // like an empty model list, which is indistinguishable from a
                 // provider that legitimately returned no routes.
-                crate::alphacode_logging::error(
+                crate::megacode_logging::error(
                     "model_browser: row build panicked; leaving an empty browser",
                 );
                 let _ = tx.send(RowDelta::Complete {
@@ -267,7 +267,7 @@ pub fn visible_rows(state: &ModelBrowserState) -> Vec<&BrowserRow> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::PickerOption;
+    use crate::megacode_tui::tui::PickerOption;
     use std::sync::mpsc;
 
     fn opt(p: &str, m: &str) -> PickerOption {

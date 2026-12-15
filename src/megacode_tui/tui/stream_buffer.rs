@@ -1,1 +1,1 @@
-pub(crate) use crate::alphacode_tui_core::stream_buffer::*;
+pub(crate) use crate::megacode_tui_core::stream_buffer::*;

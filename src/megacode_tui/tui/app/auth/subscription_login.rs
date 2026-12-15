@@ -2,21 +2,21 @@
 use super::*;
 
 impl App {
-    pub(super) fn start_alphacode_login(&mut self) {
+    pub(super) fn start_megacode_login(&mut self) {
         self.push_display_message(DisplayMessage::system(
-            "Alphacode Account Login\n\nRequesting a secure browser approval flow. No email or API key will be requested in the terminal."
+            "Megacode Account Login\n\nRequesting a secure browser approval flow. No email or API key will be requested in the terminal."
                 .to_string(),
         ));
-        self.set_status_notice("Alphacode account: requesting browser approval");
+        self.set_status_notice("Megacode account: requesting browser approval");
         let session_id = self.session.id.clone();
         let Ok(handle) = tokio::runtime::Handle::try_current() else {
             self.push_display_message(DisplayMessage::error(
-                "Alphacode account login requires the async runtime.".to_string(),
+                "Megacode account login requires the async runtime.".to_string(),
             ));
             return;
         };
         handle.spawn(async move {
-            use crate::alphacode_tui::subscription_api::{
+            use crate::megacode_tui::subscription_api::{
                 ActivationOutcome, PollingBackoff, TokenPollOutcome,
             };
             use std::time::Duration;
@@ -35,7 +35,7 @@ impl App {
             let device = match crate::subscription_api::request_device_authorization(
                 &client,
                 &api_base,
-                Some(crate::subscription_catalog::AlphacodeTier::Pro),
+                Some(crate::subscription_catalog::MegacodeTier::Pro),
             )
             .await
             {
@@ -43,10 +43,10 @@ impl App {
                 Err(error) => {
                     publish(
                         format!(
-                            "Alphacode Account Login\n\nCould not start browser approval: {}\n\nRetry /account alphacode login. No credential was saved.",
+                            "Megacode Account Login\n\nCould not start browser approval: {}\n\nRetry /account megacode login. No credential was saved.",
                             error
                         ),
-                        "Alphacode account login failed",
+                        "Megacode account login failed",
                     );
                     return;
                 }
@@ -55,7 +55,7 @@ impl App {
             let opened = App::open_auth_browser(&device.verification_uri_complete);
             publish(
                 format!(
-                    "Alphacode Account Login\n\n{}\n\nApprove the request in the same browser. Alphacode is waiting for the single-use exchange.{}",
+                    "Megacode Account Login\n\n{}\n\nApprove the request in the same browser. Megacode is waiting for the single-use exchange.{}",
                     device.verification_uri_complete,
                     if opened {
                         ""
@@ -63,7 +63,7 @@ impl App {
                         "\n\nThe browser could not be opened automatically. Open the public URL above manually."
                     }
                 ),
-                "Alphacode account: waiting for browser approval",
+                "Megacode account: waiting for browser approval",
             );
 
             let approved = {
@@ -93,7 +93,7 @@ impl App {
                                 .to_string(),
                         ),
                         Ok(TokenPollOutcome::Denied) => break Err(
-                            "Alphacode account login was canceled or denied in the browser."
+                            "Megacode account login was canceled or denied in the browser."
                                 .to_string(),
                         ),
                         Err(error) if error.is_temporary() => backoff.on_offline_error(),
@@ -105,8 +105,8 @@ impl App {
                 Ok(approved) => approved,
                 Err(error) => {
                     publish(
-                        format!("Alphacode Account Login\n\n{error}\n\nRetry /account alphacode login."),
-                        "Alphacode account login stopped",
+                        format!("Megacode Account Login\n\n{error}\n\nRetry /account megacode login."),
+                        "Megacode account login stopped",
                     );
                     return;
                 }
@@ -119,18 +119,18 @@ impl App {
                 Some(&approved.tier),
             ) {
                 publish(
-                    format!("Alphacode Account Login\n\nBrowser approval succeeded, but secure credential persistence failed: {error}"),
-                    "Alphacode account credential save failed",
+                    format!("Megacode Account Login\n\nBrowser approval succeeded, but secure credential persistence failed: {error}"),
+                    "Megacode account credential save failed",
                 );
                 return;
             }
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             publish(
                 format!(
-                    "Alphacode Account Approved\n\nSigned in as {}. The key is stored with owner-only permissions. Waiting for an active paid plan on /v1/me...",
+                    "Megacode Account Approved\n\nSigned in as {}. The key is stored with owner-only permissions. Waiting for an active paid plan on /v1/me...",
                     approved.email
                 ),
-                "Alphacode account: waiting for plan activation",
+                "Megacode account: waiting for plan activation",
             );
 
             match crate::subscription_api::poll_for_paid_activation(
@@ -144,30 +144,30 @@ impl App {
             {
                 ActivationOutcome::Active(me) => publish(
                     format!(
-                        "Alphacode Account Ready\n\n{} is active for {}.\n\nStatus: /account alphacode status\nManage: /account alphacode manage\nLogout: /account alphacode logout",
+                        "Megacode Account Ready\n\n{} is active for {}.\n\nStatus: /account megacode status\nManage: /account megacode manage\nLogout: /account megacode logout",
                         me.parsed_tier()
                             .map(|tier| tier.display_name().to_string())
                             .unwrap_or(me.tier),
                         me.email
                     ),
-                    "Alphacode account plan active",
+                    "Megacode account plan active",
                 ),
                 ActivationOutcome::Canceled(_) => publish(
-                    "Alphacode Account Login\n\nCheckout was canceled. The valid account key remains saved, but no paid plan is active.\n\nStatus: /account alphacode status\nManage: /account alphacode manage\nLogout: /account alphacode logout".to_string(),
-                    "Alphacode account plan not active",
+                    "Megacode Account Login\n\nCheckout was canceled. The valid account key remains saved, but no paid plan is active.\n\nStatus: /account megacode status\nManage: /account megacode manage\nLogout: /account megacode logout".to_string(),
+                    "Megacode account plan not active",
                 ),
                 ActivationOutcome::TimedOut { last_error_was_offline } => publish(
                     format!(
-                        "Alphacode Account Login\n\nPlan activation was not confirmed before timeout{}. The valid account key remains saved.\n\nStatus: /account alphacode status\nManage: /account alphacode manage\nLogout: /account alphacode logout",
+                        "Megacode Account Login\n\nPlan activation was not confirmed before timeout{}. The valid account key remains saved.\n\nStatus: /account megacode status\nManage: /account megacode manage\nLogout: /account megacode logout",
                         if last_error_was_offline { " because the API remained unreachable" } else { "" }
                     ),
-                    "Alphacode account activation pending",
+                    "Megacode account activation pending",
                 ),
                 ActivationOutcome::Revoked | ActivationOutcome::Denied => {
                     let _ = crate::subscription_catalog::clear_account_credentials();
                     publish(
-                        "Alphacode Account Login\n\nThe issued key was revoked or denied during activation checks. Local credentials were cleared. Retry /account alphacode login.".to_string(),
-                        "Alphacode account key rejected",
+                        "Megacode Account Login\n\nThe issued key was revoked or denied during activation checks. Local credentials were cleared. Retry /account megacode login.".to_string(),
+                        "Megacode account key rejected",
                     );
                 }
             }
@@ -176,11 +176,11 @@ impl App {
 }
 
 impl App {
-    pub(in crate::megacode_tui::tui::app) fn open_alphacode_account_management(&mut self) {
-        let url = crate::subscription_catalog::ALPHACODE_ACCOUNT_URL;
+    pub(in crate::megacode_tui::tui::app) fn open_megacode_account_management(&mut self) {
+        let url = crate::subscription_catalog::MEGACODE_ACCOUNT_URL;
         let opened = Self::open_auth_browser(url);
         self.push_display_message(DisplayMessage::system(format!(
-            "Alphacode Account Management\n\n{}{}",
+            "Megacode Account Management\n\n{}{}",
             url,
             if opened {
                 "\n\nOpened in your browser."
@@ -188,23 +188,23 @@ impl App {
                 "\n\nThe browser could not be opened automatically. Open the public URL above manually."
             }
         )));
-        self.set_status_notice("Alphacode account management");
+        self.set_status_notice("Megacode account management");
     }
 }
 
 impl App {
-    pub(in crate::megacode_tui::tui::app) fn start_alphacode_account_logout(&mut self) {
-        self.set_status_notice("Alphacode account: logging out");
+    pub(in crate::megacode_tui::tui::app) fn start_megacode_account_logout(&mut self) {
+        self.set_status_notice("Megacode account: logging out");
         let session_id = self.session.id.clone();
         let Ok(handle) = tokio::runtime::Handle::try_current() else {
             let result = crate::subscription_catalog::clear_account_credentials();
             match result {
                 Ok(()) => self.push_display_message(DisplayMessage::system(
-                    "Alphacode account credentials and cache were cleared locally. Remote revocation could not be attempted without the async runtime."
+                    "Megacode account credentials and cache were cleared locally. Remote revocation could not be attempted without the async runtime."
                         .to_string(),
                 )),
                 Err(error) => self.push_display_message(DisplayMessage::error(format!(
-                    "Failed to clear local Alphacode account credentials: {error}"
+                    "Failed to clear local Megacode account credentials: {error}"
                 ))),
             }
             return;
@@ -222,24 +222,24 @@ impl App {
                 Ok(())
             };
             let local = crate::subscription_catalog::clear_account_credentials();
-            crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+            crate::megacode_base::auth::AuthStatus::invalidate_cache();
             let message = match local {
                 Err(error) => format!(
-                    "Alphacode Account Logout\n\nFailed to securely clear local credentials: {error}"
+                    "Megacode Account Logout\n\nFailed to securely clear local credentials: {error}"
                 ),
                 Ok(()) => match (api_key.is_some(), remote) {
-                    (false, _) => "Alphacode Account Logout\n\nNo local credential was present. Local account cache is clear.".to_string(),
-                    (true, Ok(())) => "Alphacode Account Logout\n\nThe current key was revoked. Local credentials and account cache were securely cleared.".to_string(),
-                    (true, Err(crate::subscription_api::AccountApiError::Unauthorized)) => "Alphacode Account Logout\n\nThe key was already revoked. Local credentials and account cache were securely cleared.".to_string(),
-                    (true, Err(crate::subscription_api::AccountApiError::Offline(_))) => "Alphacode Account Logout\n\nLocal credentials and account cache were securely cleared. The API was offline, so remote revocation could not be confirmed.".to_string(),
-                    (true, Err(error)) => format!("Alphacode Account Logout\n\nLocal credentials and account cache were securely cleared. Remote revocation could not be confirmed: {error}"),
+                    (false, _) => "Megacode Account Logout\n\nNo local credential was present. Local account cache is clear.".to_string(),
+                    (true, Ok(())) => "Megacode Account Logout\n\nThe current key was revoked. Local credentials and account cache were securely cleared.".to_string(),
+                    (true, Err(crate::subscription_api::AccountApiError::Unauthorized)) => "Megacode Account Logout\n\nThe key was already revoked. Local credentials and account cache were securely cleared.".to_string(),
+                    (true, Err(crate::subscription_api::AccountApiError::Offline(_))) => "Megacode Account Logout\n\nLocal credentials and account cache were securely cleared. The API was offline, so remote revocation could not be confirmed.".to_string(),
+                    (true, Err(error)) => format!("Megacode Account Logout\n\nLocal credentials and account cache were securely cleared. Remote revocation could not be confirmed: {error}"),
                 },
             };
             crate::bus::Bus::global().publish(crate::bus::BusEvent::UiActivity(
                 crate::bus::UiActivity::background(
                     Some(session_id),
                     message,
-                    Some("Alphacode account logout complete"),
+                    Some("Megacode account logout complete"),
                 ),
             ));
         });

@@ -1,4 +1,4 @@
-pub use crate::alphacode_auth_types::{
+pub use crate::megacode_auth_types::{
     AuthCredentialSource, AuthExpiryConfidence, AuthReadinessLevel, AuthRefreshSupport, AuthState,
     AuthValidationMethod,
 };
@@ -12,8 +12,8 @@ use serde::Serialize;
 /// the canonical provider auth contract (`ProviderAuthAssessment`).
 #[derive(Debug, Clone, Default)]
 pub struct AuthStatus {
-    /// Alphacode subscription router credentials
-    pub alphacode: AuthState,
+    /// Megacode subscription router credentials
+    pub megacode: AuthState,
     /// Anthropic provider (Claude models) - via OAuth or API key
     pub anthropic: ProviderAuth,
     /// OpenRouter provider - via API key
@@ -48,7 +48,7 @@ pub struct AuthStatus {
     pub cursor: AuthState,
     /// Google/Gmail OAuth configured
     pub google: AuthState,
-    /// Muse.ai account session imported into Alphacode.
+    /// Muse.ai account session imported into Megacode.
     pub muse: AuthState,
     /// Google Gmail has send capability (Full tier)
     pub google_can_send: bool,
@@ -134,8 +134,8 @@ pub struct ProviderAuthAssessment {
     pub expiry_confidence: AuthExpiryConfidence,
     pub refresh_support: AuthRefreshSupport,
     pub validation_method: AuthValidationMethod,
-    pub last_validation: Option<crate::alphacode_base::auth::validation::ProviderValidationRecord>,
-    pub last_refresh: Option<crate::alphacode_base::auth::refresh_state::ProviderRefreshRecord>,
+    pub last_validation: Option<crate::megacode_base::auth::validation::ProviderValidationRecord>,
+    pub last_refresh: Option<crate::megacode_base::auth::refresh_state::ProviderRefreshRecord>,
 }
 
 impl ProviderAuthAssessment {
@@ -168,7 +168,7 @@ impl ProviderAuthAssessment {
         if let Some(record) = self.last_refresh.as_ref() {
             parts.push(format!(
                 "last refresh: {}",
-                crate::alphacode_base::auth::refresh_state::format_record_label(record)
+                crate::megacode_base::auth::refresh_state::format_record_label(record)
             ));
         }
 

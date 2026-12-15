@@ -651,12 +651,12 @@ pub fn release_retained_heap_if_excessive(
     released
 }
 
-/// Retention trim threshold in bytes, from `ALPHACODE_HEAP_RETENTION_TRIM_MB`
+/// Retention trim threshold in bytes, from `MEGACODE_HEAP_RETENTION_TRIM_MB`
 /// (in MiB), falling back to [`DEFAULT_RETENTION_TRIM_THRESHOLD_BYTES`].
 /// `0` disables retention-triggered trimming (returns `u64::MAX`).
 pub fn retention_trim_threshold_bytes() -> u64 {
     parse_retention_trim_threshold(
-        std::env::var("ALPHACODE_HEAP_RETENTION_TRIM_MB")
+        std::env::var("MEGACODE_HEAP_RETENTION_TRIM_MB")
             .ok()
             .as_deref(),
     )
@@ -748,12 +748,12 @@ fn read_linux_memory_info(status: &str) -> Option<OsProcessMemoryInfo> {
 
 #[cfg(feature = "jemalloc-prof")]
 fn default_heap_profile_path() -> Result<PathBuf> {
-    let base = crate::storage::alphacode_dir()?
+    let base = crate::storage::megacode_dir()?
         .join("profiles")
         .join("heap");
     let timestamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
     let pid = std::process::id();
-    Ok(base.join(format!("alphacode-{}-{}.heap", pid, timestamp)))
+    Ok(base.join(format!("megacode-{}-{}.heap", pid, timestamp)))
 }
 
 #[cfg(feature = "jemalloc")]
@@ -1154,7 +1154,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn parse_proc_status_count_reads_unitless_counters() {
-        let text = "Name:\talphacode\nThreads:\t10\nVmStk:\t     132 kB\n";
+        let text = "Name:\tmegacode\nThreads:\t10\nVmStk:\t     132 kB\n";
         assert_eq!(parse_proc_status_count(text, "Threads:"), Some(10));
         assert_eq!(parse_proc_status_count(text, "Missing:"), None);
     }

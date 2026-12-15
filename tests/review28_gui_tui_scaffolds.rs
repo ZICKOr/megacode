@@ -2,7 +2,7 @@
 //!
 //! 1. GUI screenshot: now a real headless-Chrome test in this file
 //!    (`gui_screenshot_with_headless_chrome`). It starts the actual
-//!    `alphacode gui` server, drives the page over the DevTools protocol,
+//!    `megacode gui` server, drives the page over the DevTools protocol,
 //!    sends a message, screenshots it, and asserts on the DOM, the
 //!    console, and the favicon. It self-skips with a printed reason when
 //!    the environment cannot run it (no Chrome/Chromium on PATH, or the
@@ -11,7 +11,7 @@
 //!
 //! 2. TUI input-border overwrite: resolved as a render-buffer test —
 //!    see `composer_border_survives_streamed_reply_transitions` in
-//!    `src/alphacode_tui/tui/ui_tests/basic/border_integrity.rs`, which
+//!    `src/megacode_tui/tui/ui_tests/basic/border_integrity.rs`, which
 //!    draws the real page (streaming, just-finished, and
 //!    pending-feedback states) into a ratatui `TestBackend` buffer and
 //!    asserts the composer border glyphs survive in every state. The
@@ -25,12 +25,12 @@
 use std::path::PathBuf;
 
 /// Whether this environment must be able to run the GUI screenshot test.
-/// Set `ALPHACODE_REQUIRE_GUI_TEST=1` (or `true`) in CI jobs that provide
+/// Set `MEGACODE_REQUIRE_GUI_TEST=1` (or `true`) in CI jobs that provide
 /// Chrome and the built frontend: the self-skip branches below then fail
 /// the test instead of silently passing, so a missing prerequisite can
 /// never masquerade as coverage. Unset (local runs) keeps the skip.
 fn gui_test_required() -> bool {
-    std::env::var("ALPHACODE_REQUIRE_GUI_TEST")
+    std::env::var("MEGACODE_REQUIRE_GUI_TEST")
         .is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true"))
 }
 
@@ -38,7 +38,7 @@ fn gui_test_required() -> bool {
 /// [`gui_test_required`], otherwise the historical self-skip message.
 fn skip_or_fail(reason: &str) {
     if gui_test_required() {
-        panic!("ALPHACODE_REQUIRE_GUI_TEST is set but {reason}");
+        panic!("MEGACODE_REQUIRE_GUI_TEST is set but {reason}");
     }
     eprintln!("SKIP gui screenshot test: {reason}");
 }
@@ -65,7 +65,7 @@ fn find_headless_chrome() -> Option<PathBuf> {
     None
 }
 
-/// GUI screenshot test: the desktop GUI served by `alphacode gui`,
+/// GUI screenshot test: the desktop GUI served by `megacode gui`,
 /// driven in headless Chrome over the DevTools protocol.
 ///
 /// Asserts the page loads, the composer is present and fully inside the
@@ -78,7 +78,7 @@ fn find_headless_chrome() -> Option<PathBuf> {
 /// cannot run it — no Chrome/Chromium on PATH, or the frontend has not
 /// been built into `src/cli/gui/ui/dist`. The `gui-screenshot` CI job
 /// provides both, so in CI this always executes for real; setting
-/// `ALPHACODE_REQUIRE_GUI_TEST=1` turns either skip into a failure so a
+/// `MEGACODE_REQUIRE_GUI_TEST=1` turns either skip into a failure so a
 /// CI job that loses a prerequisite cannot go silently green.
 #[tokio::test]
 async fn gui_screenshot_with_headless_chrome() {
@@ -119,14 +119,14 @@ async fn gui_screenshot_with_headless_chrome() {
                     .to_string();
             }
         }
-        panic!("alphacode gui exited before announcing its URL");
+        panic!("megacode gui exited before announcing its URL");
     })
     .await
-    .expect("alphacode gui starts within 60s");
+    .expect("megacode gui starts within 60s");
 
     // -- start headless Chrome -------------------------------------------
     let profile_dir =
-        std::env::temp_dir().join(format!("alphacode-gui-test-profile-{}", std::process::id()));
+        std::env::temp_dir().join(format!("megacode-gui-test-profile-{}", std::process::id()));
     let mut browser = tokio::process::Command::new(&chrome)
         .args([
             "--headless=new",

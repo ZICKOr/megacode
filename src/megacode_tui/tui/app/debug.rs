@@ -78,7 +78,7 @@ fn summarize_mermaid_ui_bench(
 #[derive(Debug, Clone, Serialize)]
 pub(super) struct DebugSnapshot {
     state: serde_json::Value,
-    frame: Option<crate::alphacode_tui::tui::visual_debug::FrameCapture>,
+    frame: Option<crate::megacode_tui::tui::visual_debug::FrameCapture>,
     recent_messages: Vec<DebugMessage>,
     queued_messages: Vec<String>,
 }
@@ -576,7 +576,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/debug-visual" || trimmed == "/debug-visual on" {
-        use crate::alphacode_tui::tui::visual_debug;
+        use crate::megacode_tui::tui::visual_debug;
         visual_debug::enable();
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
@@ -594,7 +594,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/debug-visual off" {
-        use crate::alphacode_tui::tui::visual_debug;
+        use crate::megacode_tui::tui::visual_debug;
         visual_debug::disable();
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
@@ -609,7 +609,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/debug-visual dump" {
-        use crate::alphacode_tui::tui::visual_debug;
+        use crate::megacode_tui::tui::visual_debug;
         match visual_debug::dump_to_file() {
             Ok(path) => {
                 app.push_display_message(DisplayMessage {
@@ -630,9 +630,9 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
                 });
             }
             Err(e) => {
-                crate::alphacode_tui::tui::ui_error_toast::push_error_with_hint(
+                crate::megacode_tui::tui::ui_error_toast::push_error_with_hint(
                     format!("Failed to write visual debug dump: {}", e),
-                    "Check that the ~/.alphacode directory is writable, then retry with /debug-visual dump.",
+                    "Check that the ~/.megacode directory is writable, then retry with /debug-visual dump.",
                 );
             }
         }
@@ -647,7 +647,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/screenshot-mode" || trimmed == "/screenshot-mode on" {
-        use crate::alphacode_tui::tui::screenshot;
+        use crate::megacode_tui::tui::screenshot;
         screenshot::enable();
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
@@ -668,7 +668,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/screenshot-mode off" {
-        use crate::alphacode_tui::tui::screenshot;
+        use crate::megacode_tui::tui::screenshot;
         screenshot::disable();
         screenshot::clear_all_signals();
         app.push_display_message(DisplayMessage {
@@ -683,7 +683,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed.starts_with("/screenshot ") {
-        use crate::alphacode_tui::tui::screenshot;
+        use crate::megacode_tui::tui::screenshot;
         let state_name = trimmed.strip_prefix("/screenshot ").unwrap_or("").trim();
         if !state_name.is_empty() {
             screenshot::signal_ready(
@@ -705,7 +705,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/record" || trimmed == "/record start" {
-        use crate::alphacode_tui::tui::test_harness;
+        use crate::megacode_tui::tui::test_harness;
         test_harness::start_recording();
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
@@ -723,14 +723,14 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/record stop" {
-        use crate::alphacode_tui::tui::test_harness;
+        use crate::megacode_tui::tui::test_harness;
         test_harness::stop_recording();
         let json = test_harness::get_recorded_events_json();
         let event_count = json.matches("\"type\"").count();
 
         let recording_dir = dirs::config_dir()
             .unwrap_or_else(|| std::path::PathBuf::from("."))
-            .join("alphacode")
+            .join("megacode")
             .join("recordings");
         let _ = std::fs::create_dir_all(&recording_dir);
 
@@ -769,7 +769,7 @@ pub(super) fn handle_debug_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/record cancel" {
-        use crate::alphacode_tui::tui::test_harness;
+        use crate::megacode_tui::tui::test_harness;
         test_harness::stop_recording();
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),

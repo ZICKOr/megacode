@@ -1,12 +1,12 @@
 //! Cross-provider activity ledger.
 //!
 //! Tracks two things per login/credential ("source key"):
-//!   1. When alphacode last successfully used it (for recency-sorted `/usage`).
+//!   1. When megacode last successfully used it (for recency-sorted `/usage`).
 //!   2. Locally accumulated API-key spend in USD (day / month / all-time),
 //!      mirroring the dollar figures the TUI cost paths compute, since most
 //!      providers do not expose per-key spend through their public APIs.
 //!
-//! Data persists to `~/.alphacode/provider_activity.json` and is shared across
+//! Data persists to `~/.megacode/provider_activity.json` and is shared across
 //! processes (server records last-used, TUI records spend, `/usage` reads
 //! both), so queries re-read the file with a short TTL instead of trusting a
 //! process-local cache.
@@ -15,7 +15,7 @@
 //!   - `claude:oauth:<label>` / `claude:api-key`
 //!   - `openai:oauth:<label>` / `openai:api-key`
 //!   - `openai-compatible:<profile-id>` (DeepSeek, Moonshot, NVIDIA NIM, ...)
-//!   - `openrouter`, `alphacode`, `copilot`, `gemini`, `cursor`, `bedrock`,
+//!   - `openrouter`, `megacode`, `copilot`, `gemini`, `cursor`, `bedrock`,
 //!     `antigravity`, `azure-openai`
 
 use chrono::{Datelike, Utc};
@@ -70,8 +70,8 @@ struct CachedStore {
 static LEDGER: Mutex<Option<CachedStore>> = Mutex::new(None);
 
 fn ledger_path() -> PathBuf {
-    crate::storage::alphacode_dir()
-        .unwrap_or_else(|_| PathBuf::from(".").join(".alphacode"))
+    crate::storage::megacode_dir()
+        .unwrap_or_else(|_| PathBuf::from(".").join(".megacode"))
         .join("provider_activity.json")
 }
 
@@ -251,7 +251,7 @@ pub fn display_name_for_source_key(source_key: &str) -> String {
         "claude:api-key" => "Anthropic API key".to_string(),
         "openai:api-key" => "OpenAI API key".to_string(),
         "openrouter" => "OpenRouter".to_string(),
-        "alphacode" => "MegaCode subscription".to_string(),
+        "megacode" => "MegaCode subscription".to_string(),
         "copilot" => "GitHub Copilot".to_string(),
         "gemini" => "Google Gemini".to_string(),
         "cursor" => "Cursor".to_string(),
@@ -297,7 +297,7 @@ pub fn format_relative_age(unix_secs: u64) -> String {
 }
 
 /// Map a human-facing provider label (e.g. `"DeepSeek"`, `"OpenRouter"`,
-/// `"NVIDIA NIM"`) plus the optional `ALPHACODE_RUNTIME_PROVIDER` key onto a
+/// `"NVIDIA NIM"`) plus the optional `MEGACODE_RUNTIME_PROVIDER` key onto a
 /// ledger source key. Used by spend recorders that only know display names.
 pub fn source_key_for_provider_label(label: &str, runtime_provider: Option<&str>) -> String {
     let normalized = label.trim().to_ascii_lowercase();
@@ -382,7 +382,7 @@ mod tests {
     impl EnvVarGuard {
         fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
             let prev = std::env::var_os(key);
-            crate::alphacode_core::env::set_var(key, value);
+            crate::megacode_core::env::set_var(key, value);
             Self { key, prev }
         }
     }
@@ -390,9 +390,9 @@ mod tests {
     impl Drop for EnvVarGuard {
         fn drop(&mut self) {
             if let Some(prev) = &self.prev {
-                crate::alphacode_core::env::set_var(self.key, prev);
+                crate::megacode_core::env::set_var(self.key, prev);
             } else {
-                crate::alphacode_core::env::remove_var(self.key);
+                crate::megacode_core::env::remove_var(self.key);
             }
         }
     }
@@ -404,11 +404,11 @@ mod tests {
     }
 
     #[test]
-    fn record_use_and_spend_roundtrip_under_alphacode_home() {
+    fn record_use_and_spend_roundtrip_under_megacode_home() {
         let _env_lock = lock_env();
         clear_ledger_cache();
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+        let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
 
         record_use("claude:oauth:claude-1");
         record_spend("claude:api-key", 0.25);
@@ -434,7 +434,7 @@ mod tests {
         let _env_lock = lock_env();
         clear_ledger_cache();
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+        let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
 
         record_spend("openai:api-key", 0.0);
         record_spend("openai:api-key", -1.0);

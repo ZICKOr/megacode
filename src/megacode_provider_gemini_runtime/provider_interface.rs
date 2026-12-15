@@ -59,7 +59,7 @@ impl Provider for GeminiProvider {
         let provider = self.clone();
         let (tx, rx) = mpsc::channel::<Result<StreamEvent>>(100);
 
-        crate::alphacode_provider_core::request_audit::spawn(async move {
+        crate::megacode_provider_core::request_audit::spawn(async move {
             let _ = tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "https".to_string(),
@@ -137,7 +137,7 @@ impl Provider for GeminiProvider {
                     let mut fallback_response = None;
                     let mut last_err = err;
                     for fallback_model in gemini_fallback_models(&model) {
-                        crate::alphacode_base::logging::warn(&format!(
+                        crate::megacode_base::logging::warn(&format!(
                             "Gemini model '{}' was not found; retrying with fallback '{}'",
                             model, fallback_model
                         ));
@@ -299,7 +299,7 @@ impl Provider for GeminiProvider {
                                 .clone()
                                 .unwrap_or_else(|| Uuid::new_v4().to_string());
                             let call_id =
-                                crate::alphacode_message_types::sanitize_tool_id(&raw_call_id);
+                                crate::megacode_message_types::sanitize_tool_id(&raw_call_id);
                             let _ = tx
                                 .send(Ok(StreamEvent::ToolUseStart {
                                     id: call_id,
@@ -356,7 +356,7 @@ impl Provider for GeminiProvider {
                             .map(|msg| {
                                 format!(
                                     ": {}",
-                                    crate::alphacode_base::util::truncate_str(msg.trim(), 300)
+                                    crate::megacode_base::util::truncate_str(msg.trim(), 300)
                                 )
                             })
                             .unwrap_or_default();
@@ -446,7 +446,7 @@ impl Provider for GeminiProvider {
         self.available_models_display()
     }
 
-    fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+    fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
         let oauth_mode = matches!(Self::auth_mode(), GeminiAuthMode::Oauth);
         let retired = oauth_mode && self.code_assist_unsupported.load(Ordering::Relaxed);
         let (api_method, available, detail) = if !oauth_mode {
@@ -461,14 +461,14 @@ impl Provider for GeminiProvider {
             (
                 "code-assist-oauth",
                 false,
-                "Code Assist OAuth retired; run `alphacode login --provider antigravity` or set GEMINI_API_KEY".to_string(),
+                "Code Assist OAuth retired; run `megacode login --provider antigravity` or set GEMINI_API_KEY".to_string(),
             )
         } else {
             ("code-assist-oauth", true, String::new())
         };
         self.available_models_display()
             .into_iter()
-            .map(|model| crate::alphacode_provider_core::ModelRoute {
+            .map(|model| crate::megacode_provider_core::ModelRoute {
                 model,
                 provider: "Gemini".to_string(),
                 api_method: api_method.to_string(),

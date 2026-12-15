@@ -1,8 +1,8 @@
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
 use super::*;
-use crate::alphacode_app_core::message::{Message, ToolDefinition};
-use crate::alphacode_app_core::provider::{EventStream, Provider};
+use crate::megacode_app_core::message::{Message, ToolDefinition};
+use crate::megacode_app_core::provider::{EventStream, Provider};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 ///
 /// `Registry::execute` runs the user-configured `pre_tool` gate, and hook
 /// commands are read from the *process* environment
-/// (`ALPHACODE_HOOK_PRE_TOOL`). A test that installs one therefore leaks it
+/// (`MEGACODE_HOOK_PRE_TOOL`). A test that installs one therefore leaks it
 /// into every concurrently-running test in the crate: those tests have their
 /// calls blocked by a policy script that only the installing test understands
 /// (`registry_execute_pre_tool_hook_blocks_and_allows`), and once that test
@@ -152,7 +152,7 @@ async fn unified_investigation_dispatch_observation_resume_and_budget_share_the_
     let session = format!("hunt-unified-{}", uuid::Uuid::new_v4());
     scope::set_session_scope(
         &session,
-        Some(crate::alphacode_security_core::ScopePolicy::from_lists(
+        Some(crate::megacode_security_core::ScopePolicy::from_lists(
             &["https://fixture.test/".into()],
             &[],
             true,
@@ -259,7 +259,7 @@ async fn structured_research_reassessment_and_dispatch_budget_precede_side_effec
     // Install a session scope so `in_scope` can be recorded against an existing policy.
     scope::set_session_scope(
         &session,
-        Some(crate::alphacode_security_core::ScopePolicy::from_lists(
+        Some(crate::megacode_security_core::ScopePolicy::from_lists(
             &["https://fixture.test/".into()],
             &[],
             true,
@@ -1146,8 +1146,8 @@ fn test_resolve_tool_name_oauth_aliases() {
     assert_eq!(Registry::resolve_tool_name("task_runner"), "subagent");
     assert_eq!(Registry::resolve_tool_name("task"), "subagent");
     assert_eq!(Registry::resolve_tool_name("launch"), "open");
-    assert_eq!(Registry::resolve_tool_name("grep"), "alphagrep");
-    assert_eq!(Registry::resolve_tool_name("file_grep"), "alphagrep");
+    assert_eq!(Registry::resolve_tool_name("grep"), "megagrep");
+    assert_eq!(Registry::resolve_tool_name("file_grep"), "megagrep");
     assert_eq!(Registry::resolve_tool_name("todo_read"), "todo");
     assert_eq!(Registry::resolve_tool_name("todo_write"), "todo");
     assert_eq!(Registry::resolve_tool_name("todoread"), "todo");
@@ -1285,7 +1285,7 @@ async fn registry_execute_enforces_session_tool_policy_after_alias_resolution() 
 async fn registry_execute_pre_tool_hook_blocks_and_allows() {
     use std::os::unix::fs::PermissionsExt;
 
-    // Holds the shared test-env lock for as long as `ALPHACODE_HOOK_PRE_TOOL`
+    // Holds the shared test-env lock for as long as `MEGACODE_HOOK_PRE_TOOL`
     // is installed, which is what keeps it from reaching the other
     // `Registry::execute` tests in this file.
     let _guard = isolate_process_env();
@@ -1303,12 +1303,12 @@ async fn registry_execute_pre_tool_hook_blocks_and_allows() {
     std::fs::set_permissions(&policy, std::fs::Permissions::from_mode(0o755))
         .expect("chmod policy");
 
-    let prev = std::env::var_os("ALPHACODE_HOOK_PRE_TOOL");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_HOOK_PRE_TOOL",
+    let prev = std::env::var_os("MEGACODE_HOOK_PRE_TOOL");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_HOOK_PRE_TOOL",
         policy.to_string_lossy().to_string(),
     );
-    // alphacode-base is compiled without cfg(test) here, so the config cache only
+    // megacode-base is compiled without cfg(test) here, so the config cache only
     // re-checks env every 500ms; force a reload so the hook is visible now.
     crate::config::invalidate_config_cache();
 
@@ -1342,8 +1342,8 @@ async fn registry_execute_pre_tool_hook_blocks_and_allows() {
         .await;
 
     match prev {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOOK_PRE_TOOL", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_HOOK_PRE_TOOL"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOOK_PRE_TOOL", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_HOOK_PRE_TOOL"),
     }
     crate::config::invalidate_config_cache();
 
@@ -1475,7 +1475,7 @@ fn collect_param_descriptions(schema: &Value, path: &str, out: &mut Vec<(String,
 /// Parameter descriptions inside tool schemas are also always-on prompt cost,
 /// so each is capped. Longer guidance belongs in runtime error messages, docs,
 /// or the system prompt (the todo calibration rubrics, for example, live in
-/// the gate continuation messages in alphacode-base::todo).
+/// the gate continuation messages in megacode-base::todo).
 #[tokio::test]
 async fn tool_parameter_descriptions_stay_under_token_cap() {
     // 100 tokens covers `bash`'s cross-platform `command` parameter guidance
@@ -1779,7 +1779,7 @@ async fn unknown_tool_error_lists_available_tools_and_suggestions() {
 
 #[tokio::test]
 async fn gemini_build_tools_from_registry_definitions_omits_const_keywords() {
-    // Moved from alphacode-base/src/provider/gemini_tests.rs: this is the one test
+    // Moved from megacode-base/src/provider/gemini_tests.rs: this is the one test
     // that needs the upper-layer tool::Registry, so it lives here instead of
     // forcing a base -> app-core dev-dependency cycle.
     fn schema_contains_key(schema: &serde_json::Value, key: &str) -> bool {
@@ -1960,7 +1960,7 @@ async fn progressive_disclosure_advertises_a_minority_of_tools() {
 /// capability, so it is worth asserting as a whole rather than in pieces.
 #[tokio::test]
 async fn tool_help_promotion_reaches_the_advertised_set() {
-    use crate::alphacode_app_core::tool::disclosure::{DisclosurePolicy, DisclosureSelection};
+    use crate::megacode_app_core::tool::disclosure::{DisclosurePolicy, DisclosureSelection};
 
     let provider: Arc<dyn Provider> = Arc::new(MockProvider);
     let registry = Registry::new(provider).await;
@@ -2123,7 +2123,7 @@ async fn configured_hunt_fixture_with_budget(
     let session = format!("guarded-hunt-{}", uuid::Uuid::new_v4());
     scope::set_session_scope(
         &session,
-        Some(crate::alphacode_security_core::ScopePolicy::from_lists(
+        Some(crate::megacode_security_core::ScopePolicy::from_lists(
             &["https://fixture.test/".into()],
             &[],
             true,
@@ -2236,7 +2236,7 @@ async fn guarded_hunt_runs_phase_gates_canaries_classification_and_gap_first_rep
         crate::engagement_runtime::hunt_phase(&ctx.session_id)
             .unwrap()
             .phase(),
-        crate::alphacode_security_core::engagement::HuntPhase::Complete
+        crate::megacode_security_core::engagement::HuntPhase::Complete
     );
 }
 

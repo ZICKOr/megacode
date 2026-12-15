@@ -1,9 +1,9 @@
 use super::*;
 
-/// The shortcut launcher is built and installed beside `alphacode.exe`.
+/// The shortcut launcher is built and installed beside `megacode.exe`.
 /// That name also appears in `build.rs` (what gets compiled and staged) and
 /// in `scripts/install.ps1` (what gets copied). If the three drift apart,
-/// `alphacode gui` reports "host not found" for every packaged user while
+/// `megacode gui` reports "host not found" for every packaged user while
 /// the build stays green — so this test reads the other two files and fails
 /// on divergence instead of restating the constant.
 #[cfg(windows)]
@@ -40,7 +40,7 @@ fn desktop_host_filename_matches_build_and_installer() {
 
 /// The GUI host is its own PE, so it needs its own structural checks.
 ///
-/// The 1.1.21 host (`AlphaCode.Desktop.exe`, sha256 `f61b747a…`) was
+/// The 1.1.21 host (`MegaCode.Desktop.exe`, sha256 `f61b747a…`) was
 /// reported malicious by 11 engines and tagged `overlay`: `build.rs`
 /// appended a compiled VERSIONINFO `.res` after the last section, which left
 /// a PE overlay *and* made Windows read ProductName/CompanyName/
@@ -67,7 +67,7 @@ fn release_guards_cover_the_gui_host_too() {
             .unwrap_or_else(|_| panic!("{} is part of the source tree", entry.display()));
 
         // `release.yml` names the host file literally; `release-build.sh`
-        // assigns it to a shell variable (HOST=.../AlphaCode.Desktop.exe)
+        // assigns it to a shell variable (HOST=.../MegaCode.Desktop.exe)
         // and passes "$HOST". Both are valid as long as the variable really
         // resolves to the host, so collect the variable names whose
         // assignment mentions the filename and accept either form.
@@ -94,7 +94,7 @@ fn release_guards_cover_the_gui_host_too() {
             });
             assert!(
                 covered,
-                "{} runs {} on alphacode.exe but not on {} (tokens: {:?})",
+                "{} runs {} on megacode.exe but not on {} (tokens: {:?})",
                 entry.display(),
                 script,
                 DESKTOP_HOST_FILENAME,
@@ -112,7 +112,7 @@ fn release_guards_cover_the_gui_host_too() {
 /// the pool currently contains must present as the product label.
 #[test]
 fn gui_model_list_never_exposes_internal_gateway_names() {
-    use crate::alphacode_app_core::agent::free_pool_rotation::effective_free_pool;
+    use crate::megacode_app_core::agent::free_pool_rotation::effective_free_pool;
 
     let pool = effective_free_pool();
     assert!(!pool.is_empty(), "the curated free pool must not be empty");
@@ -134,7 +134,7 @@ fn gui_model_list_never_exposes_internal_gateway_names() {
         );
     }
     let label =
-        crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(&pool[0])
+        crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(&pool[0])
             .expect("a pool member must resolve to a display name");
     assert!(!label.is_empty());
     assert!(
@@ -153,7 +153,7 @@ fn gui_model_list_never_exposes_internal_gateway_names() {
 
 #[test]
 fn gui_selected_model_is_mapped_and_round_trips() {
-    use crate::alphacode_app_core::agent::free_pool_rotation::{
+    use crate::megacode_app_core::agent::free_pool_rotation::{
         effective_free_pool, resolve_free_pool_model_selection,
     };
 
@@ -652,6 +652,7 @@ fn git_pathspec_rejects_flag_injection_and_slash_commands_list_populated() {
     let cmds = list["commands"].as_array().unwrap();
     assert!(cmds.iter().any(|c| c["name"] == "/compact"));
     assert!(cmds.iter().any(|c| c["name"] == "/doctor"));
+    assert!(cmds.iter().any(|c| c["name"] == "/update"));
 }
 
 #[tokio::test]
@@ -679,8 +680,8 @@ async fn gui_state_persists_preferences_workspaces_and_deletes_stored_chat() {
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("my_project");
     std::fs::create_dir_all(&workspace).unwrap();
-    let prev = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut bridge = Bridge::default();
     let ws_str = workspace.to_string_lossy().into_owned();
@@ -790,9 +791,9 @@ async fn gui_state_persists_preferences_workspaces_and_deletes_stored_chat() {
     let _ = bridge.delete_stored_chat(&sess_id).await;
 
     if let Some(prev) = prev {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -807,7 +808,7 @@ async fn owned_turns_rotate_reply_immediately_and_match_resumed_session_id() {
         state.session_id = Some("resumed-session-uuid".to_string());
         state.working_dir = Some(temp_ws.path().to_string_lossy().into_owned());
         state.reply = "First turn answer".to_string();
-        state.transcript = "You\nFirst prompt\n\nAlphaCode\n".to_string();
+        state.transcript = "You\nFirst prompt\n\nMegaCode\n".to_string();
     }
     assert!(bridge.is_owned_selected(Some(OWN_CHAT)));
     assert!(bridge.is_owned_selected(Some("resumed-session-uuid")));
@@ -835,7 +836,7 @@ async fn owned_turns_rotate_reply_immediately_and_match_resumed_session_id() {
     assert!(
         state
             .transcript
-            .ends_with("You\nSecond prompt\n\nAlphaCode\n")
+            .ends_with("You\nSecond prompt\n\nMegaCode\n")
     );
     assert_eq!(display_text_tail("abcdef", 3), "def");
 }
@@ -863,9 +864,9 @@ fn startup_prefers_launch_folder_and_skips_stale_saved_workspace() {
 async fn clean_startup_never_auto_inserts_home_or_install_dir_and_defaults_dark_theme() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let prev_cwd = std::env::current_dir().unwrap();
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     // Move cwd to USERPROFILE / HOME if available
     let home_dir = std::env::var_os("USERPROFILE")
@@ -889,9 +890,9 @@ async fn clean_startup_never_auto_inserts_home_or_install_dir_and_defaults_dark_
 
     let _ = std::env::set_current_dir(prev_cwd);
     if let Some(prev) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -899,8 +900,8 @@ async fn clean_startup_never_auto_inserts_home_or_install_dir_and_defaults_dark_
 async fn workspace_actions_and_new_chat_turn_isolation_work_with_sqlite() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let ws_a = temp.path().join("project_a");
     let ws_b = temp.path().join("project_b");
@@ -1015,9 +1016,9 @@ async fn workspace_actions_and_new_chat_turn_isolation_work_with_sqlite() {
     responder.await.unwrap();
 
     if let Some(prev) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -1068,8 +1069,8 @@ async fn submit_requires_open_workspace_folder_and_new_chat_keeps_none_without_w
 async fn transcript_loads_stored_session_fast_from_disk_and_session_renamed_syncs_db() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let ws = temp.path().join("demo_ws");
     std::fs::create_dir_all(&ws).unwrap();
@@ -1104,7 +1105,7 @@ async fn transcript_loads_stored_session_fast_from_disk_and_session_renamed_sync
         "WAL keeps readers non-blocking."
     );
 
-    // SessionRenamed updates owned.title, snapshot sessions[0].title, and alphacode.db
+    // SessionRenamed updates owned.title, snapshot sessions[0].title, and megacode.db
     {
         let mut owned = bridge.owned.lock().unwrap();
         owned.session_id = Some("sess_fast_load_1".into());
@@ -1130,8 +1131,8 @@ async fn transcript_loads_stored_session_fast_from_disk_and_session_renamed_sync
     assert_eq!(row.workspace_path.as_deref(), Some(ws_norm.as_str()));
 
     if let Some(prev) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }

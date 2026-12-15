@@ -79,7 +79,7 @@ fn test_help_topic_shows_log_command_details() {
         .expect("missing help response");
     assert_eq!(msg.role, "system");
     assert!(msg.content.contains("/log mark [note]"));
-    assert!(msg.content.contains("ALPHACODE_LOG_MARK"));
+    assert!(msg.content.contains("MEGACODE_LOG_MARK"));
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn slash_log_mark_reports_marker_and_note() {
         .expect("missing log mark response");
     assert_eq!(msg.role, "system");
     assert!(msg.content.contains("Log mark written: logmark-"));
-    assert!(msg.content.contains("ALPHACODE_LOG_MARK"));
+    assert!(msg.content.contains("MEGACODE_LOG_MARK"));
     assert!(msg.content.contains("Note: before repro"));
 }
 
@@ -260,7 +260,7 @@ fn test_triage_command_starts_synthetic_user_turn() {
 #[test]
 fn test_triage_command_includes_focus_in_prompt() {
     let prompt =
-        crate::alphacode_tui::tui::app::commands::build_triage_prompt(" only crash reports");
+        crate::megacode_tui::tui::app::commands::build_triage_prompt(" only crash reports");
     assert!(prompt.contains("Triage the open GitHub issues"));
     assert!(prompt.contains("Additional focus from the user: only crash reports"));
 }
@@ -460,8 +460,8 @@ fn test_btw_command_requires_question() {
 fn test_split_command_local_is_alias_for_fork() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.input = "/split".to_string();
@@ -475,9 +475,9 @@ fn test_split_command_local_is_alias_for_fork() {
     assert!(msg.content.contains("✂ Fork →"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -501,7 +501,7 @@ fn test_git_command_shows_repo_status_for_working_directory() {
 
 #[test]
 fn test_observe_command_enables_transient_page_without_persisting() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.input = "/observe on".to_string();
         app.submit_input();
@@ -527,7 +527,7 @@ fn test_observe_command_enables_transient_page_without_persisting() {
 
 #[test]
 fn test_splitview_command_enables_transient_page_without_persisting() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.input = "/splitview on".to_string();
         app.submit_input();

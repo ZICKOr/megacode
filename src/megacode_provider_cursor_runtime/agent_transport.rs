@@ -37,18 +37,18 @@ use tokio::sync::mpsc;
 use tokio::time::{Instant, interval_at};
 use uuid::Uuid;
 
-use crate::alphacode_message_types::StreamEvent;
+use crate::megacode_message_types::StreamEvent;
 
 const AGENT_HOST: &str = "agentn.global.api5.cursor.sh";
 const AGENT_PATH: &str = "/agent.v1.AgentService/Run";
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 /// Client version advertised to Cursor's agent service. Must track a currently
 /// served `cursor-agent` CLI build; override at runtime with
-/// `ALPHACODE_CURSOR_CLI_VERSION` if Cursor moves the floor.
+/// `MEGACODE_CURSOR_CLI_VERSION` if Cursor moves the floor.
 const CLI_CLIENT_VERSION_DEFAULT: &str = "cli-2026.07.08-0c04a8a";
 
 fn cli_client_version() -> String {
-    std::env::var("ALPHACODE_CURSOR_CLI_VERSION")
+    std::env::var("MEGACODE_CURSOR_CLI_VERSION")
         .ok()
         .map(|raw| raw.trim().to_string())
         .filter(|raw| !raw.is_empty())
@@ -89,10 +89,10 @@ fn normalize_agent_host(raw: &str) -> Option<String> {
 /// "This region is not yet available for your team" (issue #637), so reuse the
 /// CLI's cached value when it is present.
 fn agent_host_from_cursor_cli_config() -> Option<String> {
-    let path = match crate::alphacode_base::storage::user_home_path(".cursor/cli-config.json") {
+    let path = match crate::megacode_base::storage::user_home_path(".cursor/cli-config.json") {
         Ok(path) => path,
         Err(err) => {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Cursor: cannot locate ~/.cursor/cli-config.json ({err}); \
                  falling back to the global agent host"
             ));
@@ -107,7 +107,7 @@ fn agent_host_from_cursor_cli_config() -> Option<String> {
         Ok(raw) => raw,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
         Err(err) => {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Cursor: cannot read {} ({err}); falling back to the global agent host",
                 path.display()
             ));
@@ -117,7 +117,7 @@ fn agent_host_from_cursor_cli_config() -> Option<String> {
     let value: serde_json::Value = match serde_json::from_str(&raw) {
         Ok(value) => value,
         Err(err) => {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Cursor: {} is not valid JSON ({err}); falling back to the global agent host",
                 path.display()
             ));
@@ -128,7 +128,7 @@ fn agent_host_from_cursor_cli_config() -> Option<String> {
         .get("serverConfigCache")
         .and_then(|cache| cache.get("agentUrlConfig"))
     else {
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::logging::warn(&format!(
             "Cursor: {} has no serverConfigCache.agentUrlConfig; \
              falling back to the global agent host. Running `cursor-agent status` \
              usually repopulates it.",
@@ -141,14 +141,14 @@ fn agent_host_from_cursor_cli_config() -> Option<String> {
         .and_then(|v| v.as_str())
         .or_else(|| url_config.get("agentUrl").and_then(|v| v.as_str()));
     let Some(host) = candidate.and_then(normalize_agent_host) else {
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::logging::warn(&format!(
             "Cursor: {} has no usable agentnUrl/agentUrl host (found {candidate:?}); \
              falling back to the global agent host",
             path.display()
         ));
         return None;
     };
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Cursor: using regional agent host {host} from {}",
         path.display()
     ));
@@ -156,11 +156,11 @@ fn agent_host_from_cursor_cli_config() -> Option<String> {
 }
 
 /// Resolve the Cursor agent host, in precedence order:
-/// 1. `ALPHACODE_CURSOR_AGENT_HOST` / `CURSOR_AGENT_HOST` (explicit override)
+/// 1. `MEGACODE_CURSOR_AGENT_HOST` / `CURSOR_AGENT_HOST` (explicit override)
 /// 2. `~/.cursor/cli-config.json` regional endpoint cached by `cursor-agent`
 /// 3. the `global` host, as a last-resort fallback
 fn agent_host() -> String {
-    for var in ["ALPHACODE_CURSOR_AGENT_HOST", "CURSOR_AGENT_HOST"] {
+    for var in ["MEGACODE_CURSOR_AGENT_HOST", "CURSOR_AGENT_HOST"] {
         if let Ok(raw) = std::env::var(var) {
             // Normalize overrides too. These get copied straight out of
             // `cli-config.json` or a browser, so `https://host/path` and
@@ -595,7 +595,7 @@ pub async fn run_agent_turn(
         .body(())
         .context("Failed to build Cursor agent request")?;
 
-    crate::alphacode_provider_core::request_audit::record_operation(
+    crate::megacode_provider_core::request_audit::record_operation(
         &format!("https://{host}"),
         "POST",
         "cursor_h2_inference",
@@ -764,31 +764,29 @@ mod tests {
     #[test]
     fn agent_host_normalizes_env_overrides() {
         // Serialized against other env-mutating tests in this module by the
-        // shared lock in alphacode-base.
-        let _guard = crate::alphacode_base::storage::lock_test_env();
-        let prev = std::env::var_os("ALPHACODE_CURSOR_AGENT_HOST");
+        // shared lock in megacode-base.
+        let _guard = crate::megacode_base::storage::lock_test_env();
+        let prev = std::env::var_os("MEGACODE_CURSOR_AGENT_HOST");
 
-        crate::alphacode_base::env::set_var(
-            "ALPHACODE_CURSOR_AGENT_HOST",
+        crate::megacode_base::env::set_var(
+            "MEGACODE_CURSOR_AGENT_HOST",
             "https://agentn.us.api5.cursor.sh/agent.v1.AgentService/Run",
         );
         assert_eq!(agent_host(), "agentn.us.api5.cursor.sh");
 
-        crate::alphacode_base::env::set_var(
-            "ALPHACODE_CURSOR_AGENT_HOST",
+        crate::megacode_base::env::set_var(
+            "MEGACODE_CURSOR_AGENT_HOST",
             "agentn.eu.api5.cursor.sh:443",
         );
         assert_eq!(agent_host(), "agentn.eu.api5.cursor.sh");
 
         // A blank override must not win; it falls through to the next source.
-        crate::alphacode_base::env::set_var("ALPHACODE_CURSOR_AGENT_HOST", "   ");
+        crate::megacode_base::env::set_var("MEGACODE_CURSOR_AGENT_HOST", "   ");
         assert_ne!(agent_host(), "   ");
 
         match prev {
-            Some(value) => {
-                crate::alphacode_base::env::set_var("ALPHACODE_CURSOR_AGENT_HOST", value)
-            }
-            None => crate::alphacode_base::env::remove_var("ALPHACODE_CURSOR_AGENT_HOST"),
+            Some(value) => crate::megacode_base::env::set_var("MEGACODE_CURSOR_AGENT_HOST", value),
+            None => crate::megacode_base::env::remove_var("MEGACODE_CURSOR_AGENT_HOST"),
         }
     }
 

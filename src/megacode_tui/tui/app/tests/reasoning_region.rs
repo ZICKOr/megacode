@@ -40,7 +40,7 @@ fn reasoning_region_emits_dim_italic_lines_no_gutter_header_or_footer() {
             !streaming.contains("Thought for"),
             "no footer expected: {streaming:?}"
         );
-        let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+        let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
         assert!(
             streaming.contains(&format!("*{sentinel}Let me think.{sentinel}*")),
             "first line not dim+italic: {streaming:?}"
@@ -97,12 +97,12 @@ fn reasoning_region_closes_before_normal_output() {
             .find(|l| l.contains("Final answer."))
             .expect("answer line present");
         assert!(
-            !answer_line.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+            !answer_line.contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
             "final answer must not be styled as reasoning: {answer_line:?}"
         );
         // The reasoning left the stream and anchored as a display-only message.
         assert!(
-            !text.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+            !text.contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
             "reasoning must not remain in the answer stream: {text:?}"
         );
         assert!(
@@ -122,7 +122,7 @@ fn reasoning_region_open_is_idempotent() {
     app.append_reasoning_text("b\n");
 
     let text = app.streaming_text();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
     assert!(
         text.contains(&format!("*{sentinel}a{sentinel}*")),
         "first chunk: {text:?}"
@@ -148,7 +148,7 @@ fn reasoning_line_split_across_deltas_stays_one_run() {
 
     // While streaming live, the split-across-deltas line is a single emphasis run.
     let content = app.streaming_text();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
     assert!(
         content.contains(&format!("*{sentinel}one two{sentinel}*")),
         "split line must be one emphasis run: {content:?}"
@@ -167,7 +167,7 @@ fn reasoning_region_renders_dim_italic_text_without_gutter() {
     // The live reasoning renders dim+italic from the streaming buffer.
     let reasoning_content = app.streaming_text().to_string();
 
-    let lines = crate::alphacode_tui::tui::markdown::render_markdown_with_width(&reasoning_content, Some(80));
+    let lines = crate::megacode_tui::tui::markdown::render_markdown_with_width(&reasoning_content, Some(80));
     let body = lines
         .iter()
         .find(|l| {
@@ -181,7 +181,7 @@ fn reasoning_region_renders_dim_italic_text_without_gutter() {
     // No blockquote gutter, and the sentinel is stripped from the visible text.
     assert!(!rendered.contains('│'), "no gutter expected: {rendered:?}");
     assert!(
-        !rendered.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+        !rendered.contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
         "sentinel must be stripped: {rendered:?}"
     );
 
@@ -199,27 +199,27 @@ fn reasoning_region_renders_dim_italic_text_without_gutter() {
 
 #[test]
 fn strip_reasoning_lines_removes_reasoning_keeps_answer() {
-    use crate::alphacode_tui::tui::app::input::strip_reasoning_lines;
+    use crate::megacode_tui::tui::app::input::strip_reasoning_lines;
 
     // Build content the way the streaming buffer would: reasoning lines wrapped
     // with the sentinel, then a normal answer paragraph.
     let mut content = String::new();
-    content.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup("thinking one"));
-    content.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup("thinking two"));
+    content.push_str(&crate::megacode_tui_markdown::reasoning_line_markup("thinking one"));
+    content.push_str(&crate::megacode_tui_markdown::reasoning_line_markup("thinking two"));
     content.push('\n');
     content.push_str("Here is the answer.\n");
 
     let stripped = strip_reasoning_lines(&content);
     assert_eq!(stripped, "Here is the answer.");
-    assert!(!stripped.contains(crate::alphacode_tui_markdown::REASONING_SENTINEL));
+    assert!(!stripped.contains(crate::megacode_tui_markdown::REASONING_SENTINEL));
 }
 
 #[test]
 fn strip_reasoning_lines_reasoning_only_becomes_empty() {
-    use crate::alphacode_tui::tui::app::input::strip_reasoning_lines;
+    use crate::megacode_tui::tui::app::input::strip_reasoning_lines;
 
     let mut content = String::new();
-    content.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup("only thinking"));
+    content.push_str(&crate::megacode_tui_markdown::reasoning_line_markup("only thinking"));
     let stripped = strip_reasoning_lines(&content);
     assert!(stripped.trim().is_empty(), "got: {stripped:?}");
 }
@@ -229,7 +229,7 @@ fn reasoning_partial_line_renders_live_before_newline() {
     // The in-progress line (no trailing newline) must render immediately as a
     // dim+italic partial tail so reasoning streams token-by-token.
     let mut app = create_test_app();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
     app.open_reasoning_region();
     app.append_reasoning_text("partial thou");
@@ -246,7 +246,7 @@ fn reasoning_partial_tail_grows_in_place_without_duplication() {
     // Successive deltas of the same line replace the live tail (truncate + rebuild)
     // rather than appending duplicate fragments.
     let mut app = create_test_app();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
     app.open_reasoning_region();
     app.append_reasoning_text("one ");
@@ -275,7 +275,7 @@ fn reasoning_partial_promotes_to_committed_line_on_newline() {
     // When the newline arrives, the live tail becomes a committed line and a fresh
     // (empty) tail follows; no duplicate copies of the completed line remain.
     let mut app = create_test_app();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
     app.open_reasoning_region();
     app.append_reasoning_text("growing line");
@@ -309,7 +309,7 @@ fn reasoning_close_promotes_pending_partial_line() {
         // Closing the region with an in-progress (no-newline) partial promotes it to a
         // committed line exactly once, then collapses into the reasoning message.
         let mut app = create_test_app();
-        let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+        let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
         app.open_reasoning_region();
         app.append_reasoning_text("final thought");
@@ -346,7 +346,7 @@ fn reasoning_preceded_by_answer_keeps_order_and_drops_reasoning() {
         // anchored trace so the transcript keeps chronological order; answer text
         // after the close streams below the anchored trace.
         let mut app = create_test_app();
-        let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+        let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
         app.append_streaming_text("Intro before thinking.");
         app.open_reasoning_region();
@@ -383,7 +383,7 @@ fn reasoning_preceded_by_answer_keeps_order_and_drops_reasoning() {
 
 #[test]
 fn multiple_reasoning_blocks_anchor_in_order_and_clear_next_prompt() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config (see sibling anchor/GC tests).
     with_reasoning_current_home(|| {
         // Each closed block anchors in the transcript flow, in order, and stays
@@ -414,7 +414,7 @@ fn multiple_reasoning_blocks_anchor_in_order_and_clear_next_prompt() {
         );
         assert!(
             !app.streaming_text()
-                .contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+                .contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
             "no reasoning markup should linger in the stream: {:?}",
             app.streaming_text()
         );
@@ -440,9 +440,9 @@ fn multiple_reasoning_blocks_anchor_in_order_and_clear_next_prompt() {
 
 #[test]
 fn anchored_trace_never_moves_and_clears_on_next_prompt() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config and on ambient/info state
-    // not leaking in from the developer's real ~/.alphacode (other tests
+    // not leaking in from the developer's real ~/.megacode (other tests
     // write config overrides into the shared per-process test home).
     with_reasoning_current_home(|| {
         // Anchored traces are ordinary transcript entries: they keep their index
@@ -504,11 +504,11 @@ fn remote_reasoning_delta_burst_is_paced_not_dumped() {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         app.is_processing = true;
         app.status = ProcessingStatus::Streaming;
 
-        app.stream_buffer = crate::alphacode_tui_core::StreamBuffer::new();
+        app.stream_buffer = crate::megacode_tui_core::StreamBuffer::new();
         let burst = "x".repeat(400);
         app.handle_server_event(
             crate::protocol::ServerEvent::ReasoningDelta { text: burst },
@@ -542,7 +542,7 @@ fn remote_reasoning_then_text_preserves_order_through_paced_buffer() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
 
@@ -581,9 +581,9 @@ fn remote_reasoning_then_text_preserves_order_through_paced_buffer() {
 
 #[test]
 fn anchored_trace_survives_tool_commit_and_answer_commit() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config and on ambient/info state
-    // not leaking in from the developer's real ~/.alphacode (other tests
+    // not leaking in from the developer's real ~/.megacode (other tests
     // write config overrides into the shared per-process test home).
     with_reasoning_current_home(|| {
         // Anchored traces are independent transcript entries: neither a tool-only
@@ -628,9 +628,9 @@ fn trace_count(app: &App) -> usize {
 
 #[test]
 fn gc_dissolves_stale_traces_only_when_provably_offscreen() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config and on ambient/info state
-    // not leaking in from the developer's real ~/.alphacode (other tests
+    // not leaking in from the developer's real ~/.megacode (other tests
     // write config overrides into the shared per-process test home).
     with_reasoning_current_home(|| {
         // Stale traces (all but the most recent) are GC'd only once the transcript
@@ -640,18 +640,18 @@ fn gc_dissolves_stale_traces_only_when_provably_offscreen() {
         app.is_processing = true;
 
         // Two traces: the first anchored when the transcript was 10 lines tall.
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(10);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(10);
         app.open_reasoning_region();
         app.append_reasoning_text("old thought\n");
         app.close_reasoning_region(None);
 
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(40);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(40);
         app.open_reasoning_region();
         app.append_reasoning_text("current thought\n");
         app.close_reasoning_region(None);
 
         let viewport_h = 20u16;
-        crate::alphacode_tui::tui::ui::record_layout_snapshot(
+        crate::megacode_tui::tui::ui::record_layout_snapshot(
             ratatui::layout::Rect::new(0, 0, 80, viewport_h),
             None,
             None,
@@ -659,12 +659,12 @@ fn gc_dissolves_stale_traces_only_when_provably_offscreen() {
         );
 
         // Transcript hasn't grown enough yet: 25 - 10 = 15 <= 20 + 2 margin.
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(25);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(25);
         assert!(!app.gc_offscreen_reasoning_traces());
         assert_eq!(trace_count(&app), 2, "no GC while possibly on screen");
 
         // Transcript grew a viewport past the first anchor: 40 - 10 = 30 > 22.
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(40);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(40);
         assert!(app.gc_offscreen_reasoning_traces());
         assert_eq!(trace_count(&app), 1, "stale off-screen trace dissolved");
         assert!(
@@ -678,15 +678,15 @@ fn gc_dissolves_stale_traces_only_when_provably_offscreen() {
 
 #[test]
 fn gc_never_runs_while_user_scrolled_up() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config and on ambient/info state
-    // not leaking in from the developer's real ~/.alphacode (other tests
+    // not leaking in from the developer's real ~/.megacode (other tests
     // write config overrides into the shared per-process test home).
     with_reasoning_current_home(|| {
         let mut app = create_test_app();
         app.is_processing = true;
 
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(10);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(10);
         app.open_reasoning_region();
         app.append_reasoning_text("old thought\n");
         app.close_reasoning_region(None);
@@ -694,13 +694,13 @@ fn gc_never_runs_while_user_scrolled_up() {
         app.append_reasoning_text("current thought\n");
         app.close_reasoning_region(None);
 
-        crate::alphacode_tui::tui::ui::record_layout_snapshot(
+        crate::megacode_tui::tui::ui::record_layout_snapshot(
             ratatui::layout::Rect::new(0, 0, 80, 20),
             None,
             None,
             None,
         );
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(200);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(200);
 
         // Scrolled up: the user may be reading the old trace; never remove it.
         app.auto_scroll_paused = true;
@@ -730,7 +730,7 @@ fn repro_reasoning_rendered_then_removed_when_turn_ends_open() {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         app.is_processing = true;
         app.status = ProcessingStatus::Streaming;
         app.current_message_id = Some(1);
@@ -746,7 +746,7 @@ fn repro_reasoning_rendered_then_removed_when_turn_ends_open() {
         app.apply_stream_ops(ops);
         assert!(
             app.streaming_text()
-                .contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+                .contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
             "precondition: reasoning rendered live in the stream"
         );
         assert!(app.reasoning_streaming, "region open: no ReasoningDone sent");
@@ -757,7 +757,7 @@ fn repro_reasoning_rendered_then_removed_when_turn_ends_open() {
         // The reasoning that was rendered live must not silently vanish on finish.
         let lingered_in_stream = app
             .streaming_text()
-            .contains(crate::alphacode_tui_markdown::REASONING_SENTINEL);
+            .contains(crate::megacode_tui_markdown::REASONING_SENTINEL);
         let anchored = app
             .display_messages
             .iter()
@@ -794,7 +794,7 @@ fn open_reasoning_region_closed_at_turn_finish_is_anchored_not_dropped() {
         assert!(app.reasoning_streaming, "precondition: region open");
         assert!(
             app.streaming_text()
-                .contains(crate::alphacode_tui_markdown::REASONING_SENTINEL),
+                .contains(crate::megacode_tui_markdown::REASONING_SENTINEL),
             "precondition: reasoning rendered live in the stream"
         );
 
@@ -811,7 +811,7 @@ fn open_reasoning_region_closed_at_turn_finish_is_anchored_not_dropped() {
             .any(|m| m.role == "reasoning" && m.content.contains("weighing the options"));
         let lingered_in_stream = app
             .streaming_text()
-            .contains(crate::alphacode_tui_markdown::REASONING_SENTINEL);
+            .contains(crate::megacode_tui_markdown::REASONING_SENTINEL);
         assert!(
             anchored || lingered_in_stream,
             "reasoning rendered live must be preserved at turn finish; display_messages={:?}, stream={:?}",
@@ -826,9 +826,9 @@ fn open_reasoning_region_closed_at_turn_finish_is_anchored_not_dropped() {
 
 #[test]
 fn gc_keeps_single_trace_indefinitely() {
-    // Hermetic ALPHACODE_HOME: these assertions depend on the default
+    // Hermetic MEGACODE_HOME: these assertions depend on the default
     // `reasoning_display = "current"` config and on ambient/info state
-    // not leaking in from the developer's real ~/.alphacode (other tests
+    // not leaking in from the developer's real ~/.megacode (other tests
     // write config overrides into the shared per-process test home).
     with_reasoning_current_home(|| {
         // With only one (current) trace there is nothing stale to collect, no
@@ -836,18 +836,18 @@ fn gc_keeps_single_trace_indefinitely() {
         let mut app = create_test_app();
         app.is_processing = true;
 
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(10);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(10);
         app.open_reasoning_region();
         app.append_reasoning_text("only thought\n");
         app.close_reasoning_region(None);
 
-        crate::alphacode_tui::tui::ui::record_layout_snapshot(
+        crate::megacode_tui::tui::ui::record_layout_snapshot(
             ratatui::layout::Rect::new(0, 0, 80, 20),
             None,
             None,
             None,
         );
-        crate::alphacode_tui::tui::ui::set_last_total_wrapped_lines(500);
+        crate::megacode_tui::tui::ui::set_last_total_wrapped_lines(500);
         assert!(!app.gc_offscreen_reasoning_traces());
         assert_eq!(trace_count(&app), 1, "the current thought is never GC'd");
     });
@@ -861,7 +861,7 @@ fn answer_text_appended_into_open_region_does_not_glue_next_reasoning() {
     // straight into the reasoning run with no break (e.g.
     // `...patch + build.Ah, I see what's happening now.`).
     let mut app = create_test_app();
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
     app.open_reasoning_region();
     app.append_reasoning_text("first thinking\n");

@@ -128,7 +128,7 @@ public narratives, drafts reasoning with an explicitly chosen teacher command,
 and compiles reviewed lessons with source hashes and grounding checks. Its
 coverage ledger separates pending, unavailable, summary-only, drafted and grounded
 reports. Schema and quote checks do not certify semantic correctness. Add reviewed
-lessons to `ALPHACODE_HOME/research/reasoning_lessons.json`; `hunt_reasoning` loads
+lessons to `MEGACODE_HOME/research/reasoning_lessons.json`; `hunt_reasoning` loads
 them alongside shipped rules. Do not duplicate shipped rule IDs.
 
 ## Sources and adaptation
@@ -146,6 +146,6 @@ especially `bb-methodology`, `redteam-mindset`, `triage-validation`,
 `hunt-exceptional-conditions` and `hunt-shadow-api`. That project's skill content
 is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 This adapted reference is provided under CC BY 4.0. Changes: rewritten for
-Alphacode's evidence model, controlled fixtures, explicit scope and budgets;
+Megacode's evidence model, controlled fixtures, explicit scope and budgets;
 removed automatic severity, status-based reachability inference and unnecessary
 credential/data extraction. No upstream installation or execution code is copied.

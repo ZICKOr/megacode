@@ -1,7 +1,7 @@
 # OAuth Login
 
-AlphaCode signs into providers with OAuth instead of pasting API keys wherever
-possible. Run `/login` (or `alphacode login`) and a browser window opens; after
+MegaCode signs into providers with OAuth instead of pasting API keys wherever
+possible. Run `/login` (or `megacode login`) and a browser window opens; after
 you approve, the provider redirects back to a callback URL and the CLI captures
 the authorization code automatically.
 

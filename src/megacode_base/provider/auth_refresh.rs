@@ -31,11 +31,11 @@ impl MultiProvider {
         self.invalidate_routes_memo_globally();
         // Auth just changed, so discard any stale full/fast snapshots before
         // using cheap local probes to hot-initialize newly configured providers.
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         if self.use_claude_cli {
             if self.claude_provider().is_none()
-                && crate::alphacode_base::auth::claude::load_credentials().is_ok()
+                && crate::megacode_base::auth::claude::load_credentials().is_ok()
                 && let Some(claude) =
                     external::instantiate_expected_external_provider(external::CLAUDE_CLI_RUNTIME)
             {
@@ -46,7 +46,7 @@ impl MultiProvider {
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(claude);
             }
         } else if self.anthropic_provider().is_none()
-            && (crate::alphacode_base::auth::claude::load_credentials().is_ok()
+            && (crate::megacode_base::auth::claude::load_credentials().is_ok()
                 || crate::provider_catalog::load_api_key_from_env_or_config(
                     "ANTHROPIC_API_KEY",
                     "anthropic.env",
@@ -63,7 +63,7 @@ impl MultiProvider {
 
         if let Some(openai) = self.openai_provider() {
             openai.reload_credentials();
-        } else if crate::alphacode_base::auth::codex::load_credentials().is_ok()
+        } else if crate::megacode_base::auth::codex::load_credentials().is_ok()
             && let Some(openai) =
                 external::instantiate_expected_external_provider(external::OPENAI_RUNTIME)
         {
@@ -116,7 +116,7 @@ impl MultiProvider {
 
         let already_has = self.copilot_provider().is_some();
         if !already_has {
-            let status = crate::alphacode_base::auth::AuthStatus::check_fast();
+            let status = crate::megacode_base::auth::AuthStatus::check_fast();
             // The composition-root factory schedules tier detection itself.
             if status.copilot_has_api_token
                 && let Some(provider) =
@@ -135,7 +135,7 @@ impl MultiProvider {
 
         let already_has_antigravity = self.antigravity_provider().is_some();
         if !already_has_antigravity
-            && crate::alphacode_base::auth::antigravity::load_tokens().is_ok()
+            && crate::megacode_base::auth::antigravity::load_tokens().is_ok()
             && let Some(antigravity) =
                 external::instantiate_expected_external_provider(external::ANTIGRAVITY_RUNTIME)
         {
@@ -153,7 +153,7 @@ impl MultiProvider {
 
         let already_has_gemini = self.gemini_provider().is_some();
         if !already_has_gemini
-            && crate::alphacode_base::auth::gemini::load_tokens().is_ok()
+            && crate::megacode_base::auth::gemini::load_tokens().is_ok()
             && let Some(gemini) =
                 external::instantiate_expected_external_provider(external::GEMINI_RUNTIME)
         {
@@ -167,7 +167,7 @@ impl MultiProvider {
 
         let already_has_cursor = self.cursor_provider().is_some();
         if !already_has_cursor
-            && crate::alphacode_base::auth::AuthStatus::check_fast()
+            && crate::megacode_base::auth::AuthStatus::check_fast()
                 .assessment_for_provider(crate::provider_catalog::CURSOR_LOGIN_PROVIDER)
                 .is_available()
             && let Some(cursor) =
@@ -201,10 +201,10 @@ impl MultiProvider {
                 .muse
                 .write()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if crate::alphacode_muse::login::has_stored_session() {
+            if crate::megacode_muse::login::has_stored_session() {
                 if muse.is_none() {
                     let provider: Arc<dyn Provider> =
-                        Arc::new(crate::alphacode_provider_muse::MuseProvider::new());
+                        Arc::new(crate::megacode_provider_muse::MuseProvider::new());
                     newly_initialized.push((
                         ActiveProvider::Muse,
                         Arc::clone(&provider),
@@ -325,17 +325,17 @@ impl MultiProvider {
             // with `default_provider = "claude"` still resolves their key
             // instead of failing to load absent OAuth credentials).
             let pinned =
-                crate::alphacode_provider_core::AuthRoute::parse_explicit_credential_prefix(pref);
+                crate::megacode_provider_core::AuthRoute::parse_explicit_credential_prefix(pref);
             let anthropic_credential_mode = pinned.and_then(|route| {
                 matches!(
                     route.provider,
-                    crate::alphacode_provider_core::DualAuthProvider::Anthropic
+                    crate::megacode_provider_core::DualAuthProvider::Anthropic
                 )
                 .then(|| match route.mode {
-                    crate::alphacode_provider_core::AuthMode::ApiKey => {
+                    crate::megacode_provider_core::AuthMode::ApiKey => {
                         anthropic::AnthropicCredentialMode::ApiKey
                     }
-                    crate::alphacode_provider_core::AuthMode::Oauth => {
+                    crate::megacode_provider_core::AuthMode::Oauth => {
                         anthropic::AnthropicCredentialMode::OAuth
                     }
                 })
@@ -343,13 +343,13 @@ impl MultiProvider {
             let openai_credential_mode = pinned.and_then(|route| {
                 matches!(
                     route.provider,
-                    crate::alphacode_provider_core::DualAuthProvider::OpenAI
+                    crate::megacode_provider_core::DualAuthProvider::OpenAI
                 )
                 .then(|| match route.mode {
-                    crate::alphacode_provider_core::AuthMode::ApiKey => {
+                    crate::megacode_provider_core::AuthMode::ApiKey => {
                         openai::OpenAICredentialMode::ApiKey
                     }
-                    crate::alphacode_provider_core::AuthMode::Oauth => {
+                    crate::megacode_provider_core::AuthMode::Oauth => {
                         openai::OpenAICredentialMode::OAuth
                     }
                 })

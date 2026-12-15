@@ -1,5 +1,5 @@
-use crate::alphacode_base::safety::{self, PermissionRequest, Urgency};
-use crate::alphacode_tui_style::rgb;
+use crate::megacode_base::safety::{self, PermissionRequest, Urgency};
+use crate::megacode_tui_style::rgb;
 use anyhow::Result;
 use chrono::Utc;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -512,7 +512,7 @@ impl PermissionsApp {
             anyhow::bail!("permissions viewer requires an interactive terminal");
         }
 
-        let _restore_terminal = crate::alphacode_tui_style::TerminalRestoreGuard;
+        let _restore_terminal = crate::megacode_tui_style::TerminalRestoreGuard;
         let mut terminal = std::panic::catch_unwind(std::panic::AssertUnwindSafe(ratatui::init))
             .map_err(|payload| {
                 let msg = if let Some(s) = payload.downcast_ref::<&str>() {
@@ -528,8 +528,8 @@ impl PermissionsApp {
         loop {
             terminal.draw(|frame| {
                 self.render(frame);
-                crate::alphacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
-                crate::alphacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
+                crate::megacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
+                crate::megacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
             })?;
 
             if event::poll(Duration::from_millis(100))?

@@ -186,10 +186,10 @@ fn paste_shortcut_accepts_control_alt_command_and_meta_v() {
 #[test]
 fn escape_closes_inline_view_without_clearing_the_draft() {
     let mut app = super::super::tests::tests::create_test_app();
-    crate::alphacode_tui::tui::ui_error_toast::clear();
+    crate::megacode_tui::tui::ui_error_toast::clear();
     app.input = "draft worth keeping".to_string();
     app.cursor_pos = app.input.len();
-    app.inline_view_state = Some(crate::alphacode_tui::tui::InlineViewState {
+    app.inline_view_state = Some(crate::megacode_tui::tui::InlineViewState {
         title: "Help".to_string(),
         status: None,
         lines: vec!["body".to_string()],

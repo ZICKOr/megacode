@@ -23,7 +23,7 @@ pub fn classify_network_interruption(error: &(dyn std::error::Error + 'static)) 
 }
 
 pub fn classify_message(message: &str) -> Option<String> {
-    use crate::alphacode_provider_core::retry::{embedded_http_status, stream_retry_exhausted};
+    use crate::megacode_provider_core::retry::{embedded_http_status, stream_retry_exhausted};
 
     // An HTTP response or an exhausted provider retry budget cannot be fixed
     // by replaying the prompt after a connectivity probe.
@@ -119,7 +119,7 @@ pub async fn is_probably_online() -> bool {
 }
 
 async fn probe_connectivity() -> bool {
-    let client = crate::alphacode_provider_core::shared_http_client();
+    let client = crate::megacode_provider_core::shared_http_client();
     let request = client
         .head("https://www.gstatic.com/generate_204")
         .timeout(Duration::from_secs(5));
@@ -203,7 +203,7 @@ mod tests {
         assert!(classify_message("401 unauthorized").is_none());
     }
 
-    /// Real error strings harvested from ~/.alphacode/logs. Every wifi-outage
+    /// Real error strings harvested from ~/.megacode/logs. Every wifi-outage
     /// shape observed in the wild must classify as a network interruption so
     /// the wait-for-network path engages instead of failing the turn.
     #[test]

@@ -1,6 +1,6 @@
 # Quality evidence: 2026-11-13
 
-This record tracks the request to improve Alphacode across the categories used
+This record tracks the request to improve Megacode across the categories used
 in its comparison with Codex and Claude Code. A 10/10 score is not established
 by feature counts, unit-test counts, or this document.
 
@@ -37,7 +37,7 @@ by feature counts, unit-test counts, or this document.
 ## Local verification
 
 Environment: Windows/MSVC, pinned Rust 1.94.1, default Cargo features. Build output
-is outside OneDrive at `C:\Users\or0to\AppData\Local\Temp\alphacode-target`.
+is outside OneDrive at `C:\Users\or0to\AppData\Local\Temp\megacode-target`.
 
 - Formatting and whitespace checks passed.
 - `cargo clippy --lib -- -D warnings`, `cargo check --workspace`, and
@@ -64,7 +64,7 @@ is outside OneDrive at `C:\Users\or0to\AppData\Local\Temp\alphacode-target`.
   and stale render expectations. Their assertions/fixtures have been corrected;
   the targeted reruns now pass: 158 picker tests and 39 tool-render tests.
   The full rerun passed: **6,798 passed, 0 failed, 15 ignored**.
-- Local-model integration: 8 passed. Alphagrep: 45 unit and 6 integration tests
+- Local-model integration: 8 passed. Megagrep: 45 unit and 6 integration tests
   passed. Evaluation runner: 14 passed.
 - Live smoke evaluation: 2/2 tasks passed independent verification and completion
   receipts using `1.1.4-dev (20c9c833, dirty)`, a debug build, an isolated app home,

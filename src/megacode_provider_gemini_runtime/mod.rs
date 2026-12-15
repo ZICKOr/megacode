@@ -1,14 +1,14 @@
 //! Gemini provider runtime (Google Code Assist OAuth + official Developer API
-//! key), moved out of `alphacode-base` so provider edits compile only this crate
+//! key), moved out of `megacode-base` so provider edits compile only this crate
 //! plus a binary relink instead of rebuilding the base -> app-core -> tui
 //! spine. The binary's composition root registers [`GeminiProvider`] with
-//! `crate::alphacode_base::provider::external` at startup.
+//! `crate::megacode_base::provider::external` at startup.
 
-use crate::alphacode_base::auth::{antigravity as antigravity_auth, gemini as gemini_auth};
-use crate::alphacode_base::provider::{antigravity as antigravity_provider_meta, external};
-use crate::alphacode_message_types::{ConnectionPhase, Message, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_core::{EventStream, Provider};
-pub use crate::alphacode_provider_gemini::{
+use crate::megacode_base::auth::{antigravity as antigravity_auth, gemini as gemini_auth};
+use crate::megacode_base::provider::{antigravity as antigravity_provider_meta, external};
+use crate::megacode_message_types::{ConnectionPhase, Message, StreamEvent, ToolDefinition};
+use crate::megacode_provider_core::{EventStream, Provider};
+pub use crate::megacode_provider_gemini::{
     AVAILABLE_MODELS, CODE_ASSIST_API_VERSION, CODE_ASSIST_ENDPOINT, ClientMetadata,
     CodeAssistGenerateRequest, CodeAssistGenerateResponse, DEFAULT_MODEL, GEMINI_API_ENDPOINT,
     GEMINI_API_VERSION, GeminiCandidate, GeminiContent, GeminiFunctionCall,
@@ -66,12 +66,12 @@ enum GeminiAuthMode {
 
 impl GeminiProvider {
     fn persisted_catalog_path() -> Result<std::path::PathBuf> {
-        Ok(crate::alphacode_base::storage::app_config_dir()?.join("gemini_models_cache.json"))
+        Ok(crate::megacode_base::storage::app_config_dir()?.join("gemini_models_cache.json"))
     }
 
     fn load_persisted_catalog() -> Option<PersistedCatalog> {
         let path = Self::persisted_catalog_path().ok()?;
-        crate::alphacode_base::storage::read_json(&path)
+        crate::megacode_base::storage::read_json(&path)
             .ok()
             .filter(|catalog: &PersistedCatalog| !catalog.models.is_empty())
     }
@@ -87,8 +87,8 @@ impl GeminiProvider {
             models: models.to_vec(),
             fetched_at_rfc3339: Utc::now().to_rfc3339(),
         };
-        if let Err(error) = crate::alphacode_base::storage::write_json(&path, &payload) {
-            crate::alphacode_base::logging::warn(&format!(
+        if let Err(error) = crate::megacode_base::storage::write_json(&path, &payload) {
+            crate::megacode_base::logging::warn(&format!(
                 "Failed to persist Gemini model catalog {}: {}",
                 path.display(),
                 error
@@ -105,8 +105,7 @@ impl GeminiProvider {
     }
 
     pub fn new() -> Self {
-        let model =
-            std::env::var("ALPHACODE_GEMINI_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
+        let model = std::env::var("MEGACODE_GEMINI_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into());
         let provider = Self {
             client: gemini_http_client(),
             model: Arc::new(RwLock::new(model)),
@@ -146,10 +145,10 @@ impl GeminiProvider {
     /// An official Gemini Developer API key takes precedence over OAuth Code
     /// Assist credentials: it points at `generativelanguage.googleapis.com` with
     /// the key's own (often higher) quota, while OAuth uses the free
-    /// cloudcode-pa tier. Set `ALPHACODE_GEMINI_FORCE_OAUTH=1` to pin OAuth even when
+    /// cloudcode-pa tier. Set `MEGACODE_GEMINI_FORCE_OAUTH=1` to pin OAuth even when
     /// a key is present.
     fn auth_mode() -> GeminiAuthMode {
-        let force_oauth = std::env::var("ALPHACODE_GEMINI_FORCE_OAUTH")
+        let force_oauth = std::env::var("MEGACODE_GEMINI_FORCE_OAUTH")
             .map(|value| {
                 let value = value.trim();
                 !value.is_empty() && value != "0" && !value.eq_ignore_ascii_case("false")
@@ -303,11 +302,11 @@ impl GeminiProvider {
                 }
                 if antigravity_auth::has_cached_auth() {
                     let models = self.refresh_antigravity_gemini_models().await;
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Gemini Code Assist OAuth is retired for individual accounts; surfacing Antigravity Gemini models: {}",
                         models.join(", ")
                     ));
-                    crate::alphacode_base::bus::Bus::global().publish_models_updated();
+                    crate::megacode_base::bus::Bus::global().publish_models_updated();
                     return Ok(models);
                 }
                 return Err(code_assist_retired_error(err));
@@ -319,7 +318,7 @@ impl GeminiProvider {
 
         let models = extract_gemini_model_ids(&response);
         if !models.is_empty() {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Discovered Gemini Code Assist models: {}",
                 models.join(", ")
             ));
@@ -339,7 +338,7 @@ impl GeminiProvider {
         let response: Value = match self.get_json_api_key(&url, api_key, "ListModels").await {
             Ok(response) => response,
             Err(err) => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Gemini Developer API model discovery failed: {err:#}"
                 ));
                 return Ok(Vec::new());
@@ -360,7 +359,7 @@ impl GeminiProvider {
 
         let models = merge_gemini_model_lists(raw);
         if !models.is_empty() {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Discovered Gemini Developer API models: {}",
                 models.join(", ")
             ));
@@ -372,7 +371,7 @@ impl GeminiProvider {
         Ok(models)
     }
 
-    /// Send a request with up to [`crate::alphacode_provider_core::retry::MAX_ATTEMPTS`]
+    /// Send a request with up to [`crate::megacode_provider_core::retry::MAX_ATTEMPTS`]
     /// attempts. The `make` closure produces a fully-configured (auth + body)
     /// request builder for each try. Backoff honors the server's `Retry-After`
     /// header when present, otherwise uses the unified policy.
@@ -387,17 +386,17 @@ impl GeminiProvider {
     where
         F: Fn(reqwest::Client) -> reqwest::RequestBuilder,
     {
-        use crate::alphacode_provider_core::retry::{
+        use crate::megacode_provider_core::retry::{
             MAX_ATTEMPTS, RetryReason, backoff_for, stream_retry_limit_reached,
         };
-        use crate::alphacode_provider_core::retry_after::{
+        use crate::megacode_provider_core::retry_after::{
             error_with_retry_after, requires_manual_retry, retry_after, retry_after_from_error,
         };
         let mut last_error: Option<anyhow::Error> = None;
         for attempt in 0..MAX_ATTEMPTS {
             let client = self.client.clone();
             let response_result =
-                crate::alphacode_provider_core::transport::send_with_initial_response_timeout(
+                crate::megacode_provider_core::transport::send_with_initial_response_timeout(
                     make(client),
                     Duration::from_secs(30),
                 )
@@ -435,7 +434,7 @@ impl GeminiProvider {
                         attempt,
                         retry_after_from_error(&error),
                     );
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "[retry] Gemini {url}: attempt {} after {delay:?} (server error)",
                         attempt + 1
                     ));
@@ -448,7 +447,7 @@ impl GeminiProvider {
                     if err
                         .downcast_ref::<reqwest::Error>()
                         .is_some_and(is_transient_gemini_transport_error)
-                        || crate::alphacode_provider_core::is_transient_transport_error(
+                        || crate::megacode_provider_core::is_transient_transport_error(
                             &format!("{err:#}"),
                         ) =>
                 {
@@ -457,7 +456,7 @@ impl GeminiProvider {
                         break;
                     }
                     let delay = backoff_for(RetryReason::TransportFault, attempt, None);
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "[retry] Gemini {url}: attempt {} after {delay:?} (transport fault)",
                         attempt + 1
                     ));
@@ -501,7 +500,7 @@ impl GeminiProvider {
 
         if !resp.status().is_success() {
             let status = resp.status();
-            let body = crate::alphacode_base::util::http_error_body(resp, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(resp, "HTTP error").await;
             anyhow::bail!(
                 "Gemini request {} failed (HTTP {}): {}",
                 method,
@@ -540,7 +539,7 @@ impl GeminiProvider {
             .await?;
         if !resp.status().is_success() {
             let status = resp.status();
-            let body = crate::alphacode_base::util::http_error_body(resp, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(resp, "HTTP error").await;
             anyhow::bail!(
                 "Gemini request {} failed (HTTP {}): {}",
                 label,
@@ -576,7 +575,7 @@ impl GeminiProvider {
 
         if !resp.status().is_success() {
             let status = resp.status();
-            let body = crate::alphacode_base::util::http_error_body(resp, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(resp, "HTTP error").await;
             anyhow::bail!("Gemini {} failed (HTTP {}): {}", label, status, body.trim());
         }
 
@@ -602,7 +601,7 @@ impl GeminiProvider {
 
         if !resp.status().is_success() {
             let status = resp.status();
-            let body = crate::alphacode_base::util::http_error_body(resp, "HTTP error").await;
+            let body = crate::megacode_base::util::http_error_body(resp, "HTTP error").await;
             anyhow::bail!(
                 "Gemini operation lookup failed (HTTP {}): {}",
                 status,
@@ -651,7 +650,7 @@ impl GeminiProvider {
             },
         };
 
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let contents_value =
                 serde_json::to_value(&request.request.contents).unwrap_or(Value::Null);
             let content_items = contents_value.as_array().cloned().unwrap_or_default();
@@ -672,7 +671,7 @@ impl GeminiProvider {
                 "tools": tools_value.as_ref(),
                 "tool_config": &request.request.tool_config,
             });
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 "gemini",
                 model,
                 "gemini_generate_content",
@@ -717,7 +716,7 @@ impl GeminiProvider {
                 Err(err) if is_gemini_code_assist_unsupported_error(&err) => {
                     self.code_assist_unsupported.store(true, Ordering::Relaxed);
                     if let Some(api_key) = gemini_auth::api_key() {
-                        crate::alphacode_base::logging::warn(
+                        crate::megacode_base::logging::warn(
                             "Gemini Code Assist is no longer supported for this account; \
                                  falling back to the Gemini Developer API key path",
                         );
@@ -809,7 +808,7 @@ impl GeminiProvider {
         {
             *guard = discovered_gemini;
         }
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::logging::warn(&format!(
             "Gemini Code Assist OAuth is retired for individual accounts; routing '{}' via Antigravity OAuth as '{}'",
             requested_model, mapped_model
         ));
@@ -861,7 +860,7 @@ fn gemini_http_client() -> reqwest::Client {
     CLIENT
         .get_or_init(|| {
             reqwest::Client::builder()
-                .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+                .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
                 .http1_only()
                 .connect_timeout(Duration::from_secs(20))
                 .timeout(Duration::from_secs(90))
@@ -869,7 +868,7 @@ fn gemini_http_client() -> reqwest::Client {
                 .pool_max_idle_per_host(4)
                 .tcp_keepalive(Some(Duration::from_secs(30)))
                 .build()
-                .unwrap_or_else(|_| crate::alphacode_provider_core::shared_http_client())
+                .unwrap_or_else(|_| crate::megacode_provider_core::shared_http_client())
         })
         .clone()
 }
@@ -881,7 +880,7 @@ fn is_transient_gemini_transport_error(err: &reqwest::Error) -> bool {
     // connect/timeout flags which don't always surface in the message text.
     err.is_connect()
         || err.is_timeout()
-        || crate::alphacode_provider_core::is_transient_transport_error(&err.to_string())
+        || crate::megacode_provider_core::is_transient_transport_error(&err.to_string())
 }
 
 fn is_gemini_model_not_found_error(err: &anyhow::Error) -> bool {
@@ -912,7 +911,7 @@ fn code_assist_retired_error(err: anyhow::Error) -> anyhow::Error {
         )
     } else {
         err.context(
-            "Gemini Code Assist OAuth provider unavailable: Google retired individual Gemini Code Assist OAuth in favor of Antigravity. Run `alphacode login --provider antigravity` to use Gemini via Antigravity (including gemini-3.1-pro and gemini-3-flash), or set GEMINI_API_KEY (from https://aistudio.google.com/apikey) for the Gemini Developer API.",
+            "Gemini Code Assist OAuth provider unavailable: Google retired individual Gemini Code Assist OAuth in favor of Antigravity. Run `megacode login --provider antigravity` to use Gemini via Antigravity (including gemini-3.1-pro and gemini-3-flash), or set GEMINI_API_KEY (from https://aistudio.google.com/apikey) for the Gemini Developer API.",
         )
     }
 }

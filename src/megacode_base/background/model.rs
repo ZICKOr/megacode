@@ -10,14 +10,14 @@ use tokio::task::JoinHandle;
 /// Directory for background task output files.
 ///
 /// This used to be a predictable, world-traversable
-/// `$TMPDIR/alphacode-bg-tasks` shared by every local user: anyone could
+/// `$TMPDIR/megacode-bg-tasks` shared by every local user: anyone could
 /// pre-create it, watch task ids appear, or read other users' task output.
 /// It now lives under the private runtime dir (the per-user
-/// `$XDG_RUNTIME_DIR`, or the 0700 fallback `alphacode-<uid>` dir — see
-/// `alphacode_storage::runtime_dir`), and [`ensure_task_dir`] narrows the
+/// `$XDG_RUNTIME_DIR`, or the 0700 fallback `megacode-<uid>` dir — see
+/// `megacode_storage::runtime_dir`), and [`ensure_task_dir`] narrows the
 /// directory itself to 0700 on Unix.
 pub(super) fn task_dir() -> PathBuf {
-    crate::storage::runtime_dir().join("alphacode-bg-tasks")
+    crate::storage::runtime_dir().join("megacode-bg-tasks")
 }
 
 /// Create the background-task directory (0700 on Unix) if needed.
@@ -43,7 +43,7 @@ pub(super) fn ensure_task_dir(dir: &std::path::Path) {
             );
             return;
         }
-        if let Err(error) = crate::alphacode_core::fs::set_directory_permissions_owner_only(dir) {
+        if let Err(error) = crate::megacode_core::fs::set_directory_permissions_owner_only(dir) {
             tracing::warn!(
                 "Failed to restrict background task dir {} to owner-only: {}",
                 dir.display(),
@@ -212,9 +212,9 @@ pub(super) fn progress_wait_reason(
     }
 }
 
-// Progress-display formatting now lives in `alphacode-background-types` (pure
+// Progress-display formatting now lives in `megacode-background-types` (pure
 // functions over BackgroundTaskProgress); re-export for existing callers.
-pub use crate::alphacode_background_types::{
+pub use crate::megacode_background_types::{
     format_progress_display, format_progress_summary, render_progress_bar,
 };
 
@@ -360,10 +360,7 @@ mod tests {
         let dir = task_dir();
         // On macOS, temp_dir() and runtime_dir() can both return the
         // OS-provided per-user TMPDIR. The Unix mode is tested below.
-        assert_eq!(
-            dir,
-            crate::storage::runtime_dir().join("alphacode-bg-tasks")
-        );
+        assert_eq!(dir, crate::storage::runtime_dir().join("megacode-bg-tasks"));
     }
 
     #[cfg(unix)]

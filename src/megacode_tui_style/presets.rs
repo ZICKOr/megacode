@@ -14,7 +14,7 @@
 //! consistent by construction.
 //!
 //! Presets are applied as *user overrides*, so they flow through the existing
-//! [`crate::alphacode_tui_style::palette::adapt_buffer_for_palette`] pass. That
+//! [`crate::megacode_tui_style::palette::adapt_buffer_for_palette`] pass. That
 //! means a preset also recolors the hundreds of ad hoc `rgb(...)` literals in
 //! widgets, not just the named roles — picking a theme restyles the whole TUI.
 
@@ -148,7 +148,7 @@ impl ThemeSeed {
 pub const PRESETS: &[ThemeSeed] = &[
     // --- Premium dark themes ---
     ROYAL_GOLD,
-    ALPHACODE,
+    MEGACODE,
     AURORA_PRO,
     OBSIDIAN,
     MIDNIGHT_FROST,
@@ -237,7 +237,7 @@ pub const MOODS: &[(&str, &str, &str)] = &[
     (
         "vibrant",
         "cyber-space",
-        "Mood — Vibrant: neon on void-black; the bold, classic alphacode show",
+        "Mood — Vibrant: neon on void-black; the bold, classic megacode show",
     ),
     (
         "cozy",
@@ -279,7 +279,7 @@ pub fn resolve_palette(id: &str) -> Option<Palette> {
         .map(ThemeSeed::palette)
 }
 
-/// AlphaCode's default look: warm gold accents on quiet charcoal surfaces.
+/// MegaCode's default look: warm gold accents on quiet charcoal surfaces.
 pub const ROYAL_GOLD: ThemeSeed = ThemeSeed {
     id: "royal-gold",
     display_name: "Royal Gold",
@@ -323,8 +323,8 @@ pub const ROYAL_GOLD_LIGHT: ThemeSeed = ThemeSeed {
     accent: (126, 83, 14),
 };
 
-pub const ALPHACODE: ThemeSeed = ThemeSeed {
-    id: "alphacode",
+pub const MEGACODE: ThemeSeed = ThemeSeed {
+    id: "megacode",
     display_name: "MegaCode",
     description: "Premium obsidian dark with electric teal accents and warm highlights",
     is_dark: true,

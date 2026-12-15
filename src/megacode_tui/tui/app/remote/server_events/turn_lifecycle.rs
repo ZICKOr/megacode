@@ -172,7 +172,7 @@ pub(super) fn apply(
                     let duration = app.display_turn_duration_secs();
                     app.push_turn_footer(duration);
                 }
-                crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+                crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
                 app.is_processing = false;
                 app.status = ProcessingStatus::Idle;
                 app.stream_message_ended = false;
@@ -270,7 +270,7 @@ pub(super) fn apply(
             let failover_prompt = crate::provider::parse_failover_prompt_message(&message);
             app.current_message_id = None;
             let lower = message.to_ascii_lowercase();
-            let http_status = crate::alphacode_provider_core::retry::embedded_http_status(&message);
+            let http_status = crate::megacode_provider_core::retry::embedded_http_status(&message);
             let local_deferral =
                 message.contains("Provider request deferred\n  status: 429\n  rate limit cooldown");
             let provider_busy = (local_deferral
@@ -280,8 +280,8 @@ pub(super) fn apply(
                         .iter()
                         .any(|marker| lower.contains(marker)),
                 })
-                && !crate::alphacode_provider_core::retry::is_hard_quota_error(&lower)
-                && !crate::alphacode_app_core::agent::is_content_policy_rejection(&message);
+                && !crate::megacode_provider_core::retry::is_hard_quota_error(&lower)
+                && !crate::megacode_app_core::agent::is_content_policy_rejection(&message);
             let failed_fallback_payload = app
                 .rate_limit_pending_message
                 .take()
@@ -305,7 +305,7 @@ pub(super) fn apply(
             if failover_prompt.is_none() {
                 let content = if provider_busy {
                     let reason = if local_deferral {
-                        "Alphacode deferred this request locally because a shared request budget or cooldown is active."
+                        "Megacode deferred this request locally because a shared request budget or cooldown is active."
                     } else if http_status == Some(429) {
                         "The provider endpoint returned HTTP 429."
                     } else {
@@ -313,7 +313,7 @@ pub(super) fn apply(
                     };
                     let retry = retry_after_secs
                         .or_else(|| {
-                            crate::alphacode_provider_core::retry_after::retry_after_seconds_from_text(
+                            crate::megacode_provider_core::retry_after::retry_after_seconds_from_text(
                                 &message,
                             )
                         })
@@ -347,18 +347,18 @@ pub(super) fn apply(
             app.clear_pending_remote_retry();
             app.restore_failed_input_to_box();
             if provider_busy {
-                crate::alphacode_tui::tui::app::commands::clear_queued_poke_messages(app);
+                crate::megacode_tui::tui::app::commands::clear_queued_poke_messages(app);
                 return true;
             }
             if let Some(prompt) = failover_prompt {
-                crate::alphacode_tui::tui::app::commands::clear_queued_poke_messages(app);
+                crate::megacode_tui::tui::app::commands::clear_queued_poke_messages(app);
                 app.handle_provider_failover_prompt(prompt);
                 return true;
             }
-            if crate::alphacode_provider_core::error_classification::is_alphax_free_bad_request(
+            if crate::megacode_provider_core::error_classification::is_alphax_free_bad_request(
                 &message,
             ) {
-                crate::alphacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
+                crate::megacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
                     app, &message,
                 );
                 app.stop_overnight_auto_poke_for_non_retryable_error(&message);
@@ -367,9 +367,9 @@ pub(super) fn apply(
                 return true;
             }
             // Show model/endpoint mismatch guidance even when auto-poke is off.
-            if crate::alphacode_tui::tui::app::commands::is_fatal_model_endpoint_error(&message) {
+            if crate::megacode_tui::tui::app::commands::is_fatal_model_endpoint_error(&message) {
                 if app.auto_poke_incomplete_todos {
-                    crate::alphacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
+                    crate::megacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
                         app, &message,
                     );
                 }
@@ -392,11 +392,11 @@ pub(super) fn apply(
                 app.offer_fallback_after_error_with_payload(&message, failed_fallback_payload);
                 return true;
             }
-            crate::alphacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
+            crate::megacode_tui::tui::app::commands::stop_auto_poke_for_non_retryable_error(
                 app, &message,
             );
             app.stop_overnight_auto_poke_for_non_retryable_error(&message);
-            crate::alphacode_tui::tui::app::commands::clear_queued_poke_messages(app);
+            crate::megacode_tui::tui::app::commands::clear_queued_poke_messages(app);
             app.offer_fallback_after_error_with_payload(&message, failed_fallback_payload);
             true
         }

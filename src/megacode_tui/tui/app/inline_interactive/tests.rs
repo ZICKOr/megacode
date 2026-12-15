@@ -12,7 +12,7 @@ use super::{
     filter_routes_by_provider_allowlist, key_char_eq_ignore_ascii_case,
     picker_is_runtime_model_picker, route_supports_reasoning_effort,
 };
-use crate::alphacode_tui::tui::{
+use crate::megacode_tui::tui::{
     AgentModelTarget, App, InlineInteractiveState, PickerAction, PickerEntry, PickerKind,
     PickerOption,
 };
@@ -255,32 +255,30 @@ fn model_picker_current_route_requires_matching_provider() {
 #[test]
 fn model_picker_current_route_allows_provider_aliases() {
     assert!(
-        crate::alphacode_provider_core::model_route_provider_labels_match("Anthropic", "Claude")
+        crate::megacode_provider_core::model_route_provider_labels_match("Anthropic", "Claude")
     );
+    assert!(crate::megacode_provider_core::model_route_provider_labels_match("auto", "OpenRouter"));
     assert!(
-        crate::alphacode_provider_core::model_route_provider_labels_match("auto", "OpenRouter")
-    );
-    assert!(
-        crate::alphacode_provider_core::model_route_provider_labels_match(
+        crate::megacode_provider_core::model_route_provider_labels_match(
             "GitHub Copilot",
             "Copilot"
         )
     );
     assert!(
-        crate::alphacode_provider_core::model_route_provider_labels_match("AWS Bedrock", "Bedrock")
+        crate::megacode_provider_core::model_route_provider_labels_match("AWS Bedrock", "Bedrock")
     );
 }
 
 #[test]
 fn model_picker_provider_match_does_not_use_substring_false_positives() {
     assert!(
-        !crate::alphacode_provider_core::model_route_provider_labels_match(
+        !crate::megacode_provider_core::model_route_provider_labels_match(
             "OpenRouter/OpenAI",
             "OpenAI"
         )
     );
     assert!(
-        !crate::alphacode_provider_core::model_route_provider_labels_match("OpenAI", "OpenRouter")
+        !crate::megacode_provider_core::model_route_provider_labels_match("OpenAI", "OpenRouter")
     );
 }
 
@@ -455,7 +453,7 @@ fn model_picker_recommended_route_is_provider_aware() {
         &unavailable_openai_oauth_route,
     ));
 
-    // Current policy (see alphacode-provider-core): claude-opus-4-8 is the
+    // Current policy (see megacode-provider-core): claude-opus-4-8 is the
     // recommended Anthropic flagship; older Opus and OpenRouter/Copilot
     // routes are not recommended.
     assert!(model_picker_route_is_recommended(
@@ -525,7 +523,7 @@ fn remote_model_catalog_cache_keeps_flattened_legacy_schema() {
 
 #[test]
 fn remote_model_catalog_cache_rejects_stale_and_future_timestamps() {
-    let snapshot = crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+    let snapshot = crate::megacode_provider_core::ModelCatalogSnapshot::new(
         Some("OpenAI".to_string()),
         Some("gpt-5.5".to_string()),
         vec!["gpt-5.5".to_string()],
@@ -548,7 +546,7 @@ fn remote_model_catalog_cache_rejects_stale_and_future_timestamps() {
 
 #[test]
 fn remote_model_catalog_cache_rejects_forged_or_oversized_routes() {
-    let safe_snapshot = crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+    let safe_snapshot = crate::megacode_provider_core::ModelCatalogSnapshot::new(
         Some("AWS Bedrock".to_string()),
         Some("us.anthropic.claude-sonnet-4-6".to_string()),
         vec!["us.anthropic.claude-sonnet-4-6".to_string()],

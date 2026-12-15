@@ -52,7 +52,7 @@ fn render_background_task_message_strips_ansi_from_existing_preview() {
 
 #[test]
 fn render_background_task_message_uses_swarm_flavor_for_swarm_tool() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::background_task(
         "**Background task** `bg777` · `run_plan (6 nodes, deep mode)` (`swarm`) · ✓ completed · 92.4s · exit 0\n\n```text\nSwarm plan reached terminal/blocked state after 9 loop(s). completed=6 blocked=0 cycles=0 active=0 assignments=8\n```\n\n_Full output:_ `bg action=\"output\" task_id=\"bg777\"`",
     );
@@ -71,7 +71,7 @@ fn render_background_task_message_uses_swarm_flavor_for_swarm_tool() {
 
 #[test]
 fn render_background_task_progress_message_uses_swarm_flavor_for_swarm_tool() {
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
     let msg = DisplayMessage::background_task(
         "**Background task progress** `bg777` · `run_plan (6 nodes, deep mode)` (`swarm`)\n\n[####--------] 33% · 2/6 nodes · completed 2 · blocked 0 · active 3 · assignments 5 (reported)",
     );
@@ -210,7 +210,7 @@ fn render_system_message_uses_scheduled_task_card() {
     // `width_stable_system_title`, so it has to exclude the kitty test.
     let _glyph_env = system_glyph_env_lock();
     let msg = DisplayMessage::system(
-        "[Scheduled task]\nA scheduled task for this session is now due.\n\nTask: Follow up on the scheduler test\nWorking directory: /home/jeremy/alphacode\nRelevant files: src/tui/ui_messages.rs\nBranch: master\n\nBackground: Verify the scheduled task card styling\nSuccess criteria: The due task renders clearly\nScheduled by session: session_test",
+        "[Scheduled task]\nA scheduled task for this session is now due.\n\nTask: Follow up on the scheduler test\nWorking directory: /home/jeremy/megacode\nRelevant files: src/tui/ui_messages.rs\nBranch: master\n\nBackground: Verify the scheduled task card styling\nSuccess criteria: The due task renders clearly\nScheduled by session: session_test",
     );
 
     let lines = render_system_message(&msg, 100, crate::config::DiffDisplayMode::Off);
@@ -252,7 +252,7 @@ fn render_system_message_uses_reload_card_for_reload_title() {
 #[test]
 fn render_system_message_uses_connection_card_for_reconnect_status() {
     let msg = DisplayMessage::system(
-        "⚡ Connection lost - retrying (attempt 2, 7s) - connection reset by server · resume: alphacode --resume koala",
+        "⚡ Connection lost - retrying (attempt 2, 7s) - connection reset by server · resume: megacode --resume koala",
     )
     .with_title("Connection");
 
@@ -269,16 +269,16 @@ fn render_system_message_uses_connection_card_for_reconnect_status() {
     );
     assert!(plain.contains("Retrying · attempt 2 · 7s"));
     assert!(plain.contains("connection reset by server"));
-    assert!(plain.contains("alphacode --resume koala"));
+    assert!(plain.contains("megacode --resume koala"));
 }
 
 #[test]
 fn render_swarm_message_centered_mode_caps_wrap_width_for_long_notifications() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(true);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(true);
     let msg = DisplayMessage::swarm(
         "File activity",
-        "/home/jeremy/alphacode/src/tui/ui_messages.rs - moss just edited this file while you were working nearby, so the notification should still read as centered in wide layouts.",
+        "/home/jeremy/megacode/src/tui/ui_messages.rs - moss just edited this file while you were working nearby, so the notification should still read as centered in wide layouts.",
     );
 
     let lines = render_swarm_message(&msg, 120, crate::config::DiffDisplayMode::Off);
@@ -296,14 +296,14 @@ fn render_swarm_message_centered_mode_caps_wrap_width_for_long_notifications() {
         "centered swarm notification should share one left pad across wrapped lines: {rendered:?}"
     );
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_swarm_message_collapsed_shows_tldr_and_expand_badge_only() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
-    let content = crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
+    let content = crate::megacode_tui_messages::encode_collapsible_swarm_content(
         "fixed the flaky test",
         "The flaky test was caused by a race in the setup helper.\n\nI rewrote it to use a barrier.",
     );
@@ -322,19 +322,19 @@ fn render_swarm_message_collapsed_shows_tldr_and_expand_badge_only() {
         !plain.contains("race in the setup helper"),
         "collapsed card must hide the full body: {plain}"
     );
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_swarm_message_expanded_shows_body_and_collapse_badge() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
-    let collapsed = crate::alphacode_tui_messages::encode_collapsible_swarm_content(
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
+    let collapsed = crate::megacode_tui_messages::encode_collapsible_swarm_content(
         "fixed the flaky test",
         "The flaky test was caused by a race in the setup helper.",
     );
-    let expanded = crate::alphacode_tui_messages::toggle_collapsible_swarm_content(&collapsed)
-        .expect("toggle");
+    let expanded =
+        crate::megacode_tui_messages::toggle_collapsible_swarm_content(&collapsed).expect("toggle");
     let msg = DisplayMessage::swarm("DM from sheep", expanded);
 
     let lines = render_swarm_message(&msg, 100, crate::config::DiffDisplayMode::Off);
@@ -350,19 +350,19 @@ fn render_swarm_message_expanded_shows_body_and_collapse_badge() {
         "{plain}"
     );
     assert!(plain.contains("race in the setup helper"), "{plain}");
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }
 
 #[test]
 fn render_swarm_message_preserves_inline_image_placeholder_lines() {
-    let saved = crate::alphacode_tui::tui::markdown::center_code_blocks();
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(false);
+    let saved = crate::megacode_tui::tui::markdown::center_code_blocks();
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(false);
 
     // Simulate a rendered mermaid diagram inside a swarm message body: the
     // marker line plus its blank fill rows must survive rendering without a
     // rail prefix or blank-line cleanup so the image draws at full height.
     let placeholder =
-        crate::alphacode_tui::tui::mermaid::inline_image_placeholder_lines(0xabcd1234, 4, 20);
+        crate::megacode_tui::tui::mermaid::inline_image_placeholder_lines(0xabcd1234, 4, 20);
     assert_eq!(placeholder.len(), 4);
     let marker_text = placeholder[0]
         .spans
@@ -379,8 +379,7 @@ fn render_swarm_message_preserves_inline_image_placeholder_lines() {
     // line-preservation path directly through render_swarm_message with a body
     // the markdown renderer maps to placeholder lines is not deterministic in
     // tests. Instead assert the parser round-trips the marker we emit.
-    let parsed =
-        crate::alphacode_tui::tui::mermaid::parse_inline_image_placeholder(&placeholder[0]);
+    let parsed = crate::megacode_tui::tui::mermaid::parse_inline_image_placeholder(&placeholder[0]);
     assert_eq!(parsed, Some((0xabcd1234, 4, 20)));
     assert!(
         marker_text.starts_with('\u{0}'),
@@ -391,5 +390,5 @@ fn render_swarm_message_preserves_inline_image_placeholder_lines() {
     let lines = render_swarm_message(&msg, 100, crate::config::DiffDisplayMode::Off);
     assert!(!lines.is_empty());
 
-    crate::alphacode_tui::tui::markdown::set_center_code_blocks(saved);
+    crate::megacode_tui::tui::markdown::set_center_code_blocks(saved);
 }

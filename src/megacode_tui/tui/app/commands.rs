@@ -24,8 +24,8 @@ pub(super) use super::commands_review::{
 };
 pub(super) use super::todos_view::handle_todos_view_command;
 use super::{App, DisplayMessage, LocalRewindUndoSnapshot, ProcessingStatus};
-use crate::alphacode_tui::bus::{Bus, BusEvent, GitStatusCompleted};
-use crate::alphacode_tui::message::{ContentBlock, Message, Role};
+use crate::megacode_tui::bus::{Bus, BusEvent, GitStatusCompleted};
+use crate::megacode_tui::message::{ContentBlock, Message, Role};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Instant;
@@ -131,7 +131,7 @@ pub(super) fn handle_help_command(app: &mut App, trimmed: &str) -> bool {
 }
 
 /// `/keys` shows the keymap diagnostics: detected terminal, discovered terminal
-/// and macOS shortcuts, and any conflicts with alphacode's own keybindings.
+/// and macOS shortcuts, and any conflicts with megacode's own keybindings.
 /// `/keys refresh` forces a fresh scan of the machine (otherwise a cached
 /// snapshot up to a day old is reused).
 pub(super) fn handle_keys_command(app: &mut App, trimmed: &str) -> bool {
@@ -195,7 +195,7 @@ pub(super) fn handle_model_status_command(app: &mut App, trimmed: &str) -> bool 
 /// Parse an explicit diff-mode name accepted by `/diff <mode>`. Returns `None`
 /// for unrecognized values so the caller can report a usage error.
 fn parse_diff_mode_name(value: &str) -> Option<crate::config::DiffDisplayMode> {
-    use crate::alphacode_tui::config::DiffDisplayMode;
+    use crate::megacode_tui::config::DiffDisplayMode;
     match value.trim().to_ascii_lowercase().as_str() {
         "off" | "none" | "hide" | "hidden" => Some(DiffDisplayMode::Off),
         "inline" | "on" => Some(DiffDisplayMode::Inline),
@@ -269,7 +269,7 @@ pub(super) fn handle_log_command(app: &mut App, trimmed: &str) -> bool {
     let note_for_log = if note.is_empty() { "(none)" } else { note };
 
     crate::logging::info(&format!(
-        "ALPHACODE_LOG_MARK id={} session={} provider={} model={} cwd={} note={}",
+        "MEGACODE_LOG_MARK id={} session={} provider={} model={} cwd={} note={}",
         marker_id,
         app.session.id,
         app.provider_name(),
@@ -279,7 +279,7 @@ pub(super) fn handle_log_command(app: &mut App, trimmed: &str) -> bool {
     ));
 
     let mut message = format!(
-        "Log mark written: {}\n\nAgents can search ~/.alphacode/logs/ for ALPHACODE_LOG_MARK or this marker id.",
+        "Log mark written: {}\n\nAgents can search ~/.megacode/logs/ for MEGACODE_LOG_MARK or this marker id.",
         marker_id
     );
     if !note.is_empty() {
@@ -379,7 +379,7 @@ pub(super) fn handle_telemetry_command(app: &mut App, trimmed: &str) -> bool {
         return false;
     }
 
-    use crate::alphacode_tui::tui::app::onboarding_flow::TelemetryLevel;
+    use crate::megacode_tui::tui::app::onboarding_flow::TelemetryLevel;
     let arg = rest.trim().to_ascii_lowercase();
     let level = match arg.as_str() {
         "" => {
@@ -420,7 +420,7 @@ pub(super) fn handle_telemetry_command(app: &mut App, trimmed: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 fn handle_doctor_command(app: &mut App) {
-    use crate::alphacode_tui::tui::TuiState;
+    use crate::megacode_tui::tui::TuiState;
     let mut lines: Vec<String> = Vec::new();
     lines.push("\u{1f50d} System Diagnostics".to_string());
     lines.push(String::new());

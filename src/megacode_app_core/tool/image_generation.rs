@@ -1,6 +1,6 @@
 //! Image generation independent of the model handling the conversation.
 use super::{Tool, ToolContext, ToolExecutionClass, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, SidePanelUpdated};
+use crate::megacode_app_core::bus::{Bus, BusEvent, SidePanelUpdated};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -70,7 +70,7 @@ impl Tool for ImageGenerationTool {
         let key = crate::provider_catalog::load_api_key_from_env_or_config("OPENAI_API_KEY", "openai.env")
             .context("Image generation needs an image API key. Configure OPENAI_API_KEY or save it in openai.env; chat subscription credentials do not grant image API access.")?;
         let model =
-            std::env::var("ALPHACODE_IMAGE_MODEL").unwrap_or_else(|_| "gpt-image-1.5".into());
+            std::env::var("MEGACODE_IMAGE_MODEL").unwrap_or_else(|_| "gpt-image-1.5".into());
         let response = crate::provider::shared_http_client()
             .post("https://api.openai.com/v1/images/generations")
             .bearer_auth(key)
@@ -115,7 +115,7 @@ async fn save_response(response: &Value, ctx: &ToolContext, model: &str) -> Resu
         ::image::guess_format(&bytes)? == ::image::ImageFormat::Png,
         "Image backend did not return PNG data"
     );
-    let directory = ctx.resolve_path(Path::new(".alphacode/generated-images"));
+    let directory = ctx.resolve_path(Path::new(".megacode/generated-images"));
     tokio::fs::create_dir_all(&directory)
         .await
         .context("Creating generated image directory")?;
@@ -132,7 +132,7 @@ async fn save_response(response: &Value, ctx: &ToolContext, model: &str) -> Resu
         .context("Saving generated image metadata")?;
     let path_text = path.to_string_lossy();
     let metadata_text = metadata_path.to_string_lossy();
-    let snapshot = crate::alphacode_base::generated_image::write_generated_image_side_panel_page(
+    let snapshot = crate::megacode_base::generated_image::write_generated_image_side_panel_page(
         &ctx.session_id,
         &id,
         &path_text,
@@ -179,7 +179,7 @@ mod tests {
         ] {
             assert!(save_response(&response, &ctx, "test").await.is_err());
         }
-        assert!(!temp.path().join(".alphacode/generated-images").exists());
+        assert!(!temp.path().join(".megacode/generated-images").exists());
     }
 
     #[test]

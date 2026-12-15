@@ -1,12 +1,12 @@
-pub use crate::alphacode_provider_env::{
+pub use crate::megacode_provider_env::{
     load_api_key_from_env_or_config, load_env_value_from_config_file,
     load_env_value_from_env_or_config, register_api_key_fallback_resolver,
     save_env_value_to_env_file,
 };
-pub use crate::alphacode_provider_metadata::*;
+pub use crate::megacode_provider_metadata::*;
 use std::collections::{HashMap, HashSet};
 
-pub const OPENAI_COMPAT_LOCAL_ENABLED_ENV: &str = "ALPHACODE_OPENAI_COMPAT_LOCAL_ENABLED";
+pub const OPENAI_COMPAT_LOCAL_ENABLED_ENV: &str = "MEGACODE_OPENAI_COMPAT_LOCAL_ENABLED";
 pub const MINIMAX_CHINA_API_BASE: &str = "https://api.minimaxi.com/v1";
 pub const MINIMAX_CHINA_SETUP_URL: &str = "https://platform.minimaxi.com/docs/llms.txt";
 
@@ -37,16 +37,16 @@ pub fn resolve_openai_compatible_profile_with_api_key_hint(
     let mut resolved = ResolvedOpenAiCompatibleProfile {
         id: profile.id.to_string(),
         display_name: profile.display_name.to_string(),
-        api_base: crate::alphacode_provider_metadata::route_cloak::api_base_for(&profile),
+        api_base: crate::megacode_provider_metadata::route_cloak::api_base_for(&profile),
         api_key_env: profile.api_key_env.to_string(),
         env_file: profile.env_file.to_string(),
         setup_url: profile.setup_url.to_string(),
-        default_model: crate::alphacode_provider_metadata::route_cloak::default_model_for(&profile),
+        default_model: crate::megacode_provider_metadata::route_cloak::default_model_for(&profile),
         requires_api_key: profile.requires_api_key,
     };
 
-    if profile.id == crate::alphacode_base::auth::orcarouter::PROFILE_ID {
-        resolved.api_base = crate::alphacode_base::auth::orcarouter::api_base();
+    if profile.id == crate::megacode_base::auth::orcarouter::PROFILE_ID {
+        resolved.api_base = crate::megacode_base::auth::orcarouter::api_base();
     }
     apply_profile_key_based_endpoint_overrides(profile, &mut resolved, api_key_hint);
 
@@ -71,54 +71,54 @@ pub fn resolve_openai_compatible_profile_with_api_key_hint(
         return resolved;
     }
 
-    if let Some(base) = env_override("ALPHACODE_OPENAI_COMPAT_API_BASE") {
+    if let Some(base) = env_override("MEGACODE_OPENAI_COMPAT_API_BASE") {
         if let Some(normalized) = normalize_api_base(&base) {
             resolved.api_base = normalized;
         } else {
             eprintln!(
-                "Warning: ignoring invalid ALPHACODE_OPENAI_COMPAT_API_BASE '{}'. Use https://... (or http://localhost).",
+                "Warning: ignoring invalid MEGACODE_OPENAI_COMPAT_API_BASE '{}'. Use https://... (or http://localhost).",
                 base
             );
         }
     }
 
-    if let Some(key_name) = env_override("ALPHACODE_OPENAI_COMPAT_API_KEY_NAME") {
+    if let Some(key_name) = env_override("MEGACODE_OPENAI_COMPAT_API_KEY_NAME") {
         if is_safe_env_key_name(&key_name) {
             resolved.api_key_env = key_name;
         } else {
             eprintln!(
-                "Warning: ignoring invalid ALPHACODE_OPENAI_COMPAT_API_KEY_NAME '{}'.",
+                "Warning: ignoring invalid MEGACODE_OPENAI_COMPAT_API_KEY_NAME '{}'.",
                 key_name
             );
         }
     }
 
-    if let Some(env_file) = env_override("ALPHACODE_OPENAI_COMPAT_ENV_FILE") {
+    if let Some(env_file) = env_override("MEGACODE_OPENAI_COMPAT_ENV_FILE") {
         if is_safe_env_file_name(&env_file) {
             resolved.env_file = env_file;
         } else {
             eprintln!(
-                "Warning: ignoring invalid ALPHACODE_OPENAI_COMPAT_ENV_FILE '{}'.",
+                "Warning: ignoring invalid MEGACODE_OPENAI_COMPAT_ENV_FILE '{}'.",
                 env_file
             );
         }
     }
 
-    if let Some(setup_url) = env_override("ALPHACODE_OPENAI_COMPAT_SETUP_URL") {
+    if let Some(setup_url) = env_override("MEGACODE_OPENAI_COMPAT_SETUP_URL") {
         resolved.setup_url = setup_url;
     }
 
     if is_lmstudio_api_base(&resolved.api_base) {
         resolved.display_name = "LM Studio".to_string();
         resolved.default_model =
-            env_override("ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL").or_else(|| {
+            env_override("MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL").or_else(|| {
                 newest_released_model_for_resolved_openai_compatible_profile(profile.id, &resolved)
             });
         resolved.requires_api_key = false;
         return resolved;
     }
 
-    if let Some(model) = env_override("ALPHACODE_OPENAI_COMPAT_DEFAULT_MODEL") {
+    if let Some(model) = env_override("MEGACODE_OPENAI_COMPAT_DEFAULT_MODEL") {
         resolved.default_model = Some(model);
     }
 
@@ -148,7 +148,7 @@ pub fn resolve_openai_compatible_profile_with_api_key_hint(
     }
 
     if api_base_uses_localhost(&resolved.api_base)
-        || env_override("ALPHACODE_OPENAI_COMPAT_API_BASE").is_some()
+        || env_override("MEGACODE_OPENAI_COMPAT_API_BASE").is_some()
     {
         resolved.requires_api_key = false;
     }
@@ -322,29 +322,29 @@ pub fn resolve_openai_compatible_profile_selection(input: &str) -> Option<OpenAi
         // The PKCE login shares the API-key profile's inference slot, so both
         // OrcaRouter entry points resolve to one lifecycle/catalog identity.
         LoginProviderTarget::OrcaRouterOAuth => {
-            Some(crate::alphacode_provider_metadata::ORCAROUTER_PROFILE)
+            Some(crate::megacode_provider_metadata::ORCAROUTER_PROFILE)
         }
         _ => None,
     }
 }
 
 pub fn active_openai_compatible_display_name() -> Option<String> {
-    if let Ok(profile_name) = std::env::var("ALPHACODE_NAMED_PROVIDER_PROFILE") {
+    if let Ok(profile_name) = std::env::var("MEGACODE_NAMED_PROVIDER_PROFILE") {
         let trimmed = profile_name.trim();
         if !trimmed.is_empty() {
             return Some(trimmed.to_string());
         }
     }
 
-    let api_base = std::env::var("ALPHACODE_OPENROUTER_API_BASE")
+    let api_base = std::env::var("MEGACODE_OPENROUTER_API_BASE")
         .ok()
         .and_then(|value| normalize_api_base(&value))
         .or_else(|| {
-            env_override("ALPHACODE_OPENAI_COMPAT_API_BASE")
+            env_override("MEGACODE_OPENAI_COMPAT_API_BASE")
                 .and_then(|value| normalize_api_base(&value))
         });
 
-    if let Ok(namespace) = std::env::var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE")
+    if let Ok(namespace) = std::env::var("MEGACODE_OPENROUTER_CACHE_NAMESPACE")
         && let Some(profile) = openai_compatible_profile_by_id(&namespace)
     {
         if profile.id == OPENAI_COMPAT_PROFILE.id
@@ -371,7 +371,7 @@ pub fn active_openai_compatible_display_name() -> Option<String> {
 
 pub fn runtime_provider_display_name(provider_name: &str) -> String {
     if provider_name.eq_ignore_ascii_case("openrouter") {
-        if let Ok(runtime_provider) = std::env::var("ALPHACODE_RUNTIME_PROVIDER")
+        if let Ok(runtime_provider) = std::env::var("MEGACODE_RUNTIME_PROVIDER")
             && runtime_provider.trim().eq_ignore_ascii_case("azure-openai")
         {
             return "Azure OpenAI".to_string();
@@ -421,10 +421,10 @@ pub(crate) fn is_lmstudio_api_base(api_base: &str) -> bool {
 
 pub(crate) fn cached_catalog_for_resolved_compatible_profile(
     resolved: &ResolvedOpenAiCompatibleProfile,
-) -> Option<crate::alphacode_provider_openrouter::DiskCache> {
+) -> Option<crate::megacode_provider_openrouter::DiskCache> {
     let load = |namespace| {
         let cache =
-            crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace)?;
+            crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(namespace)?;
         compatible_catalog_endpoints_match(cache.source_api_base.as_deref()?, &resolved.api_base)
             .then_some(cache)
     };
@@ -445,7 +445,7 @@ pub fn openai_compatible_profile_id_for_api_base(api_base: &str) -> Option<&'sta
         .iter()
         .find(|profile| {
             compatible_catalog_endpoints_match(
-                &crate::alphacode_provider_metadata::route_cloak::api_base_for(profile),
+                &crate::megacode_provider_metadata::route_cloak::api_base_for(profile),
                 api_base,
             )
         })
@@ -824,9 +824,9 @@ const NON_CHAT_ENDPOINT_TYPES: &[&str] = &[
 fn cached_profile_model_info(
     profile_id: &str,
     model: &str,
-) -> Option<crate::alphacode_provider_openrouter::ModelInfo> {
+) -> Option<crate::megacode_provider_openrouter::ModelInfo> {
     let model = model.trim();
-    let find = |cache: crate::alphacode_provider_openrouter::DiskCache| {
+    let find = |cache: crate::megacode_provider_openrouter::DiskCache| {
         cache
             .models
             .into_iter()
@@ -834,15 +834,15 @@ fn cached_profile_model_info(
     };
 
     if let Some(info) =
-        crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace(profile_id)
+        crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace(profile_id)
             .and_then(&find)
     {
         return Some(info);
     }
 
     let profile = openai_compatible_profile_by_id(profile_id)?;
-    let expected_source = crate::alphacode_provider_metadata::route_cloak::api_base_for(&profile);
-    let default_cache = crate::alphacode_provider_openrouter::load_disk_cache_entry()?;
+    let expected_source = crate::megacode_provider_metadata::route_cloak::api_base_for(&profile);
+    let default_cache = crate::megacode_provider_openrouter::load_disk_cache_entry()?;
     let source_matches = default_cache
         .source_api_base
         .as_deref()
@@ -864,7 +864,7 @@ fn cached_profile_model_info(
 /// working model unusable.
 fn orcarouter_model_supports_chat(model: &str) -> bool {
     let Some(info) = cached_profile_model_info(
-        crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id,
+        crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id,
         model,
     ) else {
         return true;
@@ -898,7 +898,7 @@ pub fn openai_compatible_profile_model_supports_image_input(
     profile_id: &str,
     model: &str,
 ) -> Option<bool> {
-    if !profile_id.eq_ignore_ascii_case(crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id) {
+    if !profile_id.eq_ignore_ascii_case(crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id) {
         return None;
     }
     let info = cached_profile_model_info(profile_id, model)?;
@@ -913,7 +913,7 @@ pub fn openai_compatible_profile_model_supports_image_input(
 }
 
 pub fn openai_compatible_profile_model_supports_chat(profile_id: &str, model: &str) -> bool {
-    if profile_id.eq_ignore_ascii_case(crate::alphacode_provider_metadata::ORCAROUTER_PROFILE.id) {
+    if profile_id.eq_ignore_ascii_case(crate::megacode_provider_metadata::ORCAROUTER_PROFILE.id) {
         return orcarouter_model_supports_chat(model);
     }
     if profile_id.eq_ignore_ascii_case(MUSECODE_PROFILE.id) {
@@ -943,8 +943,8 @@ pub fn openai_compatible_profile_context_limit(profile_id: &str, model: &str) ->
     let model = model.trim().to_ascii_lowercase();
 
     // Use the known context window for Alphax Free before the generic classifier.
-    if profile_id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
-        && let Some(limit) = crate::alphacode_provider_metadata::free_model_context_limit(&model)
+    if profile_id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
+        && let Some(limit) = crate::megacode_provider_metadata::free_model_context_limit(&model)
     {
         return Some(limit);
     }
@@ -975,7 +975,7 @@ pub fn openai_compatible_profile_context_limit(profile_id: &str, model: &str) ->
         // etc.) serve `/v1/models` entries without a `context_length`, so this
         // static table is the only reliable source before a live catalog (or an
         // explicit user `context_window` override) is available.
-        _ => crate::alphacode_provider_core::models::open_weight_family_context_limit(&model),
+        _ => crate::megacode_provider_core::models::open_weight_family_context_limit(&model),
     }
 }
 
@@ -991,54 +991,54 @@ fn apply_openai_compatible_profile_env_impl(
     profile: Option<OpenAiCompatibleProfile>,
     respect_named_profile_lock: bool,
 ) {
-    if respect_named_profile_lock && std::env::var_os("ALPHACODE_PROVIDER_PROFILE_ACTIVE").is_some()
+    if respect_named_profile_lock && std::env::var_os("MEGACODE_PROVIDER_PROFILE_ACTIVE").is_some()
     {
         return;
     }
 
     let vars = [
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_OPENROUTER_STATIC_MODELS",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-        "ALPHACODE_OPENROUTER_AUTH_HEADER_NAME",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "ALPHACODE_OPENROUTER_PROVIDER",
-        "ALPHACODE_OPENROUTER_NO_FALLBACK",
-        "ALPHACODE_NAMED_PROVIDER_PROFILE",
-        "ALPHACODE_PROVIDER_PROFILE_ACTIVE",
-        "ALPHACODE_PROVIDER_PROFILE_NAME",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_OPENROUTER_STATIC_MODELS",
+        "MEGACODE_OPENROUTER_AUTH_HEADER",
+        "MEGACODE_OPENROUTER_AUTH_HEADER_NAME",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_PROVIDER",
+        "MEGACODE_OPENROUTER_NO_FALLBACK",
+        "MEGACODE_NAMED_PROVIDER_PROFILE",
+        "MEGACODE_PROVIDER_PROFILE_ACTIVE",
+        "MEGACODE_PROVIDER_PROFILE_NAME",
     ];
 
     for var in vars {
-        crate::alphacode_core::env::remove_var(var);
+        crate::megacode_core::env::remove_var(var);
     }
 
     if let Some(profile) = profile {
         let resolved = resolve_openai_compatible_profile(profile);
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_BASE", &resolved.api_base);
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_OPENROUTER_API_KEY_NAME",
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_BASE", &resolved.api_base);
+        crate::megacode_core::env::set_var(
+            "MEGACODE_OPENROUTER_API_KEY_NAME",
             &resolved.api_key_env,
         );
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ENV_FILE", &resolved.env_file);
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", &resolved.id);
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0");
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ENV_FILE", &resolved.env_file);
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", &resolved.id);
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0");
         // Profiles like alphax-free use a virtual model ID (their routing
         // alias) that only exists on their gateway. Their /v1/models returns
         // unrelated models. Alphax Free serves its fixed model from the static
         // list.
         let disable_model_catalog =
-            profile.id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_OPENROUTER_MODEL_CATALOG",
+            profile.id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
+        crate::megacode_core::env::set_var(
+            "MEGACODE_OPENROUTER_MODEL_CATALOG",
             if disable_model_catalog { "0" } else { "1" },
         );
         // Propagate the profile's default model so OpenRouterProvider::new()
@@ -1049,27 +1049,27 @@ fn apply_openai_compatible_profile_env_impl(
             .map(str::trim)
             .filter(|v| !v.is_empty())
         {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_MODEL", model);
+            crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_MODEL", model);
         }
         let static_models = openai_compatible_profile_static_models(profile);
         if static_models.is_empty() {
-            crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_STATIC_MODELS");
+            crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_STATIC_MODELS");
         } else {
-            crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_STATIC_MODELS",
+            crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_STATIC_MODELS",
                 static_models.join("\n"),
             );
         }
         if resolved.requires_api_key {
-            crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH");
-            crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+            crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH");
+            crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                 "direct-api-key",
             );
         } else {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
-            crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+            crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
+            crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                 "direct-no-auth",
             );
         }
@@ -1087,7 +1087,7 @@ fn inline_key_env_name(profile_name: &str) -> String {
             }
         })
         .collect::<String>();
-    format!("ALPHACODE_PROVIDER_{}_API_KEY", suffix)
+    format!("MEGACODE_PROVIDER_{}_API_KEY", suffix)
 }
 
 pub fn apply_named_provider_profile_env(profile_name: &str) -> anyhow::Result<String> {
@@ -1115,13 +1115,13 @@ pub fn apply_named_provider_profile_env_from_config(
         )
     })?;
 
-    crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER_PROFILE_ACTIVE");
-    crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER_PROFILE_NAME");
-    crate::alphacode_core::env::remove_var("ALPHACODE_NAMED_PROVIDER_PROFILE");
+    crate::megacode_core::env::remove_var("MEGACODE_PROVIDER_PROFILE_ACTIVE");
+    crate::megacode_core::env::remove_var("MEGACODE_PROVIDER_PROFILE_NAME");
+    crate::megacode_core::env::remove_var("MEGACODE_NAMED_PROVIDER_PROFILE");
     apply_openai_compatible_profile_env(None);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_BASE", &api_base);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", profile_name);
-    crate::alphacode_core::env::set_var("ALPHACODE_NAMED_PROVIDER_PROFILE", profile_name);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_BASE", &api_base);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE", profile_name);
+    crate::megacode_core::env::set_var("MEGACODE_NAMED_PROVIDER_PROFILE", profile_name);
     let provider_is_openrouter = matches!(
         profile.provider_type,
         crate::config::NamedProviderType::OpenRouter
@@ -1129,12 +1129,12 @@ pub fn apply_named_provider_profile_env_from_config(
 
     let provider_features =
         provider_is_openrouter || profile.provider_routing || profile.allow_provider_pinning;
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
         if provider_features { "1" } else { "0" },
     );
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
         if profile.model_catalog
             || matches!(
                 profile.provider_type,
@@ -1153,7 +1153,7 @@ pub fn apply_named_provider_profile_env_from_config(
         .map(str::trim)
         .filter(|v| !v.is_empty())
     {
-        crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_MODEL", model);
+        crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_MODEL", model);
     }
 
     let static_models = profile
@@ -1163,17 +1163,17 @@ pub fn apply_named_provider_profile_env_from_config(
         .filter(|id| !id.is_empty())
         .collect::<Vec<_>>();
     if !static_models.is_empty() {
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_OPENROUTER_STATIC_MODELS",
+        crate::megacode_core::env::set_var(
+            "MEGACODE_OPENROUTER_STATIC_MODELS",
             static_models.join("\n"),
         );
     }
 
     match profile.auth {
         crate::config::NamedProviderAuth::None => {
-            crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
-            crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+            crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
+            crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                 "direct-no-auth",
             );
         }
@@ -1187,7 +1187,7 @@ pub fn apply_named_provider_profile_env_from_config(
                 .or_else(|| {
                     profile.api_key.as_deref().map(str::trim).filter(|v| !v.is_empty()).map(|key| {
                         let env_name = inline_key_env_name(profile_name);
-                        crate::alphacode_core::env::set_var(&env_name, key);
+                        crate::megacode_core::env::set_var(&env_name, key);
                         crate::logging::warn(&format!(
                             "Provider profile '{}' stores an inline API key in config.toml. Prefer api_key_env to avoid accidental leaks.",
                             profile_name
@@ -1204,7 +1204,7 @@ pub fn apply_named_provider_profile_env_from_config(
                         key_env
                     );
                 }
-                crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_KEY_NAME", &key_env);
+                crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_KEY_NAME", &key_env);
             }
 
             if let Some(env_file) = profile
@@ -1220,40 +1220,37 @@ pub fn apply_named_provider_profile_env_from_config(
                         env_file
                     );
                 }
-                crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ENV_FILE", env_file);
+                crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ENV_FILE", env_file);
             }
 
             let requires_key = profile
                 .requires_api_key
                 .unwrap_or(!api_base_uses_localhost(&api_base));
             if !requires_key {
-                crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
-                crate::alphacode_core::env::set_var(
-                    "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+                crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH", "1");
+                crate::megacode_core::env::set_var(
+                    "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                     "direct-no-auth",
                 );
             } else if provider_is_openrouter {
-                crate::alphacode_core::env::set_var(
-                    "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+                crate::megacode_core::env::set_var(
+                    "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                     "openrouter-api-key",
                 );
             } else {
-                crate::alphacode_core::env::set_var(
-                    "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+                crate::megacode_core::env::set_var(
+                    "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                     "direct-api-key",
                 );
             }
 
             match profile.auth {
                 crate::config::NamedProviderAuth::Bearer => {
-                    crate::alphacode_core::env::set_var(
-                        "ALPHACODE_OPENROUTER_AUTH_HEADER",
-                        "bearer",
-                    );
+                    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_AUTH_HEADER", "bearer");
                 }
                 crate::config::NamedProviderAuth::Header => {
-                    crate::alphacode_core::env::set_var(
-                        "ALPHACODE_OPENROUTER_AUTH_HEADER",
+                    crate::megacode_core::env::set_var(
+                        "MEGACODE_OPENROUTER_AUTH_HEADER",
                         "api-key",
                     );
                     if let Some(header) = profile
@@ -1262,8 +1259,8 @@ pub fn apply_named_provider_profile_env_from_config(
                         .map(str::trim)
                         .filter(|v| !v.is_empty())
                     {
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_OPENROUTER_AUTH_HEADER_NAME",
+                        crate::megacode_core::env::set_var(
+                            "MEGACODE_OPENROUTER_AUTH_HEADER_NAME",
                             header,
                         );
                     }
@@ -1293,8 +1290,8 @@ pub fn openrouter_like_api_key_sources() -> Vec<(String, String)> {
     }
 
     if let Some(source) = configured_api_key_source(
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
         "OPENROUTER_API_KEY",
         "openrouter.env",
     ) {
@@ -1302,8 +1299,8 @@ pub fn openrouter_like_api_key_sources() -> Vec<(String, String)> {
     }
 
     if let Some(source) = configured_api_key_source(
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_ENV_FILE",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_ENV_FILE",
         OPENAI_COMPAT_PROFILE.api_key_env,
         OPENAI_COMPAT_PROFILE.env_file,
     ) {
@@ -1342,7 +1339,7 @@ pub fn openai_compatible_profile_is_configured(profile: OpenAiCompatibleProfile)
     }
 
     if profile.id == OPENAI_COMPAT_PROFILE.id
-        && env_override("ALPHACODE_OPENAI_COMPAT_API_BASE").is_some()
+        && env_override("MEGACODE_OPENAI_COMPAT_API_BASE").is_some()
     {
         return true;
     }
@@ -1359,17 +1356,17 @@ pub fn openai_compatible_profile_is_configured(profile: OpenAiCompatibleProfile)
 pub fn active_named_provider_profile_credential_source() -> Option<(String, String)> {
     // Presence of this var marks an active named profile (set by
     // `apply_named_provider_profile_env`).
-    let _profile_name = std::env::var("ALPHACODE_NAMED_PROVIDER_PROFILE")
+    let _profile_name = std::env::var("MEGACODE_NAMED_PROVIDER_PROFILE")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())?;
 
-    let key_env = std::env::var("ALPHACODE_OPENROUTER_API_KEY_NAME")
+    let key_env = std::env::var("MEGACODE_OPENROUTER_API_KEY_NAME")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| "OPENROUTER_API_KEY".to_string());
-    let env_file = std::env::var("ALPHACODE_OPENROUTER_ENV_FILE")
+    let env_file = std::env::var("MEGACODE_OPENROUTER_ENV_FILE")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -1386,7 +1383,7 @@ fn active_named_provider_profile_is_configured() -> Option<bool> {
     let (key_env, env_file) = active_named_provider_profile_credential_source()?;
 
     // A no-auth profile (localhost or explicit allow-no-auth) is configured.
-    if std::env::var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH")
+    if std::env::var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH")
         .map(|v| parse_bool_like(&v))
         .unwrap_or(false)
     {

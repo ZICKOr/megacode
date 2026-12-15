@@ -13,7 +13,7 @@
 //! touching each of the ~250 distinct literal call sites, while an unconfigured
 //! palette is byte-identical to the historical hard-coded look.
 //!
-//! Configuration lives in `~/.alphacode/config.toml`:
+//! Configuration lives in `~/.megacode/config.toml`:
 //!
 //! ```toml
 //! [display.colors]
@@ -226,7 +226,7 @@ impl Role {
             .find(|role| role.key() == normalized)
     }
 
-    /// Built-in default RGB, matching alphacode's historical hard-coded palette.
+    /// Built-in default RGB, matching megacode's historical hard-coded palette.
     /// Refreshed for improved contrast, readability, and visual hierarchy.
     /// Info/system/model accents stay in the blue/green family — no pink.
     pub const fn default_rgb(self) -> (u8, u8, u8) {
@@ -236,7 +236,7 @@ impl Role {
             Role::Tool => (175, 191, 208),
             Role::FileLink => (147, 197, 253),
             Role::Dim => (120, 140, 160),
-            Role::Accent => crate::alphacode_brand::GOLD,
+            Role::Accent => crate::megacode_brand::GOLD,
             // Informational notices use blue; gold identifies actions; green identifies success.
             Role::System => (147, 197, 253),
             Role::Queued => (243, 199, 119),
@@ -245,7 +245,7 @@ impl Role {
             Role::UserText => (237, 243, 249),
             Role::UserBg => (22, 29, 38),
             Role::AiText => (237, 243, 249),
-            Role::HeaderIcon => crate::alphacode_brand::GOLD,
+            Role::HeaderIcon => crate::megacode_brand::GOLD,
             Role::HeaderName => (237, 243, 249),
             Role::HeaderSession => (175, 191, 208),
             // Model display name: sky blue (was pink). Keeps the model
@@ -256,13 +256,13 @@ impl Role {
             Role::Error => (244, 164, 173),
             Role::Info => (147, 197, 253),
             Role::Border => (52, 71, 90),
-            Role::SelectionBg => crate::alphacode_brand::GOLD_SURFACE,
+            Role::SelectionBg => crate::megacode_brand::GOLD_SURFACE,
             Role::CodeBg => (28, 38, 50),
             Role::Heading => (237, 243, 249),
             Role::Link => (147, 197, 253),
             Role::Quote => (175, 191, 208),
-            Role::Spinner => crate::alphacode_brand::GOLD,
-            Role::ProgressFill => crate::alphacode_brand::GOLD,
+            Role::Spinner => crate::megacode_brand::GOLD,
+            Role::ProgressFill => crate::megacode_brand::GOLD,
             Role::ProgressBg => (32, 44, 57),
             Role::ToolBg => (22, 29, 38),
             Role::DiffAdd => (140, 224, 189),
@@ -274,7 +274,7 @@ impl Role {
             Role::TodoDone => (140, 224, 189),
             Role::TodoPending => (243, 199, 119),
             // Focus owns the brand accent; inactive chrome stays neutral.
-            Role::PanelBorder => crate::alphacode_brand::GOLD,
+            Role::PanelBorder => crate::megacode_brand::GOLD,
             Role::PanelBorderMuted => (44, 58, 74),
             Role::MutedText => (175, 191, 208),
         }
@@ -470,8 +470,8 @@ pub fn role_color(role: Role) -> Color {
 ///
 /// # Ordering with the light-theme pass
 ///
-/// This must run **after** [`crate::alphacode_tui_style::theme_mode::adapt_buffer_for_theme`]. That
-/// pass exists because alphacode's *built-in* palette is designed for dark
+/// This must run **after** [`crate::megacode_tui_style::theme_mode::adapt_buffer_for_theme`]. That
+/// pass exists because megacode's *built-in* palette is designed for dark
 /// terminals, so it flips luminance to make the built-in colors work on light
 /// ones. A color the user configured is already the color they want, so letting
 /// the flip touch it turns a deliberately dark red into an unreadable pale one.
@@ -535,7 +535,7 @@ pub fn adapt_region_for_palette(buf: &mut ratatui::buffer::Buffer, area: ratatui
 /// themes this is the identity.
 fn match_target(role: Role) -> (u8, u8, u8) {
     let (r, g, b) = role.default_rgb();
-    match crate::alphacode_tui_style::theme_mode::adapt_color_for_theme(Color::Rgb(r, g, b)) {
+    match crate::megacode_tui_style::theme_mode::adapt_color_for_theme(Color::Rgb(r, g, b)) {
         Color::Rgb(r, g, b) => (r, g, b),
         Color::Indexed(index) => crate::color::indexed_to_rgb(index),
         _ => (r, g, b),
@@ -878,14 +878,14 @@ mod buffer_tests {
 #[cfg(test)]
 mod light_theme_interaction {
     use super::*;
-    use crate::alphacode_tui_style::theme_mode::{ThemeMode, adapt_buffer};
+    use crate::megacode_tui_style::theme_mode::{ThemeMode, adapt_buffer};
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
 
     /// A user on a light terminal who configures a dark, readable color must get
     /// that color, not its inverse.
     ///
-    /// The light adapter exists because alphacode's *built-in* palette is designed
+    /// The light adapter exists because megacode's *built-in* palette is designed
     /// for dark backgrounds, so it flips luminance to make that palette work on
     /// light terminals. A color the user chose explicitly is already the color
     /// they want, so flipping it turns a readable dark red into an unreadable
@@ -893,18 +893,18 @@ mod light_theme_interaction {
     /// behavior.
     #[test]
     fn configured_colors_survive_the_light_theme_pass() {
-        crate::alphacode_tui_style::color::pin_truecolor_for_tests();
+        crate::megacode_tui_style::color::pin_truecolor_for_tests();
         struct Restore;
         impl Drop for Restore {
             fn drop(&mut self) {
                 set_palette(Palette::default());
-                crate::alphacode_tui_style::theme_mode::set_theme_mode(ThemeMode::Dark);
+                crate::megacode_tui_style::theme_mode::set_theme_mode(ThemeMode::Dark);
             }
         }
         let _restore = Restore;
         // `match_target` reads the global theme mode, so set it to match the
         // buffer pass being exercised.
-        crate::alphacode_tui_style::theme_mode::set_theme_mode(ThemeMode::Light);
+        crate::megacode_tui_style::theme_mode::set_theme_mode(ThemeMode::Light);
 
         // A dark red: exactly what a user would pick for errors on white.
         let chosen = (171, 60, 58);
@@ -1071,7 +1071,7 @@ mod named_colors {
 mod default_palette_is_frozen {
     use super::*;
 
-    /// The exact hand-tuned palette alphacode ships today.
+    /// The exact hand-tuned palette megacode ships today.
     ///
     /// This is a deliberate, redundant copy of [`Role::default_rgb`]. It exists
     /// so the shipped look cannot drift: the generator, the harmony scorer, and

@@ -47,13 +47,13 @@ pub async fn run() -> Result<()> {
     // so it no longer blocks startup. Memory-event logs have a separate,
     // longer (14-day) retention, so prune them on their own background thread.
     spawn_background_thread(
-        "alphacode-memlog-cleanup",
+        "megacode-memlog-cleanup",
         crate::memory_log::cleanup_old_memory_logs,
     );
     // Prune stale per-session `.bak` recovery copies (never the transcripts
     // themselves) so the sessions directory does not grow without bound.
     spawn_background_thread(
-        "alphacode-session-bak-prune",
+        "megacode-session-bak-prune",
         crate::session::prune_old_session_backups,
     );
     // Pre-warm the config cache on a background thread so the first config
@@ -63,24 +63,24 @@ pub async fn run() -> Result<()> {
     // below calls config(), the read lock will wait — still no worse than
     // synchronous loading, but in the common case the cache is already hot.
     spawn_background_thread(
-        "alphacode-config-prewarm",
+        "megacode-config-prewarm",
         crate::config::prewarm_config_cache,
     );
-    logging::info("alphacode starting");
+    logging::info("megacode starting");
 
     // Wire config-reload reactions without making config depend on auth/bus:
     // when the config cache reloads, invalidate the auth-status cache and
     // broadcast a models-updated event.
     sync_output_style_from_config();
     crate::config::on_config_reloaded(sync_output_style_from_config);
-    crate::config::on_config_reloaded(crate::alphacode_base::auth::AuthStatus::invalidate_cache);
+    crate::config::on_config_reloaded(crate::megacode_base::auth::AuthStatus::invalidate_cache);
     crate::config::on_config_reloaded(|| crate::bus::Bus::global().publish_models_updated());
 
     // Invert the legacy provider_catalog -> auth dependency: provider_catalog
     // consults registered fallback resolvers, and auth (the higher layer)
     // registers its external-CLI credential scan here.
     crate::provider_catalog::register_api_key_fallback_resolver(
-        crate::alphacode_base::auth::external::load_api_key_for_env,
+        crate::megacode_base::auth::external::load_api_key_for_env,
     );
 
     // GMI Cloud default API key: when no user-configured key is found,
@@ -88,7 +88,7 @@ pub async fn run() -> Result<()> {
     crate::provider_catalog::register_api_key_fallback_resolver(gmicloud_fallback_key);
 
     // Register externally-implemented provider runtimes with the base
-    // provider registry. These crates sit downstream of alphacode-base (so
+    // provider registry. These crates sit downstream of megacode-base (so
     // provider edits do not rebuild the app spine), which means base cannot
     // name their concrete types; this composition root wires them up instead.
     register_external_provider_runtimes();
@@ -123,7 +123,7 @@ pub async fn run() -> Result<()> {
     // the session-list cache and registers its invalidator here, so the server
     // can drop the cache (e.g. after a rename) without referencing tui.
     crate::session_list_cache::register_invalidator(
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache,
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache,
     );
 
     // Invert the legacy tui -> cli dependency for shared-server spawning: the
@@ -140,8 +140,8 @@ pub async fn run() -> Result<()> {
     // Keybinding default warnings are non-critical: fire them on a detached
     // thread so they never add to the perceived startup latency.
     spawn_background_thread(
-        "alphacode-keybind-warn",
-        crate::alphacode_tui::tui::keybind::log_keybinding_default_warnings,
+        "megacode-keybind-warn",
+        crate::megacode_tui::tui::keybind::log_keybinding_default_warnings,
     );
     crate::platform::raise_nofile_limit_best_effort(8_192);
     startup_profile::mark("nofile_limit");
@@ -161,7 +161,7 @@ pub async fn run() -> Result<()> {
     health::register_subsystem("ambient");
     health::register_subsystem("swarm");
     crate::session_watchdog::init();
-    spawn_background_thread("alphacode-health-reporter", || {
+    spawn_background_thread("megacode-health-reporter", || {
         loop {
             std::thread::sleep(health::REPORT_INTERVAL);
             // A reporter is a best-effort observability task. Keep a bad
@@ -250,36 +250,36 @@ pub async fn run() -> Result<()> {
     Ok(())
 }
 
-/// Register provider runtimes that live downstream of `alphacode-base` with the
+/// Register provider runtimes that live downstream of `megacode-base` with the
 /// base crate's external provider registry. Keep every downstream runtime
 /// registration in this one function so the composition-root wiring stays
 /// discoverable as more providers move out of the base crate.
 pub fn register_external_provider_runtimes() {
     crate::provider::external::register_external_provider(
         crate::provider::external::GEMINI_RUNTIME,
-        || std::sync::Arc::new(crate::alphacode_provider_gemini_runtime::GeminiProvider::new()),
+        || std::sync::Arc::new(crate::megacode_provider_gemini_runtime::GeminiProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::CURSOR_RUNTIME,
-        || std::sync::Arc::new(crate::alphacode_provider_cursor_runtime::CursorCliProvider::new()),
+        || std::sync::Arc::new(crate::megacode_provider_cursor_runtime::CursorCliProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::ANTIGRAVITY_RUNTIME,
         || {
             std::sync::Arc::new(
-                crate::alphacode_provider_antigravity_runtime::AntigravityProvider::new(),
+                crate::megacode_provider_antigravity_runtime::AntigravityProvider::new(),
             )
         },
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::CLAUDE_CLI_RUNTIME,
-        || std::sync::Arc::new(crate::alphacode_provider_claude_cli_runtime::ClaudeProvider::new()),
+        || std::sync::Arc::new(crate::megacode_provider_claude_cli_runtime::ClaudeProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::ANTHROPIC_RUNTIME,
         || {
             std::sync::Arc::new(
-                crate::alphacode_provider_anthropic_runtime::AnthropicProvider::new(),
+                crate::megacode_provider_anthropic_runtime::AnthropicProvider::new(),
             )
         },
     );
@@ -287,7 +287,7 @@ pub fn register_external_provider_runtimes() {
     // runtime, direct OpenAI-compatible profiles, named config profiles)
     // through one concrete type, so it registers a parameterized factory.
     crate::provider::external::register_openrouter_factory(|spec| {
-        use crate::alphacode_provider_openrouter_runtime::OpenRouterProvider;
+        use crate::megacode_provider_openrouter_runtime::OpenRouterProvider;
         use crate::provider::external::OpenRouterRuntimeSpec;
         let provider: std::sync::Arc<dyn crate::provider::Provider> = match spec {
             OpenRouterRuntimeSpec::Default => std::sync::Arc::new(OpenRouterProvider::new()?),
@@ -304,10 +304,10 @@ pub fn register_external_provider_runtimes() {
         Ok(provider)
     });
     crate::provider::external::register_profile_catalog_refresh(
-        crate::alphacode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
+        crate::megacode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
     );
     crate::provider::external::register_standard_openrouter_catalog_refresh(
-        crate::alphacode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
+        crate::megacode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
     );
     // API-backed OpenAI routes use Codex/platform credentials. The runtime is
     // still registered without them so browser-backed ChatGPT models remain
@@ -315,12 +315,12 @@ pub fn register_external_provider_runtimes() {
     crate::provider::external::register_external_provider_fallible(
         crate::provider::external::OPENAI_RUNTIME,
         || {
-            let provider = match crate::alphacode_base::auth::codex::load_credentials() {
+            let provider = match crate::megacode_base::auth::codex::load_credentials() {
                 Ok(credentials) => {
-                    crate::alphacode_provider_openai_runtime::OpenAIProvider::new(credentials)
+                    crate::megacode_provider_openai_runtime::OpenAIProvider::new(credentials)
                 }
                 Err(_) => {
-                    crate::alphacode_provider_openai_runtime::OpenAIProvider::new_browser_only()
+                    crate::megacode_provider_openai_runtime::OpenAIProvider::new_browser_only()
                 }
             };
             Some(std::sync::Arc::new(provider) as std::sync::Arc<dyn crate::provider::Provider>)
@@ -334,9 +334,9 @@ pub fn register_external_provider_runtimes() {
         crate::provider::external::COPILOT_RUNTIME,
         || {
             let provider = std::sync::Arc::new(
-                crate::alphacode_provider_copilot_runtime::CopilotApiProvider::new().ok()?,
+                crate::megacode_provider_copilot_runtime::CopilotApiProvider::new().ok()?,
             );
-            let eager_tier_detection = std::env::var("ALPHACODE_NON_INTERACTIVE").is_err();
+            let eager_tier_detection = std::env::var("MEGACODE_NON_INTERACTIVE").is_err();
             if eager_tier_detection && tokio::runtime::Handle::try_current().is_ok() {
                 let p_clone = std::sync::Arc::clone(&provider);
                 tokio::spawn(async move {
@@ -369,7 +369,7 @@ fn parse_and_prepare_args() -> Result<Args> {
     validate_remote_working_dir(args.remote_working_dir.as_deref())?;
 
     if args.trace {
-        crate::alphacode_core::env::set_var("ALPHACODE_TRACE", "1");
+        crate::megacode_core::env::set_var("MEGACODE_TRACE", "1");
     }
 
     if let Some(ref socket) = args.socket {
@@ -438,7 +438,7 @@ fn spawn_background_update_check(args: &Args) {
 
     if update::is_release_build() {
         std::thread::spawn(move || {
-            use crate::alphacode_base::bus::{
+            use crate::megacode_base::bus::{
                 Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus,
             };
             let started = std::time::Instant::now();
@@ -446,17 +446,18 @@ fn spawn_background_update_check(args: &Args) {
                 update::UpdateCheckResult::UpdateAvailable {
                     current, latest, ..
                 } => {
-                    logging::info(&format!("Update available: {} -> {}", current, latest));
+                    logging::info(&format!("Update available: {} → {}", current, latest));
                 }
                 update::UpdateCheckResult::UpdateInstalled { version, path: _ } => {
+                    let current = crate::megacode_build_meta::version();
                     // When an interactive TUI session is running, hand the switch
                     // to the app's graceful reload path (saves the input line,
                     // waits for the current turn, resumes the session) instead of
                     // exec-ing over the live UI, which visibly resets the screen.
                     if let Some(session_id) = terminal::get_current_session() {
                         logging::info(&format!(
-                            "Updated to {}. Requesting graceful session reload...",
-                            version
+                            "Updated {} → {}. Requesting graceful session reload...",
+                            current, version
                         ));
                         Bus::global().publish(BusEvent::SessionUpdateStatus(
                             SessionUpdateStatus::ReadyToReload {
@@ -476,8 +477,8 @@ fn spawn_background_update_check(args: &Args) {
                     // channel symlinks are updated, so the next startup's
                     // binary-freshness check will re-exec into the new binary.
                     logging::info(&format!(
-                        "Updated to {}. Binary installed; will take effect on next startup.",
-                        version
+                        "Updated {} → {}. Binary installed; will take effect on next startup.",
+                        current, version
                     ));
                 }
                 update::UpdateCheckResult::Error(e) => {
@@ -494,7 +495,7 @@ fn spawn_background_update_check(args: &Args) {
         });
     } else {
         std::thread::spawn(move || {
-            use crate::alphacode_base::bus::{Bus, BusEvent, UpdateStatus};
+            use crate::megacode_base::bus::{Bus, BusEvent, UpdateStatus};
 
             let start = std::time::Instant::now();
             Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Checking));
@@ -514,7 +515,7 @@ fn spawn_background_update_check(args: &Args) {
                     Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::UpToDate));
                 } else {
                     Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Available {
-                        current: crate::alphacode_build_meta::version().to_string(),
+                        current: crate::megacode_build_meta::version().to_string(),
                         latest: "latest source".to_string(),
                     }));
                     if auto_update {
@@ -533,7 +534,7 @@ fn spawn_background_update_check(args: &Args) {
                         }
                     } else {
                         logging::info(
-                            "Update available! Run `alphacode update` or `/reload` to update.",
+                            "Update available! Run `megacode update` or `/reload` to update.",
                         );
                     }
                 }
@@ -574,7 +575,11 @@ fn background_update_skip_reason(args: &Args) -> &'static str {
     if let Some(command) = &args.command
         && matches!(
             command,
-            Command::Update | Command::Serve { .. } | Command::Acp | Command::Gui { .. }
+            Command::Update
+                | Command::Uninstall
+                | Command::Serve { .. }
+                | Command::Acp
+                | Command::Gui { .. }
         )
     {
         return "this subcommand skips the background update check";
@@ -592,6 +597,7 @@ fn should_spawn_background_update_check(args: &Args) -> bool {
         && !matches!(
             args.command,
             Some(Command::Update)
+                | Some(Command::Uninstall)
                 | Some(Command::Serve { .. })
                 | Some(Command::Acp)
                 | Some(Command::Gui { .. })
@@ -623,7 +629,10 @@ fn maybe_reexec_to_fresher_binary(args: &Args) -> Result<()> {
     if args.resume.is_some()
         || matches!(
             args.command,
-            Some(Command::Update) | Some(Command::Serve { .. }) | Some(Command::Acp)
+            Some(Command::Update)
+                | Some(Command::Uninstall)
+                | Some(Command::Serve { .. })
+                | Some(Command::Acp)
         )
     {
         return Ok(());
@@ -666,7 +675,7 @@ fn maybe_reexec_to_fresher_binary(args: &Args) -> Result<()> {
     // already sets argv[0]. Passing it again makes the new process see its own
     // executable path as an extra positional argument, which clap interprets as
     // an unrecognized subcommand (e.g. "error: unrecognized subcommand
-    // 'C:\...\alphacode.exe'").
+    // 'C:\...\megacode.exe'").
     let args: Vec<String> = std::env::args().skip(1).collect();
     // Wait for the fresher binary: the shell that launched this process keeps
     // waiting while we do, exactly as it would have if it had launched the
@@ -720,7 +729,7 @@ fn report_main_error(error: &anyhow::Error) {
             break;
         }
         if msg.contains("auth") || msg.contains("unauthorized") || msg.contains("401") {
-            output::stderr_info("\x1b[33mHint: Run `alphacode login` to re-authenticate.\x1b[0m");
+            output::stderr_info("\x1b[33mHint: Run `megacode login` to re-authenticate.\x1b[0m");
             break;
         }
     }
@@ -728,7 +737,7 @@ fn report_main_error(error: &anyhow::Error) {
     if let Some(session_id) = terminal::get_current_session() {
         output::stderr_blank_line();
         output::stderr_info("\x1b[33mTo restore this session, run:\x1b[0m");
-        output::stderr_info(format!("  alphacode --resume {}", session_id));
+        output::stderr_info(format!("  megacode --resume {}", session_id));
     }
     output::stderr_blank_line();
 }
@@ -757,44 +766,44 @@ mod tests {
 
     #[test]
     fn gui_flag_and_subcommand_are_recognized() {
-        let args = parse_args(&["alphacode", "--gui"]);
+        let args = parse_args(&["megacode", "--gui"]);
         assert!(args.gui);
         assert!(!should_spawn_background_update_check(&args));
         assert!(matches!(
-            parse_args(&["alphacode", "gui", "--once"]).command,
+            parse_args(&["megacode", "gui", "--once"]).command,
             Some(Command::Gui { once: true, .. })
         ));
-        assert!(validate_gui_args(&parse_args(&["alphacode", "--gui", "run", "hello"])).is_err());
-        assert!(Args::try_parse_from(["alphacode", "gui", "--legacy"]).is_err());
-        assert!(Args::try_parse_from(["alphacode", "gui", "--preview"]).is_err());
+        assert!(validate_gui_args(&parse_args(&["megacode", "--gui", "run", "hello"])).is_err());
+        assert!(Args::try_parse_from(["megacode", "gui", "--legacy"]).is_err());
+        assert!(Args::try_parse_from(["megacode", "gui", "--preview"]).is_err());
     }
 
     #[test]
     fn desktop_bridge_checks_updates_only_when_allowed() {
-        let bridge = parse_args(&["alphacode", "--quiet", "gui", "--bridge"]);
+        let bridge = parse_args(&["megacode", "--quiet", "gui", "--bridge"]);
         assert!(should_check_desktop_bridge_updates(&bridge, true));
         assert!(!should_check_desktop_bridge_updates(&bridge, false));
-        let disabled = parse_args(&["alphacode", "--no-update", "gui", "--bridge"]);
+        let disabled = parse_args(&["megacode", "--no-update", "gui", "--bridge"]);
         assert!(!should_check_desktop_bridge_updates(&disabled, true));
-        let snapshot = parse_args(&["alphacode", "gui", "--once"]);
+        let snapshot = parse_args(&["megacode", "gui", "--once"]);
         assert!(!should_check_desktop_bridge_updates(&snapshot, true));
     }
 
     #[test]
     fn auto_install_allowed_without_live_terminal() {
-        let args = parse_args(&["alphacode", "login"]);
+        let args = parse_args(&["megacode", "login"]);
         assert!(should_auto_install_update(&args));
     }
 
     #[test]
     fn auto_install_allowed_with_live_terminal_attached() {
-        let args = parse_args(&["alphacode", "login"]);
+        let args = parse_args(&["megacode", "login"]);
         assert!(should_auto_install_update(&args));
     }
 
     #[test]
     fn auto_install_respects_explicit_disable_even_without_terminal() {
-        let mut args = parse_args(&["alphacode", "login"]);
+        let mut args = parse_args(&["megacode", "login"]);
         args.auto_update = false;
         assert!(!should_auto_install_update(&args));
     }
@@ -815,7 +824,7 @@ mod tests {
 
     #[test]
     fn update_command_still_skips_background_check_before_auto_install_logic() {
-        let args = parse_args(&["alphacode", "update"]);
+        let args = parse_args(&["megacode", "update"]);
         assert!(matches!(args.command, Some(Command::Update)));
         assert!(!should_spawn_background_update_check(&args));
         assert!(should_auto_install_update(&args));
@@ -827,14 +836,14 @@ mod tests {
     #[test]
     fn background_skip_reason_agrees_with_the_gate_for_every_gate() {
         let cases: &[(&[&str], bool)] = &[
-            (&["alphacode"], true),
-            (&["alphacode", "--quiet"], false),
-            (&["alphacode", "--no-update"], false),
-            (&["alphacode", "update"], false),
-            (&["alphacode", "serve"], false),
-            (&["alphacode", "acp"], false),
-            (&["alphacode", "--resume"], false),
-            (&["alphacode", "--resume", "abc"], false),
+            (&["megacode"], true),
+            (&["megacode", "--quiet"], false),
+            (&["megacode", "--no-update"], false),
+            (&["megacode", "update"], false),
+            (&["megacode", "serve"], false),
+            (&["megacode", "acp"], false),
+            (&["megacode", "--resume"], false),
+            (&["megacode", "--resume", "abc"], false),
         ];
 
         for (argv, expected_to_spawn) in cases {
@@ -862,14 +871,14 @@ mod tests {
     /// than being masked by a subcommand or resume that also matched.
     #[test]
     fn quiet_takes_precedence_in_the_reported_skip_reason() {
-        let args = parse_args(&["alphacode", "--quiet", "update"]);
+        let args = parse_args(&["megacode", "--quiet", "update"]);
         assert!(!should_spawn_background_update_check(&args));
         assert!(background_update_skip_reason(&args).contains("--quiet"));
     }
 
     #[test]
     fn hidden_spawn_hotkey_argument_is_global_and_preserves_canonical_text() {
-        let args = parse_args(&["alphacode", "--spawn-hotkey", "shift+cmd+'", "self-dev"]);
+        let args = parse_args(&["megacode", "--spawn-hotkey", "shift+cmd+'", "self-dev"]);
         assert_eq!(args.spawn_hotkey.as_deref(), Some("shift+cmd+'"));
         assert!(matches!(args.command, Some(Command::SelfDev { .. })));
     }

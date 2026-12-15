@@ -12,13 +12,13 @@
 fn observe_smoothness_frame(
     app: &App,
     terminal: &mut ratatui::Terminal<ratatui::backend::TestBackend>,
-    recorder: &mut crate::alphacode_tui_core::anchor_stability::AnchorStabilityRecorder,
+    recorder: &mut crate::megacode_tui_core::anchor_stability::AnchorStabilityRecorder,
 ) {
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, app))
         .expect("draw");
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
-    let frame = crate::alphacode_tui::tui::ui::smoothness_frame_from_buffer(
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let frame = crate::megacode_tui::tui::ui::smoothness_frame_from_buffer(
         terminal.backend().buffer(),
         layout.messages_area,
         app.scroll_offset,
@@ -33,7 +33,7 @@ fn observe_smoothness_frame(
 fn observe_smoothness_frame_text(
     app: &App,
     terminal: &mut ratatui::Terminal<ratatui::backend::TestBackend>,
-    recorder: &mut crate::alphacode_tui_core::anchor_stability::AnchorStabilityRecorder,
+    recorder: &mut crate::megacode_tui_core::anchor_stability::AnchorStabilityRecorder,
 ) -> String {
     observe_smoothness_frame(app, terminal, recorder);
     let buf = terminal.backend().buffer();
@@ -58,7 +58,7 @@ fn smoothness_benchmark_simulated_streaming_turn_stays_within_budget() {
         app.session.short_name = Some("test".to_string());
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         // 60 rows, not 32: the header grew when unconfigured providers became dim
         // rows (8101d1077), and at 32 rows the streamed turn no longer fit, so each
@@ -68,7 +68,7 @@ fn smoothness_benchmark_simulated_streaming_turn_stays_within_budget() {
         // it is actually measuring.
         let backend = ratatui::backend::TestBackend::new(100, 60);
         let mut terminal = ratatui::Terminal::new(backend).expect("terminal");
-        let mut recorder = crate::alphacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
+        let mut recorder = crate::megacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
 
         app.is_processing = true;
         app.status = ProcessingStatus::Streaming;
@@ -200,7 +200,7 @@ fn smoothness_plain_text_commit_preserves_the_live_viewport() {
     app.session.short_name = Some("test".to_string());
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.push_display_message(DisplayMessage::user(
         "Explain why smooth terminal streaming matters.".to_string(),
@@ -220,7 +220,7 @@ fn smoothness_plain_text_commit_preserves_the_live_viewport() {
 
     let backend = ratatui::backend::TestBackend::new(120, 40);
     let mut terminal = ratatui::Terminal::new(backend).expect("terminal");
-    let mut recorder = crate::alphacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
+    let mut recorder = crate::megacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
 
     // Settle the fully revealed live view before isolating the completion
     // transition. The committed assistant message should render identically;
@@ -279,7 +279,7 @@ fn smoothness_benchmark_mid_transcript_growth_settles_quickly() {
 
     let backend = ratatui::backend::TestBackend::new(100, 28);
     let mut terminal = ratatui::Terminal::new(backend).expect("terminal");
-    let mut recorder = crate::alphacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
+    let mut recorder = crate::megacode_tui_core::anchor_stability::AnchorStabilityRecorder::new();
 
     // Settle the initial view.
     for _ in 0..3 {
@@ -336,7 +336,7 @@ fn smoothness_benchmark_mid_transcript_growth_settles_quickly() {
 #[test]
 #[ignore = "explicit input latency measurement"]
 fn input_latency_benchmark() {
-    crate::alphacode_tui::tui::ui::prepare::with_preparation_caches_for_test(
+    crate::megacode_tui::tui::ui::prepare::with_preparation_caches_for_test(
         input_latency_benchmark_cached,
     );
 }
@@ -385,7 +385,7 @@ fn input_latency_benchmark_cached() {
         app.set_input_for_test(draft.clone());
         let mut terminal = ratatui::Terminal::new(TestBackend::new(120, 40)).expect("terminal");
         let cold = Instant::now();
-        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app)).expect("cold draw");
+        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app)).expect("cold draw");
         let cold_draw_ms = cold.elapsed().as_secs_f64() * 1000.0;
         let mut handlers = Vec::new();
         let mut draws = Vec::new();
@@ -396,7 +396,7 @@ fn input_latency_benchmark_cached() {
             app.handle_key_event(KeyEvent::new(code, KeyModifiers::NONE));
             let handled = started.elapsed();
             let draw_started = Instant::now();
-            terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app)).expect("draw");
+            terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app)).expect("draw");
             let draw_elapsed = draw_started.elapsed();
             let total = started.elapsed();
             if iteration >= 8 {
@@ -408,13 +408,13 @@ fn input_latency_benchmark_cached() {
         assert_eq!(app.cursor_pos, app.input().len(), "caret must stay at the tail");
         assert_eq!(app.input(), draft, "insert/backspace must restore the original draft");
         assert!(terminal.get_cursor_position().is_ok(), "frame must paint its cursor");
-        let phases = crate::alphacode_tui::tui::ui::debug_slow_frame_history(1);
+        let phases = crate::megacode_tui::tui::ui::debug_slow_frame_history(1);
         let final_draft_bytes = app.input().len();
         if mention {
             // A tall completion overlay can cover the transcript's title. Check
             // cache identity on a separate, unmeasured frame without the popup.
             app.set_input_for_test("ordinary draft".to_string());
-            terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app)).expect("validation draw");
+            terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app)).expect("validation draw");
         }
         let rendered = terminal.backend().buffer().content().iter().map(|cell| cell.symbol()).collect::<String>();
         assert!(rendered.contains(&format!("Message {}", messages - 1)), "{name} must paint its own transcript tail");

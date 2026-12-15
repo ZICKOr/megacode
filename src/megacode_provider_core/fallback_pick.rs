@@ -8,7 +8,7 @@
 //! It is intentionally provider-agnostic and side-effect free so it can be unit
 //! tested exhaustively and reused by both the local and remote TUI paths.
 
-use crate::alphacode_provider_core::{
+use crate::megacode_provider_core::{
     ModelRoute, ModelRouteApiMethod, model_route_provider_labels_match,
 };
 
@@ -383,10 +383,10 @@ mod tests {
         cost_micros: Option<u64>,
     ) -> ModelRoute {
         let mut route = route(model, provider, api_method, available);
-        route.cheapness = Some(crate::alphacode_provider_core::RouteCheapnessEstimate {
-            billing_kind: crate::alphacode_provider_core::RouteBillingKind::Metered,
-            source: crate::alphacode_provider_core::RouteCostSource::PublicApiPricing,
-            confidence: crate::alphacode_provider_core::RouteCostConfidence::High,
+        route.cheapness = Some(crate::megacode_provider_core::RouteCheapnessEstimate {
+            billing_kind: crate::megacode_provider_core::RouteBillingKind::Metered,
+            source: crate::megacode_provider_core::RouteCostSource::PublicApiPricing,
+            confidence: crate::megacode_provider_core::RouteCostConfidence::High,
             monthly_price_micros: None,
             input_price_per_mtok_micros: None,
             output_price_per_mtok_micros: None,

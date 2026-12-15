@@ -1,6 +1,6 @@
 use super::{SharedContext, SwarmMember, SwarmState, VersionedPlan, persist_swarm_state_for};
-use crate::alphacode_app_core::plan::PlanItem;
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::plan::PlanItem;
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -394,11 +394,11 @@ pub(super) async fn maybe_handle_swarm_write_command(
                                 .or_insert_with(VersionedPlan::new);
                             let merged_count =
                                 versioned_plan.items.len().saturating_add(items.len());
-                            if merged_count > crate::alphacode_plan::MAX_PLAN_ITEMS {
+                            if merged_count > crate::megacode_plan::MAX_PLAN_ITEMS {
                                 return Err(anyhow::anyhow!(
                                     "Plan approval would contain {} items, exceeding the per-swarm limit of {}",
                                     merged_count,
-                                    crate::alphacode_plan::MAX_PLAN_ITEMS
+                                    crate::megacode_plan::MAX_PLAN_ITEMS
                                 ));
                             }
                             versioned_plan.items.extend(items.clone());
@@ -564,13 +564,13 @@ struct DebugNodeSpec {
     priority: u8,
 }
 
-fn debug_specs(specs: Vec<DebugNodeSpec>) -> Vec<crate::alphacode_plan::dag::NodeSpec> {
+fn debug_specs(specs: Vec<DebugNodeSpec>) -> Vec<crate::megacode_plan::dag::NodeSpec> {
     specs
         .into_iter()
-        .map(|s| crate::alphacode_plan::dag::NodeSpec {
+        .map(|s| crate::megacode_plan::dag::NodeSpec {
             id: Some(s.id),
             content: s.content,
-            kind: crate::alphacode_plan::bridge::parse_kind(s.kind.as_deref()),
+            kind: crate::megacode_plan::bridge::parse_kind(s.kind.as_deref()),
             depends_on: s.depends_on,
             priority: s.priority,
         })
@@ -578,8 +578,8 @@ fn debug_specs(specs: Vec<DebugNodeSpec>) -> Vec<crate::alphacode_plan::dag::Nod
 }
 
 async fn handle_debug_graph_op(arg: &str, ctx: &DebugSwarmWriteContext<'_>) -> String {
-    use crate::alphacode_plan::bridge::{apply_task_graph, to_task_graph};
-    use crate::alphacode_plan::dag;
+    use crate::megacode_plan::bridge::{apply_task_graph, to_task_graph};
+    use crate::megacode_plan::dag;
 
     fn fail(msg: impl std::fmt::Display) -> String {
         serde_json::json!({"ok": false, "error": msg.to_string()}).to_string()
@@ -721,17 +721,17 @@ mod tests {
     impl Drop for EnvGuard {
         fn drop(&mut self) {
             if let Some(value) = self.runtime.take() {
-                crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", value);
+                crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", value);
             } else {
-                crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+                crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
             }
         }
     }
 
     fn isolated_runtime(dir: &tempfile::TempDir) -> EnvGuard {
         let lock = crate::storage::lock_test_env();
-        let runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", dir.path());
+        let runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", dir.path());
         EnvGuard {
             _lock: lock,
             runtime,

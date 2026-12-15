@@ -69,9 +69,9 @@ function isPlaceholderChatTitle(title: string | undefined, id: string, workingDi
     trimmed === 'MegaCode Companion' ||
     trimmed === 'MegaCode chat' ||
     trimmed === 'MegaCode Chat' ||
-    trimmed === 'AlphaCode Companion' ||
-    trimmed === 'AlphaCode chat' ||
-    trimmed === 'AlphaCode Chat' ||
+    trimmed === 'MegaCode Companion' ||
+    trimmed === 'MegaCode chat' ||
+    trimmed === 'MegaCode Chat' ||
     trimmed === 'New Chat' ||
     trimmed === 'Conversation' ||
     trimmed === 'Saved Chat' ||
@@ -83,7 +83,7 @@ function isPlaceholderChatTitle(title: string | undefined, id: string, workingDi
   ) {
     return true;
   }
-  if (/^(?:.+ · )?(?:New Chat|AlphaCode Chat|New Conversation)$/i.test(trimmed)) {
+  if (/^(?:.+ · )?(?:New Chat|MegaCode Chat|New Conversation)$/i.test(trimmed)) {
     return true;
   }
   const rawUuid = id.replace(/^session_/i, '');
@@ -176,7 +176,7 @@ function parseProviderConnectionBanner(detail?: string) {
         l &&
         !OAUTH_URL_RE.test(l) &&
         !l.includes('--no-browser') &&
-        !l.includes('alphacode desktop app is not required') &&
+        !l.includes('megacode desktop app is not required') &&
         !l.includes('will prompt for the callback URL instead'),
     );
   const summary =
@@ -247,6 +247,7 @@ export default function App() {
   const [commandInput, setCommandInput] = useState<InputRequest | null>(null);
   const [rewindSessionId, setRewindSessionId] = useState<string>();
   const [sessionActionError, setSessionActionError] = useState('');
+  const [sessionActionNotice, setSessionActionNotice] = useState('');
   const [compacting, setCompacting] = useState(false);
   const compactPending = useRef(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -269,15 +270,15 @@ export default function App() {
           confirmDiscard: () => window.confirm(isAr
             ? 'هل تريد إغلاق النافذة وتجاهل تعديلات الملف غير المحفوظة؟'
             : 'Close this window and discard your unsaved file edits?'),
-          flushDrafts: () => { window.dispatchEvent(new Event('alphacode:flush-drafts')); },
+          flushDrafts: () => { window.dispatchEvent(new Event('megacode:flush-drafts')); },
           postMessage: message => ipc.postMessage(message),
         });
       } catch (error) {
         console.error('Could not prepare the desktop window to close:', error);
       }
     };
-    window.addEventListener('alphacode:request-close', requestClose);
-    return () => window.removeEventListener('alphacode:request-close', requestClose);
+    window.addEventListener('megacode:request-close', requestClose);
+    return () => window.removeEventListener('megacode:request-close', requestClose);
   }, [isAr]);
 
   useEffect(() => {
@@ -301,8 +302,8 @@ export default function App() {
       setSelectedExplorerFile({ path, workingDir });
       setActiveTab('explorer');
     };
-    window.addEventListener('alphacode:open-workspace-file', openFile);
-    return () => window.removeEventListener('alphacode:open-workspace-file', openFile);
+    window.addEventListener('megacode:open-workspace-file', openFile);
+    return () => window.removeEventListener('megacode:open-workspace-file', openFile);
   }, [workingDir, isAr, setActiveTab]);
   const streamingMsgIdRef = useRef<string | null>(null);
 
@@ -945,13 +946,35 @@ export default function App() {
         void handleNewChat();
         return true;
       }
+      if (!images?.length && content.trim().toLowerCase() === '/update') {
+        setSessionActionError('');
+        setSessionActionNotice(isAr ? 'جارٍ التحقق من التحديثات…' : 'Checking for updates…');
+        void bridge.executeSlashCommand('/update')
+          .then(result => {
+            if (!result.ok) {
+              setSessionActionNotice('');
+              setSessionActionError(result.error || 'Update failed');
+              return;
+            }
+            setSessionActionNotice(
+              typeof result.data === 'string'
+                ? result.data
+                : (isAr ? 'اكتمل التحديث.' : 'Update complete.'),
+            );
+          })
+          .catch(error => {
+            setSessionActionNotice('');
+            setSessionActionError(error instanceof Error ? error.message : String(error));
+          });
+        return true;
+      }
       const modelCmdMatch = content.trim().match(/^\/model(?:\s+(.+))?$/i);
       if (modelCmdMatch) {
         const requested = modelCmdMatch[1]?.trim();
         if (requested) {
           void bridge.switchModel(requested).catch(error => setSessionActionError(String(error)));
         } else {
-          window.dispatchEvent(new CustomEvent('alphacode:open-model-picker'));
+          window.dispatchEvent(new CustomEvent('megacode:open-model-picker'));
         }
         return true;
       }
@@ -976,7 +999,7 @@ export default function App() {
       bridge.sendMessage(content, model, effort, images);
       return true;
     },
-    [chats, createChat, handleNewChat, workingDir],
+    [chats, createChat, handleNewChat, isAr, workingDir],
   );
 
   const handleStop = useCallback(() => {
@@ -1134,6 +1157,13 @@ export default function App() {
         <div className="ac-inline-error">
           <span role="alert">{newChatError}</span>
           <button type="button" onClick={() => setNewChatError('')}>{isAr ? 'إغلاق' : 'Dismiss'}</button>
+        </div>
+      )}
+
+      {sessionActionNotice && (
+        <div className="ac-inline-error" style={{ background: 'var(--ac-gold-soft)', borderBlockEndColor: 'var(--ac-border-glow)' }}>
+          <span role="status">{sessionActionNotice}</span>
+          <button type="button" onClick={() => setSessionActionNotice('')}>{isAr ? 'إغلاق' : 'Dismiss'}</button>
         </div>
       )}
 
@@ -1318,7 +1348,7 @@ export default function App() {
                 onDirtyChange={setFileDirty}
                 onAskAgent={filePath => {
                   setActiveTab('chat');
-                  window.dispatchEvent(new CustomEvent('alphacode:prefill-prompt', {
+                  window.dispatchEvent(new CustomEvent('megacode:prefill-prompt', {
                     detail: { prompt: isAr ? `اشرح الملف @${filePath}` : `Explain @${filePath}`, focus: true, append: true },
                   }));
                 }}
@@ -1334,7 +1364,7 @@ export default function App() {
                   active={activeTab === 'recon'}
                   onAddToChat={prompt => {
                     setActiveTab('chat');
-                    window.dispatchEvent(new CustomEvent('alphacode:prefill-prompt', {
+                    window.dispatchEvent(new CustomEvent('megacode:prefill-prompt', {
                       detail: { prompt, focus: true, append: true },
                     }));
                   }}

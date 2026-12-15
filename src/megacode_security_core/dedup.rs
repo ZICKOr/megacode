@@ -35,7 +35,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-use crate::alphacode_security_core::finding::{Finding, VulnerabilityClass};
+use crate::megacode_security_core::finding::{Finding, VulnerabilityClass};
 
 /// The security invariant a finding claims was broken.
 ///
@@ -531,7 +531,7 @@ impl Deduplicator {
                 continue;
             };
             finding.duplicate_status =
-                Some(crate::alphacode_security_core::finding::DuplicateStatus {
+                Some(crate::megacode_security_core::finding::DuplicateStatus {
                     is_duplicate: finding.id != group.primary_finding_id,
                     duplicate_of: (finding.id != group.primary_finding_id)
                         .then(|| group.primary_finding_id.clone()),

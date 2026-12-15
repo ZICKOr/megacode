@@ -3,10 +3,10 @@ use super::{
     ClientConnectionInfo, SessionInterruptQueues, SwarmEvent, SwarmEventType, SwarmMember,
     fanout_session_event, queue_soft_interrupt_for_session, record_swarm_event, truncate_detail,
 };
-use crate::alphacode_agent_runtime::SoftInterruptSource;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::protocol::{CommDeliveryMode, NotificationType, ServerEvent};
-use crate::alphacode_swarm_core::ChannelIndex;
+use crate::megacode_agent_runtime::SoftInterruptSource;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::protocol::{CommDeliveryMode, NotificationType, ServerEvent};
+use crate::megacode_swarm_core::ChannelIndex;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::{Mutex, RwLock, broadcast, mpsc};
@@ -278,7 +278,7 @@ pub(super) async fn handle_comm_message(
             }
             if known_member_ids.contains(session_id) {
                 let from_label = friendly_name.clone().unwrap_or_else(|| {
-                    crate::alphacode_swarm_core::short_session_id(&from_session).to_string()
+                    crate::megacode_swarm_core::short_session_id(&from_session).to_string()
                 });
                 let scope_label = match (scope, channel.as_deref()) {
                     ("channel", Some(channel_name)) => format!("#{}", channel_name),

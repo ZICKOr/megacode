@@ -1,7 +1,7 @@
 //! GUI <-> TUI consistency invariants for the shared session/render types.
 //!
 //! Both user surfaces are built on the same types from
-//! `alphacode_session_types`, but they consume them differently:
+//! `megacode_session_types`, but they consume them differently:
 //!
 //! - The TUI holds the Rust values directly (the session picker stores a
 //!   `SessionStatus`; remote server events carry `RenderedImage` values
@@ -20,7 +20,7 @@
 //!
 //! Run with: `cargo test --test ui_consistency`
 
-use alphacode::alphacode_session_types::{
+use megacode::megacode_session_types::{
     RenderedImage, RenderedImageAnchor, RenderedImageSource, SessionStatus,
 };
 

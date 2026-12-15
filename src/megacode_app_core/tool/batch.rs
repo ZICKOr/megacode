@@ -1,6 +1,6 @@
 use super::{Registry, Tool, ToolContext, ToolExecutionClass, ToolOutput};
-use crate::alphacode_app_core::bus::{BatchSubcallProgress, BatchSubcallState};
-use crate::alphacode_app_core::message::ToolCall;
+use crate::megacode_app_core::bus::{BatchSubcallProgress, BatchSubcallState};
+use crate::megacode_app_core::message::ToolCall;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -453,7 +453,7 @@ impl Tool for BatchTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tool_core::{ToolContext, ToolExecutionMode};
+    use crate::megacode_tool_core::{ToolContext, ToolExecutionMode};
     use async_trait::async_trait;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};

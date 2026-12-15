@@ -1,11 +1,11 @@
-# AlphaCode configuration example.
+# MegaCode configuration example.
 #
-# Copy this file to ~/.alphacode/config.toml, or use ALPHACODE_HOME
-# to choose the directory. Leave provider selection to `alphacode login`.
+# Copy this file to ~/.megacode/config.toml, or use MEGACODE_HOME
+# to choose the directory. Leave provider selection to `megacode login`.
 #
 # Every section and key below exists in the binary's config schema
-# (src/alphacode_base/config.rs `Config`, with the section types in
-# src/alphacode_config_types/). Values shown are the shipped defaults
+# (src/megacode_base/config.rs `Config`, with the section types in
+# src/megacode_config_types/). Values shown are the shipped defaults
 # or safe placeholders — uncomment and edit only what you want to change.
 # Unknown keys are ignored, and every key is optional.
 

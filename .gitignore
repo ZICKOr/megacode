@@ -45,10 +45,10 @@ dist/
 scripts/.[a-zA-Z0-9_-]*.ps1
 scripts/.tui-lag-smoke*
 
-# Local dev artifacts (alphacode runtime state, agent session dump,
+# Local dev artifacts (megacode runtime state, agent session dump,
 # scratch search helpers). These are produced by daily use of the
 # editor; they must not be committed.
-.alphacode/
+.megacode/
 .megacode/
 *.env
 freellmapi-keys.json

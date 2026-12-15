@@ -29,7 +29,7 @@ pub fn recover_crashed_sessions_by_ids(session_ids: &[String]) -> Result<Vec<Str
 }
 
 fn recover_crashed_sessions_for_allowed_ids(allowed_ids: &HashSet<String>) -> Result<Vec<String>> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         return Ok(Vec::new());
     }
@@ -66,7 +66,7 @@ fn recover_crashed_sessions_for_allowed_ids(allowed_ids: &HashSet<String>) -> Re
 }
 
 fn recover_crashed_sessions_matching(allowed_ids: Option<&HashSet<String>>) -> Result<Vec<String>> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         return Ok(Vec::new());
     }
@@ -202,7 +202,7 @@ pub struct CrashedSessionsInfo {
 /// Returns info about crashed sessions within the crash window (60 seconds),
 /// excluding any that have already been recovered.
 pub fn detect_crashed_sessions() -> Result<Option<CrashedSessionsInfo>> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         return Ok(None);
     }
@@ -300,7 +300,7 @@ impl SessionHeader {
 
 /// Find recent crashed sessions for showing resume hints.
 ///
-/// Uses a fast O(n) scan of `~/.alphacode/active_pids/` (typically 0-5 files)
+/// Uses a fast O(n) scan of `~/.megacode/active_pids/` (typically 0-5 files)
 /// instead of scanning the full sessions directory (tens of thousands).
 /// Each file in active_pids/ contains a PID; if that PID is dead, the
 /// session crashed. We then load only those specific session files.
@@ -383,7 +383,7 @@ fn find_crashed_via_pid_files() -> Option<Vec<(String, String)>> {
 /// Legacy fallback: scan the full sessions directory.
 /// Used only on the first launch after upgrading to the active_pids system.
 fn find_crashed_legacy_scan() -> Vec<(String, String)> {
-    let sessions_dir = match storage::alphacode_dir() {
+    let sessions_dir = match storage::megacode_dir() {
         Ok(d) => d.join("sessions"),
         Err(_) => return Vec::new(),
     };
@@ -503,7 +503,7 @@ pub(super) fn is_pid_running(pid: u32) -> bool {
 // ---------------------------------------------------------------------------
 // Active PID tracking
 // ---------------------------------------------------------------------------
-// Lightweight files in ~/.alphacode/active_pids/<session_id> containing the PID.
+// Lightweight files in ~/.megacode/active_pids/<session_id> containing the PID.
 // Written on mark_active(), removed on mark_closed()/mark_crashed().
 // On startup we only need to scan this tiny directory (usually 0-5 files)
 // instead of the entire sessions/ directory (tens of thousands of files).
@@ -530,13 +530,13 @@ fn session_matches_resume_title(session: &Session, normalized_query: &str) -> bo
 /// snapshot (`imported_<tool>_<id>`) if one already exists on disk.
 ///
 /// External CLI sessions (OpenCode, Codex, Claude Code) are imported into the
-/// alphacode store under a stable `imported_<tool>_<provider_id>` stem. Resuming the
+/// megacode store under a stable `imported_<tool>_<provider_id>` stem. Resuming the
 /// full imported id always works, but a *bare* provider id (e.g. the OpenCode
 /// `ses_...` shown in the resume picker / reload handoff) previously only
 /// resolved by re-importing from the external tool's own storage. Once the user
 /// removed or reinstalled that tool, the re-import failed and resume hard-exited
 /// with "No session found matching 'ses_...'" even though the imported snapshot
-/// was still sitting in `~/.alphacode/sessions` (issue #336).
+/// was still sitting in `~/.megacode/sessions` (issue #336).
 ///
 /// Pi sessions are intentionally excluded: their imported id is a hash of the
 /// session *path*, not the provider id, so there is no bare-id mapping.
@@ -587,7 +587,7 @@ pub fn find_session_by_name_or_id(name_or_id: &str) -> Result<String> {
     }
 
     // Otherwise, search for a session with matching short name or title.
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         anyhow::bail!("No sessions found");
     }
@@ -658,7 +658,7 @@ fn working_dirs_match(a: &std::path::Path, b: &std::path::Path) -> bool {
 /// Find the most recently updated non-debug session matching `working_dir`,
 /// falling back to the most recent non-debug session overall if none match.
 pub fn find_latest_session_for_dir(working_dir: Option<&std::path::Path>) -> Result<String> {
-    let sessions_dir = storage::alphacode_dir()?.join("sessions");
+    let sessions_dir = storage::megacode_dir()?.join("sessions");
     if !sessions_dir.exists() {
         anyhow::bail!("No sessions found");
     }
@@ -726,7 +726,7 @@ mod batch_crash_tests {
     fn find_session_by_name_or_id_matches_custom_title() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let session_id = "session_renamecli_1770000000000";
         let mut session = Session::create_with_id(
@@ -747,14 +747,14 @@ mod batch_crash_tests {
             session_id
         );
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 
     #[test]
     fn find_session_by_name_or_id_accepts_imported_session_ids() -> anyhow::Result<()> {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir()?;
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let imported_id = "imported_codex_test_resume";
         let mut session =
@@ -765,7 +765,7 @@ mod batch_crash_tests {
         let resolved = find_session_by_name_or_id(imported_id)?;
         assert_eq!(resolved, imported_id);
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
         Ok(())
     }
 
@@ -778,7 +778,7 @@ mod batch_crash_tests {
     -> anyhow::Result<()> {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir()?;
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         let provider_id = "ses_2c72f8f4cffee6Qh7GId7D81Se";
         let imported_id = crate::import::imported_opencode_session_id(provider_id);
@@ -792,12 +792,12 @@ mod batch_crash_tests {
         session.provider_key = Some("opencode".to_string());
         session.save()?;
 
-        // No external OpenCode store exists under ALPHACODE_HOME/external, so the only
+        // No external OpenCode store exists under MEGACODE_HOME/external, so the only
         // way to resolve the bare id is via the local imported snapshot.
         let resolved = find_session_by_name_or_id(provider_id)?;
         assert_eq!(resolved, imported_id);
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
         Ok(())
     }
 
@@ -807,13 +807,13 @@ mod batch_crash_tests {
     fn find_session_by_name_or_id_bare_id_without_snapshot_still_errors() -> anyhow::Result<()> {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir()?;
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         std::fs::create_dir_all(temp.path().join("sessions"))?;
 
         let err = find_session_by_name_or_id("ses_does_not_exist_anywhere");
         assert!(err.is_err(), "expected unknown bare id to error");
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
         Ok(())
     }
 }

@@ -32,7 +32,7 @@ fn sanitize_file_component(value: &str) -> String {
 }
 
 fn trace_dir() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("reload-traces"))
+    Ok(crate::storage::megacode_dir()?.join("reload-traces"))
 }
 
 pub(super) fn trace_path(reload_id: &str) -> Result<std::path::PathBuf> {
@@ -155,8 +155,8 @@ mod tests {
     fn record_value_appends_jsonl_trace_event() -> anyhow::Result<()> {
         let _guard = crate::storage::lock_test_env();
         let temp_home = tempfile::TempDir::new()?;
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
         record_value(
             "reload/id:with/slashes",
@@ -178,9 +178,9 @@ mod tests {
         assert_eq!(event["schema_version"], 1);
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
         Ok(())
     }
@@ -189,8 +189,8 @@ mod tests {
     fn record_value_stops_appending_past_size_cap() -> anyhow::Result<()> {
         let _guard = crate::storage::lock_test_env();
         let temp_home = tempfile::TempDir::new()?;
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
         let reload_id = "reload-cap-test";
         let path = trace_path(reload_id)?;
@@ -210,9 +210,9 @@ mod tests {
         );
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
         Ok(())
     }

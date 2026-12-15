@@ -167,7 +167,7 @@ impl App {
             self.ensure_provider_messages_hydrated();
             self.messages.push(message.clone());
         }
-        if self.is_remote || !self.provider.uses_alphacode_compaction() {
+        if self.is_remote || !self.provider.uses_megacode_compaction() {
             return;
         }
         let compaction = self.registry.compaction();
@@ -200,7 +200,7 @@ impl App {
 
     pub(super) fn reseed_compaction_from_provider_messages(&mut self) {
         if self.is_remote
-            || (!self.provider.uses_alphacode_compaction() && self.session.compaction.is_none())
+            || (!self.provider.uses_megacode_compaction() && self.session.compaction.is_none())
         {
             return;
         }
@@ -297,7 +297,7 @@ impl App {
             Ok(mut manager) => {
                 let discarded_oversized_native =
                     manager.discard_oversized_openai_native_compaction();
-                if self.provider.uses_alphacode_compaction() {
+                if self.provider.uses_megacode_compaction() {
                     let action = manager
                         .ensure_context_fits(&base_messages, self.provider.clone())
                         .await;
@@ -783,7 +783,7 @@ impl App {
         self.tool_output_scan_index = self.local_transcript_message_count();
 
         if repaired > 0 {
-            crate::alphacode_app_core::agent::note_missing_tool_output_repairs(repaired);
+            crate::megacode_app_core::agent::note_missing_tool_output_repairs(repaired);
             self.reseed_compaction_from_provider_messages();
             if let Err(e) = self.session.save() {
                 crate::logging::warn(&format!("Failed to save session: {e}"));
@@ -888,7 +888,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::message::ToolCall;
+    use crate::megacode_tui::message::ToolCall;
 
     #[test]
     fn experimental_feature_key_marks_swarm_spawn_actions() {

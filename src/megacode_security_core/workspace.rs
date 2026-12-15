@@ -447,7 +447,7 @@ mod tests {
 
     fn temp_workspace() -> Workspace {
         let dir = tempfile::Builder::new()
-            .prefix("alphacode-ws-")
+            .prefix("megacode-ws-")
             .tempdir()
             .expect("temp dir");
         let ws = Workspace::open(dir.path()).expect("open workspace");

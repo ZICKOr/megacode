@@ -1,4 +1,4 @@
-//! Bundled skills that ship inside the compiled alphacode binary.
+//! Bundled skills that ship inside the compiled megacode binary.
 //!
 //! Each bundled skill lives as a directory tree of `SKILL.md` files
 //! committed under `bundled_skills/<skill>/...`. The top-level
@@ -22,7 +22,7 @@
 //! `build.rs::configure_bundled_skills` now runs
 //! `scripts/bundled_skills_manifest.py` (which reads the manifest table in this
 //! file so the mapping, ordering and reference keys stay exactly as authored),
-//! deflates the packed result, and exposes it as `ALPHACODE_BUNDLED_SKILLS_BYTES`.
+//! deflates the packed result, and exposes it as `MEGACODE_BUNDLED_SKILLS_BYTES`.
 //! [`BUNDLED_SKILLS`] decodes that blob once on first use and hands back the
 //! same `&'static str` bodies callers always had — so the served skill text is
 //! byte-for-byte unchanged while the shipped image contains no plaintext
@@ -54,7 +54,7 @@ pub(super) struct BundledSkill {
 }
 
 /// Compressed corpus produced by `build.rs::configure_bundled_skills`.
-static PACKED: &[u8] = include_bytes!(env!("ALPHACODE_BUNDLED_SKILLS_BYTES"));
+static PACKED: &[u8] = include_bytes!(env!("MEGACODE_BUNDLED_SKILLS_BYTES"));
 
 const MAGIC: &[u8; 8] = b"ACSKILL1";
 

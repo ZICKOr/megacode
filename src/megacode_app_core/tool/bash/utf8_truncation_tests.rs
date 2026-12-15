@@ -137,11 +137,11 @@ async fn timed_handoff_keeps_result_and_wakes_agent() {
             .expect("task remains available");
         if !matches!(
             status.status,
-            crate::alphacode_app_core::bus::BackgroundTaskStatus::Running
+            crate::megacode_app_core::bus::BackgroundTaskStatus::Running
         ) {
             assert!(matches!(
                 status.status,
-                crate::alphacode_app_core::bus::BackgroundTaskStatus::Completed
+                crate::megacode_app_core::bus::BackgroundTaskStatus::Completed
             ));
             let path = output.metadata.as_ref().unwrap()["output_file"]
                 .as_str()
@@ -181,13 +181,13 @@ async fn windows_shell_captures_python_output_as_utf8() {
 #[test]
 fn windows_store_bash_alias_is_not_treated_as_git_bash() {
     use std::path::Path;
-    assert!(crate::alphacode_base::platform::is_wsl_bash_shim(
-        Path::new(r"C:\Users\runner\AppData\Local\Microsoft\WindowsApps\bash.exe")
-    ));
-    assert!(crate::alphacode_base::platform::is_wsl_bash_shim(
-        Path::new(r"C:\Windows\System32\bash.exe")
-    ));
-    assert!(!crate::alphacode_base::platform::is_wsl_bash_shim(
+    assert!(crate::megacode_base::platform::is_wsl_bash_shim(Path::new(
+        r"C:\Users\runner\AppData\Local\Microsoft\WindowsApps\bash.exe"
+    )));
+    assert!(crate::megacode_base::platform::is_wsl_bash_shim(Path::new(
+        r"C:\Windows\System32\bash.exe"
+    )));
+    assert!(!crate::megacode_base::platform::is_wsl_bash_shim(
         Path::new(r"C:\Program Files\Git\bin\bash.exe")
     ));
 }
@@ -391,7 +391,7 @@ fn auto_background_policy_is_conservative() {
     assert!(default_idle <= Duration::from_millis(DEFAULT_AUTO_BACKGROUND_IDLE_MS));
 
     for command in [
-        "alphacode auto-poke --once",
+        "megacode auto-poke --once",
         "tail -f /tmp/a.log",
         "docker logs -f api",
         "cargo watch -x test",
@@ -535,7 +535,7 @@ async fn build_shell_command_uses_cmd_and_executes_command() {
     );
 
     let probe_path = std::env::temp_dir().join(format!(
-        "alphacode-cmd-quoting-probe-{}.cmd",
+        "megacode-cmd-quoting-probe-{}.cmd",
         std::process::id()
     ));
     std::fs::write(
@@ -573,13 +573,13 @@ async fn build_shell_command_uses_cmd_and_executes_command() {
 #[cfg(unix)]
 #[tokio::test]
 async fn build_shell_command_uses_disk_backed_scratch_directory() {
-    // The scratch dir is resolved from the alphacode home directory, which
+    // The scratch dir is resolved from the megacode home directory, which
     // concurrent tests repoint and tear down. Without this lock another
     // test can delete the scratch tree between creation and the assertion
     // below, which fails on a path that the shell itself just used.
     let _env_guard = crate::storage::lock_test_env();
-    let expected = super::tool_scratch_dir().expect("alphacode scratch directory");
-    let output = build_shell_command("printf '%s\\n%s\\n' \"$TMPDIR\" \"$ALPHACODE_SCRATCH_DIR\"")
+    let expected = super::tool_scratch_dir().expect("megacode scratch directory");
+    let output = build_shell_command("printf '%s\\n%s\\n' \"$TMPDIR\" \"$MEGACODE_SCRATCH_DIR\"")
         .output()
         .await
         .expect("run bash command");

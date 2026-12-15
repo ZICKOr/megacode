@@ -280,7 +280,7 @@ impl App {
             let current_session_id = super::super::commands::active_session_id(self);
             let mut names = Vec::with_capacity(targets.len());
             for target in targets {
-                let ResumeTarget::AlphacodeSession { session_id } = target else {
+                let ResumeTarget::MegacodeSession { session_id } = target else {
                     continue;
                 };
                 let queue_position = catchup_queue_position(&current_session_id, session_id);
@@ -315,7 +315,7 @@ impl App {
         }
 
         let default_cwd = std::env::current_dir().unwrap_or_default();
-        let socket = std::env::var("ALPHACODE_SOCKET").ok();
+        let socket = std::env::var("MEGACODE_SOCKET").ok();
         let mut spawned = 0usize;
         let mut failed = Vec::new();
         let mut names = Vec::with_capacity(targets.len());
@@ -333,7 +333,7 @@ impl App {
             }
 
             let name = match target {
-                ResumeTarget::AlphacodeSession { session_id } => {
+                ResumeTarget::MegacodeSession { session_id } => {
                     crate::id::extract_session_name(session_id)
                         .map(|s| s.to_string())
                         .unwrap_or_else(|| session_id.to_string())
@@ -341,13 +341,13 @@ impl App {
                 ResumeTarget::ClaudeCodeSession { session_id, .. } => {
                     format!(
                         "Claude Code {}",
-                        crate::alphacode_core::util::truncate_str(session_id, 8)
+                        crate::megacode_core::util::truncate_str(session_id, 8)
                     )
                 }
                 ResumeTarget::CodexSession { session_id, .. } => {
                     format!(
                         "Codex {}",
-                        crate::alphacode_core::util::truncate_str(session_id, 8)
+                        crate::megacode_core::util::truncate_str(session_id, 8)
                     )
                 }
                 ResumeTarget::PiSession { session_path } => std::path::Path::new(session_path)
@@ -358,17 +358,17 @@ impl App {
                 ResumeTarget::OpenCodeSession { session_id, .. } => {
                     format!(
                         "OpenCode {}",
-                        crate::alphacode_core::util::truncate_str(session_id, 8)
+                        crate::megacode_core::util::truncate_str(session_id, 8)
                     )
                 }
                 ResumeTarget::CursorSession { session_id, .. } => {
                     format!(
                         "Cursor {}",
-                        crate::alphacode_core::util::truncate_str(session_id, 8)
+                        crate::megacode_core::util::truncate_str(session_id, 8)
                     )
                 }
             };
-            let resolved_target = match crate::import::resolve_resume_target_to_alphacode(target) {
+            let resolved_target = match crate::import::resolve_resume_target_to_megacode(target) {
                 Ok(target) => target,
                 Err(err) => {
                     failed.push(format!("failed to import {}: {}", name, err));
@@ -382,12 +382,12 @@ impl App {
                     names.push(name);
                 }
                 Ok(false) | Err(_) => {
-                    // No terminal emulator could be spawned. For a single alphacode
+                    // No terminal emulator could be spawned. For a single megacode
                     // session, fall back to resuming in the current terminal
                     // instead of dead-ending with a manual command (issue #203).
                     if targets.len() == 1
                         && spawned == 0
-                        && matches!(resolved_target, ResumeTarget::AlphacodeSession { .. })
+                        && matches!(resolved_target, ResumeTarget::MegacodeSession { .. })
                     {
                         self.handle_session_picker_current_terminal_selection(
                             std::slice::from_ref(target),
@@ -449,7 +449,7 @@ impl App {
         };
 
         let name = match target {
-            ResumeTarget::AlphacodeSession { session_id } => {
+            ResumeTarget::MegacodeSession { session_id } => {
                 crate::id::extract_session_name(session_id)
                     .map(|s| s.to_string())
                     .unwrap_or_else(|| session_id.to_string())
@@ -457,13 +457,13 @@ impl App {
             ResumeTarget::ClaudeCodeSession { session_id, .. } => {
                 format!(
                     "Claude Code {}",
-                    crate::alphacode_core::util::truncate_str(session_id, 8)
+                    crate::megacode_core::util::truncate_str(session_id, 8)
                 )
             }
             ResumeTarget::CodexSession { session_id, .. } => {
                 format!(
                     "Codex {}",
-                    crate::alphacode_core::util::truncate_str(session_id, 8)
+                    crate::megacode_core::util::truncate_str(session_id, 8)
                 )
             }
             ResumeTarget::PiSession { session_path } => std::path::Path::new(session_path)
@@ -474,18 +474,18 @@ impl App {
             ResumeTarget::OpenCodeSession { session_id, .. } => {
                 format!(
                     "OpenCode {}",
-                    crate::alphacode_core::util::truncate_str(session_id, 8)
+                    crate::megacode_core::util::truncate_str(session_id, 8)
                 )
             }
             ResumeTarget::CursorSession { session_id, .. } => {
                 format!(
                     "Cursor {}",
-                    crate::alphacode_core::util::truncate_str(session_id, 8)
+                    crate::megacode_core::util::truncate_str(session_id, 8)
                 )
             }
         };
 
-        let resolved_target = match crate::import::resolve_resume_target_to_alphacode(target) {
+        let resolved_target = match crate::import::resolve_resume_target_to_megacode(target) {
             Ok(target) => target,
             Err(err) => {
                 self.push_display_message(DisplayMessage::error(format!(
@@ -496,7 +496,7 @@ impl App {
             }
         };
 
-        let ResumeTarget::AlphacodeSession { session_id } = resolved_target else {
+        let ResumeTarget::MegacodeSession { session_id } = resolved_target else {
             self.push_display_message(DisplayMessage::error(format!(
                 "Cannot resume {} in the current terminal.",
                 name
@@ -535,7 +535,7 @@ impl App {
             ));
             return false;
         };
-        let display_id = crate::alphacode_core::util::truncate_str(session_id, 8);
+        let display_id = crate::megacode_core::util::truncate_str(session_id, 8);
         self.set_status_notice(format!("Preparing Claude takeover → {display_id}"));
 
         let resolved = match crate::import::take_over_live_claude_session(target) {
@@ -548,9 +548,9 @@ impl App {
                 return false;
             }
         };
-        let ResumeTarget::AlphacodeSession { session_id } = resolved else {
+        let ResumeTarget::MegacodeSession { session_id } = resolved else {
             self.push_display_message(DisplayMessage::error(
-                "Claude takeover did not produce a Alphacode session.",
+                "Claude takeover did not produce a Megacode session.",
             ));
             return false;
         };
@@ -591,7 +591,7 @@ impl App {
 
         let exe = launch_client_executable();
         let cwd = std::env::current_dir().unwrap_or_default();
-        let socket = std::env::var("ALPHACODE_SOCKET").ok();
+        let socket = std::env::var("MEGACODE_SOCKET").ok();
         let mut spawned = 0usize;
         let mut failed = Vec::new();
 
@@ -621,7 +621,7 @@ impl App {
         // in the current terminal instead of forcing a manual command (#203).
         if spawned == 0 && recovered.len() == 1 && failed.len() == 1 {
             self.handle_session_picker_current_terminal_selection(&[
-                ResumeTarget::AlphacodeSession {
+                ResumeTarget::MegacodeSession {
                     session_id: recovered[0].clone(),
                 },
             ]);
@@ -636,7 +636,7 @@ impl App {
         } else if spawned > 0 {
             let manual: Vec<String> = failed
                 .iter()
-                .map(|id| format!("  alphacode --resume {}", id))
+                .map(|id| format!("  megacode --resume {}", id))
                 .collect();
             self.push_display_message(DisplayMessage::system(format!(
                 "Restored {} session(s) in new windows. {} failed:\n{}",
@@ -647,7 +647,7 @@ impl App {
         } else {
             let manual: Vec<String> = recovered
                 .iter()
-                .map(|id| format!("  alphacode --resume {}", id))
+                .map(|id| format!("  megacode --resume {}", id))
                 .collect();
             self.push_display_message(DisplayMessage::system(format!(
                 "No terminal found. Resume manually:\n{}",

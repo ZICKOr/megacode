@@ -33,9 +33,9 @@ pub(super) fn render_gmail_draft_card(
     let metadata_style = Style::default().fg(dim_color());
     let body_style = Style::default();
     let border_style = if is_error {
-        Style::default().fg(crate::alphacode_tui_style::theme::error_color())
+        Style::default().fg(crate::megacode_tui_style::theme::error_color())
     } else {
-        Style::default().fg(crate::alphacode_tui_style::theme::warning_color())
+        Style::default().fg(crate::megacode_tui_style::theme::warning_color())
     };
 
     let to = tool
@@ -365,7 +365,7 @@ pub(super) fn render_discovery_card(
             push_compact_discovery_kv(
                 &mut content,
                 "review",
-                "Alphacode maintainers only; not approval or availability",
+                "Megacode maintainers only; not approval or availability",
                 block_width,
                 label_style,
                 muted_style,

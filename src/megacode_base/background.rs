@@ -211,7 +211,7 @@ impl BackgroundTaskManager {
     /// process image that no longer exists, so no future can ever finalize it.
     ///
     /// Rules, deliberately conservative because the task dir is shared by
-    /// every alphacode process on the machine:
+    /// every megacode process on the machine:
     /// - Terminal, detached, or pid-bearing files are never orphans here
     ///   (detached reconciliation is `finalize_detached_status_if_needed`).
     /// - Files owned by this exact process image are never orphans: the
@@ -616,7 +616,7 @@ impl BackgroundTaskManager {
         &self,
         tool_name: &str,
         session_id: &str,
-        handle: JoinHandle<Result<crate::alphacode_tool_types::ToolOutput>>,
+        handle: JoinHandle<Result<crate::megacode_tool_types::ToolOutput>>,
     ) -> BackgroundTaskInfo {
         // Alt+B hand-offs wake the agent on completion so it resumes work
         // automatically instead of having to poll with `bg wait`.
@@ -635,7 +635,7 @@ impl BackgroundTaskManager {
         session_id: &str,
         notify: bool,
         wake: bool,
-        handle: JoinHandle<Result<crate::alphacode_tool_types::ToolOutput>>,
+        handle: JoinHandle<Result<crate::megacode_tool_types::ToolOutput>>,
     ) -> BackgroundTaskInfo {
         self.adopt_with_live_output(
             tool_name,
@@ -654,7 +654,7 @@ impl BackgroundTaskManager {
         display_name: Option<String>,
         session_id: &str,
         (notify, wake): (bool, bool),
-        handle: JoinHandle<Result<crate::alphacode_tool_types::ToolOutput>>,
+        handle: JoinHandle<Result<crate::megacode_tool_types::ToolOutput>>,
         live_output: Option<Arc<std::sync::Mutex<String>>>,
     ) -> BackgroundTaskInfo {
         // Until registration owns the task, cancelling this future must abort
@@ -789,7 +789,7 @@ impl BackgroundTaskManager {
                 drop(file);
                 #[cfg(unix)]
                 if let Err(error) =
-                    crate::alphacode_core::fs::set_permissions_owner_only(&output_path_clone)
+                    crate::megacode_core::fs::set_permissions_owner_only(&output_path_clone)
                 {
                     tracing::warn!(
                         "Failed to restrict background output file {} to owner-only: {}",
@@ -1645,7 +1645,7 @@ fn persist_status_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
     // already creates 0600 on Unix; assert the mode on the final path so a
     // future temp-file change cannot silently widen it.
     #[cfg(unix)]
-    if let Err(error) = crate::alphacode_core::fs::set_permissions_owner_only(path) {
+    if let Err(error) = crate::megacode_core::fs::set_permissions_owner_only(path) {
         tracing::warn!(
             "Failed to restrict background status file {} to owner-only: {}",
             path.display(),
@@ -1694,14 +1694,14 @@ async fn recover_background_execution(
     let mut future = std::pin::pin!(future);
     std::future::poll_fn(|cx| {
         let result = {
-            let _guard = crate::alphacode_core::panic_util::suppress_panic_output();
+            let _guard = crate::megacode_core::panic_util::suppress_panic_output();
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| future.as_mut().poll(cx)))
         };
         match result {
             Ok(poll) => poll,
             Err(payload) => std::task::Poll::Ready(Err(anyhow::anyhow!(
                 "Background task panicked: {}",
-                crate::alphacode_core::panic_util::panic_payload_to_string(payload.as_ref())
+                crate::megacode_core::panic_util::panic_payload_to_string(payload.as_ref())
             ))),
         }
     })

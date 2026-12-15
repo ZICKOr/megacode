@@ -1,11 +1,11 @@
 use super::state::{MAX_EVENT_HISTORY, fanout_session_event};
 use super::{SwarmEvent, SwarmEventType, SwarmMember, SwarmState, VersionedPlan};
 use super::{persist_swarm_state_for, remove_persisted_swarm_state_for};
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::plan::{PlanItem, newly_ready_item_ids};
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::session::Session;
-use crate::alphacode_swarm_core::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::plan::{PlanItem, newly_ready_item_ids};
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::session::Session;
+use crate::megacode_swarm_core::{
     completion_notification_message, normalize_completion_report, truncate_detail,
 };
 use anyhow::Result;
@@ -24,12 +24,12 @@ fn status_age_secs(last_status_change: Instant) -> u64 {
 }
 
 /// Maximum number of live members (agents) in a single swarm. Re-exported from
-/// `alphacode_swarm_core` so the server, tools, and prompts all agree on the one
+/// `megacode_swarm_core` so the server, tools, and prompts all agree on the one
 /// runaway-prevention cap for the task-graph model. Normal and light swarms are
 /// root-only, one-level fan-out. Deep-swarm roots may create recursive trees with
 /// no depth limit, but both the configurable live-worker budget and this absolute
 /// cap still apply.
-pub(super) use crate::alphacode_swarm_core::MAX_SWARM_MEMBERS;
+pub(super) use crate::megacode_swarm_core::MAX_SWARM_MEMBERS;
 
 /// Walk the `report_back_to_session_id` chain upward from `session_id`,
 /// returning the list of ancestor session ids (parent first, root last).
@@ -128,7 +128,7 @@ fn swarm_status_debounce_member_threshold() -> usize {
     static CACHED: OnceLock<AtomicUsize> = OnceLock::new();
     CACHED
         .get_or_init(|| {
-            let configured = std::env::var("ALPHACODE_SWARM_STATUS_DEBOUNCE_MEMBER_THRESHOLD")
+            let configured = std::env::var("MEGACODE_SWARM_STATUS_DEBOUNCE_MEMBER_THRESHOLD")
                 .ok()
                 .and_then(|value| value.trim().parse::<usize>().ok())
                 .filter(|value| *value > 0)
@@ -142,7 +142,7 @@ fn swarm_status_debounce_ms() -> u64 {
     static CACHED: OnceLock<AtomicU64> = OnceLock::new();
     CACHED
         .get_or_init(|| {
-            let configured = std::env::var("ALPHACODE_SWARM_STATUS_DEBOUNCE_MS")
+            let configured = std::env::var("MEGACODE_SWARM_STATUS_DEBOUNCE_MS")
                 .ok()
                 .and_then(|value| value.trim().parse::<u64>().ok())
                 .filter(|value| *value > 0)
@@ -179,21 +179,21 @@ fn log_swarm_lifecycle(phase: &str, fields: Vec<(&str, String)>) {
 
 pub(super) fn swarm_task_heartbeat_interval() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_TASK_HEARTBEAT_SECS",
+        "MEGACODE_SWARM_TASK_HEARTBEAT_SECS",
         DEFAULT_SWARM_TASK_HEARTBEAT_SECS,
     ))
 }
 
 pub(super) fn swarm_task_stale_after() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_TASK_STALE_AFTER_SECS",
+        "MEGACODE_SWARM_TASK_STALE_AFTER_SECS",
         DEFAULT_SWARM_TASK_STALE_AFTER_SECS,
     ))
 }
 
 pub(super) fn swarm_task_sweep_interval() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_TASK_SWEEP_INTERVAL_SECS",
+        "MEGACODE_SWARM_TASK_SWEEP_INTERVAL_SECS",
         DEFAULT_SWARM_TASK_SWEEP_INTERVAL_SECS,
     ))
 }
@@ -203,7 +203,7 @@ pub(super) fn swarm_task_sweep_interval() -> Duration {
 /// history to grow forever.
 pub(super) fn swarm_terminal_member_retention() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_TERMINAL_MEMBER_RETENTION_SECS",
+        "MEGACODE_SWARM_TERMINAL_MEMBER_RETENTION_SECS",
         DEFAULT_SWARM_TERMINAL_MEMBER_RETENTION_SECS,
     ))
 }
@@ -212,7 +212,7 @@ pub(super) fn swarm_terminal_member_retention() -> Duration {
 /// has elapsed. Startup loading performs the same pruning synchronously.
 pub(super) fn swarm_terminal_member_gc_interval() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_TERMINAL_MEMBER_GC_INTERVAL_SECS",
+        "MEGACODE_SWARM_TERMINAL_MEMBER_GC_INTERVAL_SECS",
         DEFAULT_SWARM_TERMINAL_MEMBER_GC_INTERVAL_SECS,
     ))
 }
@@ -221,7 +221,7 @@ pub(super) fn swarm_terminal_member_gc_interval() -> Duration {
 /// See [`DEFAULT_SWARM_STATUS_BROADCAST_TERMINAL_SECS`].
 pub(super) fn swarm_status_broadcast_terminal_retention() -> Duration {
     Duration::from_secs(configured_positive_u64(
-        "ALPHACODE_SWARM_STATUS_BROADCAST_TERMINAL_SECS",
+        "MEGACODE_SWARM_STATUS_BROADCAST_TERMINAL_SECS",
         DEFAULT_SWARM_STATUS_BROADCAST_TERMINAL_SECS,
     ))
 }
@@ -298,7 +298,7 @@ fn should_notify_member_outcome(
 const DEFAULT_SWARM_IDLE_WORKER_REAP_SECS: u64 = 30 * 60;
 
 pub(super) fn swarm_idle_worker_reap_after() -> Option<Duration> {
-    let secs = std::env::var("ALPHACODE_SWARM_IDLE_WORKER_REAP_SECS")
+    let secs = std::env::var("MEGACODE_SWARM_IDLE_WORKER_REAP_SECS")
         .ok()
         .and_then(|value| value.trim().parse::<u64>().ok())
         .unwrap_or(DEFAULT_SWARM_IDLE_WORKER_REAP_SECS);
@@ -504,7 +504,7 @@ async fn notify_coordinator_of_salvage(
             .get(session_id)
             .and_then(|member| member.friendly_name.clone())
     }
-    .unwrap_or_else(|| crate::alphacode_swarm_core::short_session_id(session_id).to_string());
+    .unwrap_or_else(|| crate::megacode_swarm_core::short_session_id(session_id).to_string());
     let _ = fanout_session_event(
         swarm_members,
         &coordinator_id,
@@ -1281,7 +1281,7 @@ pub(super) async fn set_member_task_label(
     task_text: &str,
     swarm_members: &Arc<RwLock<HashMap<String, SwarmMember>>>,
 ) {
-    let Some(label) = crate::alphacode_swarm_core::derive_swarm_task_label(task_text) else {
+    let Some(label) = crate::megacode_swarm_core::derive_swarm_task_label(task_text) else {
         return;
     };
     let mut members = swarm_members.write().await;
@@ -1557,7 +1557,7 @@ pub(super) async fn update_member_status_with_report_tldr(
             if let Some(recipient_session_id) = recipient_session_id {
                 let name = agent_name
                     .as_deref()
-                    .unwrap_or(crate::alphacode_swarm_core::short_session_id(session_id));
+                    .unwrap_or(crate::megacode_swarm_core::short_session_id(session_id));
                 let msg =
                     completion_notification_message(name, status, completion_report.as_deref());
                 let _ = fanout_session_event(

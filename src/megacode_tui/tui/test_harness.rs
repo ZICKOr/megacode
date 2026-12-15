@@ -488,7 +488,7 @@ impl TestBundle {
     pub fn default_path(name: &str) -> PathBuf {
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("alphacode")
+            .join("megacode")
             .join("test-bundles")
             .join(format!("{}.json", sanitize_filename(name)))
     }

@@ -11,7 +11,7 @@ fn test_finish_turn_without_followup_clears_visible_turn_started() {
 
 #[test]
 fn test_finish_turn_does_not_duplicate_existing_poke_followup() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -41,9 +41,9 @@ fn test_finish_turn_does_not_duplicate_existing_poke_followup() {
 
 #[test]
 fn test_review_prefers_openai_oauth_gpt_5_4_when_available() {
-    with_temp_alphacode_home(|| {
-        let auth_path = crate::storage::alphacode_dir()
-            .expect("alphacode dir")
+    with_temp_megacode_home(|| {
+        let auth_path = crate::storage::megacode_dir()
+            .expect("megacode dir")
             .join("openai-auth.json");
         std::fs::write(
             &auth_path,
@@ -79,12 +79,12 @@ fn test_pending_split_launch_shows_processing_status_in_ui() {
     app.pending_split_started_at = Some(Instant::now());
 
     assert!(app.is_processing());
-    assert!(crate::alphacode_tui::tui::TuiState::is_processing(&app));
+    assert!(crate::megacode_tui::tui::TuiState::is_processing(&app));
     assert!(matches!(
-        crate::alphacode_tui::tui::TuiState::status(&app),
+        crate::megacode_tui::tui::TuiState::status(&app),
         ProcessingStatus::Sending
     ));
-    assert!(crate::alphacode_tui::tui::TuiState::elapsed(&app).is_some());
+    assert!(crate::megacode_tui::tui::TuiState::elapsed(&app).is_some());
 }
 
 #[test]
@@ -94,12 +94,12 @@ fn test_expired_pending_split_launch_no_longer_shows_processing_status() {
     app.pending_split_started_at = Some(Instant::now() - Duration::from_millis(400));
 
     assert!(!app.is_processing());
-    assert!(!crate::alphacode_tui::tui::TuiState::is_processing(&app));
+    assert!(!crate::megacode_tui::tui::TuiState::is_processing(&app));
     assert!(matches!(
-        crate::alphacode_tui::tui::TuiState::status(&app),
+        crate::megacode_tui::tui::TuiState::status(&app),
         ProcessingStatus::Idle
     ));
-    assert!(crate::alphacode_tui::tui::TuiState::elapsed(&app).is_none());
+    assert!(crate::megacode_tui::tui::TuiState::elapsed(&app).is_none());
 }
 
 #[test]
@@ -109,16 +109,16 @@ fn test_pending_remote_dispatch_counts_as_processing_for_tui_state() {
     app.pending_queued_dispatch = true;
 
     assert!(app.is_processing());
-    assert!(crate::alphacode_tui::tui::TuiState::is_processing(&app));
+    assert!(crate::megacode_tui::tui::TuiState::is_processing(&app));
     assert!(matches!(
-        crate::alphacode_tui::tui::TuiState::status(&app),
+        crate::megacode_tui::tui::TuiState::status(&app),
         ProcessingStatus::Sending
     ));
 }
 
 #[test]
 fn test_startup_message_restore_uses_hidden_system_queue() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "startup-hidden-queue-test";
         App::save_startup_message_for_session(
             session_id,
@@ -180,7 +180,7 @@ fn test_judge_startup_prompts_describe_visible_mirror_context() {
 
 #[test]
 fn test_prepare_review_spawned_session_uses_visible_transcript_for_judge_sessions() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         for title in ["judge", "autojudge"] {
             let parent_id = format!("parent_{title}_visible_context");
             let child_id = format!("child_{title}_visible_context");
@@ -286,7 +286,7 @@ fn test_prepare_review_spawned_session_uses_visible_transcript_for_judge_session
 
 #[test]
 fn test_queue_autojudge_remote_targets_original_non_judge_session() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
 
@@ -323,7 +323,7 @@ fn test_queue_autojudge_remote_targets_original_non_judge_session() {
 
 #[test]
 fn test_new_for_remote_restores_spawn_startup_hints_and_dispatch_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_spawn_child";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -340,13 +340,13 @@ fn test_new_for_remote_restores_spawn_startup_hints_and_dispatch_state() {
         let mut app = App::new_for_remote(Some(session_id.to_string()));
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         assert!(!app.pending_queued_dispatch);
         assert!(!app.is_processing());
         assert!(app.processing_started.is_none());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Idle
         ));
         assert_eq!(
@@ -386,7 +386,7 @@ fn test_new_for_remote_restores_spawn_startup_hints_and_dispatch_state() {
         assert!(app.hidden_queued_system_messages.is_empty());
         assert!(app.is_processing());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Sending
         ));
         assert!(app.current_message_id.is_some());
@@ -395,7 +395,7 @@ fn test_new_for_remote_restores_spawn_startup_hints_and_dispatch_state() {
 
 #[test]
 fn test_remote_startup_done_event_does_not_cancel_pending_judge_launch() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_judge_startup_done_guard";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -412,7 +412,7 @@ fn test_remote_startup_done_event_does_not_cancel_pending_judge_launch() {
         let mut app = App::new_for_remote(Some(session_id.to_string()));
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         assert!(!app.pending_queued_dispatch);
         assert!(!app.is_processing());
@@ -424,7 +424,7 @@ fn test_remote_startup_done_event_does_not_cancel_pending_judge_launch() {
         assert!(!app.pending_queued_dispatch);
         assert!(!app.is_processing());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Idle
         ));
         assert_eq!(app.current_message_id, None);
@@ -439,7 +439,7 @@ fn test_remote_startup_done_event_does_not_cancel_pending_judge_launch() {
         assert!(app.hidden_queued_system_messages.is_empty());
         assert!(app.is_processing());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Sending
         ));
         assert!(app.current_message_id.is_some());
@@ -448,7 +448,7 @@ fn test_remote_startup_done_event_does_not_cancel_pending_judge_launch() {
 
 #[test]
 fn test_remote_startup_judge_hidden_prompt_dispatches_once_history_is_loaded() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_judge_startup_dispatch";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -465,7 +465,7 @@ fn test_remote_startup_judge_hidden_prompt_dispatches_once_history_is_loaded() {
         let mut app = App::new_for_remote(Some(session_id.to_string()));
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         assert!(!app.pending_queued_dispatch);
         assert!(!app.is_processing());
@@ -487,7 +487,7 @@ fn test_remote_startup_judge_hidden_prompt_dispatches_once_history_is_loaded() {
         assert!(app.hidden_queued_system_messages.is_empty());
         assert!(app.is_processing());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Sending
         ));
         assert!(app.current_message_id.is_some());
@@ -496,7 +496,7 @@ fn test_remote_startup_judge_hidden_prompt_dispatches_once_history_is_loaded() {
 
 #[test]
 fn test_new_for_remote_fresh_spawn_restores_local_transcript() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_spawn_fresh_skip";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -525,7 +525,7 @@ fn test_new_for_remote_fresh_spawn_restores_local_transcript() {
 
         let mut app = App::new_for_remote_with_options(Some(session_id.to_string()), true);
 
-        assert_eq!(crate::alphacode_tui::tui::TuiState::provider_model(&app), "gpt-5.4");
+        assert_eq!(crate::megacode_tui::tui::TuiState::provider_model(&app), "gpt-5.4");
         assert!(!app.pending_queued_dispatch);
         assert!(!app.is_processing());
         assert_eq!(app.hidden_queued_system_messages.len(), 1);
@@ -542,7 +542,7 @@ fn test_new_for_remote_fresh_spawn_restores_local_transcript() {
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         rt.block_on(remote::process_remote_followups(
             &mut app,
             &mut remote,
@@ -563,7 +563,7 @@ fn test_new_for_remote_fresh_spawn_restores_local_transcript() {
 
 #[test]
 fn test_new_for_remote_restores_display_history_without_retaining_session_transcript() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_remote_restore_lightweight";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -587,7 +587,7 @@ fn test_new_for_remote_restores_display_history_without_retaining_session_transc
 
         let app = App::new_for_remote_with_options(Some(session_id.to_string()), false);
 
-        assert_eq!(crate::alphacode_tui::tui::TuiState::provider_model(&app), "gpt-5.4");
+        assert_eq!(crate::megacode_tui::tui::TuiState::provider_model(&app), "gpt-5.4");
         assert_eq!(app.display_messages().len(), 1);
         assert_eq!(
             app.display_messages()[0].content,
@@ -600,7 +600,7 @@ fn test_new_for_remote_restores_display_history_without_retaining_session_transc
 
 #[test]
 fn test_restore_session_restores_local_judge_processing_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_local_judge_child";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -621,7 +621,7 @@ fn test_restore_session_restores_local_judge_processing_state() {
         assert!(app.pending_turn);
         assert!(app.processing_started.is_some());
         assert!(matches!(
-            crate::alphacode_tui::tui::TuiState::status(&app),
+            crate::megacode_tui::tui::TuiState::status(&app),
             ProcessingStatus::Sending
         ));
         assert_eq!(app.status_notice(), Some("Judge starting".to_string()));
@@ -715,7 +715,7 @@ fn test_model_picker_includes_copilot_models_in_remote_mode() {
     // Temp home: opening the picker with empty remote_model_options hydrates
     // the persisted remote catalog cache, so a shared test home lets routes
     // written by other tests leak into this picker.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         configure_test_remote_models_with_copilot(&mut app);
 
@@ -758,7 +758,7 @@ fn test_available_models_updated_event_surfaces_authed_provider_in_remote_model_
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.handle_server_event(
@@ -820,11 +820,11 @@ fn test_available_models_updated_event_surfaces_authed_provider_in_remote_model_
 fn test_duplicate_available_models_updated_event_is_a_no_op() {
     // Temp home: handling the event persists the remote catalog cache, which
     // must not leak into other tests that hydrate from a shared test home.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         let event = || crate::protocol::ServerEvent::AvailableModelsUpdated {
@@ -866,7 +866,7 @@ fn test_remote_final_catalog_replaces_post_login_loading_state_in_place() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_model = Some("gpt-5.4".to_string());
@@ -912,8 +912,8 @@ fn test_remote_final_catalog_replaces_post_login_loading_state_in_place() {
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
-            from_session: "alphacode".to_string(),
-            from_name: Some("Alphacode".to_string()),
+            from_session: "megacode".to_string(),
+            from_name: Some("Megacode".to_string()),
             notification_type: crate::protocol::NotificationType::Message {
                 scope: Some("catalog_activity".to_string()),
                 channel: None,
@@ -949,7 +949,7 @@ fn test_remote_model_switch_failure_shows_actionable_guidance() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.handle_server_event(
@@ -976,15 +976,15 @@ fn test_remote_model_switch_failure_shows_actionable_guidance() {
 fn test_remote_prompt_defers_while_model_switch_is_in_flight() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
-    let mut remote = rt.block_on(async { crate::alphacode_tui::tui::backend::RemoteConnection::dummy() });
+    let mut remote = rt.block_on(async { crate::megacode_tui::tui::backend::RemoteConnection::dummy() });
 
     app.is_remote = true;
     app.remote_model_switch_in_flight = true;
 
-    rt.block_on(crate::alphacode_tui::tui::app::remote::submit_prepared_remote_input(
+    rt.block_on(crate::megacode_tui::tui::app::remote::submit_prepared_remote_input(
         &mut app,
         &mut remote,
-        crate::alphacode_tui::tui::app::input::PreparedInput {
+        crate::megacode_tui::tui::app::input::PreparedInput {
             raw_input: "hello after model switch".to_string(),
             expanded: "hello after model switch".to_string(),
             images: vec![("image/png".to_string(), "abc123".to_string())],
@@ -1015,15 +1015,15 @@ fn test_remote_prompt_defers_while_model_switch_is_in_flight() {
 fn test_remote_prompt_defers_while_post_login_model_setup_is_pending() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
-    let mut remote = rt.block_on(async { crate::alphacode_tui::tui::backend::RemoteConnection::dummy() });
+    let mut remote = rt.block_on(async { crate::megacode_tui::tui::backend::RemoteConnection::dummy() });
 
     app.is_remote = true;
     app.auth_catalog_refresh_pending = true;
 
-    rt.block_on(crate::alphacode_tui::tui::app::remote::submit_prepared_remote_input(
+    rt.block_on(crate::megacode_tui::tui::app::remote::submit_prepared_remote_input(
         &mut app,
         &mut remote,
-        crate::alphacode_tui::tui::app::input::PreparedInput {
+        crate::megacode_tui::tui::app::input::PreparedInput {
             raw_input: "review my project".to_string(),
             expanded: "review my project".to_string(),
             images: Vec::new(),
@@ -1055,11 +1055,11 @@ fn test_remote_model_switch_failure_restores_deferred_prompt() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_model_switch_in_flight = true;
-    app.pending_prompt_after_model_switch = Some(crate::alphacode_tui::tui::app::input::PreparedInput {
+    app.pending_prompt_after_model_switch = Some(crate::megacode_tui::tui::app::input::PreparedInput {
         raw_input: "please use the selected model".to_string(),
         expanded: "please use the selected model".to_string(),
         images: vec![("image/jpeg".to_string(), "def456".to_string())],
@@ -1089,7 +1089,7 @@ fn test_model_picker_remote_falls_back_to_current_model_when_catalog_empty() {
     // Temp home: an empty remote catalog triggers hydration of the persisted
     // remote catalog cache, so a shared test home would replace the fallback
     // entry with whatever routes another test cached.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.remote_provider_name = Some("openrouter".to_string());
@@ -1119,11 +1119,11 @@ fn test_model_picker_remote_falls_back_to_current_model_when_catalog_empty() {
 /// recognize it as a change and let the real routes land.
 #[test]
 fn test_detailed_catalog_replaces_placeholder_routes_after_names_only_update() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         app.remote_provider_name = Some("Copilot".to_string());

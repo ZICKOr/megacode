@@ -224,7 +224,7 @@ pub(super) struct CommandSuggestionsCache {
 
 pub(super) enum DismissedComposerSuggestion {
     Command(String),
-    Mention(crate::alphacode_tui::tui::app::path_suggest::MentionToken),
+    Mention(crate::megacode_tui::tui::app::path_suggest::MentionToken),
 }
 
 /// Non-input state that [`App::command_suggestions`] branches on before it
@@ -236,7 +236,7 @@ pub(super) struct CommandSuggestionsSignature {
     pub(super) pending_ssh_remote_name: bool,
     /// `Some(kind)` while an inline picker preview is open, which suppresses
     /// the textual suggestion list for the matching command.
-    pub(super) inline_preview_kind: Option<crate::alphacode_tui::tui::PickerKind>,
+    pub(super) inline_preview_kind: Option<crate::megacode_tui::tui::PickerKind>,
 }
 
 /// In-memory recency/frequency memory for slash commands.

@@ -7,7 +7,7 @@ pub(super) struct RemoteModelCatalogCache {
     #[serde(default)]
     pub(super) origin: String,
     #[serde(flatten)]
-    pub(super) snapshot: crate::alphacode_provider_core::ModelCatalogSnapshot,
+    pub(super) snapshot: crate::megacode_provider_core::ModelCatalogSnapshot,
     pub(super) observed_at_unix_secs: u64,
 }
 
@@ -48,7 +48,7 @@ pub(super) fn filter_routes_by_provider_allowlist(
     allowlist: Option<&[String]>,
     current_model: &str,
 ) -> Vec<crate::provider::ModelRoute> {
-    use crate::alphacode_tui::provider::normalize_model_route_provider_label as normalize;
+    use crate::megacode_tui::provider::normalize_model_route_provider_label as normalize;
 
     let Some(allowlist) = allowlist else {
         return routes;
@@ -99,7 +99,7 @@ pub(super) fn remote_model_catalog_cache_path() -> Option<std::path::PathBuf> {
 }
 
 pub(super) fn remote_model_catalog_cache_origin() -> String {
-    crate::alphacode_app_core::server::socket_path()
+    crate::megacode_app_core::server::socket_path()
         .to_string_lossy()
         .into_owned()
 }
@@ -115,7 +115,7 @@ pub(super) fn remote_catalog_text_is_safe(
 }
 
 pub(super) fn remote_catalog_api_method_is_safe(api_method: &str) -> bool {
-    use crate::alphacode_tui::provider::ModelRouteApiMethod as Method;
+    use crate::megacode_tui::provider::ModelRouteApiMethod as Method;
     match Method::parse(api_method) {
         Method::Other(_) | Method::Current => false,
         Method::OpenAiCompatible {
@@ -131,7 +131,7 @@ pub(super) fn remote_catalog_api_method_is_safe(api_method: &str) -> bool {
 }
 
 pub(super) fn remote_model_catalog_snapshot_is_safe(
-    snapshot: &crate::alphacode_provider_core::ModelCatalogSnapshot,
+    snapshot: &crate::megacode_provider_core::ModelCatalogSnapshot,
 ) -> bool {
     if snapshot.available_models.len() > REMOTE_MODEL_CATALOG_MAX_ROUTES
         || snapshot.model_routes.len() > REMOTE_MODEL_CATALOG_MAX_ROUTES
@@ -190,8 +190,8 @@ pub(super) fn remote_model_catalog_observed_at_unix_secs() -> u64 {
 impl App {
     pub(in crate::megacode_tui::tui::app) fn remote_model_catalog_snapshot(
         &self,
-    ) -> crate::alphacode_provider_core::ModelCatalogSnapshot {
-        crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+    ) -> crate::megacode_provider_core::ModelCatalogSnapshot {
+        crate::megacode_provider_core::ModelCatalogSnapshot::new(
             self.remote_provider_name.clone(),
             self.remote_provider_model.clone(),
             self.remote_available_entries.clone(),
@@ -203,7 +203,7 @@ impl App {
 impl App {
     pub(in crate::megacode_tui::tui::app) fn replace_remote_model_catalog_snapshot(
         &mut self,
-        snapshot: crate::alphacode_provider_core::ModelCatalogSnapshot,
+        snapshot: crate::megacode_provider_core::ModelCatalogSnapshot,
     ) -> CatalogReplaceOutcome {
         let mut provider_meta_changed = false;
         let mut provider_name_changed = false;
@@ -265,7 +265,7 @@ impl App {
     /// auth method: an older session may have baked an OAuth-only fallback
     /// route into the cache, which would otherwise permanently hide the
     /// API-key route for that model.
-    pub(super) fn append_alphacode_subscription_routes_static(
+    pub(super) fn append_megacode_subscription_routes_static(
         remote_available_entries: &[String],
         routes: &mut Vec<crate::provider::ModelRoute>,
         require_credentials: bool,
@@ -281,7 +281,7 @@ impl App {
             .filter(|route| {
                 route
                     .api_method
-                    .eq_ignore_ascii_case(crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD)
+                    .eq_ignore_ascii_case(crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD)
             })
             .filter_map(|route| crate::subscription_catalog::canonical_model_id(&route.model))
             .collect::<HashSet<_>>();
@@ -299,8 +299,8 @@ impl App {
         {
             routes.push(crate::provider::ModelRoute {
                 model: model.id.to_string(),
-                provider: crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME.to_string(),
-                api_method: crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD.to_string(),
+                provider: crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME.to_string(),
+                api_method: crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD.to_string(),
                 available: true,
                 detail: crate::subscription_catalog::routing_policy_detail(model),
                 cheapness: None,
@@ -336,15 +336,15 @@ impl App {
         if remote_available_entries.is_empty() {
             return;
         }
-        // Alphacode subscription routes are a complete, server-managed catalog.
+        // Megacode subscription routes are a complete, server-managed catalog.
         // Do not mix in locally configured Anthropic/OpenAI credentials merely
         // because a curated model also belongs to one of those upstreams.
-        let provider_is_alphacode_subscription = remote_provider_name.is_some_and(|name| {
-            name.eq_ignore_ascii_case(crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME)
+        let provider_is_megacode_subscription = remote_provider_name.is_some_and(|name| {
+            name.eq_ignore_ascii_case(crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME)
         });
-        if provider_is_alphacode_subscription {
+        if provider_is_megacode_subscription {
             routes.clear();
-            Self::append_alphacode_subscription_routes_static(
+            Self::append_megacode_subscription_routes_static(
                 remote_available_entries,
                 routes,
                 false,
@@ -352,14 +352,14 @@ impl App {
             );
             return;
         }
-        let poisoned_by_alphacode_subscription = !routes.is_empty()
+        let poisoned_by_megacode_subscription = !routes.is_empty()
             && routes.iter().all(|route| {
                 route
                     .api_method
-                    .eq_ignore_ascii_case(crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD)
+                    .eq_ignore_ascii_case(crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD)
             });
-        if poisoned_by_alphacode_subscription {
-            // Version 1 could turn a mixed provider catalog into all-Alphacode rows
+        if poisoned_by_megacode_subscription {
+            // Version 1 could turn a mixed provider catalog into all-Megacode rows
             // after seeing just one managed subscription route. Rebuild ordinary
             // routes from the names catalog, then append only the current tier's
             // actual subscription entitlements.
@@ -367,7 +367,7 @@ impl App {
                 remote_provider_name,
                 remote_available_entries,
             );
-            Self::append_alphacode_subscription_routes_static(
+            Self::append_megacode_subscription_routes_static(
                 remote_available_entries,
                 routes,
                 false,
@@ -383,9 +383,9 @@ impl App {
                 .or_default()
                 .insert(route.api_method.as_str());
         }
-        let auth = crate::alphacode_base::auth::AuthStatus::check_fast();
+        let auth = crate::megacode_base::auth::AuthStatus::check_fast();
         let bedrock_available = auth.bedrock
-            != crate::alphacode_base::auth::AuthState::NotConfigured
+            != crate::megacode_base::auth::AuthState::NotConfigured
             || crate::provider::bedrock::BedrockProvider::has_credentials();
         let missing: Vec<String> = remote_available_entries
             .iter()
@@ -433,12 +433,12 @@ impl App {
             }
         }
         // Detailed provider hydration describes ordinary configured routes. A
-        // signed-in Alphacode subscriber still needs the managed route for each
+        // signed-in Megacode subscriber still needs the managed route for each
         // entitled curated model alongside those Anthropic/OpenAI/etc. rows.
         // The curated client catalog is versioned with the backend and is the
         // authority for managed subscription entitlements. Do not hide newly
         // launched subscription models behind a stale remote names snapshot.
-        Self::append_alphacode_subscription_routes_static(
+        Self::append_megacode_subscription_routes_static(
             remote_available_entries,
             routes,
             true,
@@ -450,7 +450,7 @@ impl App {
 impl App {
     pub(super) fn hydrate_remote_model_catalog_snapshot(
         &mut self,
-        snapshot: crate::alphacode_provider_core::ModelCatalogSnapshot,
+        snapshot: crate::megacode_provider_core::ModelCatalogSnapshot,
     ) -> bool {
         if !snapshot.has_routes() {
             return false;

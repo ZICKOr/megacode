@@ -357,17 +357,17 @@ fn test_prompt_history_file_roundtrip_dedupes_and_caps() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("prompt-history.jsonl");
 
-    crate::alphacode_tui::tui::app::prompt_history::append_to_path(&path, "one");
-    crate::alphacode_tui::tui::app::prompt_history::append_to_path(&path, "two");
-    crate::alphacode_tui::tui::app::prompt_history::append_to_path(&path, "one"); // repeat
+    crate::megacode_tui::tui::app::prompt_history::append_to_path(&path, "one");
+    crate::megacode_tui::tui::app::prompt_history::append_to_path(&path, "two");
+    crate::megacode_tui::tui::app::prompt_history::append_to_path(&path, "one"); // repeat
 
-    let loaded = crate::alphacode_tui::tui::app::prompt_history::load_from_path(&path);
+    let loaded = crate::megacode_tui::tui::app::prompt_history::load_from_path(&path);
     // Dedupe keeps the most recent occurrence.
     assert_eq!(loaded, vec!["two".to_string(), "one".to_string()]);
 
     // Multiline prompts survive the JSONL roundtrip.
-    crate::alphacode_tui::tui::app::prompt_history::append_to_path(&path, "multi\nline\nprompt");
-    let loaded = crate::alphacode_tui::tui::app::prompt_history::load_from_path(&path);
+    crate::megacode_tui::tui::app::prompt_history::append_to_path(&path, "multi\nline\nprompt");
+    let loaded = crate::megacode_tui::tui::app::prompt_history::load_from_path(&path);
     assert_eq!(loaded.last().unwrap(), "multi\nline\nprompt");
 }
 
@@ -409,7 +409,7 @@ fn test_history_search_overlay_renders_matches_in_frame() {
     // Create the app before taking the render lock: create_test_app acquires
     // the same non-reentrant lock internally to clear render state.
     let mut app = create_test_app();
-    let _lock = crate::alphacode_tui::tui::ui::render_state_test_lock();
+    let _lock = crate::megacode_tui::tui::ui::render_state_test_lock();
     app.persisted_prompt_history = Some(vec![
         "refactor the parser".to_string(),
         "add prompt history".to_string(),
@@ -422,7 +422,7 @@ fn test_history_search_overlay_renders_matches_in_frame() {
     let backend = ratatui::backend::TestBackend::new(80, 16);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
     let rendered = buffer_to_text(&terminal);
 
@@ -446,7 +446,7 @@ fn test_history_search_overlay_renders_matches_in_frame() {
             .unwrap();
     }
     terminal
-        .draw(|f| crate::alphacode_tui::tui::ui::draw(f, &app))
+        .draw(|f| crate::megacode_tui::tui::ui::draw(f, &app))
         .expect("draw failed");
     let rendered = buffer_to_text(&terminal);
     assert!(

@@ -8,17 +8,17 @@
 
 use super::session_search_index::{self, IndexFileSpec};
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::message::ContentBlock;
-use crate::alphacode_app_core::session::{
+use crate::megacode_app_core::message::ContentBlock;
+use crate::megacode_app_core::session::{
     Session, StoredMessage, session_journal_path_from_snapshot,
 };
-use crate::alphacode_app_core::storage;
-use crate::alphacode_import_core::{
+use crate::megacode_app_core::storage;
+use crate::megacode_import_core::{
     ExternalMessageRecord, ExternalSessionRecord, ImportCoreResult, collect_recent_files_recursive,
     load_claude_external_messages, load_codex_external_session, load_cursor_external_session,
     load_opencode_external_session, load_pi_external_session,
 };
-use crate::alphacode_session_types::{
+use crate::megacode_session_types::{
     SessionSearchContextLine as ResultContextLine, SessionSearchQueryProfile as QueryProfile,
     SessionSearchRenderOptions, SessionSearchReport as SearchReport,
     SessionSearchResult as SearchResult, SessionSearchResultKind as SearchResultKind,
@@ -95,16 +95,16 @@ struct SearchInput {
     /// Restrict to sessions updated/messages at or before this RFC3339 timestamp or YYYY-MM-DD date.
     #[serde(default)]
     before: Option<String>,
-    /// Restrict Alphacode sessions by saved/bookmarked flag.
+    /// Restrict Megacode sessions by saved/bookmarked flag.
     #[serde(default)]
     saved: Option<bool>,
-    /// Restrict Alphacode sessions by debug flag.
+    /// Restrict Megacode sessions by debug flag.
     #[serde(default)]
     debug: Option<bool>,
-    /// Restrict Alphacode sessions by canary flag.
+    /// Restrict Megacode sessions by canary flag.
     #[serde(default)]
     canary: Option<bool>,
-    /// Restrict source: alphacode, claude, codex, pi, opencode, cursor, or all.
+    /// Restrict source: megacode, claude, codex, pi, opencode, cursor, or all.
     #[serde(default)]
     source: Option<String>,
     /// Include external session sources discovered by the session picker. Defaults to true.
@@ -119,7 +119,7 @@ struct SearchInput {
     /// Bound the number of recent sessions scanned per source.
     #[serde(default)]
     max_scan_sessions: Option<i64>,
-    /// Scan every available Alphacode session instead of the recent indexed subset.
+    /// Scan every available Megacode session instead of the recent indexed subset.
     #[serde(default)]
     exhaustive: Option<bool>,
 }
@@ -161,24 +161,24 @@ impl Default for SessionSearchTool {
 
 /// Warm the recent-session search indexes in the background so the first
 /// interactive `session_search` call does not pay the cold indexing cost.
-/// Covers the alphacode store plus the external stores (claude/codex/pi/cursor).
+/// Covers the megacode store plus the external stores (claude/codex/pi/cursor).
 pub fn spawn_recent_index_warmup() {
     tokio::task::spawn_blocking(|| {
         let start = std::time::Instant::now();
         remove_legacy_index();
-        let empty_query = QueryProfile::new("__alphacode_index_warmup__");
+        let empty_query = QueryProfile::new("__megacode_index_warmup__");
 
-        let alphacode_count = (|| -> Result<usize> {
-            let sessions_dir = storage::alphacode_dir()?.join("sessions");
+        let megacode_count = (|| -> Result<usize> {
+            let sessions_dir = storage::megacode_dir()?.join("sessions");
             let collection = collect_session_files(&sessions_dir, DEFAULT_MAX_SCAN_SESSIONS)?;
             if collection.files.is_empty() {
                 return Ok(0);
             }
-            let _ = alphacode_index_candidates(&collection.files, &empty_query)?;
+            let _ = megacode_index_candidates(&collection.files, &empty_query)?;
             Ok(collection.files.len())
         })()
         .unwrap_or_else(|err| {
-            crate::logging::info(&format!("alphacode session index warmup skipped: {err}"));
+            crate::logging::info(&format!("megacode session index warmup skipped: {err}"));
             0
         });
 
@@ -206,7 +206,7 @@ pub fn spawn_recent_index_warmup() {
         }
 
         crate::logging::info(&format!(
-            "Session search index warmup completed for {alphacode_count} alphacode + {external_count} external session(s) in {}ms",
+            "Session search index warmup completed for {megacode_count} megacode + {external_count} external session(s) in {}ms",
             start.elapsed().as_millis()
         ));
     });
@@ -353,19 +353,19 @@ impl Tool for SessionSearchTool {
                 },
                 "saved": {
                     "type": "boolean",
-                    "description": "Restrict Alphacode sessions by saved/bookmarked flag."
+                    "description": "Restrict Megacode sessions by saved/bookmarked flag."
                 },
                 "debug": {
                     "type": "boolean",
-                    "description": "Restrict Alphacode sessions by debug/test flag."
+                    "description": "Restrict Megacode sessions by debug/test flag."
                 },
                 "canary": {
                     "type": "boolean",
-                    "description": "Restrict Alphacode sessions by canary flag."
+                    "description": "Restrict Megacode sessions by canary flag."
                 },
                 "source": {
                     "type": "string",
-                    "enum": ["all", "alphacode", "claude", "codex", "pi", "opencode", "cursor"],
+                    "enum": ["all", "megacode", "claude", "codex", "pi", "opencode", "cursor"],
                     "description": "Restrict session source. Defaults to all available sources."
                 },
                 "include_external": {
@@ -486,7 +486,7 @@ impl Tool for SessionSearchTool {
             .with_title("session_search"));
         }
 
-        let sessions_dir = storage::alphacode_dir()?.join("sessions");
+        let sessions_dir = storage::megacode_dir()?.join("sessions");
 
         let options = SearchOptions {
             current_session_id: ctx.session_id.clone(),
@@ -574,11 +574,11 @@ fn normalize_source_filter(raw: Option<&str>) -> std::result::Result<Option<Stri
     let normalized = source.to_ascii_lowercase();
     match normalized.as_str() {
         "all" => Ok(None),
-        "alphacode" | "claude" | "claude-code" | "codex" | "pi" | "opencode" | "cursor" => {
+        "megacode" | "claude" | "claude-code" | "codex" | "pi" | "opencode" | "cursor" => {
             Ok(Some(normalized.replace("claude-code", "claude")))
         }
         _ => Err(format!(
-            "source must be one of all, alphacode, claude, codex, pi, opencode, or cursor; received {source}."
+            "source must be one of all, megacode, claude, codex, pi, opencode, or cursor; received {source}."
         )),
     }
 }
@@ -617,13 +617,13 @@ fn search_sessions_blocking(
         return Ok(report);
     }
 
-    if source_matches_filter("alphacode", options) {
+    if source_matches_filter("megacode", options) {
         let collection = collect_session_files(sessions_dir, options.max_scan_sessions)?;
         report.truncated |= collection.truncated;
         let mut files = collection.files;
         if !files.is_empty() {
             files.sort_unstable_by(|a, b| b.mtime.cmp(&a.mtime));
-            report.scanned_alphacode_sessions = files.len();
+            report.scanned_megacode_sessions = files.len();
 
             if !options.include_current {
                 files.retain(|candidate| candidate.session_id_hint != options.current_session_id);
@@ -642,7 +642,7 @@ fn search_sessions_blocking(
                         .flat_map(|outcome| outcome.candidates)
                         .collect()
                 } else {
-                    match alphacode_index_candidates(&files, query) {
+                    match megacode_index_candidates(&files, query) {
                         Ok(candidates) => candidates,
                         Err(err) => {
                             crate::logging::warn(&format!(
@@ -661,7 +661,7 @@ fn search_sessions_blocking(
                     }
                 };
                 candidates.sort_unstable_by(|a, b| b.mtime.cmp(&a.mtime));
-                report.candidate_alphacode_sessions = candidates.len();
+                report.candidate_megacode_sessions = candidates.len();
                 if using_index {
                     let indexed_budget = indexed_candidate_budget(options);
                     if candidates.len() > indexed_budget {
@@ -792,7 +792,7 @@ fn system_time_from_unix_millis(timestamp_ms: u64) -> SystemTime {
 }
 
 fn index_dir() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("cache"))
+    Ok(storage::megacode_dir()?.join("cache"))
 }
 
 /// How many index candidates are worth fully parsing/scoring for one search.
@@ -812,13 +812,13 @@ fn remove_legacy_index() {
     }
 }
 
-/// Build/update the incremental alphacode session index and return the candidate
+/// Build/update the incremental megacode session index and return the candidate
 /// subset of `files` that plausibly match `query`.
-fn alphacode_index_candidates(
+fn megacode_index_candidates(
     files: &[SessionFileCandidate],
     query: &QueryProfile,
 ) -> Result<Vec<SessionFileCandidate>> {
-    let index_path = index_dir()?.join("session_search_alphacode_index_v2.bin");
+    let index_path = index_dir()?.join("session_search_megacode_index_v2.bin");
     let specs: Vec<IndexFileSpec> = files
         .iter()
         .map(|file| {
@@ -1061,7 +1061,7 @@ fn collect_external_jsonl_source(
     report.external_sources.push(source);
     let paths = collect_recent_files_recursive(&root, "jsonl", options.max_scan_sessions);
     let mut candidates = external_index_candidate_paths(source, &paths, query);
-    // Like the alphacode path, cap how many candidate files get fully parsed.
+    // Like the megacode path, cap how many candidate files get fully parsed.
     // Candidates arrive most-recent-first; exhaustive mode skips the cap.
     if !options.exhaustive {
         let budget = indexed_candidate_budget(options);
@@ -1186,9 +1186,9 @@ fn load_external_candidates_parallel(
 /// Indexed text includes the session metadata (id, prompt, summary, project)
 /// so metadata-only matches keep working.
 fn claude_index_candidates(
-    sessions: &[crate::alphacode_import_core::ClaudeCodeSessionInfo],
+    sessions: &[crate::megacode_import_core::ClaudeCodeSessionInfo],
     query: &QueryProfile,
-) -> Vec<crate::alphacode_import_core::ClaudeCodeSessionInfo> {
+) -> Vec<crate::megacode_import_core::ClaudeCodeSessionInfo> {
     let index = index_dir()
         .map(|dir| dir.join("session_search_claude_index_v2.bin"))
         .and_then(|index_path| {
@@ -1245,7 +1245,7 @@ fn claude_index_candidates(
 /// Pre-filter and load Claude Code session files in parallel, mirroring the
 /// JSONL source scan above.
 fn load_claude_candidates_parallel(
-    sessions: &[crate::alphacode_import_core::ClaudeCodeSessionInfo],
+    sessions: &[crate::megacode_import_core::ClaudeCodeSessionInfo],
     query: &QueryProfile,
     options: &SearchOptions,
 ) -> Vec<ExternalSessionRecord> {
@@ -1289,7 +1289,7 @@ fn load_claude_candidates_parallel(
                         session_id: session.session_id.clone(),
                         short_name: Some(format!(
                             "claude {}",
-                            crate::alphacode_core::util::truncate_str(&session.session_id, 8)
+                            crate::megacode_core::util::truncate_str(&session.session_id, 8)
                         )),
                         title: Some(title),
                         working_dir: session.project_path.clone(),
@@ -1329,7 +1329,7 @@ fn external_path_or_raw_matches_query(path: &Path, query: &QueryProfile) -> bool
 }
 
 fn external_text_matches_query(text: &str, query: &QueryProfile) -> bool {
-    crate::alphacode_session_types::normalized_session_search_text_matches(
+    crate::megacode_session_types::normalized_session_search_text_matches(
         &text.to_lowercase(),
         query,
     )
@@ -1510,7 +1510,7 @@ fn append_session_results(
     if !options.include_current && session.id == options.current_session_id {
         return;
     }
-    if !alphacode_session_matches_filters(session, options) {
+    if !megacode_session_matches_filters(session, options) {
         return;
     }
 
@@ -1528,7 +1528,7 @@ fn append_session_results(
         && let Some(match_score) = score_message_match(&metadata_text(session), query)
     {
         results.push(SearchResult {
-            source: "alphacode".to_string(),
+            source: "megacode".to_string(),
             session_id: session.id.clone(),
             short_name: session.short_name.clone(),
             title: session.display_title().map(ToOwned::to_owned),
@@ -1582,7 +1582,7 @@ fn append_session_results(
         }
 
         results.push(SearchResult {
-            source: "alphacode".to_string(),
+            source: "megacode".to_string(),
             session_id: session.id.clone(),
             short_name: session.short_name.clone(),
             title: session.display_title().map(ToOwned::to_owned),
@@ -1599,7 +1599,7 @@ fn append_session_results(
             score,
             matched_terms: match_score.matched_terms,
             exact_match: match_score.exact_match,
-            context: build_alphacode_context(&session.messages, message_index, options),
+            context: build_megacode_context(&session.messages, message_index, options),
         });
     }
 }
@@ -1647,11 +1647,11 @@ fn source_matches_filter(source: &str, options: &SearchOptions) -> bool {
         .unwrap_or(true)
 }
 
-fn alphacode_session_matches_filters(session: &Session, options: &SearchOptions) -> bool {
-    if !source_matches_filter("alphacode", options) {
+fn megacode_session_matches_filters(session: &Session, options: &SearchOptions) -> bool {
+    if !source_matches_filter("megacode", options) {
         return false;
     }
-    if !provider_matches(session.provider_key.as_deref(), "alphacode", options) {
+    if !provider_matches(session.provider_key.as_deref(), "megacode", options) {
         return false;
     }
     if !field_filter_matches(session.model.as_deref(), options.model_filter.as_deref()) {
@@ -1736,7 +1736,7 @@ fn role_filter_allows_external_message(role: &str, options: &SearchOptions) -> b
     }
 }
 
-fn build_alphacode_context(
+fn build_megacode_context(
     messages: &[StoredMessage],
     hit_index: usize,
     options: &SearchOptions,

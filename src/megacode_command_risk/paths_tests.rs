@@ -61,7 +61,7 @@ fn posix_rooted_targets_keep_their_components_on_windows() {
             "{raw}: {resolved:?}"
         );
     }
-    let ordinary = expand("/tmp/alphacode-review.txt", &context);
+    let ordinary = expand("/tmp/megacode-review.txt", &context);
     assert!(!is_catastrophic_target(&ordinary, &context));
     let sink = expand("/dev/null", &context);
     assert!(classify_target(&sink, "/dev/null", false, &context).is_none());

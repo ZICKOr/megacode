@@ -56,7 +56,7 @@ async fn forwarded_header_variation_changes_only_a_trusting_lab_identity() {
         assert!(peers[0].is_loopback());
     });
     let session = "forwarded-header-local-lab";
-    let policy = crate::alphacode_security_core::scope_gate::ScopePolicy::from_lists(
+    let policy = crate::megacode_security_core::scope_gate::ScopePolicy::from_lists(
         std::slice::from_ref(&base),
         &[],
         true,

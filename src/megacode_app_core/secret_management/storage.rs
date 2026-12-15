@@ -26,7 +26,7 @@ pub struct StorageConfig {
     ///
     /// Off by default, and deliberately so: `SecretStore::store` used to always
     /// write the session to disk, which meant any caller using the default
-    /// config silently wrote secrets into `~/.alphacode/secrets`. Two tests that
+    /// config silently wrote secrets into `~/.megacode/secrets`. Two tests that
     /// shared a session id then raced on the same `.tmp` file and one failed
     /// under `--test-threads=4`. Persistence is now an explicit decision and the
     /// only code path that needs it turns it on.
@@ -38,7 +38,7 @@ impl Default for StorageConfig {
         Self {
             root_dir: dirs::home_dir()
                 .unwrap_or_else(|| PathBuf::from("."))
-                .join(".alphacode")
+                .join(".megacode")
                 .join("secrets"),
             max_secrets_per_session: 1000,
             // Deliberately false: `encrypt_value` has no cipher behind it, and

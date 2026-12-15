@@ -9,7 +9,7 @@
 use super::{
     MOODS, PRESETS, ThemeSeed, mood_preset_id, preset_by_id, preset_palette, resolve_palette,
 };
-use crate::alphacode_tui_style::palette::{ALL_ROLES, Palette, Role};
+use crate::megacode_tui_style::palette::{ALL_ROLES, Palette, Role};
 
 /// Relative luminance per WCAG 2.x, used to sanity-check that text and its
 /// surface are actually distinguishable.

@@ -903,7 +903,7 @@ fn test_reasoning_line_stays_dim_italic_across_apostrophes() {
 /// programmatic check that replaces eyeballing the TUI: any input that breaks
 /// the dim/italic styling fails here.
 fn assert_reasoning_line_fully_dim_italic(line: &str) {
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
     let md = reasoning_line_markup(line);
     let lines = render_markdown(&md);
     let dim = md_dim_color();
@@ -1099,7 +1099,7 @@ fn test_reasoning_emphasis_does_not_leak_into_following_text() {
 
 #[test]
 fn test_reasoning_summary_line_markup_folds_to_single_dim_italic_trace() {
-    let sentinel = crate::alphacode_tui_markdown::REASONING_SENTINEL;
+    let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
     // Pluralized count for multi-line blocks.
     let many = reasoning_summary_line_markup(3);

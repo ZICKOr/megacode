@@ -48,7 +48,7 @@ impl Provider for AnthropicProvider {
 
         log_anthropic_canonical_input(&model, "anthropic_messages", &request, is_oauth, false);
 
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Anthropic transport: HTTPS SSE stream (oauth={})",
             is_oauth
         ));
@@ -65,7 +65,7 @@ impl Provider for AnthropicProvider {
         // Spawn task to handle streaming with retry logic.
         // This includes forced OAuth refresh on auth failures.
         let cancelled = tx.clone();
-        crate::alphacode_provider_core::request_audit::spawn_stream(cancelled, async move {
+        crate::megacode_provider_core::request_audit::spawn_stream(cancelled, async move {
             if tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "https/sse".to_string(),
@@ -99,13 +99,13 @@ impl Provider for AnthropicProvider {
             .clone()
     }
 
-    fn credential_mode(&self) -> crate::alphacode_provider_core::CredentialMode {
+    fn credential_mode(&self) -> crate::megacode_provider_core::CredentialMode {
         self.credential_mode_snapshot()
     }
 
     fn set_credential_mode(
         &self,
-        mode: crate::alphacode_provider_core::CredentialMode,
+        mode: crate::megacode_provider_core::CredentialMode,
     ) -> Result<()> {
         AnthropicProvider::set_credential_mode(self, mode)
     }
@@ -117,8 +117,8 @@ impl Provider for AnthropicProvider {
         // for these models.
         let model: &str = if is_1m_model(model)
             && matches!(
-                crate::alphacode_provider_core::anthropic_context_mode(model),
-                crate::alphacode_provider_core::AnthropicContextMode::Native1M
+                crate::megacode_provider_core::anthropic_context_mode(model),
+                crate::megacode_provider_core::AnthropicContextMode::Native1M
             ) {
             strip_1m_suffix(model)
         } else {
@@ -126,11 +126,11 @@ impl Provider for AnthropicProvider {
         };
         // Allow custom model names (e.g. from --model or manual entry).
         // Warn instead of error so users can try models not yet in the known list.
-        if !crate::alphacode_base::provider::known_anthropic_model_ids()
+        if !crate::megacode_base::provider::known_anthropic_model_ids()
             .iter()
             .any(|known| known == model)
         {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "Model '{}' is not in the known Anthropic model list; it may not work. \
                  Use /model to choose from available models if needed.",
                 model,
@@ -161,8 +161,8 @@ impl Provider for AnthropicProvider {
     }
 
     fn available_models_for_switching(&self) -> Vec<String> {
-        crate::alphacode_base::provider::cached_anthropic_model_ids()
-            .unwrap_or_else(crate::alphacode_base::provider::known_anthropic_model_ids)
+        crate::megacode_base::provider::cached_anthropic_model_ids()
+            .unwrap_or_else(crate::megacode_base::provider::known_anthropic_model_ids)
     }
 
     fn available_models_display(&self) -> Vec<String> {
@@ -283,16 +283,16 @@ impl Provider for AnthropicProvider {
         }
 
         let catalog = if is_oauth {
-            match crate::alphacode_base::provider::fetch_anthropic_model_catalog_oauth(&token).await
+            match crate::megacode_base::provider::fetch_anthropic_model_catalog_oauth(&token).await
             {
                 Ok(catalog) => Ok(catalog),
                 Err(err) if is_oauth_catalog_auth_error(&err.to_string()) => {
-                    crate::alphacode_base::logging::info(
+                    crate::megacode_base::logging::info(
                         "Anthropic OAuth model catalog auth failed; forcing token refresh and retrying...",
                     );
                     let refreshed_token =
                         force_refresh_oauth_token(Arc::clone(&self.credentials)).await?;
-                    crate::alphacode_base::provider::fetch_anthropic_model_catalog_oauth(
+                    crate::megacode_base::provider::fetch_anthropic_model_catalog_oauth(
                         &refreshed_token,
                     )
                     .await
@@ -300,25 +300,25 @@ impl Provider for AnthropicProvider {
                 Err(err) => Err(err),
             }
         } else {
-            crate::alphacode_base::provider::fetch_anthropic_model_catalog(&token).await
+            crate::megacode_base::provider::fetch_anthropic_model_catalog(&token).await
         };
         let catalog = match catalog {
             Ok(catalog) => catalog,
             Err(err) => {
                 let credential_label = if is_oauth { "OAuth" } else { "API key" };
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Anthropic {credential_label} model catalog refresh failed; keeping fallback list: {}",
                     err
                 ));
                 return Ok(());
             }
         };
-        crate::alphacode_base::provider::persist_anthropic_model_catalog(&catalog);
+        crate::megacode_base::provider::persist_anthropic_model_catalog(&catalog);
         if !catalog.context_limits.is_empty() {
-            crate::alphacode_base::provider::populate_context_limits(catalog.context_limits);
+            crate::megacode_base::provider::populate_context_limits(catalog.context_limits);
         }
         if !catalog.available_models.is_empty() {
-            crate::alphacode_base::provider::populate_anthropic_models(catalog.available_models);
+            crate::megacode_base::provider::populate_anthropic_models(catalog.available_models);
         }
         Ok(())
     }
@@ -410,7 +410,7 @@ impl Provider for AnthropicProvider {
 
         log_anthropic_canonical_input(&model, "anthropic_messages_split", &request, is_oauth, true);
 
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Anthropic transport: HTTPS SSE split stream (oauth={})",
             is_oauth
         ));
@@ -426,7 +426,7 @@ impl Provider for AnthropicProvider {
 
         // Spawn task to handle streaming with retry logic
         let cancelled = tx.clone();
-        crate::alphacode_provider_core::request_audit::spawn_stream(cancelled, async move {
+        crate::megacode_provider_core::request_audit::spawn_stream(cancelled, async move {
             if tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "https/sse".to_string(),

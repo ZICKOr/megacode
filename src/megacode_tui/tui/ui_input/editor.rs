@@ -66,7 +66,7 @@ pub(super) fn draw_active_work_border_title(
     }
     tasks.truncate(3);
     fn state_style(state: &str) -> ratatui::style::Style {
-        use crate::alphacode_tui::tui::brand_ux::BrandTheme;
+        use crate::megacode_tui::tui::brand_ux::BrandTheme;
         match state {
             "running" => Style::default().fg(BrandTheme::tool()),
             "queued" => Style::default().fg(BrandTheme::warning()),
@@ -283,8 +283,8 @@ pub(in crate::megacode_tui::tui::ui) fn draw_input(
     // chat/side-pane selection rendering. Columns are selection-space (typed
     // text only), so shift them right by the prompt width for display.
     if let Some(range) = app.copy_selection_range().filter(|range| {
-        range.start.pane == crate::alphacode_tui::tui::CopySelectionPane::Input
-            && range.end.pane == crate::alphacode_tui::tui::CopySelectionPane::Input
+        range.start.pane == crate::megacode_tui::tui::CopySelectionPane::Input
+            && range.end.pane == crate::megacode_tui::tui::CopySelectionPane::Input
     }) {
         let (start, end) = if (range.start.abs_line, range.start.column)
             <= (range.end.abs_line, range.end.column)
@@ -323,8 +323,8 @@ pub(in crate::megacode_tui::tui::ui) fn draw_input(
         // A live mouse copy-selection owns the highlight while it is active;
         // painting both at once would fight over the same cells.
         let mouse_selection_active = app.copy_selection_range().is_some_and(|range| {
-            range.start.pane == crate::alphacode_tui::tui::CopySelectionPane::Input
-                && range.end.pane == crate::alphacode_tui::tui::CopySelectionPane::Input
+            range.start.pane == crate::megacode_tui::tui::CopySelectionPane::Input
+                && range.end.pane == crate::megacode_tui::tui::CopySelectionPane::Input
         });
         if !mouse_selection_active {
             for rel in 0..visible_input_rows {
@@ -343,8 +343,8 @@ pub(in crate::megacode_tui::tui::ui) fn draw_input(
                     ..sel_end
                         .saturating_sub(segment.start_byte)
                         .min(segment.text.len());
-                if crate::alphacode_render_core::contains_rtl(&segment.text) {
-                    let ranges = crate::alphacode_render_core::bidi::visual_selection_ranges(
+                if crate::megacode_render_core::contains_rtl(&segment.text) {
+                    let ranges = crate::megacode_render_core::bidi::visual_selection_ranges(
                         &segment.text,
                         local_selection,
                     );

@@ -1,5 +1,5 @@
 use super::STREAM_KEEPALIVE_PONG_ID;
-use crate::alphacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::protocol::ServerEvent;
 use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio::time::{self, MissedTickBehavior};

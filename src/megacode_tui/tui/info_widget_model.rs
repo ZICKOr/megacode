@@ -1,6 +1,6 @@
 use super::text::{truncate_chars, truncate_smart};
 use super::{AuthMethod, InfoWidgetData};
-use crate::alphacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::tui::color_support::rgb;
 use ratatui::prelude::*;
 
 pub(super) fn render_model_widget(data: &InfoWidgetData, inner: Rect) -> Vec<Line<'static>> {
@@ -10,7 +10,7 @@ pub(super) fn render_model_widget(data: &InfoWidgetData, inner: Rect) -> Vec<Lin
 
     let mut lines: Vec<Line> = Vec::new();
 
-    let short_name = crate::alphacode_tui::tui::session_facts::pretty_model(model);
+    let short_name = crate::megacode_tui::tui::session_facts::pretty_model(model);
     let max_len = inner.width.saturating_sub(2) as usize;
 
     // Model name with contextual icon based on provider
@@ -192,7 +192,7 @@ pub(super) fn render_model_info(data: &InfoWidgetData, inner: Rect) -> Vec<Line<
         return Vec::new();
     };
 
-    let short_name = crate::alphacode_tui::tui::session_facts::pretty_model(model);
+    let short_name = crate::megacode_tui::tui::session_facts::pretty_model(model);
     let max_len = inner.width.saturating_sub(2) as usize;
 
     let model_display = if short_name.chars().count() > max_len {
@@ -405,13 +405,13 @@ fn short_service_tier(service_tier: &str) -> Option<&str> {
 
 /// Render a directory path home-relative (e.g. `/home/me/x` -> `~/x`).
 fn home_relative_dir(path: &str) -> String {
-    crate::alphacode_tui::tui::session_facts::dir_label(path)
+    crate::megacode_tui::tui::session_facts::dir_label(path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::info_widget::InfoWidgetData;
+    use crate::megacode_tui::tui::info_widget::InfoWidgetData;
 
     fn data() -> InfoWidgetData {
         InfoWidgetData {
@@ -440,7 +440,7 @@ mod tests {
             tokens_per_second: None,
             tokens_per_second_estimated: false,
             provider_name: None,
-            auth_method: crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown,
+            auth_method: crate::megacode_tui::tui::info_widget::AuthMethod::Unknown,
             upstream_provider: None,
             connection_type: None,
             diagrams: Vec::new(),
@@ -492,7 +492,7 @@ mod tests {
 /// the Alphax Free pool. Rendered from the local ledger on every frame.
 fn alphax_cost_line(data: &InfoWidgetData) -> Option<Line<'static>> {
     let model = data.model.as_deref()?;
-    crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)?;
+    crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)?;
     let (tokens, cost) = crate::usage_ledger::alphax_pool_totals();
     Some(Line::from(vec![
         Span::styled("$ ", Style::default().fg(rgb(120, 220, 140))),

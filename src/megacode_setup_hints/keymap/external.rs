@@ -1,10 +1,10 @@
 //! Discover global key bindings declared by third-party apps that grab hotkeys
-//! *before* the terminal (and therefore alphacode) ever sees them.
+//! *before* the terminal (and therefore megacode) ever sees them.
 //!
 //! macOS lets window managers and automation tools register system-wide hotkeys.
-//! When one of those overlaps a key alphacode wants (the classic case is a tiling WM
-//! binding `Cmd+J`/`Cmd+K` to window focus, which shadows alphacode's prompt
-//! navigation), the keystroke never reaches the terminal and the alphacode binding
+//! When one of those overlaps a key megacode wants (the classic case is a tiling WM
+//! binding `Cmd+J`/`Cmd+K` to window focus, which shadows megacode's prompt
+//! navigation), the keystroke never reaches the terminal and the megacode binding
 //! silently does nothing. The terminal/macOS scanners cannot see these, so we
 //! read the relevant app config files directly.
 //!
@@ -50,7 +50,7 @@ fn apply_modifier(token: &str, mods: &mut Mods, hyper_mods: Mods) -> bool {
         "shift" => mods.shift = true,
         // "hyper" is an app-defined alias for some bundle of real modifiers.
         "hyper" => *mods = mods.or(hyper_mods),
-        // "fn" is not representable as a alphacode modifier; ignore it so the rest of
+        // "fn" is not representable as a megacode modifier; ignore it so the rest of
         // the chord still parses.
         "fn" | "function" => {}
         _ => return false,

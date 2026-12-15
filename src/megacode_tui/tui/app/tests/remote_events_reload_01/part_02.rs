@@ -3,7 +3,7 @@ fn test_remote_done_shows_footer_after_final_tool_result_without_trailing_text()
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.auto_poke_incomplete_todos = false;
@@ -72,7 +72,7 @@ fn test_remote_done_shows_footer_after_final_tool_result_without_trailing_text()
 
 #[test]
 fn test_remote_done_offers_manual_resume_when_the_updated_plan_is_unfinished() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
 
@@ -83,7 +83,7 @@ fn test_remote_done_offers_manual_resume_when_the_updated_plan_is_unfinished() {
             ("in_progress", "Hello again.", false, false),
         ] {
             let mut app = create_test_app();
-            let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+            let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
             remote.mark_history_loaded();
             crate::todo::save_todos(
                 &app.session.id,
@@ -157,11 +157,11 @@ fn test_remote_done_offers_manual_resume_when_the_updated_plan_is_unfinished() {
 
 #[test]
 fn test_remote_auto_poke_followup_preserves_visible_timer_and_stays_hidden() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote.mark_history_loaded();
 
         crate::todo::save_todos(
@@ -212,11 +212,11 @@ fn test_remote_auto_poke_followup_preserves_visible_timer_and_stays_hidden() {
 
 #[test]
 fn test_remote_auto_poke_challenges_abrupt_confidence_increase() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         crate::todo::save_todos(
             &app.session.id,
             &[crate::todo::TodoItem {
@@ -259,11 +259,11 @@ fn test_remote_auto_poke_challenges_abrupt_confidence_increase() {
 
 #[test]
 fn test_remote_auto_poke_completion_below_threshold_tells_model_to_keep_working() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         crate::todo::save_todos(
             &app.session.id,
             &[crate::todo::TodoItem {
@@ -304,11 +304,11 @@ fn test_remote_auto_poke_completion_below_threshold_tells_model_to_keep_working(
 
 #[test]
 fn test_remote_poke_status_and_off_update_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         crate::todo::save_todos(
             &app.session.id,
@@ -370,7 +370,7 @@ fn test_remote_rewind_lists_display_history_when_session_transcript_is_empty() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.session.messages.clear();
@@ -394,7 +394,7 @@ fn test_remote_rewind_completion_shows_undo_hint_after_history_refresh() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.push_display_message(DisplayMessage::user("hello"));

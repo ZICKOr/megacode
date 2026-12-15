@@ -25,10 +25,10 @@ fn bedrock_tool_schema_removes_top_level_combinators() {
     assert_eq!(normalized["required"], json!(["category"]));
 }
 
-fn lock_test_env() -> crate::alphacode_base::storage::TestEnvGuard {
-    // Crate-wide test-env lock: these tests sandbox ALPHACODE_HOME and the
+fn lock_test_env() -> crate::megacode_base::storage::TestEnvGuard {
+    // Crate-wide test-env lock: these tests sandbox MEGACODE_HOME and the
     // AWS env vars, which other modules' tests mutate in parallel runs.
-    crate::alphacode_base::storage::lock_test_env()
+    crate::megacode_base::storage::lock_test_env()
 }
 
 struct EnvVarGuard {
@@ -39,13 +39,13 @@ struct EnvVarGuard {
 impl EnvVarGuard {
     fn set(key: &'static str, value: impl AsRef<OsStr>) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, previous }
     }
 
     fn remove(key: &'static str) -> Self {
         let previous = std::env::var_os(key);
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
         Self { key, previous }
     }
 }
@@ -53,9 +53,9 @@ impl EnvVarGuard {
 impl Drop for EnvVarGuard {
     fn drop(&mut self) {
         if let Some(value) = self.previous.as_ref() {
-            crate::alphacode_core::env::set_var(self.key, value);
+            crate::megacode_core::env::set_var(self.key, value);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }
@@ -64,74 +64,74 @@ impl Drop for EnvVarGuard {
 fn detects_env_credentials_requires_region_and_credential_hint() {
     let _guard = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    // Sandbox under ALPHACODE_HOME: `app_config_dir()` honors it on every
+    // Sandbox under MEGACODE_HOME: `app_config_dir()` honors it on every
     // platform (XDG_CONFIG_HOME alone does not redirect the config dir on
     // Windows, where dirs::config_dir() resolves to %APPDATA%).
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
     let _removed = [
-        "ALPHACODE_BEDROCK_ENABLE",
+        "MEGACODE_BEDROCK_ENABLE",
         API_KEY_ENV,
         REGION_ENV,
         "AWS_REGION",
         "AWS_DEFAULT_REGION",
         "AWS_PROFILE",
-        "ALPHACODE_BEDROCK_PROFILE",
+        "MEGACODE_BEDROCK_PROFILE",
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
         "AWS_SHARED_CREDENTIALS_FILE",
         "AWS_CONFIG_FILE",
     ]
     .map(EnvVarGuard::remove);
-    crate::alphacode_core::env::set_var(REGION_ENV, "us-east-1");
+    crate::megacode_core::env::set_var(REGION_ENV, "us-east-1");
     assert!(!BedrockProvider::has_credentials());
-    crate::alphacode_core::env::set_var("AWS_PROFILE", "test");
+    crate::megacode_core::env::set_var("AWS_PROFILE", "test");
     assert!(BedrockProvider::has_credentials());
 }
 
 #[test]
 fn explicit_enable_marks_configured_for_instance_metadata_credentials() {
     let _guard = lock_test_env();
-    crate::alphacode_core::env::set_var("ALPHACODE_BEDROCK_ENABLE", "1");
+    crate::megacode_core::env::set_var("MEGACODE_BEDROCK_ENABLE", "1");
     assert!(BedrockProvider::has_credentials());
-    crate::alphacode_core::env::remove_var("ALPHACODE_BEDROCK_ENABLE");
+    crate::megacode_core::env::remove_var("MEGACODE_BEDROCK_ENABLE");
 }
 
 #[test]
 fn detects_bedrock_login_env_file_credentials() {
     let _guard = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    // Sandbox under ALPHACODE_HOME (see detects_env_credentials_requires_region_and_credential_hint).
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+    // Sandbox under MEGACODE_HOME (see detects_env_credentials_requires_region_and_credential_hint).
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
     for key in [
-        "ALPHACODE_BEDROCK_ENABLE",
+        "MEGACODE_BEDROCK_ENABLE",
         API_KEY_ENV,
         REGION_ENV,
         "AWS_REGION",
         "AWS_DEFAULT_REGION",
         "AWS_PROFILE",
-        "ALPHACODE_BEDROCK_PROFILE",
+        "MEGACODE_BEDROCK_PROFILE",
         "AWS_ACCESS_KEY_ID",
     ] {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
 
     assert!(!BedrockProvider::has_credentials());
-    crate::alphacode_provider_env::save_env_value_to_env_file(
+    crate::megacode_provider_env::save_env_value_to_env_file(
         API_KEY_ENV,
         ENV_FILE,
         Some("test-key"),
     )
     .unwrap();
-    crate::alphacode_core::env::remove_var(API_KEY_ENV);
+    crate::megacode_core::env::remove_var(API_KEY_ENV);
     assert!(!BedrockProvider::has_credentials());
 
-    crate::alphacode_provider_env::save_env_value_to_env_file(
+    crate::megacode_provider_env::save_env_value_to_env_file(
         REGION_ENV,
         ENV_FILE,
         Some("us-east-2"),
     )
     .unwrap();
-    crate::alphacode_core::env::remove_var(REGION_ENV);
+    crate::megacode_core::env::remove_var(REGION_ENV);
 
     assert_eq!(
         BedrockProvider::configured_bearer_token().as_deref(),
@@ -150,13 +150,13 @@ fn configured_profile_from_bedrock_env_overrides_stale_bearer_token() {
     let temp = tempfile::tempdir().unwrap();
     let _xdg = EnvVarGuard::set("XDG_CONFIG_HOME", temp.path().as_os_str());
     let _removed = [
-        "ALPHACODE_BEDROCK_ENABLE",
+        "MEGACODE_BEDROCK_ENABLE",
         API_KEY_ENV,
         REGION_ENV,
         "AWS_REGION",
         "AWS_DEFAULT_REGION",
         "AWS_PROFILE",
-        "ALPHACODE_BEDROCK_PROFILE",
+        "MEGACODE_BEDROCK_PROFILE",
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
         "AWS_SHARED_CREDENTIALS_FILE",
@@ -164,28 +164,28 @@ fn configured_profile_from_bedrock_env_overrides_stale_bearer_token() {
     ]
     .map(EnvVarGuard::remove);
 
-    crate::alphacode_provider_env::save_env_value_to_env_file(
+    crate::megacode_provider_env::save_env_value_to_env_file(
         API_KEY_ENV,
         ENV_FILE,
         Some("expired-bearer-token"),
     )
     .unwrap();
-    crate::alphacode_provider_env::save_env_value_to_env_file(
+    crate::megacode_provider_env::save_env_value_to_env_file(
         REGION_ENV,
         ENV_FILE,
         Some("us-east-2"),
     )
     .unwrap();
-    crate::alphacode_provider_env::save_env_value_to_env_file(
-        "ALPHACODE_BEDROCK_PROFILE",
+    crate::megacode_provider_env::save_env_value_to_env_file(
+        "MEGACODE_BEDROCK_PROFILE",
         ENV_FILE,
-        Some("alphacode-operator"),
+        Some("megacode-operator"),
     )
     .unwrap();
 
     assert_eq!(
         BedrockProvider::configured_profile().as_deref(),
-        Some("alphacode-operator")
+        Some("megacode-operator")
     );
     assert_eq!(
         BedrockProvider::configured_bearer_token().as_deref(),
@@ -481,7 +481,7 @@ fn legacy_model_route_is_unavailable_with_reason() {
 #[tokio::test]
 #[ignore = "requires AWS credentials and enabled Bedrock model access"]
 async fn bedrock_live_smoke_test() {
-    if std::env::var("ALPHACODE_BEDROCK_LIVE_TEST").ok().as_deref() != Some("1") {
+    if std::env::var("MEGACODE_BEDROCK_LIVE_TEST").ok().as_deref() != Some("1") {
         return;
     }
     let provider = BedrockProvider::new();

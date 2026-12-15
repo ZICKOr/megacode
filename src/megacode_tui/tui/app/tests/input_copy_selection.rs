@@ -7,12 +7,12 @@
 fn input_pane_screen_points(
     width: u16,
     height: u16,
-) -> Vec<(u16, u16, crate::alphacode_tui::tui::CopySelectionPoint)> {
+) -> Vec<(u16, u16, crate::megacode_tui::tui::CopySelectionPoint)> {
     let mut points = Vec::new();
     for row in 0..height {
         for col in 0..width {
-            if let Some(point) = crate::alphacode_tui::tui::ui::copy_point_from_screen(col, row)
-                && point.pane == crate::alphacode_tui::tui::CopySelectionPane::Input
+            if let Some(point) = crate::megacode_tui::tui::ui::copy_point_from_screen(col, row)
+                && point.pane == crate::megacode_tui::tui::CopySelectionPane::Input
             {
                 points.push((col, row, point));
             }
@@ -25,7 +25,7 @@ fn drag_copy(app: &mut App, start: (u16, u16), end: (u16, u16)) -> String {
     let copied = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
     let copied_for_closure = copied.clone();
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             start.0,
             start.1,
@@ -34,7 +34,7 @@ fn drag_copy(app: &mut App, start: (u16, u16), end: (u16, u16)) -> String {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Drag(MouseButton::Left),
             end.0,
             end.1,
@@ -43,7 +43,7 @@ fn drag_copy(app: &mut App, start: (u16, u16), end: (u16, u16)) -> String {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             end.0,
             end.1,
@@ -71,11 +71,11 @@ fn test_input_composer_drag_selects_and_copies_typed_text() {
 
     // The composer registers a copy snapshot of the typed text (no prompt).
     assert_eq!(
-        crate::alphacode_tui::tui::ui::input_pane_line_text(0).as_deref(),
+        crate::megacode_tui::tui::ui::input_pane_line_text(0).as_deref(),
         Some("select this draft")
     );
     assert_eq!(
-        crate::alphacode_tui::tui::ui::input_pane_line_count(),
+        crate::megacode_tui::tui::ui::input_pane_line_count(),
         Some(1)
     );
 
@@ -154,15 +154,15 @@ fn test_input_composer_multiline_selection_preserves_newlines() {
     render_and_snap(&app, &mut terminal);
 
     assert_eq!(
-        crate::alphacode_tui::tui::ui::input_pane_line_count(),
+        crate::megacode_tui::tui::ui::input_pane_line_count(),
         Some(2)
     );
     assert_eq!(
-        crate::alphacode_tui::tui::ui::input_pane_line_text(0).as_deref(),
+        crate::megacode_tui::tui::ui::input_pane_line_text(0).as_deref(),
         Some("alpha one")
     );
     assert_eq!(
-        crate::alphacode_tui::tui::ui::input_pane_line_text(1).as_deref(),
+        crate::megacode_tui::tui::ui::input_pane_line_text(1).as_deref(),
         Some("beta two")
     );
 
@@ -197,7 +197,7 @@ fn test_input_composer_soft_wrapped_selection_copies_unwrapped_text() {
     render_and_snap(&app, &mut terminal);
 
     let wrapped_rows =
-        crate::alphacode_tui::tui::ui::input_pane_line_count().expect("input snapshot");
+        crate::megacode_tui::tui::ui::input_pane_line_count().expect("input snapshot");
     assert!(
         wrapped_rows >= 2,
         "expected the input to soft-wrap, got {wrapped_rows} rows"
@@ -248,8 +248,8 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
     let (chat_col, chat_row, chat_point) = (0..24u16)
         .flat_map(|row| (0..80u16).map(move |col| (col, row)))
         .find_map(|(col, row)| {
-            crate::alphacode_tui::tui::ui::copy_point_from_screen(col, row)
-                .filter(|p| p.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat)
+            crate::megacode_tui::tui::ui::copy_point_from_screen(col, row)
+                .filter(|p| p.pane == crate::megacode_tui::tui::CopySelectionPane::Chat)
                 .map(|p| (col, row, p))
         })
         .expect("a chat cell to anchor on");
@@ -260,9 +260,9 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
     let (chat_col2, chat_row2, _) = (0..24u16)
         .flat_map(|row| (0..80u16).map(move |col| (col, row)))
         .find_map(|(col, row)| {
-            crate::alphacode_tui::tui::ui::copy_point_from_screen(col, row)
+            crate::megacode_tui::tui::ui::copy_point_from_screen(col, row)
                 .filter(|p| {
-                    p.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat && *p != chat_point
+                    p.pane == crate::megacode_tui::tui::CopySelectionPane::Chat && *p != chat_point
                 })
                 .map(|p| (col, row, p))
         })
@@ -279,7 +279,7 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
     let copied = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
     let copied_for_closure = copied.clone();
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             chat_col,
             chat_row,
@@ -290,7 +290,7 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
     // Move within the chat pane first (real drags pass through cells), then
     // into the composer.
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Drag(MouseButton::Left),
             chat_col2,
             chat_row2,
@@ -299,7 +299,7 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Drag(MouseButton::Left),
             input_col,
             input_row,
@@ -310,10 +310,10 @@ fn test_chat_drag_into_composer_clamps_to_chat_pane() {
     // The selection must stay clamped to the chat pane.
     assert_eq!(
         app.current_copy_selection_pane(),
-        Some(crate::alphacode_tui::tui::CopySelectionPane::Chat)
+        Some(crate::megacode_tui::tui::CopySelectionPane::Chat)
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             input_col,
             input_row,
@@ -351,13 +351,13 @@ fn test_input_composer_click_still_moves_caret() {
         .copied()
         .expect("screen cell inside the typed text");
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         col,
         row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         col,
         row,
@@ -400,19 +400,19 @@ fn test_input_composer_drag_then_release_copies_via_full_mouse_path() {
     // Full handle_mouse_event path: press, drag, release. The release attempts
     // a real clipboard copy, which may fail in CI, but the selection path must
     // have run and reported one of the copy outcomes.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         start.0,
         start.1,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         end.0,
         end.1,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         end.0,
         end.1,

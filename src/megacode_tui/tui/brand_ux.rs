@@ -1,5 +1,5 @@
-use crate::alphacode_tui::tui::color_support::rgb;
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui::tui::color_support::rgb;
+use crate::megacode_tui_style::palette::{Role, role_color};
 use ratatui::prelude::*;
 use std::time::{Duration, Instant};
 
@@ -122,7 +122,7 @@ impl BrandTheme {
                 let mut spans: Vec<Span<'static>> = Vec::new();
                 for glyph in row.chars() {
                     let (r, g, b) =
-                        crate::alphacode_brand::wordmark_ink(glyph, row_index, art.len());
+                        crate::megacode_brand::wordmark_ink(glyph, row_index, art.len());
                     let style = Style::default().fg(rgb(r, g, b));
                     if let Some(last) = spans.last_mut().filter(|span| span.style == style) {
                         last.content.to_mut().push(glyph);
@@ -198,15 +198,15 @@ impl BrandTheme {
     /// Model name color (Phase 3b: resolves the palette role so `/theme`
     /// retunes the model name in the chat composer).
     pub fn model() -> Color {
-        crate::alphacode_tui_style::ColorToken::ModelName.resolve()
+        crate::megacode_tui_style::ColorToken::ModelName.resolve()
     }
     /// Provider color.
     pub fn provider() -> Color {
-        crate::alphacode_tui_style::ColorToken::ProviderLabel.resolve()
+        crate::megacode_tui_style::ColorToken::ProviderLabel.resolve()
     }
     /// Tool color.
     pub fn tool() -> Color {
-        crate::alphacode_tui_style::ColorToken::ToolName.resolve()
+        crate::megacode_tui_style::ColorToken::ToolName.resolve()
     }
 
     /// Brand gradient for a character at a given index.
@@ -790,14 +790,14 @@ impl StatusBar {
 /// Startup splash screen.
 ///
 /// Provides responsive multi-tier banners that adapt to terminal width. The
-/// thresholds below are the art widths from [`crate::alphacode_brand::WORDMARK_LADDER`]
+/// thresholds below are the art widths from [`crate::megacode_brand::WORDMARK_LADDER`]
 /// (`wordmark_art` reserves a 4-column inset, so the *terminal* widths are these
 /// plus four):
-/// - 73 cols: full block-letter art ([`crate::alphacode_brand::WORDMARK_BLOCK`])
-/// - 53 cols: condensed block letters ([`crate::alphacode_brand::WORDMARK_COMPACT`])
-/// - 35 cols: narrow block letters ([`crate::alphacode_brand::WORDMARK_NARROW`])
-/// - 17 cols: monospace spaced letters ([`crate::alphacode_brand::WORDMARK_MONOSPACE`])
-/// - 13 cols: minimal wordmark ([`crate::alphacode_brand::WORDMARK_MINIMAL`])
+/// - 73 cols: full block-letter art ([`crate::megacode_brand::WORDMARK_BLOCK`])
+/// - 53 cols: condensed block letters ([`crate::megacode_brand::WORDMARK_COMPACT`])
+/// - 35 cols: narrow block letters ([`crate::megacode_brand::WORDMARK_NARROW`])
+/// - 17 cols: monospace spaced letters ([`crate::megacode_brand::WORDMARK_MONOSPACE`])
+/// - 13 cols: minimal wordmark ([`crate::megacode_brand::WORDMARK_MINIMAL`])
 ///
 /// Below 13 columns no tier fits and the splash renders nothing rather than
 /// wrapping the logo.
@@ -813,13 +813,13 @@ impl SplashScreen {
     /// The centred ASCII-art wordmark on its own — no chips, no tagline.
     ///
     /// This is the tier-selection entry point for every surface that wants the
-    /// logo: it reads the shared [`crate::alphacode_brand::WORDMARK_LADDER`], so
+    /// logo: it reads the shared [`crate::megacode_brand::WORDMARK_LADDER`], so
     /// a given terminal width produces the same art in the splash, the header
     /// and the CLI banner. The splash used to keep a fourth private copy, and
     /// its narrowest tier was written as a **raw** string — it printed the
-    /// literal characters `\u{2039} alphacode \u{203a}` instead of `‹ AlphaCode ›`.
+    /// literal characters `\u{2039} megacode \u{203a}` instead of `‹ MegaCode ›`.
     pub fn wordmark_art(max_width: usize) -> Vec<Line<'static>> {
-        let Some(art) = crate::alphacode_brand::wordmark_for(max_width.saturating_sub(4)) else {
+        let Some(art) = crate::megacode_brand::wordmark_for(max_width.saturating_sub(4)) else {
             return Vec::new();
         };
         BrandTheme::wordmark_lines(art)
@@ -843,7 +843,7 @@ impl SplashScreen {
         if with_features && max_width >= SplashScreen::elite_feature_row_width() {
             lines.push(
                 Line::from(Span::styled(
-                    crate::alphacode_brand::BYLINE,
+                    crate::megacode_brand::BYLINE,
                     Style::default().fg(BrandTheme::dim_bright()),
                 ))
                 .alignment(Alignment::Center),
@@ -944,13 +944,13 @@ impl SplashScreen {
     pub fn welcome_line() -> Line<'static> {
         Line::from(vec![
             Span::styled(
-                format!("{} ", crate::alphacode_brand::MARK),
+                format!("{} ", crate::megacode_brand::MARK),
                 Style::default()
                     .fg(BrandTheme::gradient_color(0))
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
-                crate::alphacode_brand::DISPLAY_NAME,
+                crate::megacode_brand::DISPLAY_NAME,
                 Style::default()
                     .fg(BrandTheme::accent())
                     .add_modifier(Modifier::BOLD),
@@ -1074,7 +1074,7 @@ mod tests {
     /// tests start failing in CI even though they pass on a truecolor
     /// terminal.
     fn pin_truecolor() {
-        crate::alphacode_tui_style::color::pin_truecolor_for_tests();
+        crate::megacode_tui_style::color::pin_truecolor_for_tests();
     }
 
     #[test]

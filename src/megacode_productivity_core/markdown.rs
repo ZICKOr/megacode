@@ -1,6 +1,6 @@
 //! Markdown rendering of a [`ProductivityReport`] for the chat transcript.
 
-use crate::alphacode_productivity_core::model::ProductivityReport;
+use crate::megacode_productivity_core::model::ProductivityReport;
 
 /// Human-readable big-number formatting: 1234 -> "1.2K", 1_500_000 -> "1.5M".
 pub fn human(n: u64) -> String {
@@ -33,7 +33,7 @@ pub fn hour_label_pub(h: u8) -> String {
 pub fn render_markdown(r: &ProductivityReport) -> String {
     let mut o = String::new();
 
-    o.push_str("# 📊 Your alphacode Productivity Report\n\n");
+    o.push_str("# 📊 Your megacode Productivity Report\n\n");
     o.push_str(&format!(
         "**{}** · _{}_\n\n",
         r.archetype, r.archetype_blurb

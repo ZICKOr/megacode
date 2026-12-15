@@ -106,7 +106,7 @@ pub fn record_rss(rss_bytes: u64) {
 /// Check whether the session needs recovery and return the action.
 ///
 /// This is the main watchdog check. It is called by the health reporter thread
-/// once per [`crate::alphacode_app_core::health::REPORT_INTERVAL`].
+/// once per [`crate::megacode_app_core::health::REPORT_INTERVAL`].
 ///
 /// A per-action cooldown ([`WATCHDOG_RECOVERY_COOLDOWN_SECS`]) prevents the
 /// watchdog from firing recovery every report interval when a stall persists;
@@ -206,7 +206,7 @@ fn check_memory_trend(s: &WatchdogState, now: Instant) -> Option<RecoveryAction>
 
 /// Check subsystem liveness via the health monitor.
 fn check_subsystem_liveness(_now: Instant) -> Option<RecoveryAction> {
-    use crate::alphacode_app_core::health;
+    use crate::megacode_app_core::health;
 
     let snap = health::snapshot();
 

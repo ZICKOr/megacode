@@ -1,11 +1,11 @@
 //! Provider strict end-to-end diagnostic runner.
 //!
-//! This powers `alphacode provider-doctor`: it walks the same strict provider/model
+//! This powers `megacode provider-doctor`: it walks the same strict provider/model
 //! checkpoints that the coverage ledger tracks, but as a user-facing diagnostic
 //! so anyone can answer "why is my provider/model or model picker broken?".
 //!
 //! Three tiers trade off safety vs. coverage:
-//! - [`DoctorTier::Offline`]: no API key, no network, no spend. Validates alphacode's
+//! - [`DoctorTier::Offline`]: no API key, no network, no spend. Validates megacode's
 //!   own wiring (catalog reload, picker rendering, fallback labeling, model-switch
 //!   routing, auth-lifecycle transcript) against a synthetic catalog.
 //! - [`DoctorTier::Catalog`]: needs a key, ~no spend. Everything in offline plus the
@@ -18,13 +18,17 @@
 //! intentionally record the API-dependent checkpoints as skipped so nothing is
 //! over-credited in the ledger.
 
-use crate::alphacode_base::auth::lifecycle::{
+use crate::live_tests::{
+    self, LiveVerificationAuth, LiveVerificationEvent, LiveVerificationResult,
+    LiveVerificationStage, LiveVerificationStageStatus, checkpoints,
+};
+use crate::megacode_base::auth::lifecycle::{
     AuthActivationRequest, activate_auth_change, validate_catalog_invariants,
 };
-use crate::alphacode_base::protocol::{AuthChanged, CatalogNamespace, RuntimeProviderKey};
-use crate::alphacode_base::provider::ModelRoute;
-use crate::alphacode_base::provider_catalog::OpenAiCompatibleProfile;
-use crate::alphacode_provider_doctor::live_provider_probes::{
+use crate::megacode_base::protocol::{AuthChanged, CatalogNamespace, RuntimeProviderKey};
+use crate::megacode_base::provider::ModelRoute;
+use crate::megacode_base::provider_catalog::OpenAiCompatibleProfile;
+use crate::megacode_provider_doctor::live_provider_probes::{
     fetch_live_openai_compatible_models, run_live_antigravity_native_reasoning_smoke,
     run_live_antigravity_native_smoke, run_live_antigravity_native_stream_smoke,
     run_live_antigravity_native_tool_smoke, run_live_claude_native_reasoning_smoke,
@@ -34,15 +38,11 @@ use crate::alphacode_provider_doctor::live_provider_probes::{
     run_live_native_provider_tool_smoke, run_live_openai_compatible_smoke,
     run_live_openai_compatible_stream_smoke, run_live_openai_compatible_tool_smoke,
 };
-use crate::live_tests::{
-    self, LiveVerificationAuth, LiveVerificationEvent, LiveVerificationResult,
-    LiveVerificationStage, LiveVerificationStageStatus, checkpoints,
-};
 
 /// How much of the strict pipeline to exercise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DoctorTier {
-    /// No key, no network, no spend. Validates alphacode-side wiring only.
+    /// No key, no network, no spend. Validates megacode-side wiring only.
     Offline,
     /// Needs a key, negligible spend. Adds the live model catalog fetch.
     Catalog,
@@ -274,8 +274,8 @@ const FULL_PIPELINE_LABELS: &[(&str, &str)] = &[
     (checkpoints::TOOL_EXECUTION_LOOP, "Tool execution loop"),
     (checkpoints::TOOL_RESULT_FOLLOWUP, "Tool-result followup"),
     (
-        checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
-        "Real Alphacode tool smoke",
+        checkpoints::REAL_MEGACODE_TOOL_SMOKE,
+        "Real Megacode tool smoke",
     ),
     (checkpoints::REASONING_CAPABILITY, "Reasoning capability"),
 ];
@@ -390,7 +390,7 @@ const API_DEPENDENT_CHECKPOINTS: &[&str] = &[
     checkpoints::TOOL_CALL_PARSE,
     checkpoints::TOOL_EXECUTION_LOOP,
     checkpoints::TOOL_RESULT_FOLLOWUP,
-    checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+    checkpoints::REAL_MEGACODE_TOOL_SMOKE,
     checkpoints::REASONING_CAPABILITY,
 ];
 
@@ -404,7 +404,7 @@ pub async fn run_provider_e2e(
     tier: DoctorTier,
 ) -> anyhow::Result<DoctorReport> {
     let resolved =
-        crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
+        crate::megacode_base::provider_catalog::resolve_openai_compatible_profile(profile);
     let provider_id = profile.id.to_string();
     let provider_label = profile.display_name.to_string();
     let mut checks: Vec<DoctorCheck> = Vec::new();
@@ -467,7 +467,7 @@ pub async fn run_provider_e2e(
             "offline tier: using synthetic catalog (no network)".to_string(),
         ));
         let default_model =
-            crate::alphacode_provider_metadata::route_cloak::default_model_for(&profile)
+            crate::megacode_provider_metadata::route_cloak::default_model_for(&profile)
                 .unwrap_or_else(|| "fixture-model".to_string());
         vec![
             default_model,
@@ -500,7 +500,7 @@ pub async fn run_provider_e2e(
             }
             model.to_string()
         }
-        None => crate::alphacode_provider_metadata::route_cloak::default_model_for(&profile)
+        None => crate::megacode_provider_metadata::route_cloak::default_model_for(&profile)
             .filter(|default| catalog_models.iter().any(|m| m == default))
             .or_else(|| catalog_models.first().cloned())
             .unwrap_or_else(|| "fixture-model".to_string()),
@@ -550,19 +550,19 @@ pub async fn run_provider_e2e(
 /// the Antigravity (Google OAuth Cloud Code) provider, and the generic
 /// native-runtime providers (OpenAI, Gemini, Cursor, Copilot, Bedrock).
 ///
-/// The predicate itself lives in `crate::alphacode_base::auth::doctor` so base-internal
+/// The predicate itself lives in `crate::megacode_base::auth::doctor` so base-internal
 /// code (`live_tests` roster annotation) can call it without depending on this
 /// crate; `native_provider_roster_matches_base_predicate` below keeps it in
 /// sync with [`NativeProviderKind`].
-pub use crate::alphacode_base::auth::doctor::native_doctor_supports_provider;
+pub use crate::megacode_base::auth::doctor::native_doctor_supports_provider;
 
-/// The alphacode-side wiring a given compat profile is expected to activate.
+/// The megacode-side wiring a given compat profile is expected to activate.
 ///
 /// Most OpenAI-compatible profiles route through the generic
 /// `openai-compatible` runtime with a per-profile catalog namespace and an
 /// `openai-compatible:<id>` api_method. A few profile ids deliberately collide
 /// with native login providers (`anthropic-api`→Anthropic, `openai-api`→OpenAI)
-/// and alphacode remaps them to their native runtimes. The doctor must assert the
+/// and megacode remaps them to their native runtimes. The doctor must assert the
 /// *native* wiring for those, not the generic compat contract, or the routing
 /// checkpoints fail even though the live API works.
 struct WiringContract {
@@ -580,7 +580,7 @@ struct WiringContract {
 }
 
 fn wiring_contract(profile: OpenAiCompatibleProfile) -> WiringContract {
-    match crate::alphacode_base::auth::lifecycle::normalized_auth_provider_id(Some(profile.id)) {
+    match crate::megacode_base::auth::lifecycle::normalized_auth_provider_id(Some(profile.id)) {
         Some("claude-api") => WiringContract {
             api_method: "claude-api".to_string(),
             route_provider: "Anthropic".to_string(),
@@ -645,7 +645,7 @@ fn run_wiring_checks_for_contract(
         .collect();
 
     let auth = AuthChanged {
-        provider: crate::alphacode_base::protocol::AuthProviderId::new(auth_provider_id),
+        provider: crate::megacode_base::protocol::AuthProviderId::new(auth_provider_id),
         credential_source: None,
         auth_method: None,
         expected_runtime: Some(RuntimeProviderKey::new(contract.expected_runtime)),
@@ -837,7 +837,7 @@ async fn run_full_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::passed(
                     checkpoint,
@@ -851,7 +851,7 @@ async fn run_full_api_checks(
                 checkpoints::TOOL_CALL_PARSE,
                 checkpoints::TOOL_EXECUTION_LOOP,
                 checkpoints::TOOL_RESULT_FOLLOWUP,
-                checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+                checkpoints::REAL_MEGACODE_TOOL_SMOKE,
             ] {
                 checks.push(DoctorCheck::failed(
                     checkpoint,

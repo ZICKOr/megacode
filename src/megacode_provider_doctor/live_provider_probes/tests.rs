@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_base::provider_catalog::resolve_openai_compatible_profile;
-use crate::alphacode_provider_metadata::{
+use crate::megacode_base::provider_catalog::resolve_openai_compatible_profile;
+use crate::megacode_provider_metadata::{
     GEMINI_OPENAI_COMPAT_PROFILE, OPENAI_NATIVE_OPENAI_COMPAT_PROFILE,
 };
 

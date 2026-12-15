@@ -262,7 +262,7 @@ fn test_parse_openai_response_output_item_done_emits_reasoning_item() {
 
 #[test]
 fn test_parse_openai_response_image_generation_saves_metadata_and_emits_event() {
-    let _lock = crate::alphacode_base::storage::lock_test_env();
+    let _lock = crate::megacode_base::storage::lock_test_env();
     // Restore the process cwd on every exit path, including an assertion
     // failure: leaving it inside a TempDir that is then deleted makes every
     // later `std::env::current_dir()` fail with ENOENT.
@@ -278,7 +278,7 @@ fn test_parse_openai_response_image_generation_saves_metadata_and_emits_event() 
         std::env::current_dir().unwrap_or_else(|_| std::env::temp_dir()),
     ));
     let temp = tempfile::Builder::new()
-        .prefix("alphacode-openai-image-test-")
+        .prefix("megacode-openai-image-test-")
         .tempdir()
         .expect("tempdir");
     std::env::set_current_dir(temp.path()).expect("set temp cwd");

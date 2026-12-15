@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_app_core::tool::{ToolContext, ToolExecutionMode};
+use crate::megacode_app_core::tool::{ToolContext, ToolExecutionMode};
 use serde_json::json;
 
 fn make_ctx(working_dir: std::path::PathBuf) -> ToolContext {

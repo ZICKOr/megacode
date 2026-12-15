@@ -1,14 +1,14 @@
 //! The `/terminal-setup` command: make Shift+Enter actually work.
 //!
-//! See [`crate::alphacode_tui::tui::terminal_setup`] for why terminals cannot report
+//! See [`crate::megacode_tui::tui::terminal_setup`] for why terminals cannot report
 //! Shift+Enter by default. This module is the user-facing half: it reports
 //! whether the current terminal can report the chord, and applies the fix when
 //! configuration can provide one.
 
-use crate::alphacode_tui_messages::DisplayMessage;
+use crate::megacode_tui_messages::DisplayMessage;
 
 use super::App;
-use crate::alphacode_tui::tui::terminal_setup::{self, Applied};
+use crate::megacode_tui::tui::terminal_setup::{self, Applied};
 
 impl App {
     pub(super) fn handle_terminal_setup_command(&mut self, trimmed: &str) -> bool {

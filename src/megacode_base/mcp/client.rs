@@ -228,7 +228,7 @@ impl McpClient {
         env.extend(config.env.clone());
 
         let mut command = Command::new(&config.command);
-        crate::alphacode_base::platform::hide_helper_console(command.as_std_mut());
+        crate::megacode_base::platform::hide_helper_console(command.as_std_mut());
         command
             .args(&config.args)
             .envs(&env)
@@ -369,8 +369,8 @@ impl McpClient {
             protocol_version: "2024-11-05".to_string(),
             capabilities: ClientCapabilities::default(),
             client_info: ClientInfo {
-                name: "alphacode".to_string(),
-                version: crate::alphacode_build_meta::pkg_version().to_string(),
+                name: "megacode".to_string(),
+                version: crate::megacode_build_meta::pkg_version().to_string(),
             },
         };
 
@@ -578,7 +578,7 @@ done
         let client = McpClient::connect_in_dir(
             "cwd-fallback-test".to_string(),
             &fake_server_config(),
-            Some(std::path::Path::new("/nonexistent/alphacode-557")),
+            Some(std::path::Path::new("/nonexistent/megacode-557")),
         )
         .await
         .expect("connect should fall back to inherited cwd");

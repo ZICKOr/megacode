@@ -5,10 +5,10 @@ use std::path::PathBuf;
 const REFRESH_STATUS_FILE: &str = "auth-refresh-state.json";
 const MAX_ERROR_CHARS: usize = 240;
 
-pub use crate::alphacode_auth_types::ProviderRefreshRecord;
+pub use crate::megacode_auth_types::ProviderRefreshRecord;
 
 pub fn status_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join(REFRESH_STATUS_FILE))
+    Ok(crate::storage::megacode_dir()?.join(REFRESH_STATUS_FILE))
 }
 
 pub fn load_all() -> BTreeMap<String, ProviderRefreshRecord> {
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn permanent_rejection_suppresses_retries_until_a_new_token_is_minted() {
-        let _sandbox = crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new()
+        let _sandbox = crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new()
             .expect("auth test sandbox should initialize");
 
         let dead = "sk-ant-ort01-dead";

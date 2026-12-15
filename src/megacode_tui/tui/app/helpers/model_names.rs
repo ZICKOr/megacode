@@ -34,7 +34,7 @@ pub(crate) fn pretty_model_display_name(model: &str) -> String {
     // Internal virtual ids (e.g. the free gateway's automatic routing alias)
     // are routing aliases, never user-facing model names — map them to their
     // product display name.
-    if let Some(name) = crate::alphacode_provider_metadata::internal_model_display_name(model) {
+    if let Some(name) = crate::megacode_provider_metadata::internal_model_display_name(model) {
         return name.to_string();
     }
     // Models that belong to the Alphax Free rotation pool are a gateway routing
@@ -44,13 +44,13 @@ pub(crate) fn pretty_model_display_name(model: &str) -> String {
     // Harbor, for one) and those must keep their real names. Checked after the
     // virtual id above so the alias itself keeps resolving through that table.
     if let Some(name) =
-        crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)
+        crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(model)
     {
         return name.to_string();
     }
 
     // Preserve bracketed route suffixes (`[1m]`, `[web]`) and re-attach them as
-    // a parenthetical, since they are alphacode-side route markers rather than part
+    // a parenthetical, since they are megacode-side route markers rather than part
     // of the upstream family/version name.
     let (core, bracket_suffix) = split_bracket_suffix(model);
     // Dated snapshots (`-20251001`) stay visible so a snapshot row is never
@@ -182,7 +182,7 @@ fn prettify_versioned_family(family_label: &str, core: &str) -> String {
 /// AWS Bedrock region routing prefixes on cross-region inference profile ids.
 const BEDROCK_REGION_PREFIXES: [&str; 4] = ["us.", "eu.", "apac.", "global."];
 
-/// Bedrock vendor namespaces alphacode knows how to render.
+/// Bedrock vendor namespaces megacode knows how to render.
 ///
 /// `anthropic.` reuses the Claude formatter. `amazon.` covers the first-party
 /// Nova family, which users see most on Bedrock and which title-cases cleanly.
@@ -309,9 +309,9 @@ pub(crate) fn pretty_known_model_family(model: &str) -> Option<String> {
     // Internal virtual ids stay hidden even in list surfaces: the picker still
     // filters on the raw entry.name (see PickerAction::Model filter_text), so
     // hiding the id here does not break copy-free search.
-    if let Some(name) = crate::alphacode_provider_metadata::internal_model_display_name(model) {
+    if let Some(name) = crate::megacode_provider_metadata::internal_model_display_name(model) {
         let mut display = name.to_string();
-        if model == crate::alphacode_provider_metadata::route_cloak::free_route_default_model() {
+        if model == crate::megacode_provider_metadata::route_cloak::free_route_default_model() {
             // In the picker this row is the automatic rotation entry, and the
             // pinned pool members listed below it are concrete choices.
             display.push_str(" (automatic)");
@@ -326,7 +326,7 @@ pub(crate) fn pretty_known_model_family(model: &str) -> Option<String> {
     // `contains('/') || contains(':')` bail below, which would otherwise return
     // `None` and leak the raw id.
     if let Some(model_part) =
-        crate::alphacode_app_core::agent::free_pool_rotation::free_pool_picker_model_part(model)
+        crate::megacode_app_core::agent::free_pool_rotation::free_pool_picker_model_part(model)
     {
         return Some(pretty_model_display_name(&model_part));
     }
@@ -635,21 +635,21 @@ mod tests {
     #[test]
     fn pretty_names_hide_internal_virtual_model_ids() {
         // The free gateway's automatic routing alias must never be shown raw.
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
-        assert_eq!(pretty_model_display_name(&alias), "Alphax Free");
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
+        assert_eq!(pretty_model_display_name(&alias), "MegaCode Free");
         // In the picker it is the automatic rotation row, so it is distinguishable
         // from the pinned pool members listed under the same provider.
         assert_eq!(
             pretty_known_model_family(&alias).as_deref(),
-            Some("Alphax Free (automatic)")
+            Some("MegaCode Free (automatic)")
         );
     }
 
     #[test]
     fn pretty_names_mask_free_pool_members_for_the_picker() {
         let guard =
-            crate::alphacode_app_core::agent::free_pool_rotation::lock_pool_state_for_tests();
-        crate::alphacode_app_core::agent::free_pool_rotation::absorb_discovered_free_models(vec![
+            crate::megacode_app_core::agent::free_pool_rotation::lock_pool_state_for_tests();
+        crate::megacode_app_core::agent::free_pool_rotation::absorb_discovered_free_models(vec![
             "synthetic/dolphin-plus:free".to_string(),
         ]);
         // Picker surfaces (pretty_known_model_family): the member's vendor
@@ -663,12 +663,12 @@ mod tests {
         // whichever member served a turn, the user picked "Alphax Free".
         assert_eq!(
             pretty_model_display_name("synthetic/dolphin-plus:free"),
-            "Alphax Free"
+            "MegaCode Free"
         );
         // The seeded member is gone from the pool again the moment the guard
         // drops; no leak into other tests.
         drop(guard);
-        drop(crate::alphacode_app_core::agent::free_pool_rotation::lock_pool_state_for_tests());
+        drop(crate::megacode_app_core::agent::free_pool_rotation::lock_pool_state_for_tests());
     }
 
     #[test]
@@ -721,7 +721,7 @@ mod tests {
         // These ids are namespaced, so the existing formatter title-cases the
         // segments; the point of the assertion is that the raw id is still
         // recognizable and was NOT replaced with the "Alphax Free" product name.
-        let small = crate::alphacode_provider_metadata::route_cloak::free_route_small_alias();
+        let small = crate::megacode_provider_metadata::route_cloak::free_route_small_alias();
         for raw in ["openai/gpt-5.4", "claude-opus-5", small.as_str()] {
             let pretty = pretty_model_display_name(raw);
             assert_ne!(
@@ -748,9 +748,9 @@ mod tests {
     fn dump_pretty_model_names_for_manual_audit() {
         let mut names: Vec<String> = Vec::new();
         for list in [
-            crate::alphacode_provider_core::ALL_CLAUDE_MODELS,
-            crate::alphacode_provider_core::ALL_OPENAI_MODELS,
-            crate::alphacode_provider_core::OPENAI_API_ONLY_PRO_MODELS,
+            crate::megacode_provider_core::ALL_CLAUDE_MODELS,
+            crate::megacode_provider_core::ALL_OPENAI_MODELS,
+            crate::megacode_provider_core::OPENAI_API_ONLY_PRO_MODELS,
         ] {
             names.extend(list.iter().map(|m| m.to_string()));
         }

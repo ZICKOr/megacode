@@ -3,10 +3,10 @@
 //! Shows a list of sessions on the left, with a preview of the selected session's
 //! conversation on the right. Sessions are grouped by server for multi-server support.
 
-use crate::alphacode_session_types::SessionStatus;
-use crate::alphacode_tui::session::{CrashedSessionsInfo, Session};
-use crate::alphacode_tui::tui::{DisplayMessage, markdown};
-use crate::alphacode_tui_style::palette::{Role, role_color};
+use crate::megacode_session_types::SessionStatus;
+use crate::megacode_tui::session::{CrashedSessionsInfo, Session};
+use crate::megacode_tui::tui::{DisplayMessage, markdown};
+use crate::megacode_tui_style::palette::{Role, role_color};
 use anyhow::Result;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers, MouseEventKind};
 use ratatui::{
@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use std::io::IsTerminal;
 use std::time::Duration;
 
-pub use crate::alphacode_tui_session_picker::{
+pub use crate::megacode_tui_session_picker::{
     PickerItem, PreviewMessage, ResumeTarget, ServerGroup, SessionFilterMode, SessionInfo,
     SessionSource,
 };
@@ -48,7 +48,7 @@ pub enum PickerResult {
     SelectedInCurrentTerminal(Vec<ResumeTarget>),
     SelectedInNewTerminal(Vec<ResumeTarget>),
     /// The user explicitly confirmed handing a live Claude Code process over
-    /// to Alphacode. This is never emitted by ordinary Enter/resume behavior.
+    /// to Megacode. This is never emitted by ordinary Enter/resume behavior.
     TakeOverClaude(ResumeTarget),
     RestoreCrashedGroup(Vec<String>),
     /// The onboarding "Start a new session" row was chosen.
@@ -194,7 +194,7 @@ struct PreviewCacheKey {
     /// wrapped-line cache is rebuilt (and match highlighting reapplied) whenever
     /// the `/resume` search text changes.
     search_query: String,
-    palette: crate::alphacode_tui_style::palette::Palette,
+    palette: crate::megacode_tui_style::palette::Palette,
 }
 
 /// Cached, fully-wrapped preview content. Built on a cache miss (selection
@@ -928,7 +928,7 @@ impl SessionPicker {
         external_path: Option<String>,
     ) -> Option<Vec<PreviewMessage>> {
         match resume_target {
-            ResumeTarget::AlphacodeSession { session_id } => {
+            ResumeTarget::MegacodeSession { session_id } => {
                 let Ok(session) = Session::load(&session_id) else {
                     return None;
                 };
@@ -1045,7 +1045,7 @@ impl SessionPicker {
         let (tx, rx) = std::sync::mpsc::channel();
         let thread_session_id = cache_session_id.clone();
         let _ = std::thread::Builder::new()
-            .name("alphacode-session-preview-loader".to_string())
+            .name("megacode-session-preview-loader".to_string())
             .spawn(move || {
                 let preview = Self::load_preview_for_target(resume_target, external_path);
                 let _ = tx.send(preview);
@@ -1376,7 +1376,7 @@ impl SessionPicker {
             centered,
             diff_mode,
             search_query: self.search_query.trim().to_lowercase(),
-            palette: crate::alphacode_tui_style::palette::palette(),
+            palette: crate::megacode_tui_style::palette::palette(),
         };
         let cache_valid = self
             .preview_cache
@@ -2179,7 +2179,7 @@ impl SessionPicker {
             Line::from(Span::styled(
                 format!(
                     "Take over live Claude session {}?",
-                    crate::alphacode_core::util::truncate_str(session_id, 12)
+                    crate::megacode_core::util::truncate_str(session_id, 12)
                 ),
                 Style::default()
                     .fg(Color::White)
@@ -2187,7 +2187,7 @@ impl SessionPicker {
             )),
             Line::from(""),
             Line::from(Span::styled(
-                "Alphacode will prepare the transcript first, then ask Claude to exit.",
+                "Megacode will prepare the transcript first, then ask Claude to exit.",
                 Style::default().fg(role_color(Role::AiText)),
             )),
             Line::from(Span::styled(
@@ -2220,7 +2220,7 @@ impl SessionPicker {
         super::theme_detect::init_theme_mode();
         let mut terminal = std::panic::catch_unwind(std::panic::AssertUnwindSafe(ratatui::init))
             .map_err(|payload| {
-                crate::alphacode_tui_style::restore_terminal_quietly();
+                crate::megacode_tui_style::restore_terminal_quietly();
                 let msg = if let Some(s) = payload.downcast_ref::<&str>() {
                     (*s).to_string()
                 } else if let Some(s) = payload.downcast_ref::<String>() {
@@ -2253,17 +2253,17 @@ impl SessionPicker {
                         self.render(frame);
                         // Standalone picker loop bypasses `ui::draw`; adapt for light
                         // terminal themes here (no-op on dark).
-                        crate::alphacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
+                        crate::megacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
                         // ...then apply the user's `[display.colors]` overrides. This
                         // pass used to be missing here, so every configured color was
                         // silently ignored in the picker while the rest of the app
                         // honored it. Must run after the theme flip so a configured
                         // color is not luminance-flipped into something unreadable.
                         // No-op when nothing is configured.
-                        crate::alphacode_tui_style::palette::adapt_buffer_for_palette(
+                        crate::megacode_tui_style::palette::adapt_buffer_for_palette(
                             frame.buffer_mut(),
                         );
-                        crate::alphacode_tui::tui::ui::adapt_buffer_for_emoji_preference(
+                        crate::megacode_tui::tui::ui::adapt_buffer_for_emoji_preference(
                             frame.buffer_mut(),
                         );
                     })?;
@@ -2300,7 +2300,7 @@ impl SessionPicker {
         if keyboard_enhanced {
             super::disable_keyboard_enhancement();
         }
-        crate::alphacode_tui_style::restore_terminal_quietly();
+        crate::megacode_tui_style::restore_terminal_quietly();
         super::mermaid::clear_image_state();
 
         match result {

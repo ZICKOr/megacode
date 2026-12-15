@@ -6,7 +6,7 @@
 //! # Usage
 //!
 //! ```ignore
-//! use crate::alphacode_tui_style::easing;
+//! use crate::megacode_tui_style::easing;
 //!
 //! let progress = easing::ease_out_cubic(t);
 //! let color = blend_color(from, to, progress);

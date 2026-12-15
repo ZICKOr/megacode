@@ -1,4 +1,4 @@
-use crate::alphacode_tui::tui::{TuiState, color_support::rgb};
+use crate::megacode_tui::tui::{TuiState, color_support::rgb};
 use ratatui::prelude::*;
 use std::cell::RefCell;
 use std::collections::{HashSet, hash_map::DefaultHasher};
@@ -108,7 +108,7 @@ pub(crate) fn idle_animation_debug_json() -> serde_json::Value {
             .load(std::sync::atomic::Ordering::Relaxed),
         "full_repaints": IDLE_ANIMATION_FULL_REPAINTS
             .load(std::sync::atomic::Ordering::Relaxed),
-        "last_full_frame_reason": crate::alphacode_tui::tui::last_full_frame_redraw_reason(),
+        "last_full_frame_reason": crate::megacode_tui::tui::last_full_frame_redraw_reason(),
         "fast_path_blocked": idle_animation_fast_path_blocked_reasons(),
     })
 }
@@ -161,17 +161,17 @@ pub(crate) fn render_idle_animation_into(buf: &mut Buffer, area: Rect, elapsed: 
         }
     }
     render_idle_animation(buf, area, elapsed);
-    crate::alphacode_tui_style::theme_mode::adapt_region_for_theme(buf, area);
-    crate::alphacode_tui_style::palette::adapt_region_for_palette(buf, area);
-    crate::alphacode_tui::tui::ui::output_style::adapt_region_for_emoji_preference(buf, area);
+    crate::megacode_tui_style::theme_mode::adapt_region_for_theme(buf, area);
+    crate::megacode_tui_style::palette::adapt_region_for_palette(buf, area);
+    crate::megacode_tui::tui::ui::output_style::adapt_region_for_emoji_preference(buf, area);
 }
 
 // Pure math kernels (3D samplers, glyph chooser, HSV->RGB) live in the
-// dependency-free `alphacode-tui-anim` crate, which is pinned to opt-level = 3 in
+// dependency-free `megacode-tui-anim` crate, which is pinned to opt-level = 3 in
 // all profiles so these trig-heavy loops stay optimized even in debug/selfdev
 // builds. They are imported under their original names so the call sites and
 // tests below are unchanged.
-use crate::alphacode_tui_anim::{
+use crate::megacode_tui_anim::{
     hsv_to_rgb, sample_black_hole, sample_donut, sample_gyroscope, sample_orbit_rings,
     shape_char_3x3,
 };
@@ -464,9 +464,9 @@ fn blit_idle(
 /// pace redraws on it. (See `idle_donut_paces_redraws` for the gating logic
 /// and the regression tests below for the static invariants.)
 fn render_idle_wordmark(buf: &mut Buffer, area: Rect) {
-    use crate::alphacode_tui::tui::brand_ux::BrandTheme;
-    use crate::alphacode_tui_style::theme::blend_color;
-    use crate::alphacode_tui_style::{Role, role_color};
+    use crate::megacode_tui::tui::brand_ux::BrandTheme;
+    use crate::megacode_tui_style::theme::blend_color;
+    use crate::megacode_tui_style::{Role, role_color};
     use ratatui::style::Style;
     use ratatui::text::{Line, Span};
     use ratatui::widgets::{Paragraph, Widget};
@@ -489,7 +489,7 @@ fn render_idle_wordmark(buf: &mut Buffer, area: Rect) {
     // is double-width *and* emoji-presentation — the exact glyph class that
     // invalidates ratatui's cell-width cache mid-frame and made the
     // animation-only partial repaint disagree with the full frame.
-    let wordmark = crate::alphacode_brand::mark_label();
+    let wordmark = crate::megacode_brand::mark_label();
     let hint = "type a message below to get started  \u{2022}  / for commands";
 
     // Build a breathing separator using varied line-drawing characters
@@ -684,7 +684,7 @@ mod tests {
     /// and all idle variants.
     #[test]
     fn direct_blit_matches_paragraph() {
-        crate::alphacode_tui_style::color::pin_truecolor_for_tests();
+        crate::megacode_tui_style::color::pin_truecolor_for_tests();
         type Sampler = fn(f32, usize, usize, &mut [bool], &mut [f32], &mut [f32]);
         let samplers: &[(&str, Sampler)] = &[
             ("donut", sample_donut),
@@ -893,7 +893,7 @@ mod tests {
                 let buf_area = Rect::new(0, 0, w, h);
                 let mut buf = Buffer::empty(buf_area);
                 render_idle_animation(&mut buf, area, 0.5);
-                // Reservations narrower than the wordmark ("◆ AlphaCode" = 11
+                // Reservations narrower than the wordmark ("◆ MegaCode" = 11
                 // cells) cannot render anything; that is a documented
                 // no-op, not a failure. Wider reservations must draw at
                 // least one glyph.

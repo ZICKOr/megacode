@@ -3,13 +3,13 @@ use super::*;
 
 impl App {
     /// Typo-resistant fuzzy score. Higher is better; `None` means no match.
-    /// Delegates to the shared [`crate::alphacode_tui::tui::fuzzy`] matcher so slash-command
+    /// Delegates to the shared [`crate::megacode_tui::tui::fuzzy`] matcher so slash-command
     /// ranking and highlight positions stay in sync.
     pub(in crate::megacode_tui::tui::app) fn fuzzy_score(
         needle: &str,
         haystack: &str,
     ) -> Option<i32> {
-        crate::alphacode_tui::tui::fuzzy::fuzzy_score(needle, haystack)
+        crate::megacode_tui::tui::fuzzy::fuzzy_score(needle, haystack)
     }
 }
 
@@ -261,7 +261,7 @@ impl App {
         // nonsense suggestions and (before the palette learned to dismiss on
         // `Esc`) trapped the user in an undismissable popup that ate their
         // keystrokes.
-        if crate::alphacode_tui::tui::composer_token::is_typing_path(input) {
+        if crate::megacode_tui::tui::composer_token::is_typing_path(input) {
             return vec![];
         }
 
@@ -473,7 +473,7 @@ impl App {
                 (format!("{base} export"), "Print the palette as config TOML"),
             ];
             suggestions.extend(
-                crate::alphacode_tui_style::ALL_ROLES
+                crate::megacode_tui_style::ALL_ROLES
                     .iter()
                     .map(|role| (format!("{base} {} #", role.key()), "Set this color role")),
             );
@@ -486,7 +486,7 @@ impl App {
             let mut suggestions: Vec<(String, &'static str)> =
                 vec![("/theme off".into(), "Restore Royal Gold")];
             suggestions.extend(
-                crate::alphacode_tui_style::PRESETS
+                crate::megacode_tui_style::PRESETS
                     .iter()
                     .map(|preset| (format!("/theme {}", preset.id), preset.description)),
             );
@@ -673,7 +673,7 @@ impl App {
                 "/account openai effort".into(),
                 "Set OpenAI reasoning effort preference",
             ));
-            if let Ok(accounts) = crate::alphacode_base::auth::claude::list_accounts() {
+            if let Ok(accounts) = crate::megacode_base::auth::claude::list_accounts() {
                 for account in accounts {
                     suggestions.push((
                         format!("/account claude switch {}", account.label),
@@ -681,7 +681,7 @@ impl App {
                     ));
                 }
             }
-            if let Ok(accounts) = crate::alphacode_base::auth::codex::list_accounts() {
+            if let Ok(accounts) = crate::megacode_base::auth::codex::list_accounts() {
                 for account in accounts {
                     suggestions.push((
                         format!("/account openai switch {}", account.label),
@@ -848,21 +848,21 @@ impl App {
             );
         }
 
-        if prefix.starts_with("/show-alphagrep-output ") {
+        if prefix.starts_with("/show-megagrep-output ") {
             return self.rank_suggestions(
                 input,
                 vec![
                     (
-                        "/show-alphagrep-output status".into(),
-                        "Show whether alphagrep output is shown inline",
+                        "/show-megagrep-output status".into(),
+                        "Show whether megagrep output is shown inline",
                     ),
                     (
-                        "/show-alphagrep-output on".into(),
-                        "Render full alphagrep search results inline in chat",
+                        "/show-megagrep-output on".into(),
+                        "Render full megagrep search results inline in chat",
                     ),
                     (
-                        "/show-alphagrep-output off".into(),
-                        "Show only the one-line alphagrep summary",
+                        "/show-megagrep-output off".into(),
+                        "Show only the one-line megagrep summary",
                     ),
                 ],
             );

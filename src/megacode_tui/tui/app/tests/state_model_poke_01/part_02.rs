@@ -18,14 +18,14 @@ fn test_mouse_scroll_over_tool_side_panel_keeps_typing_in_chat() {
         }],
     };
 
-    crate::alphacode_tui::tui::ui::record_layout_snapshot(
+    crate::megacode_tui::tui::ui::record_layout_snapshot(
         Rect::new(0, 0, 40, 20),
         None,
         Some(Rect::new(40, 0, 20, 20)),
         None,
     );
 
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         45,
         5,
@@ -72,13 +72,13 @@ fn test_mouse_scroll_over_tool_side_panel_updates_visible_render() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
 
     let before = render_and_snap(&app, &mut terminal);
-    assert!(crate::alphacode_tui::tui::ui::pinned_pane_total_lines() > 3);
-    let diff_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    assert!(crate::megacode_tui::tui::ui::pinned_pane_total_lines() > 3);
+    let diff_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .and_then(|l| l.diff_pane_area)
         .expect("expected side panel area after render");
     assert!(before.contains("side-scroll-01"));
 
-    let _scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let _scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::ScrollDown,
         diff_area.x + diff_area.width / 2,
         diff_area.y + diff_area.height.saturating_sub(2).min(3),
@@ -88,7 +88,7 @@ fn test_mouse_scroll_over_tool_side_panel_updates_visible_render() {
 
     let after = render_and_snap(&app, &mut terminal);
     assert_eq!(
-        crate::alphacode_tui::tui::ui::last_diff_pane_effective_scroll(),
+        crate::megacode_tui::tui::ui::last_diff_pane_effective_scroll(),
         3
     );
     assert_ne!(
@@ -157,7 +157,7 @@ fn test_side_panel_uses_left_splitter_instead_of_rounded_box() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    let diff_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    let diff_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .and_then(|layout| layout.diff_pane_area)
         .expect("expected side panel area after render");
     let buf = terminal.backend().buffer();
@@ -196,7 +196,7 @@ fn test_pinned_content_uses_left_splitter_instead_of_rounded_box() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    let diff_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    let diff_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .and_then(|layout| layout.diff_pane_area)
         .expect("expected pinned pane area after render");
     let buf = terminal.backend().buffer();
@@ -243,7 +243,7 @@ fn test_file_diff_uses_left_splitter_instead_of_rounded_box() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     let text = render_and_snap(&app, &mut terminal);
 
-    let diff_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+    let diff_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
         .and_then(|layout| layout.diff_pane_area)
         .expect("expected file diff pane area after render");
     let buf = terminal.backend().buffer();

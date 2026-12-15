@@ -2,7 +2,7 @@
 //!
 //! Muse has no OAuth. The web app authenticates with a cookie (`hatch_sess`),
 //! and the API mints short-lived tokens from it. So the login experience is:
-//! open <https://muse.ai/> in the browser Alphacode already drives, let the user
+//! open <https://muse.ai/> in the browser Megacode already drives, let the user
 //! sign in (an existing session needs no typing at all), then read the cookie
 //! back through the browser bridge and validate it against the live API before
 //! storing it. A logged-out browser can never overwrite a working session.
@@ -21,11 +21,11 @@ use super::auth;
 /// normal "not signed in yet" answer rather than an error.
 pub async fn capture_from_browser(session_id: &str) -> Result<bool> {
     let payload =
-        crate::alphacode_app_core::tool::read_browser_cookies("https://muse.ai", session_id)
+        crate::megacode_app_core::tool::read_browser_cookies("https://muse.ai", session_id)
             .await
             .context(
-                "Could not read cookies from the browser. Make sure the Alphacode browser \
-         bridge is installed (`alphacode browser setup`) and Firefox is running.",
+                "Could not read cookies from the browser. Make sure the Megacode browser \
+         bridge is installed (`megacode browser setup`) and Firefox is running.",
             )?;
 
     let cookie = cookie_header_from_bridge_payload(&payload);
@@ -91,12 +91,12 @@ async fn store_validated(cookie: &str) -> Result<()> {
         .await
         .context("Muse session validation failed")?;
     let stored = auth::save(cookie, Some(validated.vm_id))?;
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "Muse.ai session connected ({} cookies: {})",
         stored.cookie_names().len(),
         stored.cookie_names().join(", ")
     ));
-    crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+    crate::megacode_base::auth::AuthStatus::invalidate_cached_status();
     Ok(())
 }
 

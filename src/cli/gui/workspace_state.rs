@@ -659,7 +659,7 @@ impl Bridge {
             if let Err(err) = save_gui_state(&self.gui_state) {
                 eprintln!("[gui] failed to save GUI state after chat deletion: {err:#}");
             }
-            crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+            crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
         }
 
         let replacement_dir = if rotated {

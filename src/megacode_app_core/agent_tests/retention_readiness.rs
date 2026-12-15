@@ -1,7 +1,7 @@
 // Deterministic longitudinal synthetic-cohort evaluator for retention readiness.
 //
 // This deliberately does NOT claim to measure human retention. It asks whether
-// alphacode has the product properties that make returning likely: a useful first
+// megacode has the product properties that make returning likely: a useful first
 // result, cheap re-entry, preserved context, durable state, recoverable failure,
 // and value that compounds across sessions. Real D1/D7/D30 cohort retention is
 // a separate telemetry outcome and is never synthesized here.
@@ -10,7 +10,7 @@
 // paths through labeled D0/D1/D7 boundaries. The labels are deterministic phase
 // boundaries, not wall-clock sleeps. Run the scorecard with:
 //
-//   cargo test -p alphacode-app-core --lib retention_readiness -- --nocapture
+//   cargo test -p megacode-app-core --lib retention_readiness -- --nocapture
 
 #[derive(Clone)]
 struct RetentionReadinessProvider {
@@ -23,9 +23,9 @@ struct RetentionHomeRestore(Option<std::ffi::OsString>);
 impl Drop for RetentionHomeRestore {
     fn drop(&mut self) {
         if let Some(previous) = self.0.take() {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", previous);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", previous);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }
@@ -278,8 +278,8 @@ fn retention_dimension_scores(e: &RetentionJourneyEvidence) -> RetentionDimensio
 async fn retention_readiness_scorecard() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("retention readiness home");
-    let previous_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let previous_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
     let _home_restore = RetentionHomeRestore(previous_home);
 
     let provider_fixture = RetentionReadinessProvider::new();

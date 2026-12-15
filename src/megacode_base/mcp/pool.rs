@@ -1,7 +1,7 @@
 //! Shared MCP Server Pool
 //!
 //! Manages a global pool of MCP server processes that are shared across
-//! all alphacode sessions. Instead of each session spawning its own set of
+//! all megacode sessions. Instead of each session spawning its own set of
 //! MCP servers (N sessions × M servers = N×M processes), sessions share
 //! a single pool (M processes total).
 //!
@@ -33,7 +33,7 @@ enum ConnectAttempt {
 
 /// Global shared pool of MCP server processes.
 ///
-/// Only one pool exists per alphacode daemon. It owns the child processes
+/// Only one pool exists per megacode daemon. It owns the child processes
 /// and hands out cheap `McpHandle` clones to sessions.
 pub struct SharedMcpPool {
     clients: Mutex<HashMap<String, McpClient>>,
@@ -450,7 +450,7 @@ mod tests {
             "owned-only".to_string(),
             crate::mcp::protocol::McpServerConfig {
                 project_source: None,
-                command: "/nonexistent/alphacode-test-mcp-557".to_string(),
+                command: "/nonexistent/megacode-test-mcp-557".to_string(),
                 args: vec![],
                 env: Default::default(),
                 shared: false,

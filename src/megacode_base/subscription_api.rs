@@ -1,9 +1,9 @@
-//! Typed client for the Alphacode account and subscription API.
+//! Typed client for the Megacode account and subscription API.
 //!
 //! All bearer credentials are sent in authorization headers or JSON response
 //! bodies. They are never placed in URLs, redirects, or diagnostic messages.
 
-use crate::subscription_catalog::{self, AlphacodeTier};
+use crate::subscription_catalog::{self, MegacodeTier};
 use anyhow::{Context, Result};
 use reqwest::{StatusCode, header::RETRY_AFTER};
 use serde::{Deserialize, Serialize};
@@ -41,8 +41,8 @@ pub struct SubscriptionMe {
 }
 
 impl SubscriptionMe {
-    pub fn parsed_tier(&self) -> Option<AlphacodeTier> {
-        AlphacodeTier::parse(&self.tier)
+    pub fn parsed_tier(&self) -> Option<MegacodeTier> {
+        MegacodeTier::parse(&self.tier)
     }
 
     pub fn has_active_paid_plan(&self) -> bool {
@@ -116,20 +116,20 @@ impl fmt::Display for AccountApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Offline(reason) => write!(f, "temporarily offline: {reason}"),
-            Self::Unauthorized => write!(f, "the Alphacode account key is revoked or expired"),
-            Self::Forbidden => write!(f, "the Alphacode account request was denied"),
+            Self::Unauthorized => write!(f, "the Megacode account key is revoked or expired"),
+            Self::Forbidden => write!(f, "the Megacode account request was denied"),
             Self::LegacyBackend => write!(
                 f,
-                "the configured Alphacode API uses the legacy email-based login contract; update the backend or use the current https://api.alphacode.sh/v1 endpoint"
+                "the configured Megacode API uses the legacy email-based login contract; update the backend or use the current https://api.megacode.sh/v1 endpoint"
             ),
             Self::Http { status, code } => match code {
-                Some(code) => write!(f, "Alphacode account API returned HTTP {status} ({code})"),
-                None => write!(f, "Alphacode account API returned HTTP {status}"),
+                Some(code) => write!(f, "Megacode account API returned HTTP {status} ({code})"),
+                None => write!(f, "Megacode account API returned HTTP {status}"),
             },
             Self::InvalidResponse(detail) => {
                 write!(
                     f,
-                    "Alphacode account API returned an invalid response: {detail}"
+                    "Megacode account API returned an invalid response: {detail}"
                 )
             }
         }
@@ -193,7 +193,7 @@ struct ApprovedAccountKeyWire {
 
 pub fn configured_api_base() -> String {
     subscription_catalog::configured_api_base()
-        .unwrap_or_else(|| subscription_catalog::DEFAULT_ALPHACODE_API_BASE.to_string())
+        .unwrap_or_else(|| subscription_catalog::DEFAULT_MEGACODE_API_BASE.to_string())
         .trim_end_matches('/')
         .to_string()
 }
@@ -227,10 +227,10 @@ fn error_code(body: &str) -> Option<String> {
 pub async fn request_device_authorization(
     client: &reqwest::Client,
     api_base: &str,
-    requested_tier: Option<AlphacodeTier>,
+    requested_tier: Option<MegacodeTier>,
 ) -> std::result::Result<DeviceAuthorization, AccountApiError> {
     let url = endpoint_url(api_base, "auth/device");
-    let mut payload = serde_json::json!({ "client_name": "alphacode-cli" });
+    let mut payload = serde_json::json!({ "client_name": "megacode-cli" });
     if let Some(tier) = requested_tier {
         payload["requested_tier"] = serde_json::Value::String(tier.as_str().to_string());
     }
@@ -378,7 +378,7 @@ pub async fn fetch_subscription_me_with(
 /// Fetch account status using the configured local credential.
 pub async fn fetch_subscription_me() -> Result<SubscriptionMe> {
     let api_key = subscription_catalog::configured_api_key()
-        .context("no Alphacode account credential configured (run `alphacode account login`)")?;
+        .context("no Megacode account credential configured (run `megacode account login`)")?;
     fetch_subscription_me_with(
         &crate::provider::shared_http_client(),
         &configured_api_base(),
@@ -531,7 +531,7 @@ mod tests {
 
     fn client() -> reqwest::Client {
         reqwest::Client::builder()
-            .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .no_proxy()
             .build()
             .expect("client")
@@ -543,14 +543,14 @@ mod tests {
             "account_id": "acct_123", "email": "dev@example.com",
             "tier": "flagship", "status": "active",
             "usage": {"used_usd": 12.5, "budget_usd": 3000.0},
-            "manage_url": "https://alphacode.sh/account"
+            "manage_url": "https://megacode.sh/account"
         }"#;
         let me: SubscriptionMe = serde_json::from_str(json).expect("parse");
-        assert_eq!(me.parsed_tier(), Some(AlphacodeTier::Flagship));
+        assert_eq!(me.parsed_tier(), Some(MegacodeTier::Flagship));
         assert!(me.has_active_paid_plan());
         assert_eq!(
             me.manage_url.as_deref(),
-            Some("https://alphacode.sh/account")
+            Some("https://megacode.sh/account")
         );
     }
 
@@ -575,9 +575,9 @@ mod tests {
         let base = spawn_server(vec![(
             200,
             vec![],
-            r#"{"device_code":"secret","flow_id":"public-flow","verification_uri":"https://alphacode.sh/account","verification_uri_complete":"https://alphacode.sh/account?flow=public-flow","verify_url":"https://alphacode.sh/account?flow=public-flow","expires_in":600,"interval":3}"#.to_string(),
+            r#"{"device_code":"secret","flow_id":"public-flow","verification_uri":"https://megacode.sh/account","verification_uri_complete":"https://megacode.sh/account?flow=public-flow","verify_url":"https://megacode.sh/account?flow=public-flow","expires_in":600,"interval":3}"#.to_string(),
         )]);
-        let result = request_device_authorization(&client(), &base, Some(AlphacodeTier::Pro))
+        let result = request_device_authorization(&client(), &base, Some(MegacodeTier::Pro))
             .await
             .expect("device auth");
         assert_eq!(result.device_code, "secret");
@@ -592,7 +592,7 @@ mod tests {
             vec![],
             r#"{"device_code":"do-not-echo","verify_url":"https://old.example/login"}"#.to_string(),
         )]);
-        let error = request_device_authorization(&client(), &base, Some(AlphacodeTier::Pro))
+        let error = request_device_authorization(&client(), &base, Some(MegacodeTier::Pro))
             .await
             .expect_err("legacy response rejected");
         assert_eq!(error, AccountApiError::LegacyBackend);

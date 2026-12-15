@@ -1,9 +1,9 @@
-//! MCP Tool - wraps MCP server tools for alphacode's tool system
+//! MCP Tool - wraps MCP server tools for megacode's tool system
 
 use super::manager::McpManager;
 use super::protocol::{ContentBlock, McpToolDef};
-use crate::alphacode_tool_core::{Tool, ToolContext};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::{Tool, ToolContext};
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::Value;
@@ -52,7 +52,7 @@ impl Tool for McpTool {
         } else {
             input
         };
-        // `intent` is a alphacode-injected display-only parameter (see
+        // `intent` is a megacode-injected display-only parameter (see
         // ensure_intent_in_schema). Strip it before forwarding unless the
         // MCP server's own schema declares an `intent` property.
         let server_declares_intent = self

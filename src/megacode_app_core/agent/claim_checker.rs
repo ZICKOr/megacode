@@ -27,14 +27,14 @@
 
 use std::path::Path;
 
-use crate::alphacode_message_types::ContentBlock;
-use crate::alphacode_security_core::proof::{
+use crate::megacode_message_types::ContentBlock;
+use crate::megacode_security_core::proof::{
     HttpExchange, ProofObject, ProofVerdict, StatusClass, describe_verdict,
 };
 
 /// Tools whose results can contain a real HTTP request/response exchange.
 ///
-/// `httpflow` is Alphacode's own HTTP tool; the others are common recon tools
+/// `httpflow` is Megacode's own HTTP tool; the others are common recon tools
 /// that emit a raw response when used with a manual probe. A tool is listed
 /// here only if its output can be parsed back into an exchange — an
 /// unparseable result yields no exchange and therefore no verification.
@@ -141,7 +141,7 @@ impl SessionEvidence {
     /// output; the two are joined by `tool_use_id`. Anything that cannot be
     /// joined, or whose output does not parse, contributes nothing — an
     /// incomplete history verifies less, never more.
-    pub fn from_messages(messages: &[crate::alphacode_session_types::StoredMessage]) -> Self {
+    pub fn from_messages(messages: &[crate::megacode_session_types::StoredMessage]) -> Self {
         use std::collections::HashMap;
 
         let mut inputs: HashMap<String, (String, serde_json::Value)> = HashMap::new();
@@ -155,7 +155,7 @@ impl SessionEvidence {
                     id, name, input, ..
                 } = block
                 {
-                    let name = crate::alphacode_tool_types::resolve_tool_name(name);
+                    let name = crate::megacode_tool_types::resolve_tool_name(name);
                     if matches!(name, "write" | "edit" | "multiedit" | "apply_patch") {
                         // A partial or interrupted edit can change the artifacts.
                         // Earlier checks establish only the previous state.

@@ -1,5 +1,5 @@
-use crate::alphacode_base::auth::claude as claude_auth;
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_base::auth::claude as claude_auth;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::Result;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
@@ -111,7 +111,7 @@ fn ensure_claude_inference_scope(scopes: &[String], action: &str) -> Result<()> 
     }
 
     anyhow::bail!(
-        "Claude OAuth {} returned a token without the required user:inference scope (scopes: {}). Re-run `alphacode login --provider claude` so alphacode opens the Claude.ai OAuth flow, or import/use a fresh Claude Code login.",
+        "Claude OAuth {} returned a token without the required user:inference scope (scopes: {}). Re-run `megacode login --provider claude` so megacode opens the Claude.ai OAuth flow, or import/use a fresh Claude Code login.",
         action,
         scopes.join(" ")
     )
@@ -154,18 +154,18 @@ pub fn generate_state_public() -> String {
 /// Perform OAuth login for Claude
 pub async fn login_claude(no_browser: bool) -> Result<OAuthTokens> {
     let (verifier, challenge) = generate_pkce();
-    if let Ok(code) = std::env::var("ALPHACODE_CLAUDE_AUTH_CODE") {
+    if let Ok(code) = std::env::var("MEGACODE_CLAUDE_AUTH_CODE") {
         let trimmed = code.trim();
         if trimmed.is_empty() {
-            anyhow::bail!("ALPHACODE_CLAUDE_AUTH_CODE is set but empty");
+            anyhow::bail!("MEGACODE_CLAUDE_AUTH_CODE is set but empty");
         }
         eprintln!("Exchanging code for tokens...");
         return exchange_claude_code(&verifier, trimmed, claude::REDIRECT_URI).await;
     }
 
-    if !crate::alphacode_base::auth::interactive_stdin() {
+    if !crate::megacode_base::auth::interactive_stdin() {
         anyhow::bail!(
-            "Claude login needs an authorization code from stdin. Re-run in an interactive terminal, or set ALPHACODE_CLAUDE_AUTH_CODE."
+            "Claude login needs an authorization code from stdin. Re-run in an interactive terminal, or set MEGACODE_CLAUDE_AUTH_CODE."
         );
     }
 
@@ -187,7 +187,7 @@ pub async fn login_claude(no_browser: bool) -> Result<OAuthTokens> {
             eprintln!("{qr}\n");
         }
         eprintln!("Opening browser for Claude login...\n");
-        let browser_opened = if crate::alphacode_base::auth::browser_suppressed(no_browser) {
+        let browser_opened = if crate::megacode_base::auth::browser_suppressed(no_browser) {
             false
         } else {
             open::that(&auth_url).is_ok()
@@ -252,7 +252,7 @@ pub async fn login_claude(no_browser: bool) -> Result<OAuthTokens> {
         eprintln!("{qr}\n");
     }
     eprintln!("Opening browser for Claude login...\n");
-    if !crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    if !crate::megacode_base::auth::browser_suppressed(no_browser) {
         let _ = open::that(&auth_url);
     }
     eprintln!("After logging in, copy and paste the callback URL or code here:\n");
@@ -350,7 +350,7 @@ pub fn parse_callback_input_with_state(input: &str) -> Result<(String, String)> 
         .filter(|value| !value.trim().is_empty())
         .ok_or_else(|| {
             anyhow::anyhow!(
-                "Please paste the full callback URL or query string so alphacode can verify the login state."
+                "Please paste the full callback URL or query string so megacode can verify the login state."
             )
         })?;
     Ok((code, state))
@@ -417,7 +417,7 @@ async fn exchange_claude_code_at_url(
         let text = resp.text().await?;
         if status == reqwest::StatusCode::FORBIDDEN && looks_like_cloudflare_challenge(&text) {
             anyhow::bail!(
-                "Token exchange was blocked by Cloudflare before Anthropic returned OAuth tokens. alphacode now matches Claude Code's JSON token exchange, but this network/IP is still being challenged. Switch VPN exit IP or network, then retry with `alphacode login --provider claude --no-browser` and paste the callback URL."
+                "Token exchange was blocked by Cloudflare before Anthropic returned OAuth tokens. megacode now matches Claude Code's JSON token exchange, but this network/IP is still being challenged. Switch VPN exit IP or network, then retry with `megacode login --provider claude --no-browser` and paste the callback URL."
             );
         }
         anyhow::bail!("Token exchange failed (HTTP {}): {}", status, text);
@@ -577,7 +577,7 @@ pub async fn login_openai(no_browser: bool) -> Result<OAuthTokens> {
     }
 
     let callback_listener = bind_callback_listener(port).ok();
-    let browser_opened = if crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    let browser_opened = if crate::megacode_base::auth::browser_suppressed(no_browser) {
         false
     } else {
         open::that(&auth_url).is_ok()
@@ -627,7 +627,7 @@ pub async fn login_openai(no_browser: bool) -> Result<OAuthTokens> {
     exchange_openai_callback_input(&verifier, trimmed, &state, &redirect_uri).await
 }
 
-/// Save Claude tokens to alphacode's credentials file (active account or first numbered account).
+/// Save Claude tokens to megacode's credentials file (active account or first numbered account).
 pub fn save_claude_tokens(tokens: &OAuthTokens) -> Result<()> {
     let label = claude_auth::login_target_label(None)?;
     save_claude_tokens_for_account(tokens, &label)
@@ -680,7 +680,7 @@ async fn fetch_claude_profile_email_at_url(
         .header("Accept", "application/json")
         .header(
             "User-Agent",
-            crate::alphacode_provider_core::with_alphacode_brand("claude-cli/1.0.0"),
+            crate::megacode_provider_core::with_megacode_brand("claude-cli/1.0.0"),
         )
         .header("anthropic-beta", "oauth-2025-04-20,claude-code-20250219")
         .bearer_auth(access_token)
@@ -707,7 +707,7 @@ pub async fn update_claude_account_profile(
     Ok(email)
 }
 
-/// Load Claude tokens from alphacode's credentials file (active account).
+/// Load Claude tokens from megacode's credentials file (active account).
 pub fn load_claude_tokens() -> Result<OAuthTokens> {
     if let Ok(creds) = claude_auth::load_credentials() {
         return Ok(OAuthTokens {
@@ -719,9 +719,7 @@ pub fn load_claude_tokens() -> Result<OAuthTokens> {
         });
     }
 
-    anyhow::bail!(
-        "No Claude Max OAuth credentials found. Run 'alphacode login --provider claude'."
-    );
+    anyhow::bail!("No Claude Max OAuth credentials found. Run 'megacode login --provider claude'.");
 }
 
 /// Load Claude tokens for a specific stored account label.
@@ -871,7 +869,7 @@ pub async fn refresh_claude_tokens_for_account(
 ) -> Result<OAuthTokens> {
     let observed_refresh = refresh_token.to_string();
     let label = label.to_string();
-    let result = crate::alphacode_base::auth::refresh_coordinator::single_flight(
+    let result = crate::megacode_base::auth::refresh_coordinator::single_flight(
         format!("claude:{label}"),
         {
             let label = label.clone();
@@ -881,7 +879,7 @@ pub async fn refresh_claude_tokens_for_account(
             let observed = observed_refresh.clone();
             move |stored: &OAuthTokens| {
                 stored.refresh_token != observed
-                    && crate::alphacode_base::auth::refresh_coordinator::expiry_is_fresh(
+                    && crate::megacode_base::auth::refresh_coordinator::expiry_is_fresh(
                         stored.expires_at,
                     )
             }
@@ -900,22 +898,22 @@ pub async fn refresh_claude_tokens_for_account(
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("claude");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("claude");
         }
         Err(err) => {
             let message = err.to_string();
             // A permanently rejected refresh token cannot recover, so remember
             // it and stop paying a doomed network round-trip on every turn.
             // Transient failures still record normally and keep retrying.
-            if crate::alphacode_base::auth::refresh_state::error_is_permanent_rejection(&message) {
-                let _ = crate::alphacode_base::auth::refresh_state::record_permanent_rejection(
+            if crate::megacode_base::auth::refresh_state::error_is_permanent_rejection(&message) {
+                let _ = crate::megacode_base::auth::refresh_state::record_permanent_rejection(
                     "claude",
                     refresh_token,
                     &message,
                 );
             } else {
                 let _ =
-                    crate::alphacode_base::auth::refresh_state::record_failure("claude", &message);
+                    crate::megacode_base::auth::refresh_state::record_failure("claude", &message);
             }
         }
     }
@@ -925,13 +923,13 @@ pub async fn refresh_claude_tokens_for_account(
 
 /// Save OpenAI tokens to auth file
 pub fn save_openai_tokens(tokens: &OAuthTokens) -> Result<()> {
-    let label = crate::alphacode_base::auth::codex::login_target_label(None)?;
+    let label = crate::megacode_base::auth::codex::login_target_label(None)?;
     save_openai_tokens_for_account(tokens, &label)
 }
 
 /// Save OpenAI tokens for a specific stored account label.
 pub fn save_openai_tokens_for_account(tokens: &OAuthTokens, label: &str) -> Result<()> {
-    crate::alphacode_base::auth::codex::upsert_account_from_tokens(
+    crate::megacode_base::auth::codex::upsert_account_from_tokens(
         label,
         &tokens.access_token,
         &tokens.refresh_token,
@@ -943,9 +941,9 @@ pub fn save_openai_tokens_for_account(tokens: &OAuthTokens, label: &str) -> Resu
 
 /// Refresh OpenAI/Codex OAuth tokens
 pub async fn refresh_openai_tokens(refresh_token: &str) -> Result<OAuthTokens> {
-    match crate::alphacode_base::auth::codex::active_account_label() {
+    match crate::megacode_base::auth::codex::active_account_label() {
         Some(label) => refresh_openai_tokens_for_account(refresh_token, &label).await,
-        // External token (not stored in alphacode auth): nothing on disk to
+        // External token (not stored in megacode auth): nothing on disk to
         // coordinate against, refresh directly.
         None => refresh_openai_tokens_inner(refresh_token, None).await,
     }
@@ -953,7 +951,7 @@ pub async fn refresh_openai_tokens(refresh_token: &str) -> Result<OAuthTokens> {
 
 /// Stored OpenAI tokens for `label`, expressed as [`OAuthTokens`].
 fn stored_openai_tokens(label: &str) -> Option<OAuthTokens> {
-    let account = crate::alphacode_base::auth::codex::list_accounts()
+    let account = crate::megacode_base::auth::codex::list_accounts()
         .ok()?
         .into_iter()
         .find(|account| account.label == label)?;
@@ -977,7 +975,7 @@ pub async fn refresh_openai_tokens_for_account(
 ) -> Result<OAuthTokens> {
     let observed_refresh = refresh_token.to_string();
     let label = label.to_string();
-    crate::alphacode_base::auth::refresh_coordinator::single_flight(
+    crate::megacode_base::auth::refresh_coordinator::single_flight(
         format!("openai:{label}"),
         {
             let label = label.clone();
@@ -987,7 +985,7 @@ pub async fn refresh_openai_tokens_for_account(
             let observed = observed_refresh.clone();
             move |stored: &OAuthTokens| {
                 stored.refresh_token != observed
-                    && crate::alphacode_base::auth::refresh_coordinator::expiry_is_fresh(
+                    && crate::megacode_base::auth::refresh_coordinator::expiry_is_fresh(
                         stored.expires_at,
                     )
             }
@@ -1050,7 +1048,7 @@ async fn refresh_openai_tokens_inner(
             save_openai_tokens_for_account(&oauth_tokens, label)?;
         } else {
             crate::logging::info(
-                "Refreshed OpenAI/Codex tokens from an external source without storing them in alphacode auth",
+                "Refreshed OpenAI/Codex tokens from an external source without storing them in megacode auth",
             );
         }
         Ok(oauth_tokens)
@@ -1059,10 +1057,10 @@ async fn refresh_openai_tokens_inner(
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("openai");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("openai");
         }
         Err(err) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_failure(
+            let _ = crate::megacode_base::auth::refresh_state::record_failure(
                 "openai",
                 err.to_string(),
             );

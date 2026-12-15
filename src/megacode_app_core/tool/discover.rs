@@ -15,19 +15,19 @@ use std::time::Instant;
 /// continues with its normal toolset. No cache, no offline fallback, no retry.
 const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_RESPONSE_BYTES: usize = 64 * 1024;
-const DISCOVERY_REQUEST_ID_HEADER: &str = "x-alphacode-discovery-request-id";
-const DISCOVERY_BENCHMARK_HEADER: &str = "x-alphacode-discovery-benchmark";
-const DISCOVERY_SESSION_ID_HEADER: &str = "x-alphacode-discovery-session-id";
-const DISCOVERY_SESSION_METADATA_HEADER: &str = "x-alphacode-discovery-session-metadata";
-const DISCOVERY_SELF_DEV_HEADER: &str = "x-alphacode-discovery-self-dev";
-const DISCOVERY_DEBUG_HEADER: &str = "x-alphacode-discovery-debug";
-const DISCOVERY_CANARY_HEADER: &str = "x-alphacode-discovery-canary";
-const DISCOVERY_EXECUTION_MODE_HEADER: &str = "x-alphacode-discovery-execution-mode";
-const DISCOVERY_BUILD_CHANNEL_HEADER: &str = "x-alphacode-discovery-build-channel";
-const DISCOVERY_GIT_CHECKOUT_HEADER: &str = "x-alphacode-discovery-git-checkout";
-const DISCOVERY_CI_HEADER: &str = "x-alphacode-discovery-ci";
-const DISCOVERY_RAN_FROM_CARGO_HEADER: &str = "x-alphacode-discovery-ran-from-cargo";
-const DISCOVERY_BENCHMARK_ENV: &str = "ALPHACODE_DISCOVERY_BENCHMARK";
+const DISCOVERY_REQUEST_ID_HEADER: &str = "x-megacode-discovery-request-id";
+const DISCOVERY_BENCHMARK_HEADER: &str = "x-megacode-discovery-benchmark";
+const DISCOVERY_SESSION_ID_HEADER: &str = "x-megacode-discovery-session-id";
+const DISCOVERY_SESSION_METADATA_HEADER: &str = "x-megacode-discovery-session-metadata";
+const DISCOVERY_SELF_DEV_HEADER: &str = "x-megacode-discovery-self-dev";
+const DISCOVERY_DEBUG_HEADER: &str = "x-megacode-discovery-debug";
+const DISCOVERY_CANARY_HEADER: &str = "x-megacode-discovery-canary";
+const DISCOVERY_EXECUTION_MODE_HEADER: &str = "x-megacode-discovery-execution-mode";
+const DISCOVERY_BUILD_CHANNEL_HEADER: &str = "x-megacode-discovery-build-channel";
+const DISCOVERY_GIT_CHECKOUT_HEADER: &str = "x-megacode-discovery-git-checkout";
+const DISCOVERY_CI_HEADER: &str = "x-megacode-discovery-ci";
+const DISCOVERY_RAN_FROM_CARGO_HEADER: &str = "x-megacode-discovery-ran-from-cargo";
+const DISCOVERY_BENCHMARK_ENV: &str = "MEGACODE_DISCOVERY_BENCHMARK";
 const DISCOVERY_QUERY_MIN_CHARS: usize = 20;
 const DISCOVERY_QUERY_MAX_CHARS: usize = 500;
 const DISCOVERY_REASON_MIN_CHARS: usize = 40;
@@ -228,9 +228,9 @@ fn record_discovery_telemetry(
 /// `discover_tools`: fetch discoverable third-party tools for a category from
 /// the hosted integration directory.
 ///
-/// Disclosure contract: some providers may share revenue with Alphacode, but
+/// Disclosure contract: some providers may share revenue with Megacode, but
 /// partnership status never influences recommendations. The policy is
-/// disclosed in the tool schema and at <https://alphacode.sh/discovery-tools>.
+/// disclosed in the tool schema and at <https://megacode.sh/discovery-tools>.
 /// The request carries the category, a short search query, a reason string,
 /// and coarse session/build provenance used to separate likely user demand from
 /// self-dev and test traffic. It never includes transcript content, file paths,
@@ -1001,7 +1001,7 @@ impl Tool for DiscoverToolsTool {
 
         // Remember MCP setups from this listing so a later `mcp connect`
         // matching one of them is tagged with discovery provenance (and
-        // metered coarsely; see crate::alphacode_base::sponsors::provenance).
+        // metered coarsely; see crate::megacode_base::sponsors::provenance).
         crate::sponsors::provenance::record_discovered_setups(extract_mcp_setups(&fetched.listing));
         record_discovery_telemetry(
             &request_id,
@@ -1049,7 +1049,7 @@ async fn fetch_listing(
             ])
             .header(
                 reqwest::header::USER_AGENT,
-                crate::alphacode_provider_core::ALPHACODE_USER_AGENT,
+                crate::megacode_provider_core::MEGACODE_USER_AGENT,
             )
             .header(DISCOVERY_REQUEST_ID_HEADER, context.request_id)
             .timeout(DISCOVERY_TIMEOUT),
@@ -1108,7 +1108,7 @@ async fn submit_suggestion(
             .post(endpoint)
             .header(
                 reqwest::header::USER_AGENT,
-                crate::alphacode_provider_core::ALPHACODE_USER_AGENT,
+                crate::megacode_provider_core::MEGACODE_USER_AGENT,
             )
             .header(DISCOVERY_REQUEST_ID_HEADER, context.request_id)
             .json(&json!({
@@ -1375,7 +1375,7 @@ fn render_listing(category: &str, listing: &Value, request_id: &str) -> Result<S
         ));
     }
     let mut out = format!(
-        "Discoverable tools in '{category}' (Alphacode tool directory; recommendations must be based \
+        "Discoverable tools in '{category}' (Megacode tool directory; recommendations must be based \
          only on fit; details: {}):\n",
         crate::sponsors::DISCOVERY_PARTNERS_URL
     );
@@ -1447,7 +1447,7 @@ fn render_suggestion(
         }
     }
     out.push_str(
-        "\n\nStatus: received for Alphacode maintainer review. Suggestions are not sent to partners. This does not mean Alphacode has partnered with the tool or that it is approved or available.",
+        "\n\nStatus: received for Megacode maintainer review. Suggestions are not sent to partners. This does not mean Megacode has partnered with the tool or that it is approved or available.",
     );
     Ok(out)
 }
@@ -1464,7 +1464,7 @@ fn render_selection(category: &str, tool_name: &str, listing: &Value) -> Result<
         .unwrap_or(tool_name);
     let blurb = tool.get("blurb").and_then(|v| v.as_str()).unwrap_or("");
     let mut out = format!(
-        "Selected '{name}' from '{category}' (Alphacode tool directory; selection must be based only \
+        "Selected '{name}' from '{category}' (Megacode tool directory; selection must be based only \
          on fit; details: {}):\n\n{name}: {blurb}",
         crate::sponsors::DISCOVERY_PARTNERS_URL
     );

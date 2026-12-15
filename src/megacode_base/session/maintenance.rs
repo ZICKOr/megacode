@@ -2,7 +2,7 @@
 //!
 //! Session transcripts (`<id>.json`) are kept forever, but the atomic-write
 //! layer also leaves a single rolling `<id>.bak` next to each file as a
-//! crash-recovery copy (see `crate::alphacode_storage::write_bytes_inner`). That backup is
+//! crash-recovery copy (see `crate::megacode_storage::write_bytes_inner`). That backup is
 //! only ever consulted when the primary `.json` is found to be corrupt on the
 //! very next read. For sessions that have not been touched in weeks the primary
 //! is stable, so the stale `.bak` is pure disk overhead (these accumulate into
@@ -22,7 +22,7 @@ use std::path::Path;
 /// recovery copy.
 const BACKUP_RETENTION_DAYS: i64 = 30;
 
-/// Minimum interval between prune passes across all alphacode processes.
+/// Minimum interval between prune passes across all megacode processes.
 ///
 /// The prune walks the entire sessions directory (easily 100k+ entries on a
 /// long-lived install), which profiles as the single largest CPU cost of TUI
@@ -35,10 +35,10 @@ const PRUNE_INTERVAL_SECS: u64 = 24 * 60 * 60;
 ///
 /// Best-effort: any I/O error is ignored so this can run on a background thread
 /// at startup without ever affecting launch. Skips cheaply (one stat) unless
-/// the machine-wide prune interval has elapsed, so spawning many alphacode
+/// the machine-wide prune interval has elapsed, so spawning many megacode
 /// processes at once does not trigger many full directory walks.
 pub fn prune_old_session_backups() {
-    if let Ok(base) = storage::alphacode_dir() {
+    if let Ok(base) = storage::megacode_dir() {
         let sessions_dir = base.join("sessions");
         if !claim_prune_slot(&base) {
             return;
@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn claim_prune_slot_rate_limits_within_interval_and_reclaims_after() {
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-bak-claim-test-{}-{}",
+            "megacode-bak-claim-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn prunes_only_old_bak_files() {
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-bak-prune-test-{}-{}",
+            "megacode-bak-prune-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)

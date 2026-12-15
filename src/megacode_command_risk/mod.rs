@@ -2,7 +2,7 @@
 //!
 //! # Why this exists
 //!
-//! alphacode executes `bash` tool calls with no gate of its own: the only check in
+//! megacode executes `bash` tool calls with no gate of its own: the only check in
 //! `ToolRegistry::execute` is an opt-in external `pre_tool` hook, which is off
 //! by default. A model that decides to run `rm -rf ~` is obeyed immediately.
 //! That is issue #604, where a user lost their home directory.
@@ -242,7 +242,7 @@ const DESTRUCTIVE_COMMANDS: &[&str] = &[
 /// quoted script as the "program name", which matched nothing.
 ///
 /// This table is the single source of truth for wrapper programs: the
-/// engagement scope gate (`alphacode_app_core::tool::scope`) reads it too,
+/// engagement scope gate (`megacode_app_core::tool::scope`) reads it too,
 /// so a wrapper added here is unwrapped by both gates and the two can never
 /// drift apart (a drift test in the scope gate pins that behaviour).
 pub const WRAPPER_COMMANDS: &[&str] = &[

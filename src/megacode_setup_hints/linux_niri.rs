@@ -1,4 +1,4 @@
-//! Render and install global "launch a new alphacode" hotkeys on Linux/niri.
+//! Render and install global "launch a new megacode" hotkeys on Linux/niri.
 //!
 //! Unlike macOS, a Wayland client cannot grab system-wide hotkeys: the
 //! `global-hotkey` crate only works on X11/macOS. The portable, correct
@@ -21,24 +21,24 @@
 //! idempotent and a user can hand-remove it cleanly:
 //!
 //! ```text
-//!     // >>> alphacode launch hotkeys (managed) >>>
-//!     Alt+Semicolon hotkey-overlay-title="alphacode: home" { spawn "sh" "-c" "..."; }
-//!     // <<< alphacode launch hotkeys (managed) <<<
+//!     // >>> megacode launch hotkeys (managed) >>>
+//!     Alt+Semicolon hotkey-overlay-title="megacode: home" { spawn "sh" "-c" "..."; }
+//!     // <<< megacode launch hotkeys (managed) <<<
 //! ```
 
-use crate::alphacode_setup_hints::keymap::KeyChord;
+use crate::megacode_setup_hints::keymap::KeyChord;
 
 /// Opening sentinel for the managed bind region inside `binds { }`.
-pub(crate) const NIRI_BLOCK_BEGIN: &str = "// >>> alphacode launch hotkeys (managed) >>>";
+pub(crate) const NIRI_BLOCK_BEGIN: &str = "// >>> megacode launch hotkeys (managed) >>>";
 /// Closing sentinel for the managed bind region inside `binds { }`.
-pub(crate) const NIRI_BLOCK_END: &str = "// <<< alphacode launch hotkeys (managed) <<<";
+pub(crate) const NIRI_BLOCK_END: &str = "// <<< megacode launch hotkeys (managed) <<<";
 
 /// One resolved hotkey ready to render as a niri bind: the chord, the target
 /// directory, a human label, and whether it is a self-dev session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NiriHotkey {
     pub chord: KeyChord,
-    /// Concrete directory to launch alphacode in (already resolved from any
+    /// Concrete directory to launch megacode in (already resolved from any
     /// `$HOME`/`$LAST_DIR` sentinel).
     pub dir: String,
     /// Short human label, e.g. the repo's directory name.
@@ -47,16 +47,16 @@ pub(crate) struct NiriHotkey {
     pub self_dev: bool,
 }
 
-/// Map a alphacode modifier+key chord onto niri's KDL key syntax.
+/// Map a megacode modifier+key chord onto niri's KDL key syntax.
 ///
 /// niri uses `+`-joined modifiers followed by an XKB key name, e.g.
-/// `Alt+Semicolon`, `Super+Shift+Apostrophe`. We translate alphacode's `cmd`
+/// `Alt+Semicolon`, `Super+Shift+Apostrophe`. We translate megacode's `cmd`
 /// modifier to `Super` (the Wayland super/meta key) since there is no Command
 /// key on Linux. Returns `None` for keys niri cannot name.
 pub(crate) fn chord_to_niri_bind(chord: &KeyChord) -> Option<String> {
     let key = niri_key_name(&chord.key)?;
     let mut parts: Vec<&str> = Vec::new();
-    // alphacode `cmd` == macOS Command == Wayland Super.
+    // megacode `cmd` == macOS Command == Wayland Super.
     if chord.cmd {
         parts.push("Super");
     }
@@ -77,7 +77,7 @@ pub(crate) fn chord_to_niri_bind(chord: &KeyChord) -> Option<String> {
     }
 }
 
-/// Translate a canonical alphacode key token into the XKB key name niri expects.
+/// Translate a canonical megacode key token into the XKB key name niri expects.
 /// Returns `None` for tokens with no stable niri spelling.
 fn niri_key_name(key: &str) -> Option<String> {
     let named = match key {
@@ -135,11 +135,11 @@ fn sh_single_quote(input: &str) -> String {
     format!("'{}'", input.replace('\'', r#"'\''"#))
 }
 
-/// Build the `sh -c` command string a bind runs to open alphacode in `dir`.
+/// Build the `sh -c` command string a bind runs to open megacode in `dir`.
 ///
 /// We `cd` into the directory (falling back to `$HOME` if it has since been
-/// removed), then launch alphacode via the user's terminal. The terminal is chosen
-/// by `terminal` (e.g. `kitty`); we pass it the alphacode executable directly.
+/// removed), then launch megacode via the user's terminal. The terminal is chosen
+/// by `terminal` (e.g. `kitty`); we pass it the megacode executable directly.
 fn launch_shell_command(
     exe_path: &str,
     terminal: &str,
@@ -152,7 +152,7 @@ fn launch_shell_command(
     let term_q = sh_single_quote(terminal);
     let chord_q = sh_single_quote(chord);
     let subcmd = if self_dev { " self-dev" } else { "" };
-    // cd with $HOME fallback, then exec the terminal running alphacode.
+    // cd with $HOME fallback, then exec the terminal running megacode.
     format!(
         "if [ -d {dir_q} ]; then cd {dir_q}; else cd \"$HOME\"; fi; exec {term_q} {exe_q} --spawn-hotkey {chord_q}{subcmd}",
         dir_q = dir_q,
@@ -173,9 +173,9 @@ pub(crate) fn render_niri_bind_line(
 ) -> Option<String> {
     let bind = chord_to_niri_bind(&hotkey.chord)?;
     let title = if hotkey.self_dev {
-        format!("alphacode: {} (self-dev)", hotkey.label)
+        format!("megacode: {} (self-dev)", hotkey.label)
     } else {
-        format!("alphacode: {}", hotkey.label)
+        format!("megacode: {}", hotkey.label)
     };
     let shell = launch_shell_command(
         exe_path,
@@ -395,17 +395,17 @@ mod tests {
     #[test]
     fn renders_bind_line_with_cd_and_terminal() {
         let line = render_niri_bind_line(
-            &hk("alt+;", "/home/jeremy/alphacode", "alphacode", true),
-            "/home/jeremy/.local/bin/alphacode",
+            &hk("alt+;", "/home/jeremy/megacode", "megacode", true),
+            "/home/jeremy/.local/bin/megacode",
             "kitty",
             "    ",
         )
         .unwrap();
         assert!(line.contains("Alt+Semicolon"));
         assert!(line.contains("self-dev"));
-        assert!(line.contains("hotkey-overlay-title=\"alphacode: alphacode (self-dev)\""));
+        assert!(line.contains("hotkey-overlay-title=\"megacode: megacode (self-dev)\""));
         assert!(line.contains("spawn \"sh\" \"-c\""));
-        assert!(line.contains("/home/jeremy/alphacode"));
+        assert!(line.contains("/home/jeremy/megacode"));
         assert!(line.starts_with("    "));
     }
 
@@ -416,16 +416,16 @@ mod tests {
                 hk("alt+;", "/home/u", "home", false),
                 hk("alt+'", "/home/u/proj", "proj", false),
             ],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
         .unwrap();
-        assert!(block.starts_with("    // >>> alphacode launch hotkeys (managed) >>>"));
+        assert!(block.starts_with("    // >>> megacode launch hotkeys (managed) >>>"));
         assert!(
             block
                 .trim_end()
-                .ends_with("// <<< alphacode launch hotkeys (managed) <<<")
+                .ends_with("// <<< megacode launch hotkeys (managed) <<<")
         );
         assert_eq!(block.matches("spawn \"sh\"").count(), 2);
     }
@@ -435,7 +435,7 @@ mod tests {
         let cfg = "binds {\n    Alt+Tab { focus-window-previous; }\n}\n";
         let block = render_niri_block(
             &[hk("alt+;", "/home/u", "home", false)],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
@@ -454,7 +454,7 @@ mod tests {
     fn splice_replaces_existing_managed_region_in_place() {
         let block_v1 = render_niri_block(
             &[hk("alt+;", "/home/u", "home", false)],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
@@ -463,7 +463,7 @@ mod tests {
 
         let block_v2 = render_niri_block(
             &[hk("alt+;", "/home/u/newproj", "newproj", false)],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
@@ -482,7 +482,7 @@ mod tests {
     fn splice_is_idempotent() {
         let block = render_niri_block(
             &[hk("alt+;", "/home/u", "home", false)],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
@@ -498,7 +498,7 @@ mod tests {
     fn splice_appends_binds_block_when_missing() {
         let block = render_niri_block(
             &[hk("alt+;", "/home/u", "home", false)],
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "    ",
         )
@@ -513,14 +513,14 @@ mod tests {
     #[test]
     fn shell_command_cds_and_self_devs() {
         let s = launch_shell_command(
-            "/bin/alphacode",
+            "/bin/megacode",
             "kitty",
             "/home/u/proj",
             "cmd+shift+'",
             true,
         );
         assert!(s.contains("cd '/home/u/proj'"));
-        assert!(s.contains("exec 'kitty' '/bin/alphacode' --spawn-hotkey"));
+        assert!(s.contains("exec 'kitty' '/bin/megacode' --spawn-hotkey"));
         assert!(s.contains("'cmd+shift+'\\''' self-dev"));
         assert!(s.contains("\"$HOME\""));
     }

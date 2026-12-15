@@ -23,8 +23,8 @@
 //!
 //! Add a `(Category::Foo, "Chord", "Description")` triple to the right
 //! category in [`overview`]. If the chord is platform-conditional,
-//! use [`crate::alphacode_tui_core::keybind::alt_chord`] or
-//! [`crate::alphacode_tui_core::keybind::format_binding`] inside the
+//! use [`crate::megacode_tui_core::keybind::alt_chord`] or
+//! [`crate::megacode_tui_core::keybind::format_binding`] inside the
 //! description so the helper resolves it correctly. The tests in this
 //! file do not assert specific chord strings (they are platform-aware)
 //! but they do fail if any description is empty.
@@ -93,7 +93,7 @@ impl KeymapSection {
 /// `KeyBinding::matches` semantics are obvious from the printed label.
 /// Platform-conditional chords (Alt-vs-Cmd on macOS) are resolved at
 /// render time by calling the platform-aware helpers from
-/// `crate::alphacode_tui_core::keybind`; the static strings here
+/// `crate::megacode_tui_core::keybind`; the static strings here
 /// document the *non-macOS* default, which `/help` already used.
 pub const OVERVIEW: &[KeymapSection] = &[
     KeymapSection::new(

@@ -24,8 +24,8 @@ use std::path::Path;
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 
-use crate::alphacode_security_core::duplicate_risk::KnownReport;
-use crate::alphacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
+use crate::megacode_security_core::duplicate_risk::KnownReport;
+use crate::megacode_security_core::scope_gate::{ScopeDecision, ScopePolicy, decide};
 
 /// A bug bounty platform. Platform-specific behavior is confined to
 /// [`Platform::adapter`]; the research engine itself is platform-blind.
@@ -159,7 +159,7 @@ pub struct BountyProgram {
     /// Platform the program runs on.
     pub platform: Platform,
     /// Scope rules (in-scope patterns, exclusions, pacing) evaluated by
-    /// [`crate::alphacode_security_core::scope_gate`].
+    /// [`crate::megacode_security_core::scope_gate`].
     pub scope: ScopePolicy,
     /// Vulnerability classes the program accepts. Empty means the
     /// program declares no class restriction.

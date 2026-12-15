@@ -133,7 +133,7 @@ impl App {
                 self.set_status_notice("Login: exchanging...");
                 let input_owned = input.clone();
                 tokio::spawn(async move {
-                    match crate::alphacode_base::auth::gemini::exchange_callback_input(
+                    match crate::megacode_base::auth::gemini::exchange_callback_input(
                         &verifier,
                         input_owned.trim(),
                         expected_state.as_deref(),
@@ -207,7 +207,7 @@ impl App {
                 redirect_uri,
             } => {
                 let (code, callback_state) =
-                    crate::alphacode_base::auth::orcarouter::parse_callback_input(&input);
+                    crate::megacode_base::auth::orcarouter::parse_callback_input(&input);
                 if code.is_empty() {
                     self.push_display_message(DisplayMessage::error(
                         "No OrcaRouter authorization code found in that input. Paste the full callback URL or the code itself.".to_string(),
@@ -222,7 +222,7 @@ impl App {
                     && callback_state != attempt.state
                 {
                     crate::telemetry::record_auth_failed_reason(
-                        crate::alphacode_base::auth::orcarouter::PROFILE_ID,
+                        crate::megacode_base::auth::orcarouter::PROFILE_ID,
                         "oauth",
                         "state_mismatch",
                     );
@@ -233,14 +233,14 @@ impl App {
                 }
 
                 self.set_status_notice("Login: exchanging...");
-                let auth_base = crate::alphacode_base::auth::orcarouter::auth_base();
+                let auth_base = crate::megacode_base::auth::orcarouter::auth_base();
                 tokio::spawn(async move {
                     let result = async {
-                        let issued = crate::alphacode_base::auth::orcarouter::exchange_code(
+                        let issued = crate::megacode_base::auth::orcarouter::exchange_code(
                             &auth_base, &attempt, &code,
                         )
                         .await?;
-                        crate::alphacode_base::auth::orcarouter::save_key(&issued.key)?;
+                        crate::megacode_base::auth::orcarouter::save_key(&issued.key)?;
                         Ok::<_, anyhow::Error>(issued)
                     }
                     .await;
@@ -249,13 +249,13 @@ impl App {
                             true,
                             format!(
                                 "Successfully logged in to OrcaRouter! Key {} saved. Revoke it anytime at https://www.orcarouter.ai/console/authorized-apps",
-                                crate::alphacode_base::auth::orcarouter::redact_key(&issued.key)
+                                crate::megacode_base::auth::orcarouter::redact_key(&issued.key)
                             ),
                         ),
                         Err(err) => (false, format!("OrcaRouter login failed: {}", err)),
                     };
                     Bus::global().publish(BusEvent::LoginCompleted(LoginCompleted {
-                        provider: crate::alphacode_base::auth::orcarouter::PROFILE_ID.to_string(),
+                        provider: crate::megacode_base::auth::orcarouter::PROFILE_ID.to_string(),
                         success,
                         message,
                     }));
@@ -330,7 +330,7 @@ impl App {
                 // Record the key-save attempt before touching disk. This is the
                 // single most important breadcrumb for issue #312 ("paste API
                 // key for OpenAI-compatible/opencode silently returns to menu"):
-                // it proves the input was received and which env var/file alphacode
+                // it proves the input was received and which env var/file megacode
                 // tried to write, without logging the key itself.
                 crate::logging::event_info(
                     "login_api_key_save_attempt",
@@ -380,13 +380,13 @@ impl App {
                                 )
                             }
                         })()
-                    } else if key_name == crate::subscription_catalog::ALPHACODE_API_KEY_ENV {
+                    } else if key_name == crate::subscription_catalog::MEGACODE_API_KEY_ENV {
                         (|| {
                             let mut content = format!("{}={}\n", key_name, key);
                             if let Some(base) = crate::subscription_catalog::configured_api_base() {
                                 content.push_str(&format!(
                                     "{}={}\n",
-                                    crate::subscription_catalog::ALPHACODE_API_BASE_ENV,
+                                    crate::subscription_catalog::MEGACODE_API_BASE_ENV,
                                     base
                                 ));
                             }
@@ -398,7 +398,7 @@ impl App {
                             let file_path = config_dir.join(&env_file);
                             std::fs::write(&file_path, content)?;
                             crate::platform::set_permissions_owner_only(&file_path)?;
-                            crate::alphacode_core::env::set_var(&key_name, &key);
+                            crate::megacode_core::env::set_var(&key_name, &key);
                             Ok(())
                         })()
                     } else if key_name == crate::provider::bedrock::API_KEY_ENV {
@@ -413,7 +413,7 @@ impl App {
                     } else if key_name == "AGENTROUTER_API_KEY" {
                         (|| {
                             Self::save_named_api_key(&env_file, &key_name, &key)?;
-                            crate::alphacode_core::env::set_var(
+                            crate::megacode_core::env::set_var(
                                 "ANTHROPIC_BASE_URL",
                                 "https://agentrouter.org",
                             );
@@ -425,7 +425,7 @@ impl App {
 
                 match save_result {
                     Ok(()) => {
-                        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                        crate::megacode_base::auth::AuthStatus::invalidate_cache();
                         crate::logging::event_info(
                             "login_api_key_saved",
                             vec![
@@ -444,8 +444,8 @@ impl App {
                                 "bedrock",
                             );
                             if let Some(default_model) = default_model.as_deref() {
-                                crate::alphacode_core::env::set_var(
-                                    "ALPHACODE_BEDROCK_MODEL",
+                                crate::megacode_core::env::set_var(
+                                    "MEGACODE_BEDROCK_MODEL",
                                     default_model,
                                 );
                             }
@@ -462,10 +462,10 @@ impl App {
                         }
 
                         let guidance = if key_name
-                            == crate::subscription_catalog::ALPHACODE_API_KEY_ENV
+                            == crate::subscription_catalog::MEGACODE_API_KEY_ENV
                         {
                             format!(
-                                "Use /login alphacode to access curated models via your router. If the model list looks stale, run /refresh-model-list.\nDocs: {}",
+                                "Use /login megacode to access curated models via your router. If the model list looks stale, run /refresh-model-list.\nDocs: {}",
                                 docs_url
                             )
                         } else if let Some(resolved) = resolved_openai_compatible.as_ref() {
@@ -482,7 +482,7 @@ impl App {
                                 )
                             }
                         } else if key_name == crate::provider::bedrock::API_KEY_ENV {
-                            "You can now use /model to switch to Bedrock models. TUI onboarding saved region us-east-2; for a different region, run alphacode login --provider bedrock from a terminal.".to_string()
+                            "You can now use /model to switch to Bedrock models. TUI onboarding saved region us-east-2; for a different region, run megacode login --provider bedrock from a terminal.".to_string()
                         } else if key_name == "OPENROUTER_API_KEY" {
                             "You can now use /model to switch to OpenRouter models. If the model list looks stale, run /refresh-model-list.".to_string()
                         } else {
@@ -506,14 +506,14 @@ impl App {
                             success: true,
                             message: format!(
                                 "{}.\n\n\
-                                 Stored at ~/.config/alphacode/{}.\n\
+                                 Stored at ~/.config/megacode/{}.\n\
                                  {}",
                                 saved_label, env_file, guidance
                             ),
                         }));
                     }
                     Err(e) => {
-                        let reason = crate::alphacode_base::auth::login_diagnostics::classify_auth_failure_message(
+                        let reason = crate::megacode_base::auth::login_diagnostics::classify_auth_failure_message(
                             &e.to_string(),
                         );
                         crate::logging::event_error(
@@ -567,7 +567,7 @@ impl App {
                         }
                     };
                     if let Err(err) = crate::provider_catalog::save_env_value_to_env_file(
-                        "ALPHACODE_OPENAI_COMPAT_API_BASE",
+                        "MEGACODE_OPENAI_COMPAT_API_BASE",
                         crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                         Some(&normalized),
                     ) {
@@ -585,7 +585,7 @@ impl App {
             PendingLogin::AzureEndpoint => {
                 let endpoint_raw = input.trim();
                 let Some(endpoint) =
-                    crate::alphacode_base::auth::azure::normalize_endpoint(endpoint_raw)
+                    crate::megacode_base::auth::azure::normalize_endpoint(endpoint_raw)
                 else {
                     self.push_display_message(DisplayMessage::error(
                         "Invalid Azure OpenAI endpoint. Use https://<resource>.openai.azure.com or the full /openai/v1 URL."
@@ -697,20 +697,20 @@ impl App {
                     return;
                 }
 
-                match crate::alphacode_base::auth::cursor::save_api_key(&key) {
+                match crate::megacode_base::auth::cursor::save_api_key(&key) {
                     Ok(()) => {
-                        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                        crate::megacode_base::auth::AuthStatus::invalidate_cache();
                         Bus::global().publish(BusEvent::LoginCompleted(LoginCompleted {
                             provider: "cursor".to_string(),
                             success: true,
                             message: "Cursor API key saved.\n\n\
-                             Stored at ~/.config/alphacode/cursor.env.\n\
-                             alphacode will use it with the native Cursor HTTPS transport."
+                             Stored at ~/.config/megacode/cursor.env.\n\
+                             megacode will use it with the native Cursor HTTPS transport."
                                 .to_string(),
                         }));
                     }
                     Err(e) => {
-                        let reason = crate::alphacode_base::auth::login_diagnostics::classify_auth_failure_message(
+                        let reason = crate::megacode_base::auth::login_diagnostics::classify_auth_failure_message(
                             &e.to_string(),
                         );
                         crate::telemetry::record_auth_failed_reason(

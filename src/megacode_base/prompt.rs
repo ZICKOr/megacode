@@ -43,18 +43,18 @@ fn prompt_parts_len(parts: &[String]) -> usize {
 
 /// Built-in default swarm prompt: model-routing guidance for spawned swarm
 /// agents (which model/effort to pick per task kind). Users can override it by
-/// creating `~/.alphacode/swarm-prompt.md` (global) or `./.alphacode/swarm-prompt.md`
+/// creating `~/.megacode/swarm-prompt.md` (global) or `./.megacode/swarm-prompt.md`
 /// (project). See [`load_swarm_prompt`].
 pub const DEFAULT_SWARM_PROMPT: &str = include_str!("prompt/swarm_prompt.md");
 
 /// Load the swarm prompt used to steer swarm model routing. Precedence:
-/// project `./.alphacode/swarm-prompt.md`, then global `~/.alphacode/swarm-prompt.md`,
+/// project `./.megacode/swarm-prompt.md`, then global `~/.megacode/swarm-prompt.md`,
 /// then the built-in [`DEFAULT_SWARM_PROMPT`].
 pub fn load_swarm_prompt(working_dir: Option<&Path>) -> String {
     let project_dir = working_dir.unwrap_or(Path::new("."));
     let candidates = [
-        Some(project_dir.join(".alphacode").join("swarm-prompt.md")),
-        crate::storage::alphacode_dir()
+        Some(project_dir.join(".megacode").join("swarm-prompt.md")),
+        crate::storage::megacode_dir()
             .ok()
             .map(|dir| dir.join("swarm-prompt.md")),
     ];
@@ -206,7 +206,7 @@ pub fn append_swarm_effort_directive_with_context(
 }
 
 /// Mission-continuation template (embedded at compile time). Consumed by the
-/// `mission` module in the upper `alphacode-app-core` layer; the asset lives here
+/// `mission` module in the upper `megacode-app-core` layer; the asset lives here
 /// alongside the other prompt templates.
 pub const MISSION_CONTINUATION_TEMPLATE: &str = include_str!("prompt/mission_continuation.md");
 const SELFDEV_MODE_PROMPT: &str = include_str!("prompt/selfdev_mode.txt");
@@ -575,7 +575,7 @@ pub fn build_system_prompt_split_with_tier(
         info.has_global_agents_md = md_info.has_global_agents_md;
         info.global_agents_md_chars = md_info.global_agents_md_chars;
 
-        // Add optional prompt overlays from ~/.alphacode/ and ./.alphacode/
+        // Add optional prompt overlays from ~/.megacode/ and ./.megacode/
         let (overlay_content, overlay_chars) = load_prompt_overlay_files_from_dir(working_dir);
         if let Some(content) = overlay_content {
             info.prompt_overlay_chars = overlay_chars;
@@ -662,7 +662,7 @@ pub fn build_system_prompt_split_with_tier(
 
 /// Compact identity prompt used for trivial conversational turns where the
 /// full task prompt is overkill. The point is to (a) make the model
-/// behave as Alphacode so greetings are answered in-character, and (b) stay
+/// behave as Megacode so greetings are answered in-character, and (b) stay
 /// small enough that even on a prompt-cache miss the cost of a "hi" is
 /// measured in hundreds of tokens, not thousands.
 pub const MINIMAL_IDENTITY_PROMPT: &str = "\
@@ -701,8 +701,7 @@ impl SelfDevProductContext {
         let path = working_dir.to_string_lossy().replace('\\', "/");
         let mut previous = "";
         for component in path.split('/') {
-            if previous == "crates"
-                && matches!(component, "alphacode-desktop" | "alphacode-desktop2")
+            if previous == "crates" && matches!(component, "megacode-desktop" | "megacode-desktop2")
             {
                 return Self::Desktop2;
             }
@@ -748,8 +747,8 @@ pub fn build_session_context(working_dir: Option<&Path>) -> String {
     lines.push(format!("Architecture: {}", std::env::consts::ARCH));
     lines.push(format!(
         "MegaCode version: {} ({})",
-        crate::alphacode_build_meta::version(),
-        crate::alphacode_build_meta::git_hash()
+        crate::megacode_build_meta::version(),
+        crate::megacode_build_meta::git_hash()
     ));
 
     if let Some(hardware) = hardware_context() {
@@ -769,7 +768,7 @@ pub fn build_session_context(working_dir: Option<&Path>) -> String {
 
 /// Get git branch and status summary
 fn get_git_info(working_dir: Option<&Path>) -> Option<String> {
-    let mut command = crate::alphacode_base::platform::helper_command("git");
+    let mut command = crate::megacode_base::platform::helper_command("git");
     if let Some(dir) = working_dir {
         command.current_dir(dir);
     }
@@ -788,7 +787,7 @@ fn get_git_info(working_dir: Option<&Path>) -> Option<String> {
     let mut info = vec!["Git:".to_string()];
 
     // Current branch
-    let mut branch_command = crate::alphacode_base::platform::helper_command("git");
+    let mut branch_command = crate::megacode_base::platform::helper_command("git");
     if let Some(dir) = working_dir {
         branch_command.current_dir(dir);
     }
@@ -802,7 +801,7 @@ fn get_git_info(working_dir: Option<&Path>) -> Option<String> {
     }
 
     // Short status (modified files count)
-    let mut status_command = crate::alphacode_base::platform::helper_command("git");
+    let mut status_command = crate::megacode_base::platform::helper_command("git");
     if let Some(dir) = working_dir {
         status_command.current_dir(dir);
     }
@@ -914,7 +913,7 @@ fn memory_summary() -> Option<String> {
 }
 
 fn gpu_summary() -> Option<String> {
-    let output = crate::alphacode_base::platform::helper_command("lspci")
+    let output = crate::megacode_base::platform::helper_command("lspci")
         .output()
         .ok()?;
     if !output.status.success() {
@@ -999,7 +998,7 @@ fn load_prompt_file(
     Some((formatted, len))
 }
 
-/// Load project instruction files (AGENTS.md, MEGACODE.md, CLAUDE.md, ALPHACODE.md)
+/// Load project instruction files (AGENTS.md, MEGACODE.md, CLAUDE.md, MEGACODE.md)
 /// from `working_dir` (walking up to the nearest `.git` root) plus global user files.
 pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<String>, ContextInfo) {
     let mut contents = vec![];
@@ -1038,7 +1037,7 @@ pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<Stri
         ("AGENTS.md", "Project Instructions (AGENTS.md)"),
         ("MEGACODE.md", "Project Context (MEGACODE.md)"),
         ("CLAUDE.md", "Project Context (CLAUDE.md)"),
-        ("ALPHACODE.md", "Project Context (ALPHACODE.md)"),
+        ("MEGACODE.md", "Project Context (MEGACODE.md)"),
     ];
     for dir in &dirs_leaf_to_root {
         for (filename, label) in project_candidates {
@@ -1067,8 +1066,8 @@ pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<Stri
             "User Preferences (~/.claude/CLAUDE.md)",
         ),
         (
-            ".alphacode/ALPHACODE.md",
-            "User Preferences (~/.alphacode/ALPHACODE.md)",
+            ".megacode/MEGACODE.md",
+            "User Preferences (~/.megacode/MEGACODE.md)",
         ),
     ];
     for (rel_path, label) in global_candidates {
@@ -1092,7 +1091,7 @@ pub fn load_agents_md_files_from_dir(working_dir: Option<&Path>) -> (Option<Stri
     }
 }
 
-/// Load optional prompt overlay markdown from ~/.megacode/, ~/.alphacode/, ./.megacode/, and ./.alphacode/
+/// Load optional prompt overlay markdown from ~/.megacode/, ~/.megacode/, ./.megacode/, and ./.megacode/
 fn load_prompt_overlay_files_from_dir(working_dir: Option<&Path>) -> (Option<String>, usize) {
     let mut contents = vec![];
     let mut total_chars = 0usize;
@@ -1105,8 +1104,8 @@ fn load_prompt_overlay_files_from_dir(working_dir: Option<&Path>) -> (Option<Str
             "Project Prompt Overlay (.megacode/prompt-overlay.md)",
         ),
         (
-            ".alphacode",
-            "Project Prompt Overlay (.alphacode/prompt-overlay.md)",
+            ".megacode",
+            "Project Prompt Overlay (.megacode/prompt-overlay.md)",
         ),
     ] {
         let candidate = project_dir.join(folder).join("prompt-overlay.md");
@@ -1120,7 +1119,7 @@ fn load_prompt_overlay_files_from_dir(working_dir: Option<&Path>) -> (Option<Str
     }
 
     if let Ok(global_overlay) =
-        crate::storage::alphacode_dir().map(|dir| dir.join("prompt-overlay.md"))
+        crate::storage::megacode_dir().map(|dir| dir.join("prompt-overlay.md"))
     {
         let dedup_key =
             std::fs::canonicalize(&global_overlay).unwrap_or_else(|_| global_overlay.clone());
@@ -1143,15 +1142,15 @@ fn load_prompt_overlay_files_from_dir(working_dir: Option<&Path>) -> (Option<Str
     }
 }
 
-/// Load optional preferred-tool guidance from ~/.alphacode/ and ./.alphacode/
+/// Load optional preferred-tool guidance from ~/.megacode/ and ./.megacode/
 fn load_preferred_tools_files_from_dir(working_dir: Option<&Path>) -> (Option<String>, usize) {
     let mut contents = vec![];
     let mut total_chars = 0usize;
 
     let project_dir = working_dir.unwrap_or(Path::new("."));
     if let Some((content, size)) = load_prompt_file(
-        &project_dir.join(".alphacode").join("preferred-tools.md"),
-        "Project Preferred Tools (.alphacode/preferred-tools.md)",
+        &project_dir.join(".megacode").join("preferred-tools.md"),
+        "Project Preferred Tools (.megacode/preferred-tools.md)",
         Some(project_dir),
     ) {
         total_chars += size;
@@ -1159,10 +1158,10 @@ fn load_preferred_tools_files_from_dir(working_dir: Option<&Path>) -> (Option<St
     }
 
     if let Ok(global_preferred_tools) =
-        crate::storage::alphacode_dir().map(|dir| dir.join("preferred-tools.md"))
+        crate::storage::megacode_dir().map(|dir| dir.join("preferred-tools.md"))
         && let Some((content, size)) = load_prompt_file(
             &global_preferred_tools,
-            "Global Preferred Tools (~/.alphacode/preferred-tools.md)",
+            "Global Preferred Tools (~/.megacode/preferred-tools.md)",
             None,
         )
     {
@@ -1503,9 +1502,9 @@ mod tests {
     #[test]
     fn selfdev_context_uses_exact_path_components() {
         for path in [
-            "crates/alphacode-desktop",
-            "crates/alphacode-desktop2/src",
-            "C:\\repo\\crates\\alphacode-desktop2\\src",
+            "crates/megacode-desktop",
+            "crates/megacode-desktop2/src",
+            "C:\\repo\\crates\\megacode-desktop2\\src",
         ] {
             assert_eq!(
                 SelfDevProductContext::from_working_dir(Some(Path::new(path))),
@@ -1514,7 +1513,7 @@ mod tests {
         }
         assert_eq!(
             SelfDevProductContext::from_working_dir(Some(Path::new(
-                "crates/alphacode-desktop-backup"
+                "crates/megacode-desktop-backup"
             ))),
             SelfDevProductContext::Tui
         );

@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui_style::{Role, role_color};
+use crate::megacode_tui_style::{Role, role_color};
 
 pub(super) fn hotkey(text: &'static str) -> Span<'static> {
     Span::styled(
@@ -136,7 +136,7 @@ pub(super) fn account_count_summary(count: usize) -> String {
 }
 
 pub(super) fn action_kind_label(command: &AccountPickerCommand) -> &'static str {
-    crate::alphacode_tui_account_picker::action_kind_label(command)
+    crate::megacode_tui_account_picker::action_kind_label(command)
 }
 
 pub(super) fn action_kind_badge(command: &AccountPickerCommand) -> (&'static str, Color) {
@@ -162,7 +162,7 @@ pub(super) fn action_kind_help(command: &AccountPickerCommand) -> &'static str {
             "Opens a detailed text summary for this provider, including the exact commands you can run manually."
         }
         AccountPickerCommand::SubmitInput(input) if input.contains(" remove ") => {
-            "Removes saved credentials for the selected account. Use this when an account is stale or should no longer be available in alphacode."
+            "Removes saved credentials for the selected account. Use this when an account is stale or should no longer be available in megacode."
         }
         AccountPickerCommand::SubmitInput(input) if input.contains(" login") => {
             "Starts or refreshes authentication for this provider so it becomes usable again."

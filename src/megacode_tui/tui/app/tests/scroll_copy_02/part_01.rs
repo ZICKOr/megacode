@@ -19,7 +19,7 @@ fn test_local_error_copy_badge_shortcut_supported() {
     // failed, so assert the text that actually reached the clipboard.
     assert_eq!(
         clipboard.text().as_deref(),
-        Some("permission denied while opening ~/.alphacode/config.toml"),
+        Some("permission denied while opening ~/.megacode/config.toml"),
     );
 
     let text = render_and_snap(&app, &mut terminal);
@@ -190,7 +190,7 @@ fn test_copy_selection_metrics_match_built_selection_text() {
         .current_copy_selection_text()
         .expect("selection text for full transcript");
     let (chars, lines) =
-        crate::alphacode_tui::tui::ui::copy_selection_metrics(range).expect("selection metrics");
+        crate::megacode_tui::tui::ui::copy_selection_metrics(range).expect("selection metrics");
 
     assert_eq!(
         chars,
@@ -211,23 +211,23 @@ fn test_copy_selection_full_user_prompt_line_skips_prompt_chrome() {
 
     render_and_snap(&app, &mut terminal);
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
 
     let (prompt_idx, prompt_text) = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             text.contains("Show me some code")
                 .then_some((abs_line, text))
         })
         .expect("expected visible user prompt line");
 
-    app.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: prompt_idx,
         column: 0,
     });
-    app.copy_selection_cursor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_cursor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: prompt_idx,
         column: unicode_width::UnicodeWidthStr::width(prompt_text.as_str()),
     });
@@ -247,27 +247,27 @@ fn test_copy_selection_swarm_message_skips_rail_chrome() {
 
     render_and_snap(&app, &mut terminal);
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
     let (start_idx, _start_text) = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             text.contains("Broadcast").then_some((abs_line, text))
         })
         .expect("expected visible swarm header line");
     let (end_idx, end_text) = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             text.contains("hello team").then_some((abs_line, text))
         })
         .expect("expected visible swarm body line");
 
-    app.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: start_idx,
         column: 0,
     });
-    app.copy_selection_cursor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_cursor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: end_idx,
         column: unicode_width::UnicodeWidthStr::width(end_text.as_str()),
     });
@@ -303,11 +303,11 @@ fn test_copy_selection_reconstructs_wrapped_chat_lines_without_hard_wraps() {
 
     render_and_snap(&app, &mut terminal);
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
 
     let visible_lines: Vec<(usize, String)> = (visible_start..visible_end)
         .filter_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             (!text.is_empty()).then_some((abs_line, text))
         })
         .collect();
@@ -320,13 +320,13 @@ fn test_copy_selection_reconstructs_wrapped_chat_lines_without_hard_wraps() {
         .find(|(idx, _)| *idx == *first_idx + 1)
         .expect("expected adjacent wrapped continuation line");
 
-    app.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: *first_idx,
         column: 0,
     });
-    app.copy_selection_cursor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_cursor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: *second_idx,
         column: unicode_width::UnicodeWidthStr::width(second_text.as_str()),
     });
@@ -376,10 +376,10 @@ fn test_copy_selection_centered_list_keeps_logical_list_text() {
 
     render_and_snap(&app, &mut terminal);
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
     let visible_lines: Vec<(usize, String)> = (visible_start..visible_end)
         .filter_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             (!text.is_empty()).then_some((abs_line, text))
         })
         .collect();
@@ -394,13 +394,13 @@ fn test_copy_selection_centered_list_keeps_logical_list_text() {
         .find(|(_, text)| text.contains("success criteria") || text.contains("matters"))
         .expect("last list line");
 
-    app.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: *start_idx,
         column: 0,
     });
-    app.copy_selection_cursor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_cursor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: *end_idx,
         column: unicode_width::UnicodeWidthStr::width(end_text.as_str()),
     });
@@ -432,15 +432,15 @@ fn test_copy_selection_mouse_drag_extracts_expected_multiline_range() {
     app.handle_key(KeyCode::Char('y'), KeyModifiers::ALT)
         .unwrap();
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
 
     let mut fn_line = None;
     let mut print_line = None;
     for abs_line in visible_start..visible_end {
         let text =
-            crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line).unwrap_or_default();
+            crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line).unwrap_or_default();
         if text.contains("fn main() {") {
             fn_line = Some((abs_line, text.clone()));
         }
@@ -461,7 +461,7 @@ fn test_copy_selection_mouse_drag_extracts_expected_multiline_range() {
 
     let start_x = (layout.messages_area.x..layout.messages_area.x + layout.messages_area.width)
         .find(|&column| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(column, start_row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(column, start_row)
                 .map(|point| point.abs_line == fn_line_idx && point.column == fn_col as usize)
                 .unwrap_or(false)
         })
@@ -469,7 +469,7 @@ fn test_copy_selection_mouse_drag_extracts_expected_multiline_range() {
 
     let end_x = (layout.messages_area.x..layout.messages_area.x + layout.messages_area.width)
         .filter_map(|column| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(column, end_row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(column, end_row)
                 .filter(|point| point.abs_line == print_line_idx)
                 .map(|point| (column, point.column))
         })
@@ -477,13 +477,13 @@ fn test_copy_selection_mouse_drag_extracts_expected_multiline_range() {
         .map(|(column, _)| column)
         .expect("screen x for selection end");
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         start_x,
         start_row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         end_x,
         end_row,
@@ -504,7 +504,7 @@ fn test_copy_selection_mouse_drag_extracts_expected_multiline_range() {
         selected.contains("println!(\"hello\");"),
         "selection missing println line: {selected}"
     );
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         end_x,
         end_row,
@@ -521,13 +521,13 @@ fn test_copy_selection_mouse_click_does_not_enter_mode() {
 
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
 
     let target = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             let byte = text.find("println!(\"hello\");")?;
             let col = unicode_width::UnicodeWidthStr::width(&text[..byte]) as u16;
             Some((abs_line, col))
@@ -537,19 +537,19 @@ fn test_copy_selection_mouse_click_does_not_enter_mode() {
     let row = layout.messages_area.y + (target.0 - visible_start) as u16;
     let col = (layout.messages_area.x..layout.messages_area.x + layout.messages_area.width)
         .find(|&column| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(column, row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(column, row)
                 .map(|point| point.abs_line == target.0 && point.column == target.1 as usize)
                 .unwrap_or(false)
         })
         .expect("screen x for println");
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         col,
         row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         col,
         row,
@@ -570,15 +570,15 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
 
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
 
     let mut fn_line = None;
     let mut print_line = None;
     for abs_line in visible_start..visible_end {
         let text =
-            crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line).unwrap_or_default();
+            crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line).unwrap_or_default();
         if text.contains("fn main() {") {
             fn_line = Some((abs_line, text.clone()));
         }
@@ -598,7 +598,7 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
 
     let start_x = (layout.messages_area.x..layout.messages_area.x + layout.messages_area.width)
         .find(|&column| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(column, start_row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(column, start_row)
                 .map(|point| point.abs_line == fn_line_idx && point.column == fn_col as usize)
                 .unwrap_or(false)
         })
@@ -606,7 +606,7 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
 
     let end_x = (layout.messages_area.x..layout.messages_area.x + layout.messages_area.width)
         .filter_map(|column| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(column, end_row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(column, end_row)
                 .filter(|point| point.abs_line == print_line_idx)
                 .map(|point| (column, point.column))
         })
@@ -615,7 +615,7 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
         .expect("screen x for selection end");
 
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             start_x,
             start_row,
@@ -624,7 +624,7 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Drag(MouseButton::Left),
             end_x,
             end_row,
@@ -633,7 +633,7 @@ fn test_copy_selection_mouse_drag_auto_copies_and_exits_mode() {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             end_x,
             end_row,
@@ -675,14 +675,14 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
     render_and_snap(&app, &mut terminal);
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let diff_area = layout.diff_pane_area.expect("side pane area");
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::side_pane_visible_range().expect("side pane visible range");
+        crate::megacode_tui::tui::ui::side_pane_visible_range().expect("side pane visible range");
 
     let (line_idx, _line_text) = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::side_pane_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::side_pane_line_text(abs_line)?;
             text.contains("beta highlight target")
                 .then_some((abs_line, text))
         })
@@ -691,7 +691,7 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
         .find_map(|screen_y| {
             (diff_area.x..diff_area.x + diff_area.width)
                 .find(|&screen_x| {
-                    crate::alphacode_tui::tui::ui::side_pane_point_from_screen(screen_x, screen_y)
+                    crate::megacode_tui::tui::ui::side_pane_point_from_screen(screen_x, screen_y)
                         .map(|point| point.abs_line == line_idx)
                         .unwrap_or(false)
                 })
@@ -700,7 +700,7 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
         .expect("screen x for side selection start");
     let end_column = (diff_area.x..diff_area.x + diff_area.width)
         .filter_map(|screen_x| {
-            crate::alphacode_tui::tui::ui::side_pane_point_from_screen(screen_x, row)
+            crate::megacode_tui::tui::ui::side_pane_point_from_screen(screen_x, row)
                 .filter(|point| point.abs_line == line_idx)
                 .map(|point| (screen_x, point.column))
         })
@@ -709,7 +709,7 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
         .expect("screen x for side selection end");
 
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Down(MouseButton::Left),
             column,
             row,
@@ -718,7 +718,7 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
         |_| true,
     );
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Drag(MouseButton::Left),
             end_column,
             row,
@@ -736,11 +736,11 @@ fn test_side_panel_mouse_drag_extracts_expected_text() {
     );
     assert_eq!(
         app.current_copy_selection_pane(),
-        Some(crate::alphacode_tui::tui::CopySelectionPane::SidePane)
+        Some(crate::megacode_tui::tui::CopySelectionPane::SidePane)
     );
 
     app.handle_copy_selection_mouse_with(
-        crate::alphacode_tui::tui::mouse_event(
+        crate::megacode_tui::tui::mouse_event(
             MouseEventKind::Up(MouseButton::Left),
             end_column,
             row,
@@ -808,8 +808,8 @@ fn test_ctrl_a_copies_chat_viewport_with_context_when_input_empty() {
     render_and_snap(&app, &mut terminal);
 
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
-    let line_count = crate::alphacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+    let line_count = crate::megacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
     let context = 4usize;
     let expected_start = visible_start.saturating_sub(context);
     let expected_end = visible_end
@@ -822,11 +822,11 @@ fn test_ctrl_a_copies_chat_viewport_with_context_when_input_empty() {
         .expect("expected viewport context range");
     assert_eq!(
         range.start.pane,
-        crate::alphacode_tui::tui::CopySelectionPane::Chat
+        crate::megacode_tui::tui::CopySelectionPane::Chat
     );
     assert_eq!(
         range.end.pane,
-        crate::alphacode_tui::tui::CopySelectionPane::Chat
+        crate::megacode_tui::tui::CopySelectionPane::Chat
     );
     assert_eq!(range.start.abs_line, expected_start);
     assert_eq!(range.end.abs_line, expected_end);
@@ -887,14 +887,14 @@ fn test_copy_selection_drag_to_top_edge_auto_scrolls_chat() {
     app.handle_key(KeyCode::Char('y'), KeyModifiers::ALT)
         .unwrap();
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let area = layout.messages_area;
     let top_row = area.y;
     let lower_row = area.y + area.height / 2;
     let col = area.x + 1;
 
     // Anchor in the middle of the viewport.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         col,
         lower_row,
@@ -904,7 +904,7 @@ fn test_copy_selection_drag_to_top_edge_auto_scrolls_chat() {
     let before = app.scroll_offset();
     // Dragging to the top boundary row should pull more transcript into view,
     // just like selecting past the top edge of a browser window.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         col,
         top_row,
@@ -931,17 +931,17 @@ fn test_copy_selection_drag_to_top_edge_auto_scrolls_chat() {
     // even though the transcript is otherwise idle and no further mouse events
     // arrive. Otherwise the deep-idle 5s cadence would stall the autoscroll.
     assert!(
-        crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
+        crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
         "edge autoscroll should be reported active while drag is held at edge"
     );
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&app),
+        crate::megacode_tui::tui::periodic_redraw_required(&app),
         "periodic redraw must be required while edge autoscroll is armed"
     );
     let policy = crate::perf::tui_policy();
-    let interval = crate::alphacode_tui::tui::redraw_interval_with_policy(&app, &policy);
+    let interval = crate::megacode_tui::tui::redraw_interval_with_policy(&app, &policy);
     assert!(
-        interval <= crate::alphacode_tui::tui::REDRAW_IDLE,
+        interval <= crate::megacode_tui::tui::REDRAW_IDLE,
         "redraw interval should stay fast during edge autoscroll, got {interval:?}"
     );
 
@@ -962,14 +962,14 @@ fn test_copy_selection_drag_to_top_edge_auto_scrolls_chat() {
     }
 
     // Releasing the mouse stops the continuous autoscroll.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         col,
         top_row,
         KeyModifiers::empty(),
     ));
     assert!(!app.progress_copy_selection_edge_autoscroll());
-    assert!(!crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app));
+    assert!(!crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app));
 }
 
 #[test]
@@ -1009,7 +1009,7 @@ fn test_copy_selection_drag_near_top_edge_keeps_auto_scrolling() {
     app.handle_key(KeyCode::Char('y'), KeyModifiers::ALT)
         .unwrap();
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let area = layout.messages_area;
     let lower_row = area.y + area.height / 2;
     let col = area.x + 1;
@@ -1020,7 +1020,7 @@ fn test_copy_selection_drag_near_top_edge_keeps_auto_scrolling() {
         "test must drag strictly inside the top boundary row"
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         col,
         lower_row,
@@ -1028,7 +1028,7 @@ fn test_copy_selection_drag_near_top_edge_keeps_auto_scrolling() {
     ));
 
     let before = app.scroll_offset();
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         col,
         near_top_row,
@@ -1043,7 +1043,7 @@ fn test_copy_selection_drag_near_top_edge_keeps_auto_scrolling() {
     // The autoscroll must stay armed so holding the cursor still keeps pulling in
     // more transcript on subsequent ticks (the original bug stalled here).
     assert!(
-        crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
+        crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
         "holding near the top edge should keep the continuous autoscroll armed"
     );
 
@@ -1062,13 +1062,13 @@ fn test_copy_selection_drag_near_top_edge_keeps_auto_scrolling() {
     }
 
     // Releasing the mouse stops the continuous autoscroll.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         col,
         near_top_row,
         KeyModifiers::empty(),
     ));
-    assert!(!crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app));
+    assert!(!crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app));
 }
 
 #[test]
@@ -1112,8 +1112,8 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
         .unwrap();
 
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
-    let line_count = crate::alphacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+    let line_count = crate::megacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
     assert_eq!(
         visible_end, line_count,
         "test precondition: view must be pinned to the bottom with no content below"
@@ -1123,7 +1123,7 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
         "test precondition: tall transcript must have content scrolled above the view"
     );
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let area = layout.messages_area;
     let col = area.x + 1;
 
@@ -1141,7 +1141,7 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
 
     // Anchor higher up in the viewport.
     let anchor_row = area.y + 1;
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         col,
         anchor_row,
@@ -1149,7 +1149,7 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
     ));
     let before_scroll = app.scroll_offset();
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         col,
         target_row,
@@ -1158,7 +1158,7 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
 
     // No autoscroll should be armed: there is nothing below to pull in.
     assert!(
-        !crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
+        !crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
         "edge autoscroll must not arm when pinned to the bottom with no content below"
     );
     assert_eq!(
@@ -1175,7 +1175,7 @@ fn test_copy_selection_drag_to_bottom_edge_when_pinned_does_not_snap_or_autoscro
         "selection should extend to the line under the cursor, not snap to the last line"
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         col,
         target_row,
@@ -1222,36 +1222,36 @@ fn test_copy_selection_drag_below_last_line_fully_selects_last_line() {
         .unwrap();
 
     let (visible_start, visible_end) =
-        crate::alphacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
-    let line_count = crate::alphacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
+        crate::megacode_tui::tui::ui::copy_viewport_visible_range().expect("visible copy range");
+    let line_count = crate::megacode_tui::tui::ui::copy_viewport_line_count().expect("line count");
     assert_eq!(visible_end, line_count, "view must be pinned to the bottom");
 
     // The last line that maps to a real screen point.
     let last_line = (visible_start..visible_end)
         .rev()
         .find(|&ln| {
-            crate::alphacode_tui::tui::ui::copy_viewport_line_text(ln)
+            crate::megacode_tui::tui::ui::copy_viewport_line_text(ln)
                 .map(|t| unicode_width::UnicodeWidthStr::width(t.as_str()) > 0)
                 .unwrap_or(false)
         })
         .expect("a non-empty visible content line");
     let last_text =
-        crate::alphacode_tui::tui::ui::copy_viewport_line_text(last_line).unwrap_or_default();
+        crate::megacode_tui::tui::ui::copy_viewport_line_text(last_line).unwrap_or_default();
     let last_width = unicode_width::UnicodeWidthStr::width(last_text.as_str());
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let area = layout.messages_area;
 
     // Anchor on a valid cell at the START of the last content line.
     let last_content_row = area.y + (last_line - visible_start) as u16;
     let anchor_x = (area.x..area.x + area.width)
         .find(|&x| {
-            crate::alphacode_tui::tui::ui::copy_viewport_point_from_screen(x, last_content_row)
+            crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(x, last_content_row)
                 .map(|p| p.abs_line == last_line)
                 .unwrap_or(false)
         })
         .expect("a screen column mapping to the last content line");
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         anchor_x,
         last_content_row,
@@ -1268,7 +1268,7 @@ fn test_copy_selection_drag_below_last_line_fully_selects_last_line() {
         "test must drag strictly below the last content row"
     );
     let before_scroll = app.scroll_offset();
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         mid_x,
         below_row,
@@ -1277,7 +1277,7 @@ fn test_copy_selection_drag_below_last_line_fully_selects_last_line() {
 
     // No autoscroll (nothing below), and no scroll movement.
     assert!(
-        !crate::alphacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
+        !crate::megacode_tui::tui::TuiState::copy_selection_edge_autoscroll_active(&app),
         "edge autoscroll must not arm dragging past the last line"
     );
     assert_eq!(app.scroll_offset(), before_scroll, "must not scroll");
@@ -1300,7 +1300,7 @@ fn test_copy_selection_drag_below_last_line_fully_selects_last_line() {
         "selection should include the full last line text: got {selected:?}"
     );
 
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         mid_x,
         below_row,
@@ -1355,25 +1355,25 @@ fn test_changelog_overlay_supports_drag_select_and_copy() {
 
     // The overlay must register a chat-pane copy snapshot so the shared
     // selection machinery can map screen coordinates to text.
-    let (visible_start, visible_end) = crate::alphacode_tui::tui::ui::copy_viewport_visible_range()
+    let (visible_start, visible_end) = crate::megacode_tui::tui::ui::copy_viewport_visible_range()
         .expect("changelog overlay should register a copy viewport snapshot");
     assert!(visible_end > visible_start);
 
     // Find a non-empty rendered line to select.
     let (line_idx, line_text) = (visible_start..visible_end)
         .find_map(|abs_line| {
-            let text = crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
+            let text = crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)?;
             (!text.trim().is_empty()).then_some((abs_line, text))
         })
         .expect("expected a visible non-empty changelog line");
 
-    app.copy_selection_anchor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_anchor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: line_idx,
         column: 0,
     });
-    app.copy_selection_cursor = Some(crate::alphacode_tui::tui::CopySelectionPoint {
-        pane: crate::alphacode_tui::tui::CopySelectionPane::Chat,
+    app.copy_selection_cursor = Some(crate::megacode_tui::tui::CopySelectionPoint {
+        pane: crate::megacode_tui::tui::CopySelectionPane::Chat,
         abs_line: line_idx,
         column: unicode_width::UnicodeWidthStr::width(line_text.as_str()),
     });
@@ -1394,11 +1394,11 @@ fn test_changelog_overlay_mouse_drag_release_copies_text() {
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
     render_and_snap(&app, &mut terminal);
 
-    let (visible_start, visible_end) = crate::alphacode_tui::tui::ui::copy_viewport_visible_range()
+    let (visible_start, visible_end) = crate::megacode_tui::tui::ui::copy_viewport_visible_range()
         .expect("changelog overlay should register a copy viewport snapshot");
     let line_idx = (visible_start..visible_end)
         .find(|&abs_line| {
-            crate::alphacode_tui::tui::ui::copy_viewport_line_text(abs_line)
+            crate::megacode_tui::tui::ui::copy_viewport_line_text(abs_line)
                 .is_some_and(|t| !t.trim().is_empty())
         })
         .expect("expected a visible non-empty changelog line");
@@ -1407,8 +1407,8 @@ fn test_changelog_overlay_mouse_drag_release_copies_text() {
     let mut found_row = None;
     for row in 0..24u16 {
         for col in 0..80u16 {
-            if let Some(point) = crate::alphacode_tui::tui::ui::copy_point_from_screen(col, row)
-                && point.pane == crate::alphacode_tui::tui::CopySelectionPane::Chat
+            if let Some(point) = crate::megacode_tui::tui::ui::copy_point_from_screen(col, row)
+                && point.pane == crate::megacode_tui::tui::CopySelectionPane::Chat
                 && point.abs_line == line_idx
             {
                 found_row = Some(row);
@@ -1422,19 +1422,19 @@ fn test_changelog_overlay_mouse_drag_release_copies_text() {
     let row = found_row.expect("expected a screen row mapping to the changelog line");
 
     // Press, drag across the line, and release: this should select and attempt a copy.
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Down(MouseButton::Left),
         2,
         row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Drag(MouseButton::Left),
         40,
         row,
         KeyModifiers::empty(),
     ));
-    app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         MouseEventKind::Up(MouseButton::Left),
         40,
         row,

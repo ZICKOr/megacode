@@ -40,7 +40,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_multiline_input_navigation(
     // restored draft that shrank under the cursor, a debug-script injection)
     // would panic on the slices below. Snap up to the next boundary instead;
     // a well-formed cursor is returned unchanged.
-    let cursor = crate::alphacode_tui::tui::core::ceil_char_boundary(input, app.cursor_pos);
+    let cursor = crate::megacode_tui::tui::core::ceil_char_boundary(input, app.cursor_pos);
     let line_start = input[..cursor].rfind('\n').map(|idx| idx + 1).unwrap_or(0);
     let line_end = input[cursor..]
         .find('\n')

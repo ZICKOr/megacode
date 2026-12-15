@@ -1,11 +1,11 @@
 //! Muse.ai session authentication (native, no `muse-cli` dependency).
 //!
 //! Muse.ai has no OAuth: the web app authenticates with a cookie (`hatch_sess`)
-//! and the API mints short-lived tokens from it. Alphacode therefore imports the
+//! and the API mints short-lived tokens from it. Megacode therefore imports the
 //! account session from a user-selected export and talks to `muse.ai` over
 //! HTTPS.
 //!
-//! The cookie jar is stored in Alphacode's own protected config directory
+//! The cookie jar is stored in Megacode's own protected config directory
 //! (owner-only permissions, same store as every other provider secret). It is
 //! never logged, never sent anywhere except `muse.ai`, and never placed in model
 //! context.
@@ -71,9 +71,9 @@ pub fn contains_session_cookie(cookie: &str) -> bool {
     })
 }
 
-/// Path to Alphacode's Muse session file.
+/// Path to Megacode's Muse session file.
 pub fn session_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("muse_session.json"))
+    Ok(crate::storage::megacode_dir()?.join("muse_session.json"))
 }
 
 /// Load the stored session, if any.
@@ -83,7 +83,7 @@ pub fn load() -> Option<StoredSession> {
     session.has_session_cookie().then_some(session)
 }
 
-/// Persist a cookie jar to Alphacode's protected store.
+/// Persist a cookie jar to Megacode's protected store.
 pub fn save(cookie: &str, vm_id: Option<String>) -> Result<StoredSession> {
     let cookie = normalize_cookie_header(cookie);
     if !contains_session_cookie(&cookie) {

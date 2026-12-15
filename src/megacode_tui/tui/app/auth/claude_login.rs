@@ -3,8 +3,8 @@ use super::*;
 
 impl App {
     pub(super) fn start_claude_login(&mut self) {
-        let label = crate::alphacode_base::auth::claude::login_target_label(None)
-            .unwrap_or_else(|_| crate::alphacode_base::auth::claude::primary_account_label());
+        let label = crate::megacode_base::auth::claude::login_target_label(None)
+            .unwrap_or_else(|_| crate::megacode_base::auth::claude::primary_account_label());
         self.start_claude_login_for_account(&label);
     }
 }
@@ -40,7 +40,7 @@ impl App {
         // PKCE verifier as the OAuth `state`, so we wait for that on the
         // listener. If binding fails we fall back to manual paste with the
         // hosted redirect page.
-        let callback_listener = crate::alphacode_base::auth::oauth::bind_callback_listener(0).ok();
+        let callback_listener = crate::megacode_base::auth::oauth::bind_callback_listener(0).ok();
         let callback_port = callback_listener
             .as_ref()
             .and_then(|l| l.local_addr().ok())
@@ -50,7 +50,7 @@ impl App {
         let (auth_url, redirect_uri) = match callback_port {
             Some(port) if callback_available => {
                 let redirect_uri = format!("http://localhost:{}/callback", port);
-                let auth_url = crate::alphacode_base::auth::oauth::claude_auth_url(
+                let auth_url = crate::megacode_base::auth::oauth::claude_auth_url(
                     &redirect_uri,
                     &challenge,
                     &verifier,
@@ -59,8 +59,8 @@ impl App {
             }
             _ => {
                 let redirect_uri =
-                    crate::alphacode_base::auth::oauth::claude::REDIRECT_URI.to_string();
-                let auth_url = crate::alphacode_base::auth::oauth::claude_auth_url(
+                    crate::megacode_base::auth::oauth::claude::REDIRECT_URI.to_string();
+                let auth_url = crate::megacode_base::auth::oauth::claude_auth_url(
                     &redirect_uri,
                     &challenge,
                     &verifier,
@@ -172,7 +172,7 @@ impl App {
         // Claude uses the PKCE verifier as the OAuth `state` value.
         let code = tokio::time::timeout(
             std::time::Duration::from_secs(300),
-            crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+            crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                 listener, &verifier,
             ),
         )
@@ -191,14 +191,13 @@ impl App {
         label: &str,
         redirect_uri: Option<String>,
     ) -> Result<String, String> {
-        let fallback_redirect_uri = redirect_uri.unwrap_or_else(|| {
-            crate::alphacode_base::auth::oauth::claude::REDIRECT_URI.to_string()
-        });
-        let redirect_uri = crate::alphacode_base::auth::oauth::claude_redirect_uri_for_input(
+        let fallback_redirect_uri = redirect_uri
+            .unwrap_or_else(|| crate::megacode_base::auth::oauth::claude::REDIRECT_URI.to_string());
+        let redirect_uri = crate::megacode_base::auth::oauth::claude_redirect_uri_for_input(
             input.trim(),
             &fallback_redirect_uri,
         );
-        let oauth_tokens = crate::alphacode_base::auth::oauth::exchange_claude_code(
+        let oauth_tokens = crate::megacode_base::auth::oauth::exchange_claude_code(
             &verifier,
             input.trim(),
             &redirect_uri,
@@ -206,26 +205,25 @@ impl App {
         .await
         .map_err(|e| e.to_string())?;
 
-        crate::alphacode_base::auth::oauth::save_claude_tokens_for_account(&oauth_tokens, label)
+        crate::megacode_base::auth::oauth::save_claude_tokens_for_account(&oauth_tokens, label)
             .map_err(|e| format!("Failed to save tokens: {}", e))?;
 
-        let profile_suffix =
-            match crate::alphacode_base::auth::oauth::update_claude_account_profile(
-                label,
-                &oauth_tokens.access_token,
-            )
-            .await
-            {
-                Ok(Some(email)) => format!(" (email: {})", mask_email(&email)),
-                Ok(None) => String::new(),
-                Err(e) => {
-                    crate::logging::warn(&format!(
-                        "Claude login [{}] profile fetch failed: {}",
-                        label, e
-                    ));
-                    String::new()
-                }
-            };
+        let profile_suffix = match crate::megacode_base::auth::oauth::update_claude_account_profile(
+            label,
+            &oauth_tokens.access_token,
+        )
+        .await
+        {
+            Ok(Some(email)) => format!(" (email: {})", mask_email(&email)),
+            Ok(None) => String::new(),
+            Err(e) => {
+                crate::logging::warn(&format!(
+                    "Claude login [{}] profile fetch failed: {}",
+                    label, e
+                ));
+                String::new()
+            }
+        };
 
         Ok(format!(
             "Successfully logged in to Claude! (account: {}){}",

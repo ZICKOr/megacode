@@ -9,7 +9,7 @@ use crate::storage::{active_pids_dir, register_active_pid, unregister_active_pid
 
 /// RAII guard that marks a session as actively streaming for its lifetime.
 ///
-/// Wraps the on-disk streaming marker from `alphacode-storage` (cleared on every
+/// Wraps the on-disk streaming marker from `megacode-storage` (cleared on every
 /// exit path so presence UIs never show a phantom streaming session) and
 /// additionally holds a macOS power assertion so the system does not
 /// idle-sleep in the middle of a streaming model response.
@@ -24,7 +24,7 @@ impl StreamingGuard {
         Self {
             _marker: crate::storage::StreamingGuard::new(session_id),
             sleep_assertion: crate::platform::PowerAssertion::prevent_user_idle_system_sleep(
-                "Alphacode streaming model response",
+                "Megacode streaming model response",
             ),
         }
     }
@@ -43,7 +43,7 @@ mod persistence;
 mod render;
 mod storage_paths;
 mod transcript;
-pub use crate::alphacode_session_types::{
+pub use crate::megacode_session_types::{
     EnvSnapshot, GitState, SessionImproveMode, SessionStatus, StoredCompactionState,
     StoredDisplayRole, StoredMemoryInjection, StoredMessage, StoredTokenUsage,
 };
@@ -271,30 +271,30 @@ fn env_flag_enabled(name: &str) -> bool {
 }
 
 fn default_is_test_session() -> bool {
-    env_flag_enabled("ALPHACODE_TEST_SESSION")
+    env_flag_enabled("MEGACODE_TEST_SESSION")
 }
 
 pub fn derive_session_provider_key(provider_name: &str) -> Option<String> {
     let normalized_name = provider_name.trim().to_ascii_lowercase();
-    if normalized_name == "alphacode" {
-        return Some("alphacode".to_string());
+    if normalized_name == "megacode" {
+        return Some("megacode".to_string());
     }
 
-    if let Ok(runtime_provider) = std::env::var("ALPHACODE_RUNTIME_PROVIDER") {
+    if let Ok(runtime_provider) = std::env::var("MEGACODE_RUNTIME_PROVIDER") {
         let runtime_provider = runtime_provider.trim().to_ascii_lowercase();
         if !runtime_provider.is_empty() && runtime_provider != "openai-compatible" {
             return Some(runtime_provider);
         }
     }
 
-    if let Ok(namespace) = std::env::var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE") {
+    if let Ok(namespace) = std::env::var("MEGACODE_OPENROUTER_CACHE_NAMESPACE") {
         let namespace = namespace.trim().to_ascii_lowercase();
         if !namespace.is_empty() {
             return Some(namespace);
         }
     }
 
-    if let Ok(active) = std::env::var("ALPHACODE_ACTIVE_PROVIDER") {
+    if let Ok(active) = std::env::var("MEGACODE_ACTIVE_PROVIDER") {
         let active = active.trim().to_ascii_lowercase();
         if !active.is_empty() {
             return Some(active);
@@ -966,7 +966,7 @@ request in this new forked session, using the inherited conversation only as con
         false
     }
 
-    /// Check if this session is working on the alphacode repository.
+    /// Check if this session is working on the megacode repository.
     /// Result is cached after the first call to avoid repeated blocking I/O.
     pub fn is_self_dev(&mut self) -> bool {
         if let Some(cached) = self.is_self_dev_cache {
@@ -977,7 +977,7 @@ request in this new forked session, using the inherited conversation only as con
             path.join("Cargo.toml").exists()
                 && path.join("src/main.rs").exists()
                 && std::fs::read_to_string(path.join("Cargo.toml"))
-                    .map(|s| s.contains("name = \"alphacode\""))
+                    .map(|s| s.contains("name = \"megacode\""))
                     .unwrap_or(false)
         } else {
             false
@@ -1172,7 +1172,7 @@ request in this new forked session, using the inherited conversation only as con
     pub fn strip_oversized_images(&mut self, target_total_chars: usize) -> usize {
         let mut contents: Vec<&mut Vec<ContentBlock>> =
             self.messages.iter_mut().map(|m| &mut m.content).collect();
-        let stripped = crate::alphacode_compaction_core::strip_large_images_in_contents(
+        let stripped = crate::megacode_compaction_core::strip_large_images_in_contents(
             &mut contents,
             target_total_chars,
         );

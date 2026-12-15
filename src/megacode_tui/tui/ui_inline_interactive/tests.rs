@@ -25,19 +25,19 @@ fn test_entry(
     available: bool,
     detail_is_limited: bool,
 ) -> (
-    crate::alphacode_tui::tui::PickerEntry,
-    Option<crate::alphacode_tui::tui::PickerOption>,
+    crate::megacode_tui::tui::PickerEntry,
+    Option<crate::megacode_tui::tui::PickerOption>,
 ) {
-    let entry = crate::alphacode_tui::tui::PickerEntry {
+    let entry = crate::megacode_tui::tui::PickerEntry {
         name: "test".to_string(),
-        options: vec![crate::alphacode_tui::tui::PickerOption {
+        options: vec![crate::megacode_tui::tui::PickerOption {
             provider: "test".to_string(),
             api_method: "api_key".to_string(),
             available,
             detail_is_limited,
-            ..crate::alphacode_tui::tui::PickerOption::default()
+            ..crate::megacode_tui::tui::PickerOption::default()
         }],
-        action: crate::alphacode_tui::tui::PickerAction::Model,
+        action: crate::megacode_tui::tui::PickerAction::Model,
         selected_option: 0,
         is_current: false,
         is_default: false,
@@ -78,9 +78,9 @@ fn selected_fallback_model_shows_warning_notice() {
     assert!(notice.contains("fallback: static provider model list"));
 }
 
-fn sample_picker() -> crate::alphacode_tui::tui::InlineInteractiveState {
-    crate::alphacode_tui::tui::InlineInteractiveState {
-        kind: crate::alphacode_tui::tui::PickerKind::Model,
+fn sample_picker() -> crate::megacode_tui::tui::InlineInteractiveState {
+    crate::megacode_tui::tui::InlineInteractiveState {
+        kind: crate::megacode_tui::tui::PickerKind::Model,
         filtered: vec![0],
         selected: 0,
         column: 0,
@@ -88,17 +88,17 @@ fn sample_picker() -> crate::alphacode_tui::tui::InlineInteractiveState {
         last_scored_filter: String::new(),
         filter_score_at: None,
         preview: false,
-        entries: vec![crate::alphacode_tui::tui::PickerEntry {
+        entries: vec![crate::megacode_tui::tui::PickerEntry {
             name: "gpt-5.4".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "openai".to_string(),
                 api_method: "oauth".to_string(),
                 available: true,
                 detail: String::new(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Model,
+            action: crate::megacode_tui::tui::PickerAction::Model,
             selected_option: 0,
             is_current: true,
             is_default: false,
@@ -115,19 +115,19 @@ fn sample_picker() -> crate::alphacode_tui::tui::InlineInteractiveState {
 
 fn sample_account_picker(
     mixed_providers: bool,
-) -> crate::alphacode_tui::tui::InlineInteractiveState {
-    let mut models = vec![crate::alphacode_tui::tui::PickerEntry {
+) -> crate::megacode_tui::tui::InlineInteractiveState {
+    let mut models = vec![crate::megacode_tui::tui::PickerEntry {
         name: "work".to_string(),
-        options: vec![crate::alphacode_tui::tui::PickerOption {
+        options: vec![crate::megacode_tui::tui::PickerOption {
             provider: "Claude".to_string(),
             api_method: "active".to_string(),
             available: true,
             detail: String::new(),
             estimated_reference_cost_micros: None,
-            ..crate::alphacode_tui::tui::PickerOption::default()
+            ..crate::megacode_tui::tui::PickerOption::default()
         }],
-        action: crate::alphacode_tui::tui::PickerAction::Account(
-            crate::alphacode_tui::tui::AccountPickerAction::Switch {
+        action: crate::megacode_tui::tui::PickerAction::Account(
+            crate::megacode_tui::tui::AccountPickerAction::Switch {
                 provider_id: "claude".to_string(),
                 label: "work".to_string(),
             },
@@ -145,18 +145,18 @@ fn sample_account_picker(
     }];
 
     if mixed_providers {
-        models.push(crate::alphacode_tui::tui::PickerEntry {
+        models.push(crate::megacode_tui::tui::PickerEntry {
             name: "personal".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "OpenAI".to_string(),
                 api_method: "saved".to_string(),
                 available: true,
                 detail: String::new(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Switch {
+            action: crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Switch {
                     provider_id: "openai".to_string(),
                     label: "personal".to_string(),
                 },
@@ -174,8 +174,8 @@ fn sample_account_picker(
         });
     }
 
-    crate::alphacode_tui::tui::InlineInteractiveState {
-        kind: crate::alphacode_tui::tui::PickerKind::Account,
+    crate::megacode_tui::tui::InlineInteractiveState {
+        kind: crate::megacode_tui::tui::PickerKind::Account,
         filtered: (0..models.len()).collect(),
         selected: 0,
         column: 0,
@@ -187,9 +187,9 @@ fn sample_account_picker(
     }
 }
 
-fn sample_agent_target_picker() -> crate::alphacode_tui::tui::InlineInteractiveState {
-    crate::alphacode_tui::tui::InlineInteractiveState {
-        kind: crate::alphacode_tui::tui::PickerKind::Model,
+fn sample_agent_target_picker() -> crate::megacode_tui::tui::InlineInteractiveState {
+    crate::megacode_tui::tui::InlineInteractiveState {
+        kind: crate::megacode_tui::tui::PickerKind::Model,
         filtered: vec![0],
         selected: 0,
         column: 0,
@@ -197,18 +197,18 @@ fn sample_agent_target_picker() -> crate::alphacode_tui::tui::InlineInteractiveS
         last_scored_filter: String::new(),
         filter_score_at: None,
         preview: false,
-        entries: vec![crate::alphacode_tui::tui::PickerEntry {
+        entries: vec![crate::megacode_tui::tui::PickerEntry {
             name: "Swarm / subagent".to_string(),
-            options: vec![crate::alphacode_tui::tui::PickerOption {
+            options: vec![crate::megacode_tui::tui::PickerOption {
                 provider: "gpt-5 default".to_string(),
                 api_method: "agents.swarm_model".to_string(),
                 available: true,
                 detail: "/agents swarm".to_string(),
                 estimated_reference_cost_micros: None,
-                ..crate::alphacode_tui::tui::PickerOption::default()
+                ..crate::megacode_tui::tui::PickerOption::default()
             }],
-            action: crate::alphacode_tui::tui::PickerAction::AgentTarget(
-                crate::alphacode_tui::tui::AgentModelTarget::Swarm,
+            action: crate::megacode_tui::tui::PickerAction::AgentTarget(
+                crate::megacode_tui::tui::AgentModelTarget::Swarm,
             ),
             selected_option: 0,
             is_current: false,
@@ -240,10 +240,10 @@ fn picker_row_marker_uses_explicit_unavailable_marker() {
     let (entry5, route5) = test_entry(true, false);
     assert_eq!(picker_row_marker(&entry5, route5.as_ref(), true), "▸");
     // No route -> standard tier icon ("·").
-    let entry6 = crate::alphacode_tui::tui::PickerEntry {
+    let entry6 = crate::megacode_tui::tui::PickerEntry {
         name: "test".to_string(),
         options: vec![],
-        action: crate::alphacode_tui::tui::PickerAction::Model,
+        action: crate::megacode_tui::tui::PickerAction::Model,
         selected_option: 0,
         is_current: false,
         is_default: false,
@@ -405,8 +405,8 @@ fn model_picker_keybind_hint_mentions_default_and_favorites() {
 fn swarm_agent_model_picker_permanently_links_to_swarm_prompt_command() {
     let mut picker = sample_picker();
     for entry in &mut picker.entries {
-        entry.action = crate::alphacode_tui::tui::PickerAction::AgentModelChoice {
-            target: crate::alphacode_tui::tui::AgentModelTarget::Swarm,
+        entry.action = crate::megacode_tui::tui::PickerAction::AgentModelChoice {
+            target: crate::megacode_tui::tui::AgentModelTarget::Swarm,
             clear_override: false,
         };
     }

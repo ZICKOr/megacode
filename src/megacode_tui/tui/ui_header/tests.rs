@@ -1,8 +1,8 @@
 use super::*;
-use crate::alphacode_tui::auth::{AuthState, AuthStatus, ProviderAuth};
-use crate::alphacode_tui::message::Message;
-use crate::alphacode_tui::provider::{EventStream, Provider};
-use crate::alphacode_tui::tool::Registry;
+use crate::megacode_tui::auth::{AuthState, AuthStatus, ProviderAuth};
+use crate::megacode_tui::message::Message;
+use crate::megacode_tui::provider::{EventStream, Provider};
+use crate::megacode_tui::tool::Registry;
 use anyhow::Result;
 use async_trait::async_trait;
 use std::sync::Arc;
@@ -47,10 +47,10 @@ fn workspace_header_reserves_the_pinned_banner_on_tall_terminals() {
 
 #[test]
 fn header_uses_the_public_label_for_internal_model_aliases() {
-    let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+    let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
     assert_eq!(
         header_model_display_name(&alias, ""),
-        crate::alphacode_provider_metadata::internal_model_display_name(&alias).unwrap()
+        crate::megacode_provider_metadata::internal_model_display_name(&alias).unwrap()
     );
 }
 
@@ -143,11 +143,11 @@ impl Provider for MockProvider {
     }
 }
 
-/// Point `ALPHACODE_HOME` at a shared scratch directory when it is unset.
+/// Point `MEGACODE_HOME` at a shared scratch directory when it is unset.
 ///
-/// Serialized against tests that scope their own `ALPHACODE_HOME` under
+/// Serialized against tests that scope their own `MEGACODE_HOME` under
 /// `lock_test_env`: without it this helper observes the gap between their
-/// cleanup and their next `set_var` and repoints `ALPHACODE_HOME` at the
+/// cleanup and their next `set_var` and repoints `MEGACODE_HOME` at the
 /// scratch home while that test is still running.
 ///
 /// The lock is never waited on. Header render tests hold the render-state
@@ -156,8 +156,8 @@ impl Provider for MockProvider {
 /// and is itself waiting for the render lock, and the pair deadlocks. The
 /// lock is skipped when this thread already owns it (owning it already makes
 /// the transition exclusive) and otherwise polled briefly.
-fn ensure_test_alphacode_home_if_unset() {
-    if std::env::var_os("ALPHACODE_HOME").is_some() {
+fn ensure_test_megacode_home_if_unset() {
+    if std::env::var_os("MEGACODE_HOME").is_some() {
         return;
     }
 
@@ -174,20 +174,20 @@ fn ensure_test_alphacode_home_if_unset() {
         return;
     }
 
-    let path = crate::storage::shared_test_alphacode_home();
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", path);
+    let path = crate::storage::shared_test_megacode_home();
+    crate::megacode_core::env::set_var("MEGACODE_HOME", path);
 }
 
-fn create_test_app() -> crate::alphacode_tui::tui::app::App {
-    ensure_test_alphacode_home_if_unset();
+fn create_test_app() -> crate::megacode_tui::tui::app::App {
+    ensure_test_megacode_home_if_unset();
 
     let provider: Arc<dyn Provider> = Arc::new(MockProvider);
     let rt = tokio::runtime::Runtime::new().expect("test runtime");
     let registry = rt.block_on(Registry::new(provider.clone()));
-    crate::alphacode_tui::tui::app::App::new_for_test_harness(provider, registry)
+    crate::megacode_tui::tui::app::App::new_for_test_harness(provider, registry)
 }
 
-fn rendered_header_lines(app: &crate::alphacode_tui::tui::app::App, width: u16) -> Vec<String> {
+fn rendered_header_lines(app: &crate::megacode_tui::tui::app::App, width: u16) -> Vec<String> {
     build_persistent_header(app, width)
         .iter()
         .map(|line| {
@@ -260,7 +260,7 @@ fn gradient_separator_occupies_one_row_after_wrapping() {
             1,
             "expected exactly one gradient separator at width {width}"
         );
-        let wrapped = crate::alphacode_tui_markdown::wrap_lines(separators, width as usize);
+        let wrapped = crate::megacode_tui_markdown::wrap_lines(separators, width as usize);
         assert_eq!(
             wrapped.len(),
             1,
@@ -376,7 +376,7 @@ fn persistent_header_omits_version_lines() {
     for server_version in [
         "v0.14.2-dev (old1234)",
         // The single-install case: server and client are byte-identical.
-        crate::alphacode_build_meta::version(),
+        crate::megacode_build_meta::version(),
     ] {
         let mut app = create_test_app();
         app.set_remote_server_identity_for_tests(
@@ -486,7 +486,7 @@ fn prettify_model_id_title_cases_unknown_models() {
 #[test]
 fn header_model_display_name_sweeps_real_model_catalog() {
     // End-to-end through shorten_model_name + format_model_name +
-    // prettify_model_id, over the model ids alphacode actually routes.
+    // prettify_model_id, over the model ids megacode actually routes.
     let cases = [
         // Anthropic
         ("claude-opus-4-5-20251101", "Claude 4.5 Opus"),
@@ -568,7 +568,7 @@ fn compact_version_label_strips_hash_suffix() {
 #[test]
 fn configured_auth_count_includes_non_model_auth_surfaces() {
     let auth = AuthStatus {
-        alphacode: AuthState::Available,
+        megacode: AuthState::Available,
         anthropic: ProviderAuth {
             state: AuthState::Expired,
             has_oauth: true,
@@ -586,8 +586,8 @@ fn configured_auth_count_includes_non_model_auth_surfaces() {
 #[test]
 fn header_provider_auth_tag_reports_active_credential_for_openai() {
     let _guard = crate::storage::lock_test_env();
-    let prev = std::env::var_os("ALPHACODE_RUNTIME_PROVIDER");
-    crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+    let prev = std::env::var_os("MEGACODE_RUNTIME_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
     let auth = AuthStatus {
         openai: AuthState::Available,
         openai_has_oauth: true,
@@ -602,17 +602,17 @@ fn header_provider_auth_tag_reports_active_credential_for_openai() {
         "oauth"
     );
     if let Some(value) = prev {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value);
     }
 }
 
 #[test]
 fn header_provider_auth_tag_prefers_app_resolved_credential_over_env() {
     let _guard = crate::storage::lock_test_env();
-    let prev = std::env::var_os("ALPHACODE_RUNTIME_PROVIDER");
-    // The TUI client usually does not inherit ALPHACODE_RUNTIME_PROVIDER, so the
+    let prev = std::env::var_os("MEGACODE_RUNTIME_PROVIDER");
+    // The TUI client usually does not inherit MEGACODE_RUNTIME_PROVIDER, so the
     // env heuristic would answer "oauth" here; the app's resolution must win.
-    crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
     let both = AuthStatus {
         anthropic: ProviderAuth {
             // `state` must be set alongside the credential booleans:
@@ -626,7 +626,7 @@ fn header_provider_auth_tag_prefers_app_resolved_credential_over_env() {
         ..AuthStatus::default()
     };
     let overrides = ActiveCredentialOverrides {
-        anthropic: Some(crate::alphacode_base::auth::ActiveCredential::ApiKey),
+        anthropic: Some(crate::megacode_base::auth::ActiveCredential::ApiKey),
         openai: None,
     };
     assert_eq!(
@@ -640,14 +640,14 @@ fn header_provider_auth_tag_prefers_app_resolved_credential_over_env() {
     );
 
     if let Some(value) = prev {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value);
     }
 }
 
 #[test]
 fn header_provider_auth_tag_honors_runtime_selection_and_oauth_first() {
     let _guard = crate::storage::lock_test_env();
-    let prev = std::env::var_os("ALPHACODE_RUNTIME_PROVIDER");
+    let prev = std::env::var_os("MEGACODE_RUNTIME_PROVIDER");
 
     let both = AuthStatus {
         anthropic: ProviderAuth {
@@ -659,21 +659,21 @@ fn header_provider_auth_tag_honors_runtime_selection_and_oauth_first() {
     };
 
     // Explicit API-key selection wins even when OAuth is available.
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "claude-api");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "claude-api");
     assert_eq!(
         header_provider_auth_tag("anthropic", &both, ActiveCredentialOverrides::default()),
         "api-key"
     );
 
     // Explicit OAuth selection.
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "claude");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "claude");
     assert_eq!(
         header_provider_auth_tag("anthropic", &both, ActiveCredentialOverrides::default()),
         "oauth"
     );
 
     // Auto (unset) prefers OAuth when both credentials are present.
-    crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
     assert_eq!(
         header_provider_auth_tag("anthropic", &both, ActiveCredentialOverrides::default()),
         "oauth"
@@ -684,12 +684,12 @@ fn header_provider_auth_tag_honors_runtime_selection_and_oauth_first() {
         header_provider_auth_tag("claude", &both, ActiveCredentialOverrides::default()),
         "oauth"
     );
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "claude-api");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "claude-api");
     assert_eq!(
         header_provider_auth_tag("claude", &both, ActiveCredentialOverrides::default()),
         "api-key"
     );
-    crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
 
     // Auto falls back to the API key when no OAuth credential exists.
     let api_only = AuthStatus {
@@ -706,71 +706,69 @@ fn header_provider_auth_tag_honors_runtime_selection_and_oauth_first() {
     );
 
     if let Some(value) = prev {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
     }
 }
 
 #[test]
 fn build_persistent_header_prefers_configured_model_during_remote_connect() {
     let _guard = crate::storage::lock_test_env();
-    let prev_model = std::env::var_os("ALPHACODE_MODEL");
-    let prev_provider = std::env::var_os("ALPHACODE_PROVIDER");
-    crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "gpt-5.4");
-    crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", "openai");
+    let prev_model = std::env::var_os("MEGACODE_MODEL");
+    let prev_provider = std::env::var_os("MEGACODE_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_MODEL", "gpt-5.4");
+    crate::megacode_core::env::set_var("MEGACODE_PROVIDER", "openai");
 
-    let app = crate::alphacode_tui::tui::app::App::new_for_remote(None);
+    let app = crate::megacode_tui::tui::app::App::new_for_remote(None);
     let rendered = flatten(&build_persistent_header(&app, 80));
 
     assert!(rendered.contains("GPT-5.4"));
     assert!(!rendered.contains("connecting to server…"));
 
     if let Some(prev_model) = prev_model {
-        crate::alphacode_core::env::set_var("ALPHACODE_MODEL", prev_model);
+        crate::megacode_core::env::set_var("MEGACODE_MODEL", prev_model);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
     }
     if let Some(prev_provider) = prev_provider {
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", prev_provider);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER", prev_provider);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
     }
 }
 
 #[test]
 fn build_header_lines_omits_placeholder_provider_label_when_unknown() {
     // Reads model/provider env-derived state: without the env lock, the
-    // sibling test that sets ALPHACODE_MODEL=gpt-5.4 mid-flight leaks into this
+    // sibling test that sets MEGACODE_MODEL=gpt-5.4 mid-flight leaks into this
     // render and the "loading session…" placeholder never appears. The
     // startup-phase label is also only rendered when no model hint is
-    // known, so neutralize ALPHACODE_MODEL/ALPHACODE_PROVIDER for the duration
+    // known, so neutralize MEGACODE_MODEL/MEGACODE_PROVIDER for the duration
     // ("unknown" also suppresses the shared test home's config
     // default_model fallback, which another test may have persisted).
     let _guard = crate::storage::lock_test_env();
-    let prev_model = std::env::var_os("ALPHACODE_MODEL");
-    let prev_provider = std::env::var_os("ALPHACODE_PROVIDER");
-    crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "unknown");
-    crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+    let prev_model = std::env::var_os("MEGACODE_MODEL");
+    let prev_provider = std::env::var_os("MEGACODE_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_MODEL", "unknown");
+    crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
 
-    let mut app = crate::alphacode_tui::tui::app::App::new_for_remote(None);
-    app.set_remote_startup_phase(
-        crate::alphacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
-    );
+    let mut app = crate::megacode_tui::tui::app::App::new_for_remote(None);
+    app.set_remote_startup_phase(crate::megacode_tui::tui::app::RemoteStartupPhase::LoadingSession);
 
     // The model line lives in the persistent header now; the startup phase
     // label renders there without a bogus "(unknown)" provider tag.
     let rendered = flatten(&build_persistent_header(&app, 80));
 
     if let Some(prev_model) = prev_model {
-        crate::alphacode_core::env::set_var("ALPHACODE_MODEL", prev_model);
+        crate::megacode_core::env::set_var("MEGACODE_MODEL", prev_model);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
     }
     if let Some(prev_provider) = prev_provider {
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", prev_provider);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER", prev_provider);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
     }
 
     assert!(rendered.contains("loading session…"), "{rendered}");
@@ -780,10 +778,10 @@ fn build_header_lines_omits_placeholder_provider_label_when_unknown() {
 
 #[test]
 fn build_header_lines_hides_secondary_placeholder_during_brief_connecting_phase() {
-    // Same env sensitivity as the placeholder test above: ALPHACODE_MODEL /
-    // ALPHACODE_PROVIDER mutations from sibling tests change what renders.
+    // Same env sensitivity as the placeholder test above: MEGACODE_MODEL /
+    // MEGACODE_PROVIDER mutations from sibling tests change what renders.
     let _guard = crate::storage::lock_test_env();
-    let app = crate::alphacode_tui::tui::app::App::new_for_remote(None);
+    let app = crate::megacode_tui::tui::app::App::new_for_remote(None);
 
     let rendered = flatten(&build_header_lines(&app, 80));
 
@@ -840,7 +838,7 @@ fn auth_status_lines_list_all_providers_when_nothing_configured() {
 #[test]
 fn auth_status_line_marks_active_credential_when_both_configured() {
     let _guard = crate::storage::lock_test_env();
-    let prev = std::env::var_os("ALPHACODE_RUNTIME_PROVIDER");
+    let prev = std::env::var_os("MEGACODE_RUNTIME_PROVIDER");
     let auth = AuthStatus {
         anthropic: ProviderAuth {
             state: AuthState::Available,
@@ -853,8 +851,8 @@ fn auth_status_line_marks_active_credential_when_both_configured() {
 
     let rendered_with = |runtime: Option<&str>| {
         match runtime {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER"),
         }
         flatten(&build_auth_status_lines(
             &auth,
@@ -878,8 +876,8 @@ fn auth_status_line_marks_active_credential_when_both_configured() {
     );
 
     match prev {
-        Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value),
-        None => crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER"),
+        Some(value) => crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value),
+        None => crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER"),
     }
 }
 
@@ -922,7 +920,7 @@ fn alpha_banners_are_row_width_consistent_and_fit_in_priority_order() {
     }
     // The header draws the shared ladder, and every tier must stay
     // internally aligned so it cannot shear the header layout.
-    for art in crate::alphacode_brand::WORDMARK_LADDER {
+    for art in crate::megacode_brand::WORDMARK_LADDER {
         let widths: Vec<usize> = art
             .iter()
             .map(|row| unicode_width::UnicodeWidthStr::width(*row))
@@ -944,11 +942,11 @@ fn alpha_banners_are_row_width_consistent_and_fit_in_priority_order() {
     let wide_text = flatten(&wide);
     assert_eq!(
         wide.len(),
-        crate::alphacode_brand::WORDMARK_BLOCK.len() + 1,
+        crate::megacode_brand::WORDMARK_BLOCK.len() + 1,
         "wide banner should be the block art plus a separator row: {wide_text}"
     );
     assert!(
-        wide_text.contains(crate::alphacode_brand::WORDMARK_BLOCK[2].trim()),
+        wide_text.contains(crate::megacode_brand::WORDMARK_BLOCK[2].trim()),
         "wide banner should be the block-letter wordmark: {wide_text}"
     );
 
@@ -957,7 +955,7 @@ fn alpha_banners_are_row_width_consistent_and_fit_in_priority_order() {
     let medium = build_alpha_banner(70);
     assert_eq!(
         medium.len(),
-        crate::alphacode_brand::WORDMARK_COMPACT.len() + 1,
+        crate::megacode_brand::WORDMARK_COMPACT.len() + 1,
         "a 66-cell header should fall to the compact art"
     );
 
@@ -969,8 +967,13 @@ fn alpha_banners_are_row_width_consistent_and_fit_in_priority_order() {
         "minimal banner should still fit at width 20"
     );
     let narrow_text = flatten(&narrow);
+    let compact_narrow: String = narrow_text
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase();
     assert!(
-        narrow_text.to_lowercase().contains("alphacode"),
+        compact_narrow.contains("megacode"),
         "narrow banner should still spell out the brand: {narrow_text}"
     );
 
@@ -984,13 +987,13 @@ fn alpha_banners_are_row_width_consistent_and_fit_in_priority_order() {
 fn brand_line_shows_wordmark_only_when_banner_is_absent() {
     let app = create_test_app();
 
-    // The spaced wordmark does not contain the literal text "alphacode", so the
+    // The spaced wordmark does not contain the literal text "megacode", so the
     // word count should be zero (the brand line only adds the wordmark
     // when the banner is absent).
     let wide_lines = build_persistent_header(&app, 120);
     let wide_text = flatten(&wide_lines);
     assert_eq!(
-        wide_text.to_lowercase().matches("alphacode").count(),
+        wide_text.to_lowercase().matches("megacode").count(),
         0,
         "wordmark should not appear as literal text when the banner fits: {wide_text}"
     );
@@ -1016,7 +1019,7 @@ fn brand_line_shows_wordmark_only_when_banner_is_absent() {
         .collect::<String>()
         .to_lowercase();
     assert!(
-        !leading_brand.is_empty() && "alphacode".starts_with(&leading_brand),
+        !leading_brand.is_empty() && "megacode".starts_with(&leading_brand),
         "narrow header should truncate the brand, not replace it: {narrow_text:?}"
     );
 }

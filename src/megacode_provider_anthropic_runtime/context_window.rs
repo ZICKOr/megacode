@@ -7,14 +7,14 @@
 
 /// Resolve the context window for `model` on the Anthropic route.
 pub(crate) fn resolve(model: &str) -> usize {
-    crate::alphacode_base::provider::context_limit_for_model_with_provider(model, Some("claude"))
-        .unwrap_or(crate::alphacode_provider_core::DEFAULT_CONTEXT_LIMIT)
+    crate::megacode_base::provider::context_limit_for_model_with_provider(model, Some("claude"))
+        .unwrap_or(crate::megacode_provider_core::DEFAULT_CONTEXT_LIMIT)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_message_types::StreamEvent;
+    use crate::megacode_message_types::StreamEvent;
 
     #[test]
     fn known_native_1m_model_resolves_to_one_million() {
@@ -148,7 +148,7 @@ mod tests {
         assert!(matches!(
             &events[0],
             StreamEvent::ConnectionPhase {
-                phase: crate::alphacode_message_types::ConnectionPhase::Streaming
+                phase: crate::megacode_message_types::ConnectionPhase::Streaming
             }
         ));
         let events = super::super::process_sse_event(

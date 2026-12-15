@@ -277,16 +277,16 @@ struct Toolchain {
 impl Toolchain {
     fn from_environment() -> Self {
         Self {
-            latex: std::env::var_os("ALPHACODE_LATEX_COMMAND")
+            latex: std::env::var_os("MEGACODE_LATEX_COMMAND")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("latex")),
-            dvipng: std::env::var_os("ALPHACODE_DVIPNG_COMMAND")
+            dvipng: std::env::var_os("MEGACODE_DVIPNG_COMMAND")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("dvipng")),
-            pdflatex: std::env::var_os("ALPHACODE_PDFLATEX_COMMAND")
+            pdflatex: std::env::var_os("MEGACODE_PDFLATEX_COMMAND")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("pdflatex")),
-            pdftocairo: std::env::var_os("ALPHACODE_PDFTOCAIRO_COMMAND")
+            pdftocairo: std::env::var_os("MEGACODE_PDFTOCAIRO_COMMAND")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("pdftocairo")),
         }
@@ -429,7 +429,7 @@ fn render_artifact_in(
     }
 
     let work = tempfile::Builder::new()
-        .prefix("alphacode-latex-")
+        .prefix("megacode-latex-")
         .tempdir()
         .map_err(|e| format!("create LaTeX workspace: {e}"))?;
     let tex_path = work.path().join("formula.tex");
@@ -564,7 +564,7 @@ fn recolor_and_crop(path: &Path, dpi: u16) -> Result<(), String> {
 
 fn cache_dir() -> Result<PathBuf, String> {
     dirs::cache_dir()
-        .map(|path| path.join("alphacode").join("latex"))
+        .map(|path| path.join("megacode").join("latex"))
         .ok_or_else(|| "no user cache directory is available".to_string())
 }
 
@@ -586,7 +586,7 @@ fn run_command<const N: usize>(
     args: [&str; N],
     working_dir: &Path,
 ) -> Result<(), String> {
-    let output_path = working_dir.join(".alphacode-command-output.log");
+    let output_path = working_dir.join(".megacode-command-output.log");
     let stdout = File::create(&output_path)
         .map_err(|e| format!("create {} diagnostics: {e}", executable.display()))?;
     let stderr = stdout
@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn missing_toolchain_returns_an_error_without_panicking() {
         let cache = tempfile::tempdir().unwrap();
-        let missing = PathBuf::from("/definitely/missing/alphacode-latex-command");
+        let missing = PathBuf::from("/definitely/missing/megacode-latex-command");
         let result = render_artifact_in(
             "unique_missing_toolchain_test_4815162342",
             false,
@@ -1003,7 +1003,7 @@ mod tests {
         assert_eq!((artifact.width, artifact.height), (7, 3));
         assert!(artifact.path.starts_with(&cache));
 
-        let missing = PathBuf::from("/definitely/missing/alphacode-latex-command");
+        let missing = PathBuf::from("/definitely/missing/megacode-latex-command");
         let cached = render_artifact_in(
             r"\frac{x+1}{y}",
             true,

@@ -266,7 +266,7 @@ the object type is off-limits for destructive testing.
 Never test writes against production data. Always:
 
 1. **Create a test artifact** with a name that identifies it as yours
-   (e.g. `alphacode-test-<timestamp>`).
+   (e.g. `megacode-test-<timestamp>`).
 2. **Perform the write test on the artifact.**
 3. **Delete the artifact immediately.**
 4. **Verify deletion by re-querying the API** — do not trust the delete

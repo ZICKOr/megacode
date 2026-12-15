@@ -8,7 +8,7 @@
 
 use super::InfoWidgetData;
 use super::text::truncate_smart;
-use crate::alphacode_tui::tui::color_support::rgb;
+use crate::megacode_tui::tui::color_support::rgb;
 use ratatui::prelude::*;
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -136,7 +136,7 @@ fn short_path(path: &str) -> String {
 /// pre-existing commit is not surfaced as if the agent had just made it.
 pub fn timeline_record_commit_if_changed() {
     std::thread::spawn(|| {
-        let output = crate::alphacode_base::platform::helper_command("git")
+        let output = crate::megacode_base::platform::helper_command("git")
             .args(["log", "-1", "--no-color", "--pretty=format:%h\x1f%s"])
             .output()
             .ok();

@@ -2,7 +2,7 @@
 //! overlay.
 //!
 //! Eligible submitted prompts are recorded to
-//! `~/.alphacode/prompt-history.jsonl` (JSONL, one JSON-encoded string per
+//! `~/.megacode/prompt-history.jsonl` (JSONL, one JSON-encoded string per
 //! line, append-only with periodic compaction). Pasted payloads are excluded so
 //! history never restores an incomplete display token or stores clipboard data.
 //! Recording dedupes: resubmitting an existing prompt moves it to the most-recent
@@ -14,7 +14,7 @@
 
 use super::App;
 use super::input::PASTE_PLACEHOLDER;
-use crate::alphacode_tui::tui::core::{
+use crate::megacode_tui::tui::core::{
     next_grapheme_boundary, prev_grapheme_boundary, snap_grapheme_caret,
 };
 use crossterm::event::{KeyCode, KeyModifiers};
@@ -65,7 +65,7 @@ fn contains_paste_placeholder(text: &str) -> bool {
 }
 
 pub(crate) fn history_file_path() -> Option<PathBuf> {
-    crate::storage::alphacode_dir()
+    crate::storage::megacode_dir()
         .ok()
         .map(|dir| dir.join("prompt-history.jsonl"))
 }
@@ -91,7 +91,7 @@ pub(crate) fn load_from_path(path: &Path) -> Vec<String> {
 
 /// Append one prompt to the history file, compacting when the append-only
 /// file grows past [`COMPACT_THRESHOLD_LINES`]. Appends (rather than
-/// rewriting) so concurrent alphacode processes do not clobber each other;
+/// rewriting) so concurrent megacode processes do not clobber each other;
 /// dedupe happens at load and compaction time.
 pub(crate) fn append_to_path(path: &Path, text: &str) {
     let trimmed = text.trim();
@@ -175,7 +175,7 @@ fn dedupe_keep_last(entries: Vec<String>) -> Vec<String> {
 
 /// Collapse a prompt to a single display line for the search overlay.
 fn single_line_preview(text: &str, query: &str) -> String {
-    use crate::alphacode_tui_tool_display::truncate_tail_display;
+    use crate::megacode_tui_tool_display::truncate_tail_display;
 
     let line = text
         .split('\n')
@@ -189,7 +189,7 @@ fn single_line_preview(text: &str, query: &str) -> String {
     let anchor = query
         .split_whitespace()
         .next()
-        .and_then(|term| crate::alphacode_fuzzy::fuzzy_match(term, &line))
+        .and_then(|term| crate::megacode_fuzzy::fuzzy_match(term, &line))
         .and_then(|matched| matched.positions.first().copied())
         .and_then(|position| line.char_indices().nth(position).map(|(index, _)| index))
         .unwrap_or(0);
@@ -352,7 +352,7 @@ impl App {
 
     /// Lazily load the persisted prompt history. Under `cfg(test)` the load is
     /// skipped (tests inject `persisted_prompt_history` directly) so unit tests
-    /// sharing one `ALPHACODE_HOME` stay deterministic.
+    /// sharing one `MEGACODE_HOME` stay deterministic.
     fn ensure_persisted_prompt_history_loaded(&mut self) {
         if self.persisted_prompt_history.is_some() {
             return;
@@ -425,7 +425,7 @@ impl App {
             let overflow = history.len() - MAX_PERSISTED_PROMPTS;
             history.drain(..overflow);
         }
-        // Disk writes are skipped in unit tests (shared ALPHACODE_HOME) and when
+        // Disk writes are skipped in unit tests (shared MEGACODE_HOME) and when
         // the prompt is already the newest entry (no state change to persist).
         if !already_most_recent
             && !cfg!(test)
@@ -461,7 +461,7 @@ impl App {
             let terms = query
                 .split_whitespace()
                 .nth(1)
-                .map(|_| crate::alphacode_fuzzy::PreparedTokenQuery::new(&query));
+                .map(|_| crate::megacode_fuzzy::PreparedTokenQuery::new(&query));
             let mut scored: Vec<_> = history
                 .into_iter()
                 .enumerate()
@@ -469,7 +469,7 @@ impl App {
                     // Phrase matches lead. Independent terms also let a file
                     // name and a remembered word find the same prompt in
                     // either order.
-                    let ordered = crate::alphacode_fuzzy::fuzzy_score(&query, &prompt);
+                    let ordered = crate::megacode_fuzzy::fuzzy_score(&query, &prompt);
                     let score = ordered.or_else(|| terms.as_ref()?.score(&prompt))?;
                     Some((ordered.is_some(), score, recency, prompt))
                 })
@@ -576,9 +576,9 @@ impl App {
     /// Render-friendly snapshot of the search overlay for the UI layer.
     pub(crate) fn prompt_history_search_view(
         &self,
-    ) -> Option<crate::alphacode_tui::tui::PromptHistorySearchView> {
+    ) -> Option<crate::megacode_tui::tui::PromptHistorySearchView> {
         let state = self.prompt_history_search.as_ref()?;
-        Some(crate::alphacode_tui::tui::PromptHistorySearchView {
+        Some(crate::megacode_tui::tui::PromptHistorySearchView {
             query: state.query.clone(),
             matches: state
                 .matches

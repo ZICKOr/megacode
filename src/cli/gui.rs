@@ -12,9 +12,9 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{Notify, OnceCell, mpsc, oneshot, watch};
 
-use crate::alphacode_app_core::server::{connect_socket, socket_path};
-use crate::alphacode_app_core::transport::{ReadHalf, WriteHalf};
-use crate::alphacode_provider_core::{EventStream, Provider};
+use crate::megacode_app_core::server::{connect_socket, socket_path};
+use crate::megacode_app_core::transport::{ReadHalf, WriteHalf};
+use crate::megacode_provider_core::{EventStream, Provider};
 use crate::protocol::{Request, ServerEvent};
 use crate::server::Client;
 
@@ -561,13 +561,13 @@ fn resolve_context_max(model: &str, provider: &str) -> Option<usize> {
         return None;
     }
     let resolved =
-        crate::alphacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(
+        crate::megacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(
             trimmed,
         )
         .unwrap_or(trimmed);
     let provider_hint = (!provider.trim().is_empty()).then_some(provider.trim());
     crate::provider::context_limit_for_model_with_provider(resolved, provider_hint).or_else(|| {
-        crate::alphacode_provider_metadata::free_pool::free_model_context_limit(resolved)
+        crate::megacode_provider_metadata::free_pool::free_model_context_limit(resolved)
     })
 }
 
@@ -583,7 +583,7 @@ fn compute_session_cost_usd(
         return None;
     }
     let resolved =
-        crate::alphacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(
+        crate::megacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(
             trimmed,
         )
         .unwrap_or(trimmed);
@@ -816,7 +816,7 @@ impl Bridge {
             "selected_reply": selected_reply,
             "activity": self.activity,
             "dictation_available": dictation_available,
-            "agent_mode": crate::alphacode_app_core::tool::permissions::session_agent_mode(
+            "agent_mode": crate::megacode_app_core::tool::permissions::session_agent_mode(
                 owned_session_id
                     .as_deref()
                     .or(selected)
@@ -1151,9 +1151,9 @@ pub(crate) async fn run_bridge(once: bool) -> Result<()> {
 fn hidden_pool_models_to_display_names(models: Vec<String>) -> Vec<String> {
     let mut seen = Vec::<String>::new();
     for model in models {
-        let label = crate::alphacode_provider_metadata::internal_model_display_name(&model)
+        let label = crate::megacode_provider_metadata::internal_model_display_name(&model)
             .or_else(|| {
-                crate::alphacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model)
+                crate::megacode_app_core::agent::free_pool_rotation::free_pool_display_name(&model)
             })
             .map(str::to_string)
             .unwrap_or(model);

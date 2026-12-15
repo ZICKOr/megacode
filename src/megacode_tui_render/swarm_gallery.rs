@@ -3,15 +3,15 @@
 //! This is the single source of truth for how swarm-agent viewports look:
 //! status accent colors, role glyphs, age formatting, the header line, member
 //! sorting, and the gallery [`SwarmGalleryConfig`]. Both the live TUI adapter
-//! (`alphacode-tui`) and the `swarm_gallery_live` demo map their own data into
+//! (`megacode-tui`) and the `swarm_gallery_live` demo map their own data into
 //! [`GalleryMember`] and call [`render_gallery`], so the demo renders identical
 //! output to production and the two cannot drift.
 
 use ratatui::prelude::*;
 
-use crate::alphacode_tui_style::color::rgb;
+use crate::megacode_tui_style::color::rgb;
 
-use crate::alphacode_tui_render::swarm_tiles::{
+use crate::megacode_tui_render::swarm_tiles::{
     SwarmGalleryConfig, SwarmTile, render_swarm_gallery,
 };
 
@@ -1537,7 +1537,7 @@ fn clamp_line_to_width(line: &mut Line<'static>, max_width: usize) {
 /// Layout (at most `budget` lines, fewer when there is less content):
 /// ```text
 ///    ⠙ researcher · thinking · 12s
-///    │ Editing crates/alphacode-tui/src/tui/ui.rs
+///    │ Editing crates/megacode-tui/src/tui/ui.rs
 ///    │   carving the gallery band off chat_area
 ///    ├ todos 3/9
 ///    │ ✓ wire the bus tap

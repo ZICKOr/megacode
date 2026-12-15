@@ -1,14 +1,14 @@
 //! Live model pricing catalog backed by <https://models.dev>.
 //!
-//! alphacode's static pricing tables (`crate::alphacode_provider_core::pricing`) only cover
+//! megacode's static pricing tables (`crate::megacode_provider_core::pricing`) only cover
 //! first-party Anthropic/OpenAI models and go stale whenever a provider ships
 //! new models or changes prices. models.dev publishes a free, no-auth JSON
 //! catalog (`https://models.dev/api.json`) with per-model `input`/`output`/
 //! `cache_read`/`cache_write` USD prices per million tokens across 140+
-//! providers, including every OpenAI-compatible profile alphacode ships.
+//! providers, including every OpenAI-compatible profile megacode ships.
 //!
 //! This module mirrors the OpenRouter catalog pattern:
-//!   - a 24h disk cache under `~/.alphacode/cache/models_dev_pricing.json`,
+//!   - a 24h disk cache under `~/.megacode/cache/models_dev_pricing.json`,
 //!   - synchronous lookups that never block on the network,
 //!   - a background refresh scheduled on cache miss/staleness.
 //!
@@ -48,7 +48,7 @@ struct PricingCache {
 }
 
 /// In-memory pricing cache keyed by the on-disk cache path it was loaded
-/// from, so changing `ALPHACODE_HOME` (tests, multi-home setups) never serves
+/// from, so changing `MEGACODE_HOME` (tests, multi-home setups) never serves
 /// pricing that belongs to a different home directory.
 ///
 /// Held behind an `Arc` so per-route pricing lookups share one parsed catalog
@@ -58,8 +58,8 @@ static MEMORY_CACHE: Mutex<Option<(PathBuf, Arc<PricingCache>)>> = Mutex::new(No
 static REFRESH_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 fn cache_path() -> PathBuf {
-    crate::storage::alphacode_dir()
-        .unwrap_or_else(|_| PathBuf::from(".").join(".alphacode"))
+    crate::storage::megacode_dir()
+        .unwrap_or_else(|_| PathBuf::from(".").join(".megacode"))
         .join("cache")
         .join(CACHE_FILE)
 }
@@ -97,13 +97,13 @@ fn save_cache(cache: &PricingCache) {
     let _ = crate::storage::write_json(&path, cache);
 }
 
-/// Translate a alphacode provider key (runtime key, activity source key, or
+/// Translate a megacode provider key (runtime key, activity source key, or
 /// compatible-profile id) to the models.dev provider id.
-pub fn models_dev_provider_id(alphacode_provider: &str) -> Option<&'static str> {
-    let key = alphacode_provider
+pub fn models_dev_provider_id(megacode_provider: &str) -> Option<&'static str> {
+    let key = megacode_provider
         .trim()
         .strip_prefix("openai-compatible:")
-        .unwrap_or_else(|| alphacode_provider.trim());
+        .unwrap_or_else(|| megacode_provider.trim());
     Some(match key {
         "anthropic" | "claude" | "claude:api-key" | "anthropic-api" => "anthropic",
         "openai" | "openai:api-key" | "openai-api" => "openai",
@@ -140,17 +140,17 @@ pub fn models_dev_provider_id(alphacode_provider: &str) -> Option<&'static str> 
     })
 }
 
-/// Strip alphacode-local suffixes/prefixes a model id may carry before catalog
+/// Strip megacode-local suffixes/prefixes a model id may carry before catalog
 /// lookup (`[1m]` long-context alias, `provider/` prefixes for OpenRouter ids).
 fn normalize_model_id(model: &str) -> &str {
-    crate::alphacode_provider_core::model_id::strip_long_context_suffix(model).trim()
+    crate::megacode_provider_core::model_id::strip_long_context_suffix(model).trim()
 }
 
-/// Look up live pricing for `model` under a alphacode provider key. Returns `None`
+/// Look up live pricing for `model` under a megacode provider key. Returns `None`
 /// when the catalog has no entry; never blocks on the network. Schedules a
 /// background refresh when the disk cache is missing or stale.
-pub fn lookup(alphacode_provider: &str, model: &str) -> Option<ModelCost> {
-    let provider_id = models_dev_provider_id(alphacode_provider)?;
+pub fn lookup(megacode_provider: &str, model: &str) -> Option<ModelCost> {
+    let provider_id = models_dev_provider_id(megacode_provider)?;
     let cache = ensure_cache_fresh()?;
     let models = cache.providers.get(provider_id)?;
     let model = normalize_model_id(model);
@@ -184,13 +184,13 @@ pub fn schedule_refresh() {
     // Keep tests hermetic: never hit the network from test builds (the
     // `test-support` feature also covers downstream crates' test targets via
     // feature unification), and let users opt out entirely.
-    // ALPHACODE_FORCE_PRICING_REFRESH=1 re-enables the fetch for manual e2e checks
+    // MEGACODE_FORCE_PRICING_REFRESH=1 re-enables the fetch for manual e2e checks
     // (e.g. `cargo run --example pricing_e2e_check`, which builds with
     // test-support unified in).
-    let forced = std::env::var_os("ALPHACODE_FORCE_PRICING_REFRESH").is_some();
+    let forced = std::env::var_os("MEGACODE_FORCE_PRICING_REFRESH").is_some();
     if !forced
         && (cfg!(any(test, feature = "test-support"))
-            || std::env::var_os("ALPHACODE_DISABLE_PRICING_REFRESH").is_some())
+            || std::env::var_os("MEGACODE_DISABLE_PRICING_REFRESH").is_some())
     {
         return;
     }
@@ -357,7 +357,7 @@ mod tests {
     }
 
     #[test]
-    fn provider_key_mapping_covers_alphacode_providers() {
+    fn provider_key_mapping_covers_megacode_providers() {
         assert_eq!(models_dev_provider_id("claude:api-key"), Some("anthropic"));
         assert_eq!(models_dev_provider_id("openai:api-key"), Some("openai"));
         assert_eq!(
@@ -376,8 +376,8 @@ mod tests {
     fn lookup_normalizes_model_ids() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         clear_memory_cache_for_tests();
 
         save_test_cache(&[
@@ -415,9 +415,9 @@ mod tests {
 
         clear_memory_cache_for_tests();
         if let Some(prev) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

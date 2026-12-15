@@ -129,8 +129,8 @@ fn interrupted_batch_keeps_already_completed_provider_results() {
 #[allow(clippy::await_holding_lock)] // Isolate process-wide fixture configuration.
 async fn recorded_interruption_fixtures_complete_in_interactive_loop() {
     let _env_lock = crate::storage::lock_test_env();
-    ensure_test_alphacode_home_if_unset();
-    use crate::alphacode_app_core::agent::recovery_fixtures::{FixtureProvider, fixtures};
+    ensure_test_megacode_home_if_unset();
+    use crate::megacode_app_core::agent::recovery_fixtures::{FixtureProvider, fixtures};
     for case in fixtures() {
         let provider = Arc::new(FixtureProvider::new(&case));
         let mut app = App::new_for_test_harness(provider.clone(), crate::tool::Registry::empty());
@@ -169,7 +169,7 @@ async fn recorded_interruption_fixtures_complete_in_interactive_loop() {
         )
         .unwrap();
         let (mut events, _sender) =
-            crate::alphacode_tui::tui::terminal_events::TerminalEventStream::test_channel();
+            crate::megacode_tui::tui::terminal_events::TerminalEventStream::test_channel();
         let result = tokio::time::timeout(
             Duration::from_secs(30),
             app.run_turn_interactive(&mut terminal, &mut events, None),

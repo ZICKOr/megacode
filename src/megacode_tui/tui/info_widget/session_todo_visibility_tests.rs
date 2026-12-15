@@ -38,7 +38,7 @@ fn session_overview_shows_the_user_goal_instead_of_the_session_identity() {
         model: Some("example".into()),
         session_name: Some("session_fox_1705012345678".into()),
         goal: Some("Ship the billing refactor".into()),
-        working_dir: Some("/home/dev/alphacode".into()),
+        working_dir: Some("/home/dev/megacode".into()),
         todos: vec![crate::todo::TodoItem {
             id: "one".into(),
             content: "test task".into(),
@@ -79,7 +79,7 @@ fn session_overview_prefers_the_live_session_title_over_the_goal() {
         session_name: Some("session_fox_1705012345678".into()),
         session_title: Some("Fix the login timeout".into()),
         goal: Some("Ship the billing refactor".into()),
-        working_dir: Some("/home/dev/alphacode".into()),
+        working_dir: Some("/home/dev/megacode".into()),
         ..Default::default()
     };
     let lines = render_sections(&data, Rect::new(0, 0, 40, 5));
@@ -141,7 +141,7 @@ fn long_session_title_uses_at_most_two_rows() {
 fn session_overview_falls_back_to_working_dir_without_a_goal() {
     let data = InfoWidgetData {
         model: Some("example".into()),
-        working_dir: Some("/home/dev/alphacode".into()),
+        working_dir: Some("/home/dev/megacode".into()),
         ..Default::default()
     };
     let lines = render_sections(&data, Rect::new(0, 0, 40, 3));
@@ -154,5 +154,5 @@ fn session_overview_falls_back_to_working_dir_without_a_goal() {
                 .collect()
         })
         .collect();
-    assert!(text.iter().any(|line| line.contains("/home/dev/alphacode")));
+    assert!(text.iter().any(|line| line.contains("/home/dev/megacode")));
 }

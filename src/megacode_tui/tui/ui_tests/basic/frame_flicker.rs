@@ -11,7 +11,7 @@ fn test_redraw_interval_uses_low_frequency_during_remote_startup_phase() {
     let idle = TestState {
         anim_elapsed: 10.0,
         display_messages: vec![DisplayMessage::system("seed".to_string())],
-        time_since_activity: Some(crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1)),
+        time_since_activity: Some(crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1)),
         ..Default::default()
     };
     let startup = TestState {
@@ -20,11 +20,11 @@ fn test_redraw_interval_uses_low_frequency_during_remote_startup_phase() {
         ..Default::default()
     };
 
-    let idle_interval = crate::alphacode_tui::tui::redraw_interval(&idle);
-    let startup_interval = crate::alphacode_tui::tui::redraw_interval(&startup);
+    let idle_interval = crate::megacode_tui::tui::redraw_interval(&idle);
+    let startup_interval = crate::megacode_tui::tui::redraw_interval(&startup);
 
-    assert_eq!(idle_interval, crate::alphacode_tui::tui::REDRAW_DEEP_IDLE);
-    assert_eq!(startup_interval, crate::alphacode_tui::tui::REDRAW_REMOTE_STARTUP);
+    assert_eq!(idle_interval, crate::megacode_tui::tui::REDRAW_DEEP_IDLE);
+    assert_eq!(startup_interval, crate::megacode_tui::tui::REDRAW_REMOTE_STARTUP);
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn test_active_overscroll_keeps_redrawing_at_deep_idle() {
     // line shows a live `(overscroll x.x)` countdown that must keep ticking, so
     // `periodic_redraw_required` must not short-circuit to `false` via the
     // deep-idle guard while the overscroll line is revealed.
-    let deep_idle = crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
+    let deep_idle = crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
 
     let idle = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
@@ -42,7 +42,7 @@ fn test_active_overscroll_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        !crate::alphacode_tui::tui::periodic_redraw_required(&idle),
+        !crate::megacode_tui::tui::periodic_redraw_required(&idle),
         "a quiet deep-idle session should not require periodic redraws"
     );
 
@@ -53,19 +53,19 @@ fn test_active_overscroll_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&overscrolling),
+        crate::megacode_tui::tui::periodic_redraw_required(&overscrolling),
         "an active overscroll countdown must keep driving redraws even at deep idle"
     );
 
     // The redraw cadence should also be the smooth animation interval, not the
     // coarse deep-idle one, so the countdown reads as continuous.
     assert_eq!(
-        crate::alphacode_tui::tui::redraw_interval(&idle),
-        crate::alphacode_tui::tui::REDRAW_DEEP_IDLE
+        crate::megacode_tui::tui::redraw_interval(&idle),
+        crate::megacode_tui::tui::REDRAW_DEEP_IDLE
     );
     assert_ne!(
-        crate::alphacode_tui::tui::redraw_interval(&overscrolling),
-        crate::alphacode_tui::tui::REDRAW_DEEP_IDLE,
+        crate::megacode_tui::tui::redraw_interval(&overscrolling),
+        crate::megacode_tui::tui::REDRAW_DEEP_IDLE,
         "overscroll should bump the redraw interval above the deep-idle cadence"
     );
 }
@@ -77,7 +77,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
     // 30s deep-idle cutoff. Without a dedicated wakeup the idle loop short-
     // circuits to `false` and never repaints to reveal the warning before the
     // user submits their next prompt.
-    let deep_idle = crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
+    let deep_idle = crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
 
     let idle = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
@@ -85,14 +85,14 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        !crate::alphacode_tui::tui::periodic_redraw_required(&idle),
+        !crate::megacode_tui::tui::periodic_redraw_required(&idle),
         "a quiet deep-idle session should not require periodic redraws"
     );
 
     let cold = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
         time_since_activity: Some(deep_idle),
-        cache_ttl_status: Some(crate::alphacode_tui::tui::CacheTtlInfo {
+        cache_ttl_status: Some(crate::megacode_tui::tui::CacheTtlInfo {
             remaining_secs: 0,
             ttl_secs: 300,
             is_cold: true,
@@ -102,12 +102,12 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&cold),
+        crate::megacode_tui::tui::periodic_redraw_required(&cold),
         "a cold prompt cache must keep driving redraws so the warning appears at deep idle"
     );
     assert_ne!(
-        crate::alphacode_tui::tui::redraw_interval(&cold),
-        crate::alphacode_tui::tui::REDRAW_DEEP_IDLE,
+        crate::megacode_tui::tui::redraw_interval(&cold),
+        crate::megacode_tui::tui::REDRAW_DEEP_IDLE,
         "a cold cache should bump the redraw interval above the deep-idle cadence"
     );
 
@@ -115,7 +115,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
     let warm_countdown = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
         time_since_activity: Some(deep_idle),
-        cache_ttl_status: Some(crate::alphacode_tui::tui::CacheTtlInfo {
+        cache_ttl_status: Some(crate::megacode_tui::tui::CacheTtlInfo {
             remaining_secs: 30,
             ttl_secs: 300,
             is_cold: false,
@@ -125,7 +125,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&warm_countdown),
+        crate::megacode_tui::tui::periodic_redraw_required(&warm_countdown),
         "the last-minute cache countdown must keep driving redraws at deep idle"
     );
 
@@ -134,7 +134,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
     let warm_countdown_1h = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
         time_since_activity: Some(deep_idle),
-        cache_ttl_status: Some(crate::alphacode_tui::tui::CacheTtlInfo {
+        cache_ttl_status: Some(crate::megacode_tui::tui::CacheTtlInfo {
             remaining_secs: 300,
             ttl_secs: 3600,
             is_cold: false,
@@ -144,7 +144,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        crate::alphacode_tui::tui::periodic_redraw_required(&warm_countdown_1h),
+        crate::megacode_tui::tui::periodic_redraw_required(&warm_countdown_1h),
         "a 1h cache within its scaled countdown window must keep driving redraws"
     );
 
@@ -152,7 +152,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
     let warm = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
         time_since_activity: Some(deep_idle),
-        cache_ttl_status: Some(crate::alphacode_tui::tui::CacheTtlInfo {
+        cache_ttl_status: Some(crate::megacode_tui::tui::CacheTtlInfo {
             remaining_secs: 200,
             ttl_secs: 300,
             is_cold: false,
@@ -162,7 +162,7 @@ fn test_cold_cache_warning_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        !crate::alphacode_tui::tui::periodic_redraw_required(&warm),
+        !crate::megacode_tui::tui::periodic_redraw_required(&warm),
         "a warm cache far from expiry should stay deep-idle"
     );
 }
@@ -192,7 +192,7 @@ fn test_active_swarm_spinner_keeps_redrawing_at_deep_idle() {
         }
     }
 
-    let deep_idle = crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
+    let deep_idle = crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1);
 
     let quiet = TestState {
         display_messages: vec![DisplayMessage::system("seed".to_string())],
@@ -200,7 +200,7 @@ fn test_active_swarm_spinner_keeps_redrawing_at_deep_idle() {
         ..Default::default()
     };
     assert!(
-        !crate::alphacode_tui::tui::periodic_redraw_required(&quiet),
+        !crate::megacode_tui::tui::periodic_redraw_required(&quiet),
         "a quiet deep-idle session should not require periodic redraws"
     );
 
@@ -213,12 +213,12 @@ fn test_active_swarm_spinner_keeps_redrawing_at_deep_idle() {
             ..Default::default()
         };
         assert!(
-            crate::alphacode_tui::tui::periodic_redraw_required(&animating),
+            crate::megacode_tui::tui::periodic_redraw_required(&animating),
             "an {status} swarm agent must keep driving redraws at deep idle"
         );
         assert_eq!(
-            crate::alphacode_tui::tui::redraw_interval(&animating),
-            crate::alphacode_tui::tui::REDRAW_SWARM_SPINNER,
+            crate::megacode_tui::tui::redraw_interval(&animating),
+            crate::megacode_tui::tui::REDRAW_SWARM_SPINNER,
             "an {status} swarm agent should repaint at the spinner cadence"
         );
     }
@@ -233,12 +233,12 @@ fn test_active_swarm_spinner_keeps_redrawing_at_deep_idle() {
             ..Default::default()
         };
         assert!(
-            !crate::alphacode_tui::tui::periodic_redraw_required(&settled),
+            !crate::megacode_tui::tui::periodic_redraw_required(&settled),
             "a {status} swarm agent renders a static glyph and should stay deep-idle"
         );
         assert_eq!(
-            crate::alphacode_tui::tui::redraw_interval(&settled),
-            crate::alphacode_tui::tui::REDRAW_DEEP_IDLE,
+            crate::megacode_tui::tui::redraw_interval(&settled),
+            crate::megacode_tui::tui::REDRAW_DEEP_IDLE,
             "a {status} swarm agent should not bump the redraw cadence"
         );
     }
@@ -316,8 +316,8 @@ fn test_inline_ui_gap_height_only_when_inline_ui_visible() {
     let state = TestState::default();
     assert_eq!(inline_ui_gap_height(&state), 0);
 
-    let inline_interactive_state = crate::alphacode_tui::tui::InlineInteractiveState {
-        kind: crate::alphacode_tui::tui::PickerKind::Model,
+    let inline_interactive_state = crate::megacode_tui::tui::InlineInteractiveState {
+        kind: crate::megacode_tui::tui::PickerKind::Model,
         entries: vec![],
         filtered: vec![],
         selected: 0,
@@ -334,7 +334,7 @@ fn test_inline_ui_gap_height_only_when_inline_ui_visible() {
     assert_eq!(inline_ui_gap_height(&state_with_picker), 1);
 
     let state_with_inline_view = TestState {
-        inline_view_state: Some(crate::alphacode_tui::tui::InlineViewState {
+        inline_view_state: Some(crate::megacode_tui::tui::InlineViewState {
             title: "USAGE".to_string(),
             status: Some("refreshing".to_string()),
             lines: vec!["Refreshing usage".to_string()],
@@ -458,7 +458,7 @@ fn test_changelog_overlay_repeated_renders_are_stable() {
         clear_flicker_frame_history_for_tests();
         for _ in 0..3 {
             terminal
-                .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+                .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
                 .expect("overlay draw should succeed");
             frames.push(buffer_to_text(&terminal));
         }
@@ -503,7 +503,7 @@ fn test_updates_header_repeated_renders_stay_stable_near_scrollbar_threshold() {
             clear_flicker_frame_history_for_tests();
             for _ in 0..4 {
                 terminal
-                    .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+                    .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
                     .expect("header draw should succeed");
                 frames.push(buffer_to_text(&terminal));
             }

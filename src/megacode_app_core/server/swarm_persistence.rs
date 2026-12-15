@@ -1,17 +1,17 @@
 use super::{SwarmMember, SwarmTaskProgress, VersionedPlan};
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::storage;
-use crate::alphacode_swarm_core::{SwarmLifecycleStatus, SwarmMemberRecord};
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::storage;
+use crate::megacode_swarm_core::{SwarmLifecycleStatus, SwarmMemberRecord};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex as StdMutex, Weak};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
-/// Directory name under the durable state dir (`~/.alphacode/state`).
+/// Directory name under the durable state dir (`~/.megacode/state`).
 const SWARM_STATE_DIR: &str = "swarm";
 /// Pre-0.36 location under the runtime dir (tmpfs on Linux, wiped on reboot).
-const LEGACY_SWARM_STATE_DIR: &str = "alphacode-swarm-state";
+const LEGACY_SWARM_STATE_DIR: &str = "megacode-swarm-state";
 /// Dormant plans are durable for recovery, but not immortal. A plan with no
 /// active/assigned work that has not had *any* swarm snapshot activity for a
 /// week is stale coordination state and is removed during startup loading.
@@ -59,7 +59,7 @@ fn swarm_file_lock(swarm_id: &str) -> Arc<StdMutex<()>> {
 
 fn dormant_plan_retention() -> Duration {
     Duration::from_secs(
-        std::env::var("ALPHACODE_SWARM_DORMANT_PLAN_RETENTION_SECS")
+        std::env::var("MEGACODE_SWARM_DORMANT_PLAN_RETENTION_SECS")
             .ok()
             .and_then(|value| value.trim().parse::<u64>().ok())
             .filter(|value| *value > 0)
@@ -70,7 +70,7 @@ fn dormant_plan_retention() -> Duration {
 fn persisted_plan_is_dormant(plan: &PersistedVersionedPlan) -> bool {
     plan.items.is_empty()
         || plan.items.iter().all(|item| {
-            item.assigned_to.is_none() && !crate::alphacode_plan::is_active_status(&item.status)
+            item.assigned_to.is_none() && !crate::megacode_plan::is_active_status(&item.status)
         })
 }
 
@@ -152,18 +152,18 @@ fn state_dir() -> PathBuf {
 }
 
 /// Unit tests that exercise high-level swarm mutation helpers do not all set
-/// `ALPHACODE_RUNTIME_DIR`. Never let those tests fall through to the real
-/// `~/.alphacode/state/swarm`: that leaked synthetic `swarm-1` plans/members into
+/// `MEGACODE_RUNTIME_DIR`. Never let those tests fall through to the real
+/// `~/.megacode/state/swarm`: that leaked synthetic `swarm-1` plans/members into
 /// live user state during ordinary `cargo test` runs. Tests that need an
-/// isolated explicit location still set `ALPHACODE_RUNTIME_DIR` and use the normal
+/// isolated explicit location still set `MEGACODE_RUNTIME_DIR` and use the normal
 /// resolver; otherwise use a process-local temp directory.
 #[cfg(test)]
 fn state_dir() -> PathBuf {
-    if std::env::var_os("ALPHACODE_RUNTIME_DIR").is_some() {
+    if std::env::var_os("MEGACODE_RUNTIME_DIR").is_some() {
         storage::durable_state_dir().join(SWARM_STATE_DIR)
     } else {
         std::env::temp_dir()
-            .join(format!("alphacode-test-state-{}", std::process::id()))
+            .join(format!("megacode-test-state-{}", std::process::id()))
             .join(SWARM_STATE_DIR)
     }
 }

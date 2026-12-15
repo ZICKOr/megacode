@@ -170,7 +170,7 @@ pub struct App {
     // Remote sessions: the failed turn payload staged by an accepted fallback
     // offer, dispatched once the server confirms the route switch.
     pub(super) pending_fallback_resend: Option<FallbackResendPayload>,
-    // Interactive "spawn a alphacode agent to merge the diverged update" offer shown
+    // Interactive "spawn a megacode agent to merge the diverged update" offer shown
     // after an update fails because the local checkout and upstream diverged.
     // Accepted with the same key as the fallback offer.
     pub(super) pending_merge_offer: Option<PendingMergeOffer>,
@@ -308,7 +308,7 @@ pub struct App {
     /// the recovery screen (opens the picker) or onboarding advances.
     pub(super) onboarding_import_error: Option<String>,
     /// The provider id we were importing/validating when onboarding failed, used
-    /// to target the agent repair brief (`alphacode auth-test --provider X`). `None`
+    /// to target the agent repair brief (`megacode auth-test --provider X`). `None`
     /// when unknown.
     pub(super) onboarding_import_failed_provider: Option<String>,
     /// Whether the user explicitly committed a choice on the onboarding
@@ -332,16 +332,16 @@ pub struct App {
     pub(super) copy_badge_ui: CopyBadgeUiState,
     // Modal in-app selection/copy state for the chat viewport.
     pub(super) copy_selection_mode: bool,
-    pub(super) copy_selection_anchor: Option<crate::alphacode_tui::tui::CopySelectionPoint>,
-    pub(super) copy_selection_cursor: Option<crate::alphacode_tui::tui::CopySelectionPoint>,
-    pub(super) copy_selection_pending_anchor: Option<crate::alphacode_tui::tui::CopySelectionPoint>,
+    pub(super) copy_selection_anchor: Option<crate::megacode_tui::tui::CopySelectionPoint>,
+    pub(super) copy_selection_cursor: Option<crate::megacode_tui::tui::CopySelectionPoint>,
+    pub(super) copy_selection_pending_anchor: Option<crate::megacode_tui::tui::CopySelectionPoint>,
     pub(super) copy_selection_dragging: bool,
     pub(super) copy_selection_goal_column: Option<usize>,
     /// While drag-selecting with the mouse held at the top/bottom edge of a pane,
     /// keep auto-scrolling on every tick (browser-style) until the drag leaves the
     /// edge or ends. Stores the pane and whether to scroll upward.
     pub(super) copy_selection_edge_autoscroll:
-        Option<(crate::alphacode_tui::tui::CopySelectionPane, bool)>,
+        Option<(crate::megacode_tui::tui::CopySelectionPane, bool)>,
     // Debug socket broadcast channel (if enabled)
     pub(super) debug_tx: Option<tokio::sync::broadcast::Sender<super::super::backend::DebugEvent>>,
     // Remote provider info (set when running in remote mode)
@@ -361,7 +361,7 @@ pub struct App {
     /// subscription vs cost-based usage display for remote sessions without
     /// re-deriving it from the provider name.
     pub(super) remote_resolved_credential:
-        Option<crate::alphacode_provider_core::ResolvedCredential>,
+        Option<crate::megacode_provider_core::ResolvedCredential>,
     pub(super) remote_startup_phase: Option<RemoteStartupPhase>,
     pub(super) remote_startup_phase_started: Option<Instant>,
     pub(super) remote_reasoning_effort: Option<String>,
@@ -644,8 +644,7 @@ pub struct App {
     // prompt.
     pub(super) pending_prompt_before_history: Option<input::PreparedInput>,
     // Pending account switch from inline picker (for remote mode async processing)
-    pub(super) pending_account_picker_action:
-        Option<crate::alphacode_tui::tui::AccountPickerAction>,
+    pub(super) pending_account_picker_action: Option<crate::megacode_tui::tui::AccountPickerAction>,
     // Keybindings for model switching
     pub(super) model_switch_keys: ModelSwitchKeys,
     // Keybindings for effort switching
@@ -784,7 +783,7 @@ pub struct App {
     /// caret at acceptance time would replace the whole draft whenever the
     /// caret had moved out of the mention in the meantime.
     pub(super) command_suggestions_mention:
-        RefCell<Option<crate::alphacode_tui::tui::app::path_suggest::MentionToken>>,
+        RefCell<Option<crate::megacode_tui::tui::app::path_suggest::MentionToken>>,
     // Time when app started (for startup animations)
     pub(super) app_started: Instant,
     // Whether the client terminal currently has focus. When the terminal window

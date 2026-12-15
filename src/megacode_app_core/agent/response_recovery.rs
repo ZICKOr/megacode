@@ -5,7 +5,7 @@ use super::*;
 pub(crate) fn provider_error_text_for_recovery(error: &anyhow::Error) -> String {
     let message = format!("{error:#}");
     let retry_after_secs =
-        crate::alphacode_provider_core::retry_after::retry_after_from_error(error)
+        crate::megacode_provider_core::retry_after::retry_after_from_error(error)
             .map(|delay| {
                 delay
                     .as_secs()
@@ -292,7 +292,7 @@ impl Agent {
     /// - an exhausted provider retry budget (a nested retry loop),
     /// - credential failures (handled by the circuit breaker).
     pub(crate) fn is_provider_busy_error(error: &str) -> bool {
-        use crate::alphacode_provider_core::retry::{embedded_http_status, is_hard_quota_error};
+        use crate::megacode_provider_core::retry::{embedded_http_status, is_hard_quota_error};
 
         let lower = error.to_ascii_lowercase();
         if is_hard_quota_error(&lower)
@@ -327,11 +327,11 @@ impl Agent {
     }
 
     pub(crate) fn is_transient_provider_error(error: &str) -> bool {
-        if crate::alphacode_provider_core::retry::stream_retry_exhausted(error) {
+        if crate::megacode_provider_core::retry::stream_retry_exhausted(error) {
             return false;
         }
         let lower = error.to_ascii_lowercase();
-        if crate::alphacode_provider_core::retry::is_hard_quota_error(&lower) {
+        if crate::megacode_provider_core::retry::is_hard_quota_error(&lower) {
             return false;
         }
 
@@ -345,7 +345,7 @@ impl Agent {
         // permanent 400 into a six-attempt retry loop that also
         // injects a duplicate "[System reminder ...]" message
         // into the conversation on every retry.
-        if let Some(code) = crate::alphacode_provider_core::retry::embedded_http_status(&lower)
+        if let Some(code) = crate::megacode_provider_core::retry::embedded_http_status(&lower)
             && (400..500).contains(&code)
             && !matches!(code, 408 | 409 | 429)
         {
@@ -355,7 +355,7 @@ impl Agent {
         // An HTTP 429 is also used by some gateways for content-policy
         // rejections. A diagnostic timeout is not evidence that retrying the
         // same rejected request will help.
-        if crate::alphacode_provider_core::retry::embedded_http_status(&lower) == Some(429)
+        if crate::megacode_provider_core::retry::embedded_http_status(&lower) == Some(429)
             && is_content_policy_rejection(&lower)
         {
             return false;
@@ -373,7 +373,7 @@ impl Agent {
         // Reuse the transport-layer classifier so the two paths agree on
         // what counts as retryable. That covers EOF, "stream error",
         // "connection reset", TLS BadRecordMac, etc.
-        if crate::alphacode_provider_core::is_transient_transport_error(&lower) {
+        if crate::megacode_provider_core::is_transient_transport_error(&lower) {
             return true;
         }
 
@@ -831,7 +831,7 @@ fn contains_429_with_rate_limit(lower: &str) -> bool {
 /// Returns `None` when no explicit retry-after is found (caller should
 /// use exponential backoff as a fallback).
 pub(crate) fn extract_retry_after_secs(error: &str) -> Option<u64> {
-    crate::alphacode_provider_core::retry_after::retry_after_seconds_from_text(error)
+    crate::megacode_provider_core::retry_after::retry_after_seconds_from_text(error)
 }
 
 /// Does this error read as a provider/moderator content-policy rejection of
@@ -903,7 +903,7 @@ pub(crate) fn annotate_final_turn_error(error: anyhow::Error, error_text: &str) 
         );
     }
     if Agent::is_transient_provider_error(error_text)
-        || crate::alphacode_provider_core::retry::stream_retry_exhausted(error_text)
+        || crate::megacode_provider_core::retry::stream_retry_exhausted(error_text)
     {
         return error.context(
             "The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.",
@@ -916,43 +916,43 @@ pub(crate) fn annotate_final_turn_error(error: anyhow::Error, error_text: &str) 
 /// headless contexts, so this is safe from any turn path.
 fn push_bad_request_toast_if_applicable(error_text: &str, policy_rejection: bool) {
     let kind = if policy_rejection {
-        crate::alphacode_tui::tui::ui_error_toast::BadRequestKind::ContentPolicy
+        crate::megacode_tui::tui::ui_error_toast::BadRequestKind::ContentPolicy
     } else {
-        crate::alphacode_tui::tui::ui_error_toast::BadRequestKind::from_error_text(error_text)
+        crate::megacode_tui::tui::ui_error_toast::BadRequestKind::from_error_text(error_text)
     };
-    if kind != crate::alphacode_tui::tui::ui_error_toast::BadRequestKind::ContentPolicy {
+    if kind != crate::megacode_tui::tui::ui_error_toast::BadRequestKind::ContentPolicy {
         // A plain 400 without policy or overflow vocabulary is a
         // configuration problem; only toast it when the error carries the
         // identifying status. Streamed refusals without a status skip it —
         // the guardrail notice already covers that path.
-        if let Some(400) = crate::alphacode_provider_core::retry::embedded_http_status(
+        if let Some(400) = crate::megacode_provider_core::retry::embedded_http_status(
             &error_text.to_ascii_lowercase(),
         ) {
-            crate::alphacode_tui::tui::ui_error_toast::push_bad_request("Provider", kind);
+            crate::megacode_tui::tui::ui_error_toast::push_bad_request("Provider", kind);
         }
     } else {
-        crate::alphacode_tui::tui::ui_error_toast::push_bad_request("Provider", kind);
+        crate::megacode_tui::tui::ui_error_toast::push_bad_request("Provider", kind);
     }
 }
 
 pub(crate) fn explain_hard_provider_error(error: &str) -> Option<String> {
     let lower = error.to_ascii_lowercase();
-    let status = crate::alphacode_provider_core::retry::embedded_http_status(&lower)?;
+    let status = crate::megacode_provider_core::retry::embedded_http_status(&lower)?;
     let first_line = error.lines().next().unwrap_or(error).trim().to_string();
     let explanation = match status {
         400 => {
             if is_content_policy_rejection(error) {
                 "The upstream model refused this request under its content policy (HTTP 400).\nWhat helps: switch to a different model (Ctrl+O or `/model`), or rephrase the request. Diagnostic detail logged above.".to_string()
-            } else if crate::alphacode_provider_core::error_classification::is_context_limit_error(error) {
+            } else if crate::megacode_provider_core::error_classification::is_context_limit_error(error) {
                 "HTTP 400: this payload is larger than the model's context window.\nRun `/compact` to shrink the session history, or /doctor to check the model's context size.".to_string()
-            } else if crate::alphacode_provider_core::error_classification::is_alphax_free_bad_request(error) {
+            } else if crate::megacode_provider_core::error_classification::is_alphax_free_bad_request(error) {
                 "MegaCode Free rejected this request (HTTP 400). Use the offered fallback or /model to resend on a different route.".to_string()
             } else {
                 "HTTP 400: the provider rejected the request. Review the provider response below and check the endpoint with /doctor.".to_string()
             }
         }
         401 => explain_unauthorized(error, &lower),
-        402 => "HTTP 402 (payment required): the account is out of credit-days or plan quota. Add your own provider key in `~/.alphacode/keys.toml` to bypass shared-key limits.".to_string(),
+        402 => "HTTP 402 (payment required): the account is out of credit-days or plan quota. Add your own provider key in `~/.megacode/keys.toml` to bypass shared-key limits.".to_string(),
         403 => "HTTP 403 (forbidden): the upstream refuses this account or key for this model — usually region/permission restrictions or a blocked key.".to_string(),
         404 => "HTTP 404 (not found): no route for this model id on this endpoint. `/model` and pick an available model, or check the base URL in config.".to_string(),
         422 => "HTTP 422 (unprocessable): the request is syntactically valid but semantically rejected — often an invalid tool-call argument shape. Retrying with the corrected argument usually works.".to_string(),
@@ -1033,8 +1033,8 @@ pub(crate) fn provider_error_continuation_delay(
     provider_name: &str,
     attempts: &mut u32,
 ) -> Option<u64> {
-    if crate::alphacode_provider_core::retry::stream_retry_exhausted(error)
-        || crate::alphacode_provider_core::error_classification::is_alphax_free_bad_request(error)
+    if crate::megacode_provider_core::retry::stream_retry_exhausted(error)
+        || crate::megacode_provider_core::error_classification::is_alphax_free_bad_request(error)
         || !Agent::is_transient_provider_error(error)
     {
         return None;
@@ -1046,7 +1046,7 @@ pub(crate) fn provider_error_continuation_delay(
         || lower.contains("too many requests")
         || lower.contains("throttl");
     let budget = if is_rate_limit {
-        crate::alphacode_provider_core::retry::stream_rate_limit_retry_budget(provider_name)
+        crate::megacode_provider_core::retry::stream_rate_limit_retry_budget(provider_name)
     } else {
         Agent::MAX_PROVIDER_ERROR_CONTINUATION_ATTEMPTS
     };
@@ -1057,7 +1057,7 @@ pub(crate) fn provider_error_continuation_delay(
         ));
         return None;
     }
-    let max_wait = crate::alphacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT.as_secs();
+    let max_wait = crate::megacode_provider_core::retry_after::MAX_AUTOMATIC_WAIT.as_secs();
     if extract_retry_after_secs(error).is_some_and(|seconds| seconds > max_wait) {
         logging::warn(
             "Provider retry-after exceeds the automatic wait limit; stopping instead of retrying early",

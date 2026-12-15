@@ -45,7 +45,7 @@ pub async fn send_email(request: SendEmailRequest<'_>) -> Result<()> {
         .header(ContentType::TEXT_HTML);
 
     if let Some(cid) = request.cycle_id {
-        let msg_id = format!("<ambient-{}@alphacode>", cid);
+        let msg_id = format!("<ambient-{}@megacode>", cid);
         builder = builder.message_id(Some(msg_id));
     }
 
@@ -130,8 +130,8 @@ pub fn poll_imap_once(host: &str, port: u16, user: &str, pass: &str) -> Result<V
 
     session.select("INBOX")?;
 
-    let reply_search = session.search("UNSEEN HEADER In-Reply-To \"@alphacode>\"")?;
-    let button_search = session.search("UNSEEN SUBJECT \"[alphacode-perm:\"")?;
+    let reply_search = session.search("UNSEEN HEADER In-Reply-To \"@megacode>\"")?;
+    let button_search = session.search("UNSEEN SUBJECT \"[megacode-perm:\"")?;
 
     let mut all_seqs: Vec<_> = reply_search.into_iter().chain(button_search).collect();
     all_seqs.sort_unstable();
@@ -200,13 +200,13 @@ pub fn poll_imap_once(host: &str, port: u16, user: &str, pass: &str) -> Result<V
             let in_reply_to = parsed.in_reply_to().as_text().unwrap_or("").to_string();
             let subject = parsed.subject().unwrap_or("");
 
-            let cycle_id = if in_reply_to.contains("@alphacode>") {
+            let cycle_id = if in_reply_to.contains("@megacode>") {
                 in_reply_to
                     .trim_start_matches("<ambient-")
-                    .trim_end_matches("@alphacode>")
+                    .trim_end_matches("@megacode>")
                     .to_string()
-            } else if let Some(start) = subject.find("[alphacode-perm:") {
-                let rest = &subject[start + "[alphacode-perm:".len()..];
+            } else if let Some(start) = subject.find("[megacode-perm:") {
+                let rest = &subject[start + "[megacode-perm:".len()..];
                 rest.split(']').next().unwrap_or("").to_string()
             } else {
                 // Matched a search but carries no cycle/request id:
@@ -335,8 +335,8 @@ pub fn build_permission_email_html(
     let now = chrono::Utc::now();
     let timestamp = now.format("%Y-%m-%d %H:%M:%S UTC").to_string();
 
-    let approve_subj_raw = format!("[alphacode-perm:{}] Approved", request_id);
-    let deny_subj_raw = format!("[alphacode-perm:{}] Denied", request_id);
+    let approve_subj_raw = format!("[megacode-perm:{}] Approved", request_id);
+    let deny_subj_raw = format!("[megacode-perm:{}] Denied", request_id);
     let approve_subject = urlencoding::encode(&approve_subj_raw);
     let deny_subject = urlencoding::encode(&deny_subj_raw);
     let approve_body = urlencoding::encode("Approved");
@@ -475,7 +475,7 @@ pub fn build_permission_email_html(
   <div class="timestamp">Sent at {timestamp}</div>
 </div>
 <div class="footer">
-  Sent by alphacode ambient mode
+  Sent by megacode ambient mode
 </div>
 </body>
 </html>"#
@@ -569,7 +569,7 @@ fn markdown_to_html_email(markdown: &str) -> String {
 {html_content}
 </div>
 <div class="footer">
-  Sent by alphacode ambient mode
+  Sent by megacode ambient mode
 </div>
 </body>
 </html>"#
@@ -602,13 +602,13 @@ mod tests {
         let html = markdown_to_html_email(md);
         assert!(html.contains("<strong>Ambient Cycle Summary:</strong>"));
         assert!(html.contains("<li>"));
-        assert!(html.contains("alphacode ambient mode"));
+        assert!(html.contains("megacode ambient mode"));
     }
 
     #[test]
     #[cfg(feature = "email")]
     fn test_strip_quoted_reply() {
-        let email = "Thanks, please clean up the test data.\n\n> On Mon, Feb 9, 2026 alphacode wrote:\n> Ambient cycle complete.\n";
+        let email = "Thanks, please clean up the test data.\n\n> On Mon, Feb 9, 2026 megacode wrote:\n> Ambient cycle complete.\n";
         let stripped = strip_quoted_reply(email);
         assert!(stripped.contains("clean up the test data"));
         assert!(!stripped.contains("Ambient cycle complete"));
@@ -740,7 +740,7 @@ mod tests {
             "<script>alert(1)</script>",
             "Run <b>rm</b> & check \"quotes\"",
             "req_1\"><img src=x onerror=alert(1)>",
-            "alphacode@example.com",
+            "megacode@example.com",
         );
         assert!(!html.contains("<script>"));
         assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
@@ -756,10 +756,10 @@ mod tests {
             "apply patch",
             "Touch Cargo.toml",
             "req_123",
-            "alphacode@example.com",
+            "megacode@example.com",
         );
         assert!(html.contains("Permission Request"));
         assert!(html.contains("req_123"));
-        assert!(html.contains("mailto:alphacode@example.com"));
+        assert!(html.contains("mailto:megacode@example.com"));
     }
 }

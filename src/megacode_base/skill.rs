@@ -22,7 +22,7 @@ pub use invocation::SkillInvocation;
 const OVERLAY_CACHE_MAX_ENTRIES: usize = 32;
 
 /// Project-local skill roots, relative to the workspace root.
-const PROJECT_LOCAL_ROOTS: &[&str] = &[".alphacode", ".agents", ".claude"];
+const PROJECT_LOCAL_ROOTS: &[&str] = &[".megacode", ".agents", ".claude"];
 
 struct OverlayCacheEntry {
     overlay: Arc<SkillRegistry>,
@@ -127,7 +127,7 @@ impl SkillRegistry {
     /// direct slash invocation paths. Keeping a single registry prevents slash
     /// commands from seeing a stale startup-only skill snapshot after reloads.
     ///
-    /// Holds GLOBAL skills only (plugins, `~/.alphacode/skills/`,
+    /// Holds GLOBAL skills only (plugins, `~/.megacode/skills/`,
     /// `~/.agents/skills/`). Project-local skills are a per-session overlay
     /// composed at read time from the session's workspace root (issue #457);
     /// they must never enter this shared registry, and the daemon's startup
@@ -170,14 +170,14 @@ impl SkillRegistry {
     }
 
     /// Import skills from Claude Code and Codex CLI on first run.
-    /// Only runs if ~/.alphacode/skills/ doesn't exist yet.
+    /// Only runs if ~/.megacode/skills/ doesn't exist yet.
     fn import_from_external() {
-        let alphacode_skills = match crate::storage::alphacode_dir() {
+        let megacode_skills = match crate::storage::megacode_dir() {
             Ok(dir) => dir.join("skills"),
             Err(_) => return,
         };
 
-        if alphacode_skills.exists() {
+        if megacode_skills.exists() {
             return; // Not first run
         }
 
@@ -188,10 +188,10 @@ impl SkillRegistry {
         if let Ok(claude_skills) = crate::storage::user_home_path(".claude/skills")
             && claude_skills.is_dir()
         {
-            let count = Self::copy_skills_dir(&claude_skills, &alphacode_skills);
+            let count = Self::copy_skills_dir(&claude_skills, &megacode_skills);
             if count > 0 {
                 sources.push(format!("{} from Claude Code", count));
-                copied.extend(Self::list_skill_names(&alphacode_skills));
+                copied.extend(Self::list_skill_names(&megacode_skills));
             }
         }
 
@@ -199,10 +199,10 @@ impl SkillRegistry {
         if let Ok(codex_skills) = crate::storage::user_home_path(".codex/skills")
             && codex_skills.is_dir()
         {
-            let count = Self::copy_skills_dir(&codex_skills, &alphacode_skills);
+            let count = Self::copy_skills_dir(&codex_skills, &megacode_skills);
             if count > 0 {
                 sources.push(format!("{} from Codex CLI", count));
-                copied.extend(Self::list_skill_names(&alphacode_skills));
+                copied.extend(Self::list_skill_names(&megacode_skills));
             }
         }
 
@@ -303,7 +303,7 @@ impl SkillRegistry {
     }
 
     /// Load only the shared global skill sources: Claude Code plugin installs,
-    /// `~/.alphacode/skills/`, and `~/.agents/skills/`.
+    /// `~/.megacode/skills/`, and `~/.agents/skills/`.
     ///
     /// This is what the process-wide shared registry holds. Project-local
     /// skills are intentionally excluded: they are a per-session overlay
@@ -319,20 +319,20 @@ impl SkillRegistry {
         let mut registry = Self::default();
 
         // Load skills provided by Claude Code plugins/marketplace installs
-        // first, so explicit alphacode/agents skills with the same name win below.
+        // first, so explicit megacode/agents skills with the same name win below.
         if let Some(plugins_root) = Self::claude_plugins_root() {
             registry.load_plugin_skills_from_root(&plugins_root);
         }
 
-        // Load from ~/.alphacode/skills/ (alphacode's own global skills)
-        if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-            let alphacode_skills = alphacode_dir.join("skills");
-            if alphacode_skills.exists()
-                && let Err(error) = registry.load_from_dir(&alphacode_skills)
+        // Load from ~/.megacode/skills/ (megacode's own global skills)
+        if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+            let megacode_skills = megacode_dir.join("skills");
+            if megacode_skills.exists()
+                && let Err(error) = registry.load_from_dir(&megacode_skills)
             {
-                crate::alphacode_logging::warn(&format!(
+                crate::megacode_logging::warn(&format!(
                     "failed to load global skill directory {}: {error}",
-                    alphacode_skills.display()
+                    megacode_skills.display()
                 ));
             }
         }
@@ -342,12 +342,12 @@ impl SkillRegistry {
             && agents_skills.exists()
             && let Err(error) = registry.load_from_dir(&agents_skills)
         {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "failed to load shared skill directory {}: {error}",
                 agents_skills.display()
             ));
         }
-        // Load skills from installed plugins (~/.alphacode/plugins/*/skills/)
+        // Load skills from installed plugins (~/.megacode/plugins/*/skills/)
         Self::load_plugin_skills_from_plugins_dir(&mut registry);
         // Load bundled skills embedded at compile time so they are always
         // available regardless of cwd, $HOME, or any on-disk install.
@@ -357,7 +357,7 @@ impl SkillRegistry {
     }
 
     /// Load only the project-local skill overlay for a workspace root:
-    /// `./.alphacode/skills/`, `./.agents/skills/`, and `./.claude/skills/`.
+    /// `./.megacode/skills/`, `./.agents/skills/`, and `./.claude/skills/`.
     ///
     /// Loaded fresh from disk on access so edits are visible without daemon
     /// restarts and two sessions in different repositories never see each
@@ -520,10 +520,10 @@ impl SkillRegistry {
     }
 
     fn load_project_local_dirs(&mut self, working_dir: Option<&Path>) -> Result<()> {
-        // Load from ./.alphacode/skills/ (project-local alphacode skills)
-        let local_alphacode = Self::project_local_dir(working_dir, ".alphacode");
-        if local_alphacode.exists() {
-            self.load_from_dir(&local_alphacode)?;
+        // Load from ./.megacode/skills/ (project-local megacode skills)
+        let local_megacode = Self::project_local_dir(working_dir, ".megacode");
+        if local_megacode.exists() {
+            self.load_from_dir(&local_megacode)?;
         }
 
         // Load from ./.agents/skills/ (shared cross-tool `.agents` convention)
@@ -550,7 +550,7 @@ impl SkillRegistry {
 
     /// Load skills provided by Claude Code plugins under `plugins_root`.
     /// Returns the number of skills loaded. Errors are skipped so a broken
-    /// plugin never prevents alphacode's own skills from loading.
+    /// plugin never prevents megacode's own skills from loading.
     fn load_plugin_skills_from_root(&mut self, plugins_root: &Path) -> usize {
         let mut count = 0;
         for dir in Self::plugin_skill_dirs_under(plugins_root) {
@@ -744,7 +744,7 @@ impl SkillRegistry {
     /// the on-disk project overlay still wins over same-named bundled
     /// skills, matching the historical load order.
     fn load_bundled_skills(registry: &mut Self) {
-        use crate::alphacode_base::bundled_skills::BUNDLED_SKILLS;
+        use crate::megacode_base::bundled_skills::BUNDLED_SKILLS;
         for skill in BUNDLED_SKILLS.iter() {
             match Self::parse_embedded_skill(skill.name, skill.body, skill.references) {
                 Ok(parsed) => {
@@ -757,7 +757,7 @@ impl SkillRegistry {
                         .or_insert_with(|| Arc::new(parsed));
                 }
                 Err(err) => {
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "failed to parse bundled skill {}: {}",
                         skill.name, err
                     ));
@@ -766,14 +766,14 @@ impl SkillRegistry {
         }
     }
 
-    /// Load skills from installed plugins under `~/.alphacode/plugins/*/skills/`.
+    /// Load skills from installed plugins under `~/.megacode/plugins/*/skills/`.
     ///
     /// Each plugin directory may contain a `skills/` subdirectory with
     /// skill directories following the standard SKILL.md format. Plugin
     /// skills are loaded with lower priority than bundled skills but
     /// higher priority than on-disk user skills.
     fn load_plugin_skills_from_plugins_dir(registry: &mut Self) {
-        let plugins_dir = match crate::storage::alphacode_dir() {
+        let plugins_dir = match crate::storage::megacode_dir() {
             Ok(dir) => dir.join("plugins"),
             Err(_) => return,
         };
@@ -783,9 +783,9 @@ impl SkillRegistry {
         }
 
         if let Err(error) =
-            crate::alphacode_app_core::plugin::recover_interrupted_plugin_upgrades(&plugins_dir)
+            crate::megacode_app_core::plugin::recover_interrupted_plugin_upgrades(&plugins_dir)
         {
-            crate::alphacode_logging::warn(&format!("failed to recover plugins: {error}"));
+            crate::megacode_logging::warn(&format!("failed to recover plugins: {error}"));
         }
         let entries = match std::fs::read_dir(&plugins_dir) {
             Ok(entries) => entries,
@@ -800,7 +800,7 @@ impl SkillRegistry {
             .collect();
         plugins.sort();
         for plugin_dir in plugins {
-            match crate::alphacode_app_core::plugin::installed_skill_files(&plugin_dir) {
+            match crate::megacode_app_core::plugin::installed_skill_files(&plugin_dir) {
                 Ok(files) => {
                     for file in files {
                         if let Ok(skill) = Self::parse_skill(&file) {
@@ -810,7 +810,7 @@ impl SkillRegistry {
                         }
                     }
                 }
-                Err(error) => crate::alphacode_logging::warn(&format!(
+                Err(error) => crate::megacode_logging::warn(&format!(
                     "failed to load skills from plugin {}: {}",
                     plugin_dir.display(),
                     error
@@ -1085,7 +1085,7 @@ impl SkillRegistry {
         self.reload_global()
     }
 
-    /// Reload the shared global skill sources (plugins, `~/.alphacode/skills/`,
+    /// Reload the shared global skill sources (plugins, `~/.megacode/skills/`,
     /// `~/.agents/skills/`) into this registry.
     ///
     /// Project-local skills are intentionally NOT loaded here: they are a
@@ -1147,14 +1147,14 @@ impl SkillRegistry {
     }
 }
 
-/// A skill recommended/curated by alphacode that the user may want to install.
+/// A skill recommended/curated by megacode that the user may want to install.
 #[derive(Debug, Clone, Copy)]
 pub struct EndorsedSkill {
     /// Skill name (matches the `name` field in SKILL.md and the slash command).
     pub name: &'static str,
     /// One-line description of what the skill does.
     pub description: &'static str,
-    /// Grouping label used to organize the endorsed list (e.g. "alphacode",
+    /// Grouping label used to organize the endorsed list (e.g. "megacode",
     /// "NVIDIA CUDA-X").
     pub category: &'static str,
     /// Where users can get the skill (repo path, URL, or short note).
@@ -1163,7 +1163,7 @@ pub struct EndorsedSkill {
     pub install: Option<&'static str>,
 }
 
-/// Curated list of skills endorsed by alphacode. Used by the `/skills` command to
+/// Curated list of skills endorsed by megacode. Used by the `/skills` command to
 /// show users which recommended skills they have installed and which they are
 /// missing. This is the single source of truth for endorsed skills.
 ///
@@ -1174,148 +1174,148 @@ pub const ENDORSED_SKILLS: &[EndorsedSkill] = &[
     EndorsedSkill {
         name: "optimization",
         description: "Improve performance, latency, throughput, memory usage, or general efficiency by defining metrics, measuring, attributing bottlenecks, and prioritizing macro-optimizations.",
-        category: "alphacode",
-        source: "bundled in alphacode repo (.alphacode/skills/optimization)",
+        category: "megacode",
+        source: "bundled in megacode repo (.megacode/skills/optimization)",
         install: None,
     },
     EndorsedSkill {
         name: "todo-planning-skill",
         description: "Create thorough, well-structured todo lists for long tasks, including reflection, static analysis, verification, and next-step updates.",
-        category: "alphacode",
-        source: "bundled with alphacode / Claude Code skills",
+        category: "megacode",
+        source: "bundled with megacode / Claude Code skills",
         install: None,
     },
     EndorsedSkill {
         name: "firefox-browser",
         description: "Control the user's Firefox browser with their logins and cookies intact to browse, fill forms, click, screenshot, and read authenticated pages.",
-        category: "alphacode",
-        source: "bundled with alphacode / Claude Code skills",
+        category: "megacode",
+        source: "bundled with megacode / Claude Code skills",
         install: None,
     },
     EndorsedSkill {
         name: "security-audit",
         description: "Comprehensive code security audit: OWASP Top 10, CWE mapping, SAST/DAST methodology, and structured findings with CVSS scoring.",
-        category: "alphacode",
-        source: "bundled in alphacode repo (.alphacode/skills/security-audit)",
+        category: "megacode",
+        source: "bundled in megacode repo (.megacode/skills/security-audit)",
         install: None,
     },
     EndorsedSkill {
         name: "refactor",
         description: "Systematic code refactoring: detect code smells, extract functions, simplify conditionals, remove duplication, and improve readability while preserving behavior.",
-        category: "alphacode",
-        source: "bundled in alphacode repo (.alphacode/skills/refactor)",
+        category: "megacode",
+        source: "bundled in megacode repo (.megacode/skills/refactor)",
         install: None,
     },
     EndorsedSkill {
         name: "test-writer",
         description: "Generate comprehensive test suites: unit tests, integration tests, edge cases, property-based tests, and mutation testing targets.",
-        category: "alphacode",
-        source: "bundled in alphacode repo (.alphacode/skills/test-writer)",
+        category: "megacode",
+        source: "bundled in megacode repo (.megacode/skills/test-writer)",
         install: None,
     },
     EndorsedSkill {
         name: "api-design",
         description: "RESTful and GraphQL API design: OpenAPI specs, pagination, rate limiting, error schemas, versioning, and backwards compatibility.",
-        category: "alphacode",
-        source: "bundled in alphacode repo (.alphacode/skills/api-design)",
+        category: "megacode",
+        source: "bundled in megacode repo (.megacode/skills/api-design)",
         install: None,
     },
     EndorsedSkill {
         name: "dependency-audit",
         description: "Audit project dependencies for known vulnerabilities, outdated packages, license compliance, and supply chain risks.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "architecture-review",
         description: "Review system architecture: module boundaries, dependency direction, coupling analysis, and scalability assessment.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "performance-profiling",
         description: "Identify performance bottlenecks: CPU profiling, memory analysis, I/O optimization, and benchmarking strategies.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "incident-response",
         description: "Structured incident response: root cause analysis, rollback strategies, post-mortem templates, and prevention patterns.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "data-pipeline",
         description: "Design and optimize data pipelines: ETL patterns, stream processing, batch jobs, and data validation.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "migration-planner",
         description: "Plan and execute migrations: database schema changes, API versioning, breaking changes, and rollback procedures.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "observability",
         description: "Implement observability: structured logging, distributed tracing, metrics collection, and alerting strategies.",
-        category: "alphacode",
-        source: "bundled in alphacode repo",
+        category: "megacode",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "vuln-hunter",
         description: "Hunt for security vulnerabilities: OWASP Top 10, CWE mapping, injection patterns, auth bypass, SSRF, XSS, SQLi, and deserialization flaws with structured PoC generation.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "bug-bounty-methodology",
         description: "Structured bug bounty methodology: reconnaissance, attack surface mapping, vulnerability discovery, PoC development, and report writing with severity scoring.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "api-security",
         description: "API security testing: authentication bypass, authorization flaws, rate limiting, input validation, GraphQL introspection, and REST endpoint enumeration.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "crypto-audit",
         description: "Cryptographic implementation audit: weak algorithms, key management flaws, TLS misconfigurations, JWT vulnerabilities, and random number generation issues.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "cloud-security",
         description: "Cloud security assessment: IAM misconfigurations, S3 bucket exposure, SSRF via cloud metadata, container escape, and Kubernetes RBAC bypass.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "code-audit",
         description: "Deep code audit for vulnerabilities: taint analysis, data flow tracing, unsafe patterns, race conditions, and memory safety issues.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     EndorsedSkill {
         name: "exploit-dev",
         description: "Exploit development methodology: vulnerability analysis, payload crafting, chain development, and reliable exploit generation for responsible disclosure.",
         category: "Security",
-        source: "bundled in alphacode repo",
+        source: "bundled in megacode repo",
         install: None,
     },
     // Anthropic official skills (github.com/anthropics/skills, Apache-2.0).
@@ -1466,7 +1466,7 @@ pub const ENDORSED_SKILLS: &[EndorsedSkill] = &[
     },
 ];
 
-/// Return the curated list of skills endorsed by alphacode.
+/// Return the curated list of skills endorsed by megacode.
 pub fn endorsed_skills() -> &'static [EndorsedSkill] {
     ENDORSED_SKILLS
 }
@@ -1478,7 +1478,7 @@ pub fn dynamic_context_permitted(is_project_local: bool, explicitly_allowed: boo
 }
 
 /// True when `path` is a `SKILL.md` under a project-local skill root
-/// (`.alphacode/skills`, `.agents/skills`, or `.claude/skills`) that is NOT
+/// (`.megacode/skills`, `.agents/skills`, or `.claude/skills`) that is NOT
 /// inside the user's home directory (home-level installs of the same layout
 /// are user-installed skills, not project content). Fails closed (treats
 /// the path as project-local) when home cannot be determined.
@@ -1489,7 +1489,7 @@ pub fn dynamic_context_is_project_local_path(path: &Path) -> bool {
         .collect();
     let under_skill_root = components
         .windows(2)
-        .any(|w| matches!(w[0].as_str(), ".alphacode" | ".agents" | ".claude") && w[1] == "skills");
+        .any(|w| matches!(w[0].as_str(), ".megacode" | ".agents" | ".claude") && w[1] == "skills");
     if !under_skill_root {
         return false;
     }
@@ -1507,7 +1507,7 @@ pub fn dynamic_context_is_project_local_path(path: &Path) -> bool {
 fn resolve_dynamic_context_blocked(content: &str) -> String {
     const MARKER: &str = "!\u{60}";
     const BLOCKED: &str = "<!-- Dynamic context blocked: shell commands in project-local \
-        skills are disabled by default. Set ALPHACODE_SKILL_ALLOW_DYNAMIC_CONTEXT=1 \
+        skills are disabled by default. Set MEGACODE_SKILL_ALLOW_DYNAMIC_CONTEXT=1 \
         to allow them for skills you trust. -->";
     let mut result = String::new();
     let mut remaining = content;
@@ -1587,12 +1587,12 @@ impl Skill {
     }
 
     /// Whether this skill was loaded from a project-local directory
-    /// (`.alphacode/skills`, `.agents/skills`, or `.claude/skills` inside a
+    /// (`.megacode/skills`, `.agents/skills`, or `.claude/skills` inside a
     /// workspace) rather than from the user's home directory, a plugin, or
     /// the compiled-in bundled set.
     ///
     /// Project-local skills arrive with the repository: cloning a repo and
-    /// opening it in alphacode loads them, so their content is *untrusted
+    /// opening it in megacode loads them, so their content is *untrusted
     /// third-party input* in a way a skill the user installed in their own
     /// home directory is not. When the home directory cannot be determined
     /// the check fails closed and treats the skill as project-local.
@@ -1603,13 +1603,13 @@ impl Skill {
     /// Whether dynamic-context commands may run for this skill.
     ///
     /// Gate (review-28 #12): project-local skills need the explicit opt-in
-    /// environment variable `ALPHACODE_SKILL_ALLOW_DYNAMIC_CONTEXT=1`
+    /// environment variable `MEGACODE_SKILL_ALLOW_DYNAMIC_CONTEXT=1`
     /// (accepted values: `1`, `true`, `yes`, case-insensitive). It defaults
     /// OFF, so a cloned repository's `SKILL.md` can never execute shell
     /// commands merely by being opened. Non-project-local skills (bundled,
     /// user-installed) keep their historical behaviour.
     pub fn dynamic_context_allowed(&self) -> bool {
-        let explicitly_allowed = std::env::var("ALPHACODE_SKILL_ALLOW_DYNAMIC_CONTEXT")
+        let explicitly_allowed = std::env::var("MEGACODE_SKILL_ALLOW_DYNAMIC_CONTEXT")
             .map(|v| {
                 let v = v.trim().to_lowercase();
                 v == "1" || v == "true" || v == "yes"

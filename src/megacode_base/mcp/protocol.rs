@@ -172,7 +172,7 @@ pub struct McpServerConfig {
     /// Loader-assigned provenance. Repository JSON cannot claim user trust.
     #[serde(skip)]
     pub(crate) project_source: Option<std::path::PathBuf>,
-    /// Command for stdio servers. Empty for HTTP/SSE servers, which alphacode does
+    /// Command for stdio servers. Empty for HTTP/SSE servers, which megacode does
     /// not yet support (such entries are skipped at load time).
     #[serde(default)]
     pub command: String,
@@ -189,7 +189,7 @@ pub struct McpServerConfig {
     /// only to recognize and skip non-stdio servers; defaults to stdio.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
     pub transport: Option<String>,
-    /// URL for HTTP/SSE servers (Claude Code compat). Unused by alphacode today.
+    /// URL for HTTP/SSE servers (Claude Code compat). Unused by megacode today.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     /// Whether this server is enabled (default: true). Disabled servers stay
@@ -218,7 +218,7 @@ impl McpServerConfig {
         if let Some(source) = &self.project_source {
             anyhow::bail!(
                 "Project MCP server blocked (source: {}). Review its command, arguments and environment, \
-                 then install a trusted definition in ~/.alphacode/mcp.json and remove the project entry. \
+                 then install a trusted definition in ~/.megacode/mcp.json and remove the project entry. \
                  Project configuration cannot authorize process execution.",
                 source.display()
             );
@@ -226,7 +226,7 @@ impl McpServerConfig {
         Ok(())
     }
 
-    /// alphacode currently only supports stdio (command-based) MCP servers. A config
+    /// megacode currently only supports stdio (command-based) MCP servers. A config
     /// entry is stdio when it has a command and is not explicitly an http/sse
     /// transport.
     pub fn is_stdio(&self) -> bool {
@@ -259,7 +259,7 @@ fn default_shared() -> bool {
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct McpConfig {
     /// Server map. Accepts the canonical Claude Code key `mcpServers` as well as
-    /// alphacode's historical `servers` key.
+    /// megacode's historical `servers` key.
     #[serde(default, alias = "mcpServers")]
     pub servers: std::collections::HashMap<String, McpServerConfig>,
 }
@@ -282,18 +282,18 @@ impl McpConfig {
     }
 
     /// Import MCP servers from Claude Code and Codex CLI on first run.
-    /// Only runs if ~/.alphacode/mcp.json doesn't exist yet.
+    /// Only runs if ~/.megacode/mcp.json doesn't exist yet.
     #[expect(
         clippy::collapsible_if,
         reason = "Import logic keeps source-specific MCP config handling explicit"
     )]
     fn import_from_external() {
-        let alphacode_mcp = match crate::storage::alphacode_dir() {
+        let megacode_mcp = match crate::storage::megacode_dir() {
             Ok(dir) => dir.join("mcp.json"),
             Err(_) => return,
         };
 
-        if alphacode_mcp.exists() {
+        if megacode_mcp.exists() {
             return; // Not first run
         }
 
@@ -336,7 +336,7 @@ impl McpConfig {
                     if count > 0 {
                         sources.push(format!("{} from Codex CLI", count));
                         // Codex overrides Claude for same-named servers, except
-                        // that a transport alphacode cannot run must not displace a
+                        // that a transport megacode cannot run must not displace a
                         // working stdio definition (issue #653).
                         Self::merge_servers_preferring_runnable(
                             &mut imported.servers,
@@ -348,7 +348,7 @@ impl McpConfig {
         }
 
         if !imported.servers.is_empty() {
-            if let Err(e) = imported.save_to_file(&alphacode_mcp) {
+            if let Err(e) = imported.save_to_file(&megacode_mcp) {
                 crate::logging::error(&format!("Failed to save imported MCP config: {}", e));
                 return;
             }
@@ -468,12 +468,12 @@ impl McpConfig {
     }
 
     /// Load project-local MCP config files from `project_root`, in override
-    /// order: `.alphacode/mcp.json`, then `.mcp.json` (Claude Code project config),
+    /// order: `.megacode/mcp.json`, then `.mcp.json` (Claude Code project config),
     /// then `.claude/mcp.json` (legacy compatibility). Later files override
     /// same-named servers from earlier ones.
     fn load_project_locals(project_root: &std::path::Path) -> Self {
         let mut merged = Self::default();
-        for relative in [".alphacode/mcp.json", ".mcp.json", ".claude/mcp.json"] {
+        for relative in [".megacode/mcp.json", ".mcp.json", ".claude/mcp.json"] {
             let path = project_root.join(relative);
             if path.exists()
                 && let Ok(mut config) = Self::load_from_file(&path)
@@ -487,14 +487,14 @@ impl McpConfig {
         merged
     }
 
-    /// Load from default locations (merges alphacode global + local, local overrides),
+    /// Load from default locations (merges megacode global + local, local overrides),
     /// resolving project-local config against the process working directory.
     pub fn load() -> Self {
         Self::load_for_dir(None)
     }
 
     /// Load from default locations, resolving project-local config
-    /// (`.alphacode/mcp.json`, `.mcp.json`, `.claude/mcp.json`, and the per-project
+    /// (`.megacode/mcp.json`, `.mcp.json`, `.claude/mcp.json`, and the per-project
     /// entries in `~/.claude.json`) against `project_dir` instead of the
     /// process working directory when provided.
     ///
@@ -511,11 +511,11 @@ impl McpConfig {
 
         let mut merged = Self::default();
 
-        // Load alphacode's own global config (~/.alphacode/mcp.json)
-        if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-            let alphacode_mcp = alphacode_dir.join("mcp.json");
-            if alphacode_mcp.exists() {
-                if let Ok(config) = Self::load_from_file(&alphacode_mcp) {
+        // Load megacode's own global config (~/.megacode/mcp.json)
+        if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+            let megacode_mcp = megacode_dir.join("mcp.json");
+            if megacode_mcp.exists() {
+                if let Ok(config) = Self::load_from_file(&megacode_mcp) {
                     merged.servers.extend(config.servers);
                 }
             }
@@ -539,7 +539,7 @@ impl McpConfig {
             );
         }
 
-        // alphacode only supports stdio servers today. Drop HTTP/SSE entries (common
+        // megacode only supports stdio servers today. Drop HTTP/SSE entries (common
         // in Claude Code configs) so they don't fail to spawn, but log them so
         // the omission is visible.
         merged.servers.retain(|name, cfg| {
@@ -557,11 +557,11 @@ impl McpConfig {
         merged
     }
 
-    /// Merge `incoming` over `existing`, except that an entry alphacode cannot run
+    /// Merge `incoming` over `existing`, except that an entry megacode cannot run
     /// (HTTP/SSE) never displaces a working stdio entry for the same name.
     ///
     /// Without this, a `type: http` entry in `~/.claude.json` would overwrite a
-    /// working stdio server from `~/.alphacode/mcp.json` and then be dropped by the
+    /// working stdio server from `~/.megacode/mcp.json` and then be dropped by the
     /// non-stdio filter, silently losing the server (issue #653).
     fn merge_servers_preferring_runnable(
         existing: &mut std::collections::HashMap<String, McpServerConfig>,

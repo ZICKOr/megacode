@@ -177,7 +177,7 @@ pub(super) fn overscroll_truncate_spans(
     let line = Line::from(spans);
     let clipped = line.width() > max_width;
     let mut truncated =
-        crate::alphacode_tui_render::truncate_line_with_ellipsis_to_width(&line, max_width);
+        crate::megacode_tui_render::truncate_line_with_ellipsis_to_width(&line, max_width);
     if clipped && let Some(ellipsis) = truncated.spans.last_mut() {
         ellipsis.style = Style::default().fg(dim_color());
     }
@@ -188,13 +188,13 @@ pub(super) fn overscroll_truncate_spans(
 /// Compact git branch label for the status line and fact stack. Truncated so
 /// long branch names cannot crowd out the other facts.
 pub(super) fn overscroll_git_branch(
-    data: &crate::alphacode_tui::tui::info_widget::InfoWidgetData,
+    data: &crate::megacode_tui::tui::info_widget::InfoWidgetData,
 ) -> Option<String> {
     let branch = data.git_info.as_ref()?.branch.trim();
     if branch.is_empty() {
         return None;
     }
-    Some(crate::alphacode_tui_render::single_line_label(branch, 24))
+    Some(crate::megacode_tui_render::single_line_label(branch, 24))
 }
 
 pub(super) fn overscroll_dir_label(path: &str) -> Option<String> {
@@ -241,9 +241,9 @@ pub(crate) fn overscroll_provider_display(provider: &str) -> String {
 }
 
 pub(super) fn overscroll_auth_label(
-    method: crate::alphacode_tui::tui::info_widget::AuthMethod,
+    method: crate::megacode_tui::tui::info_widget::AuthMethod,
 ) -> Option<(&'static str, Color)> {
-    use crate::alphacode_tui::tui::info_widget::AuthMethod;
+    use crate::megacode_tui::tui::info_widget::AuthMethod;
     match method {
         AuthMethod::Unknown => None,
         AuthMethod::ApiKey | AuthMethod::AnthropicApiKey | AuthMethod::OpenAIApiKey => {
@@ -279,7 +279,7 @@ pub(super) fn overscroll_short_reasoning(effort: &str) -> Option<&str> {
 }
 
 pub(super) fn overscroll_context_usage(
-    data: &crate::alphacode_tui::tui::info_widget::InfoWidgetData,
+    data: &crate::megacode_tui::tui::info_widget::InfoWidgetData,
 ) -> Option<(usize, usize)> {
     let used_tokens = if let Some(observed) = data.observed_context_tokens {
         observed as usize
@@ -290,7 +290,7 @@ pub(super) fn overscroll_context_usage(
         }
         info.estimated_tokens()
     };
-    let limit = crate::alphacode_tui::tui::known_context_limit(data.context_limit)?;
+    let limit = crate::megacode_tui::tui::known_context_limit(data.context_limit)?;
     Some((used_tokens, limit))
 }
 
@@ -771,7 +771,7 @@ pub(super) fn right_fact_area_on_row(
 /// rule generally. Hoisted here so the fill and the exemption cannot drift
 /// apart.
 pub(super) fn status_row_background() -> Color {
-    crate::alphacode_tui_style::theme::tool_bg_color()
+    crate::megacode_tui_style::theme::tool_bg_color()
 }
 
 pub(crate) fn right_fact_cell_is_blank(
@@ -793,7 +793,7 @@ mod compact_status_regressions {
         let style = Style::default().fg(Color::Green);
         let spans = overscroll_truncate_spans(vec![Span::styled("A👩‍💻XY", style)], 4);
         let line = Line::from(spans);
-        assert_eq!(crate::alphacode_tui_render::line_plain_text(&line), "A👩‍💻…");
+        assert_eq!(crate::megacode_tui_render::line_plain_text(&line), "A👩‍💻…");
         assert_eq!(line.width(), 4);
         assert_eq!(line.spans[0].style, style);
     }

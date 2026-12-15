@@ -1,6 +1,6 @@
-use crate::alphacode_agent_runtime::InterruptSignal;
-use crate::alphacode_message_types::ToolDefinition;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_agent_runtime::InterruptSignal;
+use crate::megacode_message_types::ToolDefinition;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::Value;
@@ -177,8 +177,8 @@ impl ToolContext {
             .working_dir
             .as_ref()
             .map(|dir| dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()));
-        let risk_ctx = crate::alphacode_command_risk::RiskContext::from_env(working_dir);
-        if crate::alphacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
+        let risk_ctx = crate::megacode_command_risk::RiskContext::from_env(working_dir);
+        if crate::megacode_command_risk::is_catastrophic_target(&resolved, &risk_ctx) {
             anyhow::bail!(
                 "Refusing to touch {:?}: it resolves to {}, which is a protected \
                  system, credential, or home path. Writing outside the project \

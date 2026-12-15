@@ -44,7 +44,7 @@
 
 use std::collections::HashSet;
 
-use crate::alphacode_tui::tui::PickerOption;
+use crate::megacode_tui::tui::PickerOption;
 
 /// Top-level sort mode for the model browser. Pre-computed at build time so a
 /// sort-tab swap is instant.
@@ -184,7 +184,7 @@ pub struct BrowserRow {
     pub is_default: bool,
     pub created_date: Option<String>,
     pub detail: Option<String>,
-    pub detail_severity: crate::alphacode_tui::tui::RouteDetailSeverity,
+    pub detail_severity: crate::megacode_tui::tui::RouteDetailSeverity,
     /// Pre-computed score for the four sort modes. Set by `Browser::build`.
     pub score_for_you: f64,
     pub score_newest: f64,
@@ -299,7 +299,7 @@ impl ModelBrowserState {
                 is_default: false,
                 created_date: None,
                 detail: Some("catalog fetching\u{2026}".to_string()),
-                detail_severity: crate::alphacode_tui::tui::RouteDetailSeverity::Info,
+                detail_severity: crate::megacode_tui::tui::RouteDetailSeverity::Info,
                 score_for_you: 0.0,
                 score_newest: 0.0,
                 score_cheapest: 0.0,
@@ -341,7 +341,7 @@ impl ModelBrowserState {
                 if total > self.rows.len() {
                     self.stale = true;
                 }
-                crate::alphacode_logging::debug(&format!(
+                crate::megacode_logging::debug(&format!(
                     "model_browser: build complete: {} rows in {} ms",
                     total, elapsed_ms,
                 ));
@@ -589,7 +589,7 @@ fn parse_short_date(s: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::RouteDetailSeverity;
+    use crate::megacode_tui::tui::RouteDetailSeverity;
 
     fn opt(provider: &str, method: &str) -> PickerOption {
         PickerOption::new(

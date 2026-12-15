@@ -11,7 +11,7 @@ impl AuthStatus {
                     AuthState::NotConfigured
                 }
             }
-            crate::provider_catalog::LoginProviderTarget::Alphacode => {
+            crate::provider_catalog::LoginProviderTarget::Megacode => {
                 if crate::subscription_catalog::has_credentials() {
                     AuthState::Available
                 } else {
@@ -76,8 +76,8 @@ impl AuthStatus {
                     // OrcaRouter keys do not refresh. A key the relay already
                     // rejected with 401 is "expired" until the user logs in
                     // again, even though the credential bytes are still stored.
-                    if profile.id == crate::alphacode_base::auth::orcarouter::PROFILE_ID
-                        && crate::alphacode_base::auth::orcarouter::needs_reauth()
+                    if profile.id == crate::megacode_base::auth::orcarouter::PROFILE_ID
+                        && crate::megacode_base::auth::orcarouter::needs_reauth()
                     {
                         AuthState::Expired
                     } else {
@@ -89,9 +89,9 @@ impl AuthStatus {
             }
             crate::provider_catalog::LoginProviderTarget::OrcaRouterOAuth => {
                 // Both OrcaRouter logins share one credential slot.
-                if crate::alphacode_base::auth::orcarouter::needs_reauth() {
+                if crate::megacode_base::auth::orcarouter::needs_reauth() {
                     AuthState::Expired
-                } else if crate::alphacode_base::auth::orcarouter::load_key().is_some() {
+                } else if crate::megacode_base::auth::orcarouter::load_key().is_some() {
                     AuthState::Available
                 } else {
                     AuthState::NotConfigured
@@ -113,17 +113,17 @@ impl AuthStatus {
                     "No importable external logins found".to_string()
                 }
             }
-            crate::provider_catalog::LoginProviderTarget::Alphacode => {
+            crate::provider_catalog::LoginProviderTarget::Megacode => {
                 if self.state_for_provider(provider) == AuthState::Available {
                     if crate::subscription_catalog::has_router_base() {
                         format!(
                             "API key (`{}`) + router base",
-                            crate::subscription_catalog::ALPHACODE_API_KEY_ENV
+                            crate::subscription_catalog::MEGACODE_API_KEY_ENV
                         )
                     } else {
                         format!(
                             "API key (`{}`), router base pending",
-                            crate::subscription_catalog::ALPHACODE_API_KEY_ENV
+                            crate::subscription_catalog::MEGACODE_API_KEY_ENV
                         )
                     }
                 } else {
@@ -197,7 +197,7 @@ impl AuthStatus {
                 if self.state_for_provider(provider) == AuthState::Available {
                     format!(
                         "OAuth 2.0 + PKCE, key (`{}`)",
-                        crate::alphacode_base::auth::orcarouter::API_KEY_ENV
+                        crate::megacode_base::auth::orcarouter::API_KEY_ENV
                     )
                 } else {
                     "not configured".to_string()
@@ -217,9 +217,9 @@ impl AuthStatus {
                     };
 
                     let accounts =
-                        crate::alphacode_base::auth::claude::list_accounts().unwrap_or_default();
+                        crate::megacode_base::auth::claude::list_accounts().unwrap_or_default();
                     if accounts.len() > 1 {
-                        let active = crate::alphacode_base::auth::claude::active_account_label()
+                        let active = crate::megacode_base::auth::claude::active_account_label()
                             .unwrap_or_else(|| "?".to_string());
                         format!(
                             "{detail} ({} accounts, active: `{}`)",
@@ -242,9 +242,9 @@ impl AuthStatus {
                     };
 
                     let accounts =
-                        crate::alphacode_base::auth::codex::list_accounts().unwrap_or_default();
+                        crate::megacode_base::auth::codex::list_accounts().unwrap_or_default();
                     if accounts.len() > 1 {
-                        let active = crate::alphacode_base::auth::codex::active_account_label()
+                        let active = crate::megacode_base::auth::codex::active_account_label()
                             .unwrap_or_else(|| "?".to_string());
                         format!(
                             "{detail} ({} accounts, active: `{}`)",
@@ -270,8 +270,8 @@ impl AuthStatus {
     ) -> ProviderAuthAssessment {
         let state = self.state_for_provider(provider);
         let method_detail = self.method_detail_for_provider(provider);
-        let last_validation = crate::alphacode_base::auth::validation::get(provider.id);
-        let last_refresh = crate::alphacode_base::auth::refresh_state::get(provider.id);
+        let last_validation = crate::megacode_base::auth::validation::get(provider.id);
+        let last_refresh = crate::megacode_base::auth::refresh_state::get(provider.id);
 
         let (
             credential_source,
@@ -295,13 +295,13 @@ impl AuthStatus {
                 AuthRefreshSupport::ExternalManaged,
                 AuthValidationMethod::TrustedImportScan,
             ),
-            crate::provider_catalog::LoginProviderTarget::Alphacode => {
+            crate::provider_catalog::LoginProviderTarget::Megacode => {
                 let (source, detail) = summarize_sources(vec![
-                    env_source(crate::subscription_catalog::ALPHACODE_API_KEY_ENV),
+                    env_source(crate::subscription_catalog::MEGACODE_API_KEY_ENV),
                     config_source(
-                        crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
-                        crate::subscription_catalog::ALPHACODE_ENV_FILE,
-                        "~/.config/alphacode/alphacode-subscription.env",
+                        crate::subscription_catalog::MEGACODE_API_KEY_ENV,
+                        crate::subscription_catalog::MEGACODE_ENV_FILE,
+                        "~/.config/megacode/megacode-subscription.env",
                     ),
                 ]);
                 (
@@ -318,7 +318,7 @@ impl AuthStatus {
                     config_source(
                         "OPENROUTER_API_KEY",
                         "openrouter.env",
-                        "~/.config/alphacode/openrouter.env",
+                        "~/.config/megacode/openrouter.env",
                     ),
                     external_api_key_source("OPENROUTER_API_KEY"),
                 ]);
@@ -336,7 +336,7 @@ impl AuthStatus {
                     config_source(
                         "OPENAI_API_KEY",
                         "openai.env",
-                        "~/.config/alphacode/openai.env",
+                        "~/.config/megacode/openai.env",
                     ),
                     external_api_key_source("OPENAI_API_KEY"),
                 ]);
@@ -350,8 +350,8 @@ impl AuthStatus {
             }
             crate::provider_catalog::LoginProviderTarget::ClaudeApiKey => {
                 // The Anthropic API key is most commonly stored in the app
-                // config file (`~/.config/alphacode/anthropic.env`), *not* an env
-                // var and *not* `~/.alphacode/auth.json` (which holds the separate
+                // config file (`~/.config/megacode/anthropic.env`), *not* an env
+                // var and *not* `~/.megacode/auth.json` (which holds the separate
                 // OAuth accounts). List every place it can live so the real
                 // source is always discoverable instead of looking "absent".
                 let (source, detail) = summarize_sources(vec![
@@ -359,13 +359,13 @@ impl AuthStatus {
                     config_source(
                         "ANTHROPIC_API_KEY",
                         "anthropic.env",
-                        "~/.config/alphacode/anthropic.env",
+                        "~/.config/megacode/anthropic.env",
                     ),
                     env_source("AGENTROUTER_API_KEY"),
                     config_source(
                         "AGENTROUTER_API_KEY",
                         "agentrouter.env",
-                        "~/.config/alphacode/agentrouter.env",
+                        "~/.config/megacode/agentrouter.env",
                     ),
                     external_api_key_source("ANTHROPIC_API_KEY"),
                 ]);
@@ -383,7 +383,7 @@ impl AuthStatus {
                     config_source(
                         "AGENTROUTER_API_KEY",
                         "agentrouter.env",
-                        "~/.config/alphacode/agentrouter.env",
+                        "~/.config/megacode/agentrouter.env",
                     ),
                 ]);
                 (
@@ -397,18 +397,18 @@ impl AuthStatus {
             crate::provider_catalog::LoginProviderTarget::Azure => {
                 let (source, detail) = summarize_sources(vec![
                     azure_entra_source(),
-                    env_source(crate::alphacode_base::auth::azure::API_KEY_ENV),
+                    env_source(crate::megacode_base::auth::azure::API_KEY_ENV),
                     config_source(
-                        crate::alphacode_base::auth::azure::API_KEY_ENV,
-                        crate::alphacode_base::auth::azure::ENV_FILE,
-                        "~/.config/alphacode/azure-openai.env",
+                        crate::megacode_base::auth::azure::API_KEY_ENV,
+                        crate::megacode_base::auth::azure::ENV_FILE,
+                        "~/.config/megacode/azure-openai.env",
                     ),
                 ]);
                 (
                     source,
                     detail,
                     AuthExpiryConfidence::ConfigurationOnly,
-                    if crate::alphacode_base::auth::azure::uses_entra_id() {
+                    if crate::megacode_base::auth::azure::uses_entra_id() {
                         AuthRefreshSupport::Automatic
                     } else {
                         AuthRefreshSupport::NotApplicable
@@ -422,10 +422,10 @@ impl AuthStatus {
                     config_source(
                         crate::provider::bedrock::API_KEY_ENV,
                         crate::provider::bedrock::ENV_FILE,
-                        "~/.config/alphacode/bedrock.env",
+                        "~/.config/megacode/bedrock.env",
                     ),
                     env_source("AWS_PROFILE"),
-                    env_source("ALPHACODE_BEDROCK_PROFILE"),
+                    env_source("MEGACODE_BEDROCK_PROFILE"),
                     env_source("AWS_ACCESS_KEY_ID"),
                 ]);
                 (
@@ -448,7 +448,7 @@ impl AuthStatus {
                         config_source(
                             &key_env,
                             &env_file,
-                            format!("~/.config/alphacode/{}", env_file),
+                            format!("~/.config/megacode/{}", env_file),
                         ),
                         external_api_key_source(&key_env),
                     ])
@@ -460,7 +460,7 @@ impl AuthStatus {
                         config_source(
                             &resolved.api_key_env,
                             &resolved.env_file,
-                            format!("~/.config/alphacode/{}", resolved.env_file),
+                            format!("~/.config/megacode/{}", resolved.env_file),
                         ),
                         external_api_key_source(&resolved.api_key_env),
                     ])
@@ -469,7 +469,7 @@ impl AuthStatus {
                     source,
                     detail,
                     AuthExpiryConfidence::NotApplicable,
-                    if profile.id == crate::alphacode_base::auth::orcarouter::PROFILE_ID {
+                    if profile.id == crate::megacode_base::auth::orcarouter::PROFILE_ID {
                         // A minted `sk-orca-...` key cannot be refreshed by
                         // exchange; recovery is always a fresh authorization.
                         AuthRefreshSupport::ManualRelogin
@@ -481,13 +481,13 @@ impl AuthStatus {
             }
             crate::provider_catalog::LoginProviderTarget::OrcaRouterOAuth => {
                 let (source, detail) = summarize_sources(vec![
-                    env_source(crate::alphacode_base::auth::orcarouter::API_KEY_ENV),
+                    env_source(crate::megacode_base::auth::orcarouter::API_KEY_ENV),
                     config_source(
-                        crate::alphacode_base::auth::orcarouter::API_KEY_ENV,
-                        crate::alphacode_base::auth::orcarouter::ENV_FILE,
+                        crate::megacode_base::auth::orcarouter::API_KEY_ENV,
+                        crate::megacode_base::auth::orcarouter::ENV_FILE,
                         format!(
-                            "~/.config/alphacode/{}",
-                            crate::alphacode_base::auth::orcarouter::ENV_FILE
+                            "~/.config/megacode/{}",
+                            crate::megacode_base::auth::orcarouter::ENV_FILE
                         ),
                     ),
                 ]);
@@ -651,7 +651,7 @@ pub(super) fn assessment_for_key(
                 AuthValidationMethod::TimestampCheck,
             )
         }
-        LoginProviderAuthStateKey::Alphacode
+        LoginProviderAuthStateKey::Megacode
         | LoginProviderAuthStateKey::Azure
         | LoginProviderAuthStateKey::Bedrock
         | LoginProviderAuthStateKey::OpenRouterLike
@@ -663,7 +663,7 @@ pub(super) fn assessment_for_key(
             AuthValidationMethod::Unknown,
         ),
         LoginProviderAuthStateKey::Muse => (
-            AuthCredentialSource::AlphacodeManagedFile,
+            AuthCredentialSource::MegacodeManagedFile,
             "imported Muse account session".to_string(),
             AuthExpiryConfidence::PresenceOnly,
             AuthRefreshSupport::Unknown,
@@ -725,7 +725,7 @@ pub(super) fn config_source(
 }
 
 pub(super) fn external_api_key_source(env_key: &str) -> Option<(AuthCredentialSource, String)> {
-    crate::alphacode_base::auth::external::load_api_key_for_env(env_key).map(|_| {
+    crate::megacode_base::auth::external::load_api_key_for_env(env_key).map(|_| {
         (
             AuthCredentialSource::TrustedExternalFile,
             format!("trusted external auth import ({env_key})"),
@@ -734,7 +734,7 @@ pub(super) fn external_api_key_source(env_key: &str) -> Option<(AuthCredentialSo
 }
 
 pub(super) fn azure_entra_source() -> Option<(AuthCredentialSource, String)> {
-    crate::alphacode_base::auth::azure::uses_entra_id().then(|| {
+    crate::megacode_base::auth::azure::uses_entra_id().then(|| {
         (
             AuthCredentialSource::AzureDefaultCredential,
             "Azure DefaultAzureCredential".to_string(),
@@ -748,16 +748,16 @@ pub(super) fn anthropic_oauth_source(
     if !status.anthropic.has_oauth {
         return None;
     }
-    if !crate::alphacode_base::auth::claude::list_accounts()
+    if !crate::megacode_base::auth::claude::list_accounts()
         .unwrap_or_default()
         .is_empty()
     {
         return Some((
-            AuthCredentialSource::AlphacodeManagedFile,
-            "~/.alphacode/auth.json".to_string(),
+            AuthCredentialSource::MegacodeManagedFile,
+            "~/.megacode/auth.json".to_string(),
         ));
     }
-    if let Some(source) = crate::alphacode_base::auth::claude::preferred_external_auth_source()
+    if let Some(source) = crate::megacode_base::auth::claude::preferred_external_auth_source()
         && let Ok(path) = source.path()
         && crate::config::Config::external_auth_source_allowed_for_path(source.source_id(), &path)
     {
@@ -766,7 +766,7 @@ pub(super) fn anthropic_oauth_source(
             format!("trusted external file ({})", path.display()),
         ));
     }
-    if crate::alphacode_base::auth::external::load_anthropic_oauth_tokens().is_some() {
+    if crate::megacode_base::auth::external::load_anthropic_oauth_tokens().is_some() {
         return Some((
             AuthCredentialSource::TrustedExternalFile,
             "trusted external auth import".to_string(),
@@ -779,24 +779,24 @@ pub(super) fn openai_oauth_source(status: &AuthStatus) -> Option<(AuthCredential
     if !status.openai_has_oauth {
         return None;
     }
-    if !crate::alphacode_base::auth::codex::list_accounts()
+    if !crate::megacode_base::auth::codex::list_accounts()
         .unwrap_or_default()
         .is_empty()
     {
         return Some((
-            AuthCredentialSource::AlphacodeManagedFile,
-            "~/.alphacode/openai-auth.json".to_string(),
+            AuthCredentialSource::MegacodeManagedFile,
+            "~/.megacode/openai-auth.json".to_string(),
         ));
     }
-    if crate::alphacode_base::auth::codex::legacy_auth_allowed()
-        && crate::alphacode_base::auth::codex::legacy_auth_source_exists()
+    if crate::megacode_base::auth::codex::legacy_auth_allowed()
+        && crate::megacode_base::auth::codex::legacy_auth_source_exists()
     {
         return Some((
             AuthCredentialSource::TrustedExternalFile,
             "trusted legacy Codex auth file".to_string(),
         ));
     }
-    if crate::alphacode_base::auth::external::load_openai_oauth_tokens().is_some() {
+    if crate::megacode_base::auth::external::load_openai_oauth_tokens().is_some() {
         return Some((
             AuthCredentialSource::TrustedExternalFile,
             "trusted external auth import".to_string(),
@@ -806,18 +806,18 @@ pub(super) fn openai_oauth_source(status: &AuthStatus) -> Option<(AuthCredential
 }
 
 pub(super) fn gemini_source() -> Option<(AuthCredentialSource, String)> {
-    if let Ok(path) = crate::alphacode_base::auth::gemini::tokens_path()
+    if let Ok(path) = crate::megacode_base::auth::gemini::tokens_path()
         && path.exists()
     {
         return Some((
-            AuthCredentialSource::AlphacodeManagedFile,
+            AuthCredentialSource::MegacodeManagedFile,
             format!("{}", path.display()),
         ));
     }
-    if let Ok(path) = crate::alphacode_base::auth::gemini::gemini_cli_oauth_path()
+    if let Ok(path) = crate::megacode_base::auth::gemini::gemini_cli_oauth_path()
         && path.exists()
         && crate::config::Config::external_auth_source_allowed_for_path(
-            crate::alphacode_base::auth::gemini::GEMINI_CLI_AUTH_SOURCE_ID,
+            crate::megacode_base::auth::gemini::GEMINI_CLI_AUTH_SOURCE_ID,
             &path,
         )
     {
@@ -826,7 +826,7 @@ pub(super) fn gemini_source() -> Option<(AuthCredentialSource, String)> {
             format!("trusted Gemini CLI file ({})", path.display()),
         ));
     }
-    crate::alphacode_base::auth::external::load_gemini_oauth_tokens().map(|_| {
+    crate::megacode_base::auth::external::load_gemini_oauth_tokens().map(|_| {
         (
             AuthCredentialSource::TrustedExternalFile,
             "trusted external auth import".to_string(),
@@ -835,15 +835,15 @@ pub(super) fn gemini_source() -> Option<(AuthCredentialSource, String)> {
 }
 
 pub(super) fn antigravity_source() -> Option<(AuthCredentialSource, String)> {
-    if let Ok(path) = crate::alphacode_base::auth::antigravity::tokens_path()
+    if let Ok(path) = crate::megacode_base::auth::antigravity::tokens_path()
         && path.exists()
     {
         return Some((
-            AuthCredentialSource::AlphacodeManagedFile,
+            AuthCredentialSource::MegacodeManagedFile,
             format!("{}", path.display()),
         ));
     }
-    crate::alphacode_base::auth::external::load_antigravity_oauth_tokens().map(|_| {
+    crate::megacode_base::auth::external::load_antigravity_oauth_tokens().map(|_| {
         (
             AuthCredentialSource::TrustedExternalFile,
             "trusted external auth import".to_string(),
@@ -853,13 +853,13 @@ pub(super) fn antigravity_source() -> Option<(AuthCredentialSource, String)> {
 
 pub(super) fn google_source() -> Option<(AuthCredentialSource, String)> {
     if let (Ok(tokens_path), Ok(credentials_path)) = (
-        crate::alphacode_base::auth::google::tokens_path(),
-        crate::alphacode_base::auth::google::credentials_path(),
+        crate::megacode_base::auth::google::tokens_path(),
+        crate::megacode_base::auth::google::credentials_path(),
     ) && tokens_path.exists()
         && credentials_path.exists()
     {
         return Some((
-            AuthCredentialSource::AlphacodeManagedFile,
+            AuthCredentialSource::MegacodeManagedFile,
             format!("{} + {}", credentials_path.display(), tokens_path.display()),
         ));
     }
@@ -1108,10 +1108,10 @@ pub(super) fn cursor_source() -> Option<(AuthCredentialSource, String)> {
             "CURSOR_ACCESS_TOKEN / CURSOR_API_KEY environment variable".to_string(),
         ));
     }
-    if let Ok(file_path) = crate::alphacode_base::auth::cursor::cursor_auth_file_path()
+    if let Ok(file_path) = crate::megacode_base::auth::cursor::cursor_auth_file_path()
         && file_path.exists()
         && crate::config::Config::external_auth_source_allowed_for_path(
-            crate::alphacode_base::auth::cursor::CURSOR_AUTH_FILE_SOURCE_ID,
+            crate::megacode_base::auth::cursor::CURSOR_AUTH_FILE_SOURCE_ID,
             &file_path,
         )
     {
@@ -1120,10 +1120,10 @@ pub(super) fn cursor_source() -> Option<(AuthCredentialSource, String)> {
             format!("trusted Cursor auth file ({})", file_path.display()),
         ));
     }
-    if let Some(source) = crate::alphacode_base::auth::cursor::preferred_external_auth_source()
+    if let Some(source) = crate::megacode_base::auth::cursor::preferred_external_auth_source()
         && matches!(
             source,
-            crate::alphacode_base::auth::cursor::ExternalCursorAuthSource::CursorVscdb
+            crate::megacode_base::auth::cursor::ExternalCursorAuthSource::CursorVscdb
         )
         && let Ok(path) = source.path()
     {
@@ -1135,14 +1135,14 @@ pub(super) fn cursor_source() -> Option<(AuthCredentialSource, String)> {
     if config_source(
         "CURSOR_API_KEY",
         "cursor.env",
-        "~/.config/alphacode/cursor.env",
+        "~/.config/megacode/cursor.env",
     )
     .is_some()
     {
         return config_source(
             "CURSOR_API_KEY",
             "cursor.env",
-            "~/.config/alphacode/cursor.env",
+            "~/.config/megacode/cursor.env",
         );
     }
     None
@@ -1160,9 +1160,9 @@ pub(super) fn copilot_source() -> Option<(AuthCredentialSource, String)> {
     }
 
     for source in [
-        crate::alphacode_base::auth::copilot::ExternalCopilotAuthSource::ConfigJson,
-        crate::alphacode_base::auth::copilot::ExternalCopilotAuthSource::HostsJson,
-        crate::alphacode_base::auth::copilot::ExternalCopilotAuthSource::AppsJson,
+        crate::megacode_base::auth::copilot::ExternalCopilotAuthSource::ConfigJson,
+        crate::megacode_base::auth::copilot::ExternalCopilotAuthSource::HostsJson,
+        crate::megacode_base::auth::copilot::ExternalCopilotAuthSource::AppsJson,
     ] {
         let path = source.path();
         if path.exists()
@@ -1178,14 +1178,14 @@ pub(super) fn copilot_source() -> Option<(AuthCredentialSource, String)> {
         }
     }
 
-    if crate::alphacode_base::auth::external::load_copilot_oauth_token().is_some() {
+    if crate::megacode_base::auth::external::load_copilot_oauth_token().is_some() {
         return Some((
             AuthCredentialSource::TrustedExternalFile,
             "trusted external auth import".to_string(),
         ));
     }
 
-    crate::alphacode_base::auth::copilot::load_github_token()
+    crate::megacode_base::auth::copilot::load_github_token()
         .ok()
         .map(|_| {
             (

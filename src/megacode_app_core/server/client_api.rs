@@ -1,7 +1,7 @@
 use super::frame_reader::{FrameRead, FrameReader};
 use super::{connect_socket, debug_socket_path, socket_path};
-use crate::alphacode_app_core::protocol::{HistoryMessage, Request, ServerEvent, TranscriptMode};
-use crate::alphacode_app_core::transport::{ReadHalf, WriteHalf};
+use crate::megacode_app_core::protocol::{HistoryMessage, Request, ServerEvent, TranscriptMode};
+use crate::megacode_app_core::transport::{ReadHalf, WriteHalf};
 use anyhow::Result;
 use std::path::PathBuf;
 use tokio::io::{AsyncWriteExt, BufReader};
@@ -331,7 +331,7 @@ impl Client {
 
     /// Request a graceful, conditional reload: when `force` is false the server
     /// only reloads if it has a strictly-newer reload candidate binary. Used by
-    /// `alphacode server reload` so an upgrade is picked up without risking a
+    /// `megacode server reload` so an upgrade is picked up without risking a
     /// downgrade. Returns the request id so callers can correlate events.
     pub async fn reload_with_force(&mut self, force: bool) -> Result<u64> {
         let id = self.next_id;

@@ -2,7 +2,7 @@ use std::collections::{HashMap, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
-use crate::alphacode_task_types::goal_contract::{ContractPhase, GoalContract};
+use crate::megacode_task_types::goal_contract::{ContractPhase, GoalContract};
 
 /// Tracks per-phase call counts and wall-clock time for checkpoint reminders.
 /// Also tracks consecutive failures per tool for the auxiliary-tool stop-loss.
@@ -50,7 +50,7 @@ impl BudgetEnforcer {
 
     /// Record a tool call and flag checkpoints or degraded report-phase tools.
     pub fn record_call(&mut self, tool_name: &str, contract: &GoalContract) -> BudgetVerdict {
-        let tool_name = crate::alphacode_tool_types::resolve_tool_name(tool_name);
+        let tool_name = crate::megacode_tool_types::resolve_tool_name(tool_name);
         self.transition_phase(contract.phase);
         self.total_calls = self.total_calls.saturating_add(1);
         self.phase_calls = self.phase_calls.saturating_add(1);
@@ -102,7 +102,7 @@ impl BudgetEnforcer {
 
     /// Record a tool call result (success or failure).
     pub fn record_result(&mut self, tool_name: &str, success: bool) {
-        let tool_name = crate::alphacode_tool_types::resolve_tool_name(tool_name);
+        let tool_name = crate::megacode_tool_types::resolve_tool_name(tool_name);
         if success {
             self.consecutive_failures.insert(tool_name.to_string(), 0);
             // A tool that has recovered is not degraded. Without this removal a
@@ -133,7 +133,7 @@ impl BudgetEnforcer {
 
     fn call_fingerprint(tool_name: &str, input: &serde_json::Value) -> u64 {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        crate::alphacode_tool_types::resolve_tool_name(tool_name).hash(&mut hasher);
+        crate::megacode_tool_types::resolve_tool_name(tool_name).hash(&mut hasher);
         input.hash(&mut hasher);
         hasher.finish()
     }
@@ -161,7 +161,7 @@ impl BudgetEnforcer {
             self.recent_failures.pop_front();
         }
         let mut message = crate::tool::agent_facing_error(
-            crate::alphacode_tool_types::resolve_tool_name(tool_name),
+            crate::megacode_tool_types::resolve_tool_name(tool_name),
             error,
         );
         if count >= 2 {
@@ -222,13 +222,13 @@ impl BudgetEnforcer {
     fn budget_for_phase(
         &self,
         contract: &GoalContract,
-    ) -> crate::alphacode_task_types::goal_contract::Budget {
+    ) -> crate::megacode_task_types::goal_contract::Budget {
         let budgets = &contract.budgets;
         match contract.phase {
             ContractPhase::Recon => budgets.recon.clone(),
             ContractPhase::Execute => budgets.execute.clone(),
             ContractPhase::Verify => budgets.verify.clone(),
-            ContractPhase::Report => crate::alphacode_task_types::goal_contract::Budget {
+            ContractPhase::Report => crate::megacode_task_types::goal_contract::Budget {
                 max_calls: 3,
                 max_seconds: 60,
             },
@@ -268,7 +268,7 @@ impl BudgetEnforcer {
     /// Get consecutive failures for a tool.
     #[allow(dead_code)]
     pub fn consecutive_failures(&self, tool_name: &str) -> u32 {
-        let tool_name = crate::alphacode_tool_types::resolve_tool_name(tool_name);
+        let tool_name = crate::megacode_tool_types::resolve_tool_name(tool_name);
         self.consecutive_failures
             .get(tool_name)
             .copied()
@@ -279,7 +279,7 @@ impl BudgetEnforcer {
     #[allow(dead_code)]
     pub fn is_degraded(&self, tool_name: &str) -> bool {
         self.degraded_tools
-            .contains_key(crate::alphacode_tool_types::resolve_tool_name(tool_name))
+            .contains_key(crate::megacode_tool_types::resolve_tool_name(tool_name))
     }
 
     /// Get all degraded tools.
@@ -310,7 +310,7 @@ impl BudgetVerdict {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_task_types::goal_contract::*;
+    use crate::megacode_task_types::goal_contract::*;
 
     fn make_contract(phase: ContractPhase) -> GoalContract {
         GoalContract {

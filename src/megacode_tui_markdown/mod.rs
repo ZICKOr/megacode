@@ -10,7 +10,7 @@ use syntect::parsing::SyntaxSet;
 use unicode_width::UnicodeWidthStr;
 
 #[cfg(feature = "mermaid-renderer")]
-use crate::alphacode_tui_mermaid as mermaid;
+use crate::megacode_tui_mermaid as mermaid;
 
 #[cfg(not(feature = "mermaid-renderer"))]
 #[path = "markdown_mermaid_fallback.rs"]
@@ -135,22 +135,22 @@ pub use render_support::extract_copy_targets_from_rendered_lines;
 
 /// Reasoning-line markdown formatters and the zero-width sentinel they use.
 ///
-/// These pure-string helpers were moved to `alphacode-render-core` so the
+/// These pure-string helpers were moved to `megacode-render-core` so the
 /// foundation/streaming layer can format reasoning without depending on any
-/// `alphacode-tui-*` crate. Re-exported here so existing
-/// `crate::alphacode_tui_markdown::{reasoning_line_markup, reasoning_partial_markup,
+/// `megacode-tui-*` crate. Re-exported here so existing
+/// `crate::megacode_tui_markdown::{reasoning_line_markup, reasoning_partial_markup,
 /// REASONING_SENTINEL}` paths keep working.
-pub use crate::alphacode_render_core::{
+pub use crate::megacode_render_core::{
     REASONING_SENTINEL, reasoning_line_markup, reasoning_partial_markup,
 };
 
 /// One-line collapsed reasoning summary markup (e.g. `▸ thought (3 lines)`).
 ///
-/// Moved to `alphacode-render-core` (pure/backend-neutral) so the foundation/
-/// streaming layer can format it without depending on any `alphacode-tui-*` crate.
+/// Moved to `megacode-render-core` (pure/backend-neutral) so the foundation/
+/// streaming layer can format it without depending on any `megacode-tui-*` crate.
 /// Re-exported here so the existing
-/// `crate::alphacode_tui_markdown::reasoning_summary_line_markup` path keeps working.
-pub use crate::alphacode_render_core::reasoning_summary_line_markup;
+/// `crate::megacode_tui_markdown::reasoning_summary_line_markup` path keeps working.
+pub use crate::megacode_render_core::reasoning_summary_line_markup;
 
 use render_support::{
     highlight_code_cached, line_plain_text, placeholder_code_block, ranges_overlap,
@@ -484,7 +484,7 @@ fn rendered_rule_width(max_width: Option<usize>) -> usize {
 // Modern markdown color palette — high contrast, clear hierarchy.
 // Each color is chosen for maximum readability on dark backgrounds
 // and consistent visual weight across the rendering pipeline.
-use crate::alphacode_tui_workspace::color_support::rgb;
+use crate::megacode_tui_workspace::color_support::rgb;
 
 const MATH_FOREGROUND: (u8, u8, u8) = (100, 185, 255);
 
@@ -997,7 +997,7 @@ fn count_unescaped_double_dollar(line: &str) -> usize {
 
 fn math_inline_span(math: &str) -> Span<'static> {
     Span::styled(
-        crate::alphacode_render_core::render_inline_latex(math),
+        crate::megacode_render_core::render_inline_latex(math),
         Style::default().fg(math_inline_fg()),
     )
 }
@@ -1020,7 +1020,7 @@ fn math_display_lines(math: &str) -> Vec<Line<'static>> {
         ))
         .left_aligned(),
     );
-    for line in crate::alphacode_render_core::render_display_latex(math) {
+    for line in crate::megacode_render_core::render_display_latex(math) {
         out.push(
             Line::from(vec![
                 Span::styled("│ ", dim),

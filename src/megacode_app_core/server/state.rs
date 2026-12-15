@@ -1,10 +1,10 @@
-use crate::alphacode_agent_runtime::{
+use crate::megacode_agent_runtime::{
     InterruptSignal, SoftInterruptMessage, SoftInterruptQueue, SoftInterruptSource,
 };
-use crate::alphacode_app_core::bus::FileOp;
-use crate::alphacode_app_core::plan::VersionedPlan;
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_swarm_core::{SwarmLifecycleStatus, SwarmMemberRecord, SwarmRole};
+use crate::megacode_app_core::bus::FileOp;
+use crate::megacode_app_core::plan::VersionedPlan;
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_swarm_core::{SwarmLifecycleStatus, SwarmMemberRecord, SwarmRole};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

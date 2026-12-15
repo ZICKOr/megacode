@@ -9,10 +9,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-use crate::alphacode_app_core::bugbounty_error::{BountyError, RetryClass, classify_retry};
-use crate::alphacode_security_core::coverage::{self, CoverageDashboard, CoverageTracker};
-use crate::alphacode_security_core::proof::{HttpExchange, ProofObject, ProofVerdict};
-use crate::alphacode_security_core::{
+use crate::megacode_app_core::bugbounty_error::{BountyError, RetryClass, classify_retry};
+use crate::megacode_security_core::coverage::{self, CoverageDashboard, CoverageTracker};
+use crate::megacode_security_core::proof::{HttpExchange, ProofObject, ProofVerdict};
+use crate::megacode_security_core::{
     EvidenceType, Hypothesis, HypothesisEvidence, HypothesisSet, VulnerabilityClass,
     control_ledger::{CanaryGate, CanaryVerdict, ControlLedger, ControlOutcome, ControlRecord},
     effort_planner::{self, EffortPlan, EvidencedHypothesis},
@@ -519,7 +519,7 @@ pub struct VerifiedFinding {
 pub struct BugBountyOrchestrator {
     /// Shared asset, evidence and hypothesis state, retained across resume.
     pub intelligence:
-        Arc<RwLock<crate::alphacode_security_core::investigation::InvestigationIntelligence>>,
+        Arc<RwLock<crate::megacode_security_core::investigation::InvestigationIntelligence>>,
     /// The target domain or URL
     pub target: String,
     /// Durable experiment outcomes prevent replaying a dead end on unchanged evidence.
@@ -527,11 +527,11 @@ pub struct BugBountyOrchestrator {
         RwLock<
             std::collections::BTreeMap<
                 String,
-                crate::alphacode_security_core::hunt_strategy::HypothesisTrial,
+                crate::megacode_security_core::hunt_strategy::HypothesisTrial,
             >,
         >,
     >,
-    pub program_rules: Arc<RwLock<crate::alphacode_security_core::hunt_strategy::ProgramRules>>,
+    pub program_rules: Arc<RwLock<crate::megacode_security_core::hunt_strategy::ProgramRules>>,
     /// Current phase
     pub current_phase: Arc<RwLock<BountyPhase>>,
     /// All tasks in the workflow
@@ -584,7 +584,7 @@ pub struct BugBountyOrchestrator {
     /// them, so task order never changed in response to what a hunt
     /// actually found. `adapt_pending_priorities` consumes this map.
     pub tool_outcomes:
-        Arc<RwLock<HashMap<String, crate::alphacode_security_core::ActionOutcomeStats>>>,
+        Arc<RwLock<HashMap<String, crate::megacode_security_core::ActionOutcomeStats>>>,
     /// The adaptive decision cycle: fed by `record_task_outcomes` with
     /// every wave's per-task outcome, so its action ranking, stopping
     /// judgement and trajectory reflect what the hunt actually did —
@@ -592,12 +592,12 @@ pub struct BugBountyOrchestrator {
     /// persisted on `--resume` (the same pre-existing gap as
     /// `tool_outcomes`): a resumed run rebuilds it from an empty
     /// history. `cycle_snapshot` exposes its state for reports.
-    pub cycle: Arc<RwLock<crate::alphacode_security_core::AdaptiveCycle>>,
+    pub cycle: Arc<RwLock<crate::megacode_security_core::AdaptiveCycle>>,
     /// The priority each task had when first observed, captured before
     /// any adaptation. Adaptations are always recomputed from this base
     /// so repeated waves cannot compound drift.
     base_priorities: Arc<RwLock<HashMap<String, u32>>>,
-    task_pool: Arc<crate::alphacode_security_core::probe_runtime::ProbePool>,
+    task_pool: Arc<crate::megacode_security_core::probe_runtime::ProbePool>,
 }
 
 /// Lifecycle mirror rows for the hypothesis set: (class, surface, blocker)
@@ -632,11 +632,9 @@ impl BugBountyOrchestrator {
             gap_audit: Arc::new(RwLock::new(GapAudit::new())),
             tool_outcomes: Arc::new(RwLock::new(HashMap::new())),
             base_priorities: Arc::new(RwLock::new(HashMap::new())),
-            task_pool: Arc::new(
-                crate::alphacode_security_core::probe_runtime::ProbePool::default(),
-            ),
+            task_pool: Arc::new(crate::megacode_security_core::probe_runtime::ProbePool::default()),
             cycle: Arc::new(RwLock::new(
-                crate::alphacode_security_core::AdaptiveCycle::new(target),
+                crate::megacode_security_core::AdaptiveCycle::new(target),
             )),
         }
     }
@@ -995,8 +993,8 @@ impl BugBountyOrchestrator {
     /// working alternatives when the preferred tool is missing.
     /// Results are cached to avoid repeated `which` calls.
     pub async fn resolve_tool(&self, tool: &str) -> String {
-        use crate::alphacode_app_core::bugbounty_doctor::ToolStatus;
-        use crate::alphacode_app_core::bugbounty_doctor::which;
+        use crate::megacode_app_core::bugbounty_doctor::ToolStatus;
+        use crate::megacode_app_core::bugbounty_doctor::which;
 
         // Check cache first
         {
@@ -1046,7 +1044,7 @@ impl BugBountyOrchestrator {
     /// `install_all` constrains resolution to `TOOL_SPECS` and reports anything
     /// unrecognised as [`InstallOutcome::Skipped`] rather than dropping it.
     pub async fn ensure_tools_installed(&self) {
-        use crate::alphacode_app_core::bugbounty_install::install_all;
+        use crate::megacode_app_core::bugbounty_install::install_all;
 
         // Get list of tools used by tasks
         let tools: HashSet<String> = {
@@ -1062,24 +1060,24 @@ impl BugBountyOrchestrator {
         let mut any_installed = false;
         for (tool, outcome) in install_all(&requested).await {
             match outcome {
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::AlreadyPresent { .. } => {}
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::Installed { .. } => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::AlreadyPresent { .. } => {}
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::Installed { .. } => {
                         tracing::info!("Auto-installed tool: {}", tool);
                         any_installed = true;
                     }
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::InstalledButNotOnPath { hint, .. } => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::InstalledButNotOnPath { hint, .. } => {
                         tracing::warn!("Tool {} installed but not on PATH: {}", tool, hint);
                     }
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::Failed { output } => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::Failed { output } => {
                         tracing::warn!("Failed to install tool {}: {}", tool, output);
                     }
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::MissingPrerequisite { needed, hint } => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::MissingPrerequisite { needed, hint } => {
                         tracing::warn!("Cannot install tool {}: missing prerequisite {}, {}", tool, needed, hint);
                     }
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::Skipped { reason } => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::Skipped { reason } => {
                         tracing::debug!("Skipped installing tool {}: {}", tool, reason);
                     }
-                    crate::alphacode_app_core::bugbounty_install::InstallOutcome::TimedOut => {
+                    crate::megacode_app_core::bugbounty_install::InstallOutcome::TimedOut => {
                         tracing::warn!("Timed out installing tool: {}", tool);
                     }
             }
@@ -1685,7 +1683,7 @@ impl BugBountyOrchestrator {
                         }
                         self.record_vulnerability(
                             format!("{tool}:{digest}"),
-                            crate::alphacode_core::util::truncate_str(line, 300).to_string(),
+                            crate::megacode_core::util::truncate_str(line, 300).to_string(),
                         )
                         .await;
                     }
@@ -1963,7 +1961,7 @@ impl BugBountyOrchestrator {
             // An exhausted scanner queue cannot silently close unresolved
             // investigations. Preserve an explicit disposition for the operator.
             {
-                use crate::alphacode_security_core::investigation::InvestigationStatus;
+                use crate::megacode_security_core::investigation::InvestigationStatus;
                 let intelligence = self.intelligence.read().await;
                 let mut has_blocked = false;
                 for lead in intelligence.leads().values() {
@@ -2285,7 +2283,7 @@ impl BugBountyOrchestrator {
     /// Snapshot of per-tool outcome stats (for reports and tests).
     pub async fn tool_outcomes_snapshot(
         &self,
-    ) -> HashMap<String, crate::alphacode_security_core::ActionOutcomeStats> {
+    ) -> HashMap<String, crate::megacode_security_core::ActionOutcomeStats> {
         self.tool_outcomes.read().await.clone()
     }
 
@@ -2294,7 +2292,7 @@ impl BugBountyOrchestrator {
     /// an outcome for. The cycle is fed by `record_task_outcomes`
     /// every wave; this is how its ranking and stopping judgement
     /// become observable instead of running on an empty history.
-    pub async fn cycle_snapshot(&self) -> crate::alphacode_security_core::AdaptiveSnapshot {
+    pub async fn cycle_snapshot(&self) -> crate::megacode_security_core::AdaptiveSnapshot {
         self.cycle.read().await.snapshot()
     }
 
@@ -2938,7 +2936,7 @@ mod tests {
 
     #[tokio::test]
     async fn replan_from_gaps_pulls_matching_task_earlier() {
-        use crate::alphacode_security_core::effort_planner::{
+        use crate::megacode_security_core::effort_planner::{
             ImpactTier, OracleStrength, StateDepth,
         };
         let orch = BugBountyOrchestrator::new("owned.example");
@@ -3508,7 +3506,7 @@ mod tests {
 
     // --- evidence gate + stopping -----------------------------------------
 
-    use crate::alphacode_security_core::proof::{BaselineComparison, ProofStep};
+    use crate::megacode_security_core::proof::{BaselineComparison, ProofStep};
 
     fn exchange(method: &str, url: &str, status: u16, body: &str) -> HttpExchange {
         HttpExchange {
@@ -3535,7 +3533,7 @@ mod tests {
             expected_behavior: "400 bad request".into(),
             observed_behavior: "500 with a SQL syntax error".into(),
             effect: Some(
-                crate::alphacode_security_core::proof::ProofEffect::BodyMarker {
+                crate::megacode_security_core::proof::ProofEffect::BodyMarker {
                     marker: "SQL syntax error".into(),
                 },
             ),
@@ -3947,7 +3945,7 @@ mod tests {
 
     #[tokio::test]
     async fn typed_errors_decide_retries_without_string_matching() {
-        use crate::alphacode_app_core::bugbounty_error::BountyError;
+        use crate::megacode_app_core::bugbounty_error::BountyError;
         let orchestrator = BugBountyOrchestrator::new("example.com");
         orchestrator.initialize().await.unwrap();
         let task_id = {
@@ -4227,7 +4225,7 @@ mod tests {
         let orchestrator = BugBountyOrchestrator::new("example.com");
         // A proof with no observed exchanges cannot verify: the gate is
         // fail-closed, and the failed verdict still counts as an outcome.
-        let proof = crate::alphacode_security_core::ProofObject::new("f1");
+        let proof = crate::megacode_security_core::ProofObject::new("f1");
         let verdict = orchestrator.record_verified_finding("f1", proof).await;
         assert!(!verdict.verified);
         assert_eq!(orchestrator.verified_finding_count().await, 0);

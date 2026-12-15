@@ -1,7 +1,7 @@
 //! Local Copilot usage tracking
 //!
 //! Tracks request counts and token usage locally since GitHub Copilot
-//! doesn't expose a usage API. Data persists to ~/.alphacode/copilot_usage.json.
+//! doesn't expose a usage API. Data persists to ~/.megacode/copilot_usage.json.
 
 use chrono::{Datelike, Utc};
 use std::path::PathBuf;
@@ -10,12 +10,12 @@ use std::sync::Mutex;
 static TRACKER: Mutex<Option<CopilotUsageTracker>> = Mutex::new(None);
 
 fn usage_path() -> PathBuf {
-    crate::storage::alphacode_dir()
-        .unwrap_or_else(|_| PathBuf::from(".").join(".alphacode"))
+    crate::storage::megacode_dir()
+        .unwrap_or_else(|_| PathBuf::from(".").join(".megacode"))
         .join("copilot_usage.json")
 }
 
-pub use crate::alphacode_usage_types::{AllTimeUsage, CopilotUsageTracker, DayUsage, MonthUsage};
+pub use crate::megacode_usage_types::{AllTimeUsage, CopilotUsageTracker, DayUsage, MonthUsage};
 
 fn roll_if_needed(tracker: &mut CopilotUsageTracker) {
     let now = Utc::now();
@@ -118,7 +118,7 @@ mod tests {
     impl EnvVarGuard {
         fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
             let prev = std::env::var_os(key);
-            crate::alphacode_core::env::set_var(key, value);
+            crate::megacode_core::env::set_var(key, value);
             Self { key, prev }
         }
     }
@@ -126,9 +126,9 @@ mod tests {
     impl Drop for EnvVarGuard {
         fn drop(&mut self) {
             if let Some(prev) = &self.prev {
-                crate::alphacode_core::env::set_var(self.key, prev);
+                crate::megacode_core::env::set_var(self.key, prev);
             } else {
-                crate::alphacode_core::env::remove_var(self.key);
+                crate::megacode_core::env::remove_var(self.key);
             }
         }
     }
@@ -140,21 +140,21 @@ mod tests {
     }
 
     #[test]
-    fn usage_path_respects_alphacode_home() {
+    fn usage_path_respects_megacode_home() {
         let _env_lock = lock_env();
         clear_tracker();
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+        let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
 
         assert_eq!(usage_path(), temp.path().join("copilot_usage.json"));
     }
 
     #[test]
-    fn save_and_load_roundtrip_under_alphacode_home() {
+    fn save_and_load_roundtrip_under_megacode_home() {
         let _env_lock = lock_env();
         clear_tracker();
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path().as_os_str());
+        let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path().as_os_str());
 
         let tracker = CopilotUsageTracker {
             today: DayUsage {

@@ -23,8 +23,8 @@
 //!   events, and only the history shape carries the `reply_to_message_id`
 //!   discriminator that separates a genuine reply from proactive pushes.
 
-use crate::alphacode_muse::auth;
-use crate::alphacode_muse::proto::{
+use crate::megacode_muse::auth;
+use crate::megacode_muse::proto::{
     ApplicationRequest, BodyChunk, Header, NoiseTransportFrame, ServiceFrame, ServiceRequest,
     ServiceResponse,
 };
@@ -589,7 +589,7 @@ impl MuseGateway {
             let events = match tokio::time::timeout(remaining, self.history(session_id, 20)).await {
                 Ok(Ok(events)) => events,
                 Ok(Err(error)) => {
-                    crate::alphacode_logging::warn(&format!("Muse history poll failed: {error}"));
+                    crate::megacode_logging::warn(&format!("Muse history poll failed: {error}"));
                     tokio::time::sleep(
                         poll.min(deadline.saturating_duration_since(Instant::now())),
                     )
@@ -1112,8 +1112,8 @@ async fn next_binary(
 /// alternative for this client handshake — so it cannot be moved into an
 /// `Authorization` header without breaking the connection. This mirrors,
 /// in reverse, the local gateway's `refuse_query_token_source` policy
-/// (`alphacode_base::gateway::auth`): alphacode's *own* gateway refuses
-/// query-string tokens because it controls that protocol; here alphacode
+/// (`megacode_base::gateway::auth`): megacode's *own* gateway refuses
+/// query-string tokens because it controls that protocol; here megacode
 /// is the client of someone else's protocol and must follow it.
 ///
 /// Mitigations: the token is a short-lived, per-connection hatch token

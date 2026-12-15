@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_tui_style::palette::{Role, role_color};
-use crate::alphacode_tui_tool_display::truncate_head_display;
+use crate::megacode_tui_style::palette::{Role, role_color};
+use crate::megacode_tui_tool_display::truncate_head_display;
 use ratatui::widgets::{Block, BorderType, Borders};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -90,12 +90,12 @@ fn api_method_display(raw: &str) -> String {
     if let crate::provider::ModelRouteApiMethod::OpenAiCompatible {
         profile_id: Some(id),
     } = &method
-        && crate::alphacode_provider_metadata::openai_compatible_profiles()
+        && crate::megacode_provider_metadata::openai_compatible_profiles()
             .iter()
             .any(|profile| {
                 profile.id == id
                     && !profile.requires_api_key
-                    && crate::alphacode_provider_metadata::openai_compat_base_is_local(
+                    && crate::megacode_provider_metadata::openai_compat_base_is_local(
                         profile.api_base,
                     )
             })
@@ -116,7 +116,7 @@ fn route_provider_display(provider: &str, api_method: &str) -> String {
     }
 }
 
-fn picker_entry_display_name(entry: &crate::alphacode_tui::tui::PickerEntry) -> String {
+fn picker_entry_display_name(entry: &crate::megacode_tui::tui::PickerEntry) -> String {
     let base = picker_entry_pretty_name(entry);
     let default_marker = if entry.is_default { " default" } else { "" };
     let is_new = entry
@@ -156,11 +156,11 @@ fn picker_entry_display_name(entry: &crate::alphacode_tui::tui::PickerEntry) -> 
 /// prettify only the well-known families so unfamiliar or namespaced ids
 /// (OpenRouter `vendor/model`, local profiles) keep their exact spelling and
 /// stay copy-pasteable. Effort suffixes such as ` (high)` are preserved.
-fn picker_entry_pretty_name(entry: &crate::alphacode_tui::tui::PickerEntry) -> String {
+fn picker_entry_pretty_name(entry: &crate::megacode_tui::tui::PickerEntry) -> String {
     if !matches!(
         entry.action,
-        crate::alphacode_tui::tui::PickerAction::Model
-            | crate::alphacode_tui::tui::PickerAction::AgentModelChoice { .. }
+        crate::megacode_tui::tui::PickerAction::Model
+            | crate::megacode_tui::tui::PickerAction::AgentModelChoice { .. }
     ) {
         return entry.name.clone();
     }
@@ -171,7 +171,7 @@ fn picker_entry_pretty_name(entry: &crate::alphacode_tui::tui::PickerEntry) -> S
         },
         None => (entry.name.as_str(), String::new()),
     };
-    match crate::alphacode_tui::tui::app::helpers::model_names::pretty_known_model_family(base) {
+    match crate::megacode_tui::tui::app::helpers::model_names::pretty_known_model_family(base) {
         Some(pretty) => format!("{pretty}{suffix}"),
         None => entry.name.clone(),
     }
@@ -179,8 +179,8 @@ fn picker_entry_pretty_name(entry: &crate::alphacode_tui::tui::PickerEntry) -> S
 
 /// Determine the visual tier for a picker entry
 fn picker_entry_tier(
-    entry: &crate::alphacode_tui::tui::PickerEntry,
-    route: Option<&crate::alphacode_tui::tui::PickerOption>,
+    entry: &crate::megacode_tui::tui::PickerEntry,
+    route: Option<&crate::megacode_tui::tui::PickerOption>,
 ) -> ModelPickerTier {
     if route.is_some_and(|r| !r.available) {
         return ModelPickerTier::Unavailable;
@@ -208,8 +208,8 @@ fn picker_entry_tier(
 }
 
 fn picker_row_marker(
-    entry: &crate::alphacode_tui::tui::PickerEntry,
-    route: Option<&crate::alphacode_tui::tui::PickerOption>,
+    entry: &crate::megacode_tui::tui::PickerEntry,
+    route: Option<&crate::megacode_tui::tui::PickerOption>,
     is_row_selected: bool,
 ) -> &'static str {
     let tier = picker_entry_tier(entry, route);
@@ -227,6 +227,8 @@ fn picker_row_marker(
         "⚠"
     } else if is_row_selected {
         "▸"
+    } else if route.is_none() && tier == ModelPickerTier::Standard {
+        "·"
     } else {
         tier.icon()
     }
@@ -260,10 +262,10 @@ fn route_detail_is_limited(detail: &str) -> bool {
 }
 
 fn selected_route_notice_text(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
-    route: Option<&crate::alphacode_tui::tui::PickerOption>,
+    picker: &crate::megacode_tui::tui::InlineInteractiveState,
+    route: Option<&crate::megacode_tui::tui::PickerOption>,
 ) -> Option<(String, bool)> {
-    if picker.kind != crate::alphacode_tui::tui::PickerKind::Model {
+    if picker.kind != crate::megacode_tui::tui::PickerKind::Model {
         return None;
     }
     // Phase 1a: read precomputed fields instead of re-parsing route.detail.
@@ -273,29 +275,29 @@ fn selected_route_notice_text(
         super::super::precompute_route_detail(&route.detail, !route.available);
     let detail = detail?;
     match severity {
-        crate::alphacode_tui::tui::RouteDetailSeverity::Unavailable => {
+        crate::megacode_tui::tui::RouteDetailSeverity::Unavailable => {
             Some((format!("× {}", detail), true))
         }
-        crate::alphacode_tui::tui::RouteDetailSeverity::Warn => {
+        crate::megacode_tui::tui::RouteDetailSeverity::Warn => {
             Some((format!("⚠ {}", detail), true))
         }
-        crate::alphacode_tui::tui::RouteDetailSeverity::Info => {
+        crate::megacode_tui::tui::RouteDetailSeverity::Info => {
             Some((format!("ⓘ {}", detail), false))
         }
-        crate::alphacode_tui::tui::RouteDetailSeverity::None => None,
+        crate::megacode_tui::tui::RouteDetailSeverity::None => None,
     }
 }
 
 fn model_picker_top_hint(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
+    picker: &crate::megacode_tui::tui::InlineInteractiveState,
     width: u16,
 ) -> Option<&'static str> {
-    let is_swarm_agent_model_picker = picker.kind == crate::alphacode_tui::tui::PickerKind::Model
+    let is_swarm_agent_model_picker = picker.kind == crate::megacode_tui::tui::PickerKind::Model
         && picker.entries.iter().any(|entry| {
             matches!(
                 entry.action,
-                crate::alphacode_tui::tui::PickerAction::AgentModelChoice {
-                    target: crate::alphacode_tui::tui::AgentModelTarget::Swarm,
+                crate::megacode_tui::tui::PickerAction::AgentModelChoice {
+                    target: crate::megacode_tui::tui::AgentModelTarget::Swarm,
                     ..
                 }
             )
@@ -309,11 +311,11 @@ fn model_picker_top_hint(
     // The favorite/default hotkeys now work in both the focused picker and the
     // as-you-type preview, so the hint is shown whenever this is a runtime model
     // picker (i.e. it has selectable model rows).
-    let is_runtime_model_picker = picker.kind == crate::alphacode_tui::tui::PickerKind::Model
+    let is_runtime_model_picker = picker.kind == crate::megacode_tui::tui::PickerKind::Model
         && picker
             .entries
             .iter()
-            .any(|entry| matches!(entry.action, crate::alphacode_tui::tui::PickerAction::Model));
+            .any(|entry| matches!(entry.action, crate::megacode_tui::tui::PickerAction::Model));
     if is_runtime_model_picker {
         Some(match width {
             78.. => {
@@ -328,7 +330,7 @@ fn model_picker_top_hint(
 }
 
 fn account_picker_shows_provider_badge(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
+    picker: &crate::megacode_tui::tui::InlineInteractiveState,
 ) -> bool {
     let mut providers: Vec<&str> = Vec::new();
     for &fi in &picker.filtered {
@@ -351,7 +353,7 @@ fn account_picker_shows_provider_badge(
 }
 
 fn account_picker_entry_title(
-    entry: &crate::alphacode_tui::tui::PickerEntry,
+    entry: &crate::megacode_tui::tui::PickerEntry,
     show_provider_badge: bool,
 ) -> String {
     let display_name = picker_entry_display_name(entry);
@@ -362,14 +364,14 @@ fn account_picker_entry_title(
 }
 
 fn account_inline_interactive_state_label(
-    entry: &crate::alphacode_tui::tui::PickerEntry,
+    entry: &crate::megacode_tui::tui::PickerEntry,
 ) -> &'static str {
     entry.account_state_label().unwrap_or("-")
 }
 
 const PICKER_MARKER_WIDTH: usize = 3;
 
-fn picker_provider_label(entry: &crate::alphacode_tui::tui::PickerEntry, column: usize) -> String {
+fn picker_provider_label(entry: &crate::megacode_tui::tui::PickerEntry, column: usize) -> String {
     let provider = entry
         .active_option()
         .map(|route| route_provider_display(&route.provider, &route.api_method))
@@ -382,7 +384,7 @@ fn picker_provider_label(entry: &crate::alphacode_tui::tui::PickerEntry, column:
 }
 
 fn picker_column_widths(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
+    picker: &crate::megacode_tui::tui::InlineInteractiveState,
     max_width: usize,
 ) -> [usize; 3] {
     let is_preview = picker.preview;
@@ -425,7 +427,7 @@ fn picker_column_widths(
     max_model_len += usize::from(is_preview);
     let mut provider_width = max_provider_len + 1;
     let mut via_width = max_via_len + 1;
-    let model_cap = if picker.kind == crate::alphacode_tui::tui::PickerKind::Model {
+    let model_cap = if picker.kind == crate::megacode_tui::tui::PickerKind::Model {
         max_width
     } else if is_preview {
         42
@@ -457,7 +459,7 @@ fn picker_column_widths(
 
 #[cfg(test)]
 fn picker_render_width(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
+    picker: &crate::megacode_tui::tui::InlineInteractiveState,
     max_width: usize,
 ) -> usize {
     PICKER_MARKER_WIDTH
@@ -508,9 +510,7 @@ fn picker_cell(text: &str, query: &str, width: usize, style: Style) -> Vec<Span<
     spans
 }
 
-fn picker_empty_message(
-    picker: &crate::alphacode_tui::tui::InlineInteractiveState,
-) -> &'static str {
+fn picker_empty_message(picker: &crate::megacode_tui::tui::InlineInteractiveState) -> &'static str {
     if picker.filter.is_empty() {
         "No entries"
     } else if picker.preview {
@@ -520,7 +520,7 @@ fn picker_empty_message(
     }
 }
 
-fn picker_empty_action(picker: &crate::alphacode_tui::tui::InlineInteractiveState) -> &'static str {
+fn picker_empty_action(picker: &crate::megacode_tui::tui::InlineInteractiveState) -> &'static str {
     if picker.preview || picker.filter.is_empty() {
         "Esc close"
     } else {
@@ -620,9 +620,9 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
     let col = picker.column;
     let is_preview = picker.preview;
     let is_account_picker = picker.uses_compact_navigation();
-    let is_usage_picker = picker.kind == crate::alphacode_tui::tui::PickerKind::Usage;
+    let is_usage_picker = picker.kind == crate::megacode_tui::tui::PickerKind::Usage;
 
-    let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+    let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
     let col_focus_style = Style::default().fg(accent_color()).bold().underlined();
     let col_dim_style = Style::default().fg(muted_text_color());
 
@@ -703,7 +703,7 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
         picker.preview_submit_hint().trim()
     } else if !picker.filter.is_empty() {
         "Enter · Esc clear"
-    } else if picker.kind != crate::alphacode_tui::tui::PickerKind::Model {
+    } else if picker.kind != crate::megacode_tui::tui::PickerKind::Model {
         picker.active_submit_hint().trim()
     } else if content_width >= 38 {
         "↑↓ move · ←→ routes · Enter · Esc"
@@ -840,7 +840,7 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
     };
     let end = (start + list_height).min(filtered_count);
 
-    let is_login_picker = picker.kind == crate::alphacode_tui::tui::PickerKind::Login;
+    let is_login_picker = picker.kind == crate::megacode_tui::tui::PickerKind::Login;
     let ready_green = rgb(80, 220, 120);
 
     for vi in start..end {
@@ -894,7 +894,7 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
             }
         } else if marker.trim_start() == "⚠" {
             Style::default().fg(rgb(240, 180, 80)).bold()
-        } else if picker.kind == crate::alphacode_tui::tui::PickerKind::Model {
+        } else if picker.kind == crate::megacode_tui::tui::PickerKind::Model {
             Style::default().fg(ready_green).bold()
         } else {
             Style::default().fg(tier_color)
@@ -905,14 +905,14 @@ pub(super) fn draw_inline_interactive(frame: &mut Frame, app: &dyn TuiState, are
         ));
         let display_name = picker_entry_display_name(entry);
         let account_action_color = match &entry.action {
-            crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Add { .. },
+            crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Add { .. },
             ) => Some(rgb(140, 220, 170)),
-            crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::Replace { .. },
+            crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::Replace { .. },
             ) => Some(rgb(240, 200, 120)),
-            crate::alphacode_tui::tui::PickerAction::Account(
-                crate::alphacode_tui::tui::AccountPickerAction::OpenCenter { .. },
+            crate::megacode_tui::tui::PickerAction::Account(
+                crate::megacode_tui::tui::AccountPickerAction::OpenCenter { .. },
             ) => Some(rgb(150, 190, 255)),
             _ => None,
         };
@@ -1061,7 +1061,7 @@ pub(super) fn draw_inline_interactive_v2(
     frame: &mut Frame,
     _app: &dyn TuiState,
     area: Rect,
-    state: &crate::alphacode_tui::tui::model_browser::ModelBrowserState,
+    state: &crate::megacode_tui::tui::model_browser::ModelBrowserState,
 ) {
     if area.height <= 2 || area.width <= 2 {
         return;
@@ -1086,7 +1086,7 @@ pub(super) fn draw_inline_interactive_v2(
 
     // Hint line.
     frame.render_widget(
-        Paragraph::new(crate::alphacode_tui::tui::model_browser_render::top_hint_line()),
+        Paragraph::new(crate::megacode_tui::tui::model_browser_render::top_hint_line()),
         chunks[0],
     );
 
@@ -1103,14 +1103,14 @@ pub(super) fn draw_inline_interactive_v2(
         ));
     let inner = block.inner(inner);
     frame.render_widget(block, chunks[1]);
-    crate::alphacode_tui::tui::model_browser_render::render_browser(
+    crate::megacode_tui::tui::model_browser_render::render_browser(
         state,
         inner,
         frame.buffer_mut(),
     );
 
     // Bottom status hint.
-    let bottom = crate::alphacode_tui::tui::model_browser_render::bottom_hint_line(state);
+    let bottom = crate::megacode_tui::tui::model_browser_render::bottom_hint_line(state);
     frame.render_widget(Paragraph::new(bottom), chunks[2]);
 
     // Suppress unused-import warnings in non-test builds where `width` is

@@ -11,8 +11,8 @@
 //! * The **pure** renderers ([`render_hyprland_block`], [`render_sway_block`])
 //!   turn resolved launch hotkeys into the exact bind lines we manage. Instead
 //!   of inlining shell one-liners (a quoting minefield across three different
-//!   config grammars), each bind simply executes a launch script alphacode writes
-//!   to `~/.alphacode/hotkey/`.
+//!   config grammars), each bind simply executes a launch script megacode writes
+//!   to `~/.megacode/hotkey/`.
 //! * [`splice_flat_managed_block`] replaces/creates the sentinel-delimited
 //!   managed region at file scope, leaving every other line untouched.
 //!
@@ -20,19 +20,19 @@
 //! idempotent and a user can hand-remove it cleanly:
 //!
 //! ```text
-//! # >>> alphacode launch hotkeys (managed) >>>
-//! bind = SUPER, semicolon, exec, '/home/u/.alphacode/hotkey/launch_alphacode_0_cmd_semicolon.sh'
-//! # <<< alphacode launch hotkeys (managed) <<<
+//! # >>> megacode launch hotkeys (managed) >>>
+//! bind = SUPER, semicolon, exec, '/home/u/.megacode/hotkey/launch_megacode_0_cmd_semicolon.sh'
+//! # <<< megacode launch hotkeys (managed) <<<
 //! ```
 
-use crate::alphacode_setup_hints::keymap::KeyChord;
+use crate::megacode_setup_hints::keymap::KeyChord;
 
 /// Opening sentinel for the managed region in `#`-commented configs.
-pub(crate) const HASH_BLOCK_BEGIN: &str = "# >>> alphacode launch hotkeys (managed) >>>";
+pub(crate) const HASH_BLOCK_BEGIN: &str = "# >>> megacode launch hotkeys (managed) >>>";
 /// Closing sentinel for the managed region in `#`-commented configs.
-pub(crate) const HASH_BLOCK_END: &str = "# <<< alphacode launch hotkeys (managed) <<<";
+pub(crate) const HASH_BLOCK_END: &str = "# <<< megacode launch hotkeys (managed) <<<";
 
-/// A Linux desktop environment / compositor alphacode can install launch hotkeys
+/// A Linux desktop environment / compositor megacode can install launch hotkeys
 /// into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LinuxCompositor {
@@ -141,7 +141,7 @@ pub(crate) struct ScriptBind {
     pub self_dev: bool,
 }
 
-/// Translate a canonical alphacode key token into an XKB keysym name (the
+/// Translate a canonical megacode key token into an XKB keysym name (the
 /// vocabulary Hyprland, sway, and i3 all accept). Returns `None` for tokens
 /// with no stable spelling.
 pub(crate) fn xkb_key_name(key: &str) -> Option<String> {
@@ -194,7 +194,7 @@ pub(crate) fn sh_single_quote(input: &str) -> String {
 }
 
 /// Render one Hyprland `bind` line, or `None` if the chord cannot be
-/// expressed. alphacode's `cmd` modifier maps to `SUPER`.
+/// expressed. megacode's `cmd` modifier maps to `SUPER`.
 ///
 /// Hyprland's `exec` dispatcher passes the remainder of the line to a shell,
 /// so the script path is single-quoted to survive spaces.
@@ -207,7 +207,7 @@ pub(crate) fn render_hyprland_bind_line(bind: &ScriptBind) -> Option<String> {
     ))
 }
 
-/// Hyprland modifier list (space-separated, e.g. `SUPER SHIFT`). alphacode `cmd`
+/// Hyprland modifier list (space-separated, e.g. `SUPER SHIFT`). megacode `cmd`
 /// maps to `SUPER`.
 fn hyprland_mods(chord: &KeyChord) -> String {
     let mut parts: Vec<&str> = Vec::new();
@@ -227,7 +227,7 @@ fn hyprland_mods(chord: &KeyChord) -> String {
 }
 
 /// Render one sway/i3 `bindsym` line, or `None` if the chord cannot be
-/// expressed. alphacode's `cmd` maps to `Mod4` (super) and `alt` to `Mod1`.
+/// expressed. megacode's `cmd` maps to `Mod4` (super) and `alt` to `Mod1`.
 ///
 /// i3 (and sway, which accepts the same grammar) treats `,` and `;` as command
 /// separators inside a bind, so the exec payload is a quoted script path with
@@ -266,7 +266,7 @@ pub(crate) fn render_flat_block(
     let mut lines: Vec<String> = Vec::new();
     for bind in binds {
         if let Some(line) = render_line(bind) {
-            lines.push(format!("# alphacode: {label}", label = bind.label));
+            lines.push(format!("# megacode: {label}", label = bind.label));
             lines.push(line);
         }
     }
@@ -296,7 +296,7 @@ pub(crate) fn render_sway_block(binds: &[ScriptBind]) -> Option<String> {
 
 /// Render one sxhkd chord + command stanza, or `None` if the chord cannot be
 /// expressed. sxhkd wants lowercase modifier names joined with ` + ` on one
-/// line and the command indented beneath. alphacode's `cmd` maps to `super`.
+/// line and the command indented beneath. megacode's `cmd` maps to `super`.
 pub(crate) fn render_sxhkd_stanza(bind: &ScriptBind) -> Option<String> {
     let key = xkb_key_name(&bind.chord.key)?;
     let mut parts: Vec<String> = Vec::new();
@@ -327,7 +327,7 @@ pub(crate) fn render_sxhkd_block(binds: &[ScriptBind]) -> Option<String> {
 }
 
 /// Map a chord onto GNOME's gsettings accelerator syntax, e.g.
-/// `<Super>semicolon` or `<Super><Shift>apostrophe`. alphacode's `cmd` maps to
+/// `<Super>semicolon` or `<Super><Shift>apostrophe`. megacode's `cmd` maps to
 /// `<Super>`. Returns `None` for keys with no XKB name.
 pub(crate) fn gnome_binding(chord: &KeyChord) -> Option<String> {
     let key = xkb_key_name(&chord.key)?;
@@ -348,11 +348,11 @@ pub(crate) fn gnome_binding(chord: &KeyChord) -> Option<String> {
     Some(out)
 }
 
-/// The dconf path for alphacode's Nth GNOME custom keybinding. Slot-stable so
+/// The dconf path for megacode's Nth GNOME custom keybinding. Slot-stable so
 /// re-installs overwrite rather than accumulate.
 pub(crate) fn gnome_keybinding_path(index: usize) -> String {
     format!(
-        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/alphacode-launch-{index}/"
+        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/megacode-launch-{index}/"
     )
 }
 
@@ -378,7 +378,7 @@ pub(crate) fn gnome_keybindings(binds: &[ScriptBind]) -> Vec<GnomeKeybinding> {
             let binding = gnome_binding(&bind.chord)?;
             Some(GnomeKeybinding {
                 path: String::new(), // filled below with a stable slot index
-                name: format!("alphacode: {}", bind.label),
+                name: format!("megacode: {}", bind.label),
                 command: bind.script.clone(),
                 binding,
             })
@@ -391,9 +391,9 @@ pub(crate) fn gnome_keybindings(binds: &[ScriptBind]) -> Vec<GnomeKeybinding> {
         .collect()
 }
 
-/// Merge alphacode's entries into an existing gsettings/dconf string-array value
+/// Merge megacode's entries into an existing gsettings/dconf string-array value
 /// (e.g. `['/a/', '/b/']` or `@as []`), preserving foreign entries and
-/// replacing any previous alphacode slots (matched on the `alphacode-launch-` marker).
+/// replacing any previous megacode slots (matched on the `megacode-launch-` marker).
 /// Used for GNOME keybinding paths and Cinnamon slot names alike. Pure string
 /// surgery on the GVariant text format so it is unit-testable without dconf.
 pub(crate) fn merge_gnome_keybinding_list(current: &str, ours: &[String]) -> String {
@@ -404,7 +404,7 @@ pub(crate) fn merge_gnome_keybinding_list(current: &str, ours: &[String]) -> Str
         let after = &rest[start + 1..];
         let Some(end) = after.find('\'') else { break };
         let entry = &after[..end];
-        if !entry.contains("alphacode-launch-") {
+        if !entry.contains("megacode-launch-") {
             entries.push(entry.to_string());
         }
         rest = &after[end + 1..];
@@ -414,9 +414,9 @@ pub(crate) fn merge_gnome_keybinding_list(current: &str, ours: &[String]) -> Str
     format!("[{}]", quoted.join(", "))
 }
 
-/// Stable dconf slot name for alphacode's Nth custom keybinding (Cinnamon/MATE).
+/// Stable dconf slot name for megacode's Nth custom keybinding (Cinnamon/MATE).
 pub(crate) fn dconf_slot_name(index: usize) -> String {
-    format!("alphacode-launch-{index}")
+    format!("megacode-launch-{index}")
 }
 
 /// One dconf-backed custom keybinding (GNOME/Cinnamon/MATE all share the
@@ -424,7 +424,7 @@ pub(crate) fn dconf_slot_name(index: usize) -> String {
 /// types).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DconfKeybinding {
-    /// Slot name, e.g. `alphacode-launch-0`.
+    /// Slot name, e.g. `megacode-launch-0`.
     pub slot: String,
     pub name: String,
     pub command: String,
@@ -441,7 +441,7 @@ pub(crate) fn dconf_keybindings(binds: &[ScriptBind]) -> Vec<DconfKeybinding> {
             let binding = gnome_binding(&bind.chord)?;
             Some(DconfKeybinding {
                 slot: String::new(),
-                name: format!("alphacode: {}", bind.label),
+                name: format!("megacode: {}", bind.label),
                 command: bind.script.clone(),
                 binding,
             })
@@ -456,7 +456,7 @@ pub(crate) fn dconf_keybindings(binds: &[ScriptBind]) -> Vec<DconfKeybinding> {
 
 /// Map a chord onto KDE's QKeySequence syntax, e.g. `Meta+;` or
 /// `Meta+Shift+'`. KDE uses literal punctuation characters, not XKB names.
-/// alphacode's `cmd` maps to `Meta` (the KDE name for Super).
+/// megacode's `cmd` maps to `Meta` (the KDE name for Super).
 pub(crate) fn kde_shortcut(chord: &KeyChord) -> Option<String> {
     let key: String = match chord.key.as_str() {
         k if k.len() == 1 => k.to_uppercase(),
@@ -502,9 +502,9 @@ pub(crate) fn kde_shortcut(chord: &KeyChord) -> Option<String> {
     Some(out)
 }
 
-/// Stable desktop-file name for alphacode's Nth KDE launch shortcut.
+/// Stable desktop-file name for megacode's Nth KDE launch shortcut.
 pub(crate) fn kde_desktop_file_name(index: usize) -> String {
-    format!("alphacode-launch-{index}.desktop")
+    format!("megacode-launch-{index}.desktop")
 }
 
 /// One KDE launch shortcut: a hidden desktop file plus its
@@ -530,7 +530,7 @@ pub(crate) fn kde_shortcuts(binds: &[ScriptBind]) -> Vec<KdeShortcut> {
         .map(|(index, (bind, shortcut))| KdeShortcut {
             desktop_file_name: kde_desktop_file_name(index),
             desktop_file_body: format!(
-                "[Desktop Entry]\nType=Application\nName=alphacode: {label}\nExec={script}\nNoDisplay=true\nStartupNotify=false\nX-KDE-GlobalAccel-CommandShortcut=true\n",
+                "[Desktop Entry]\nType=Application\nName=megacode: {label}\nExec={script}\nNoDisplay=true\nStartupNotify=false\nX-KDE-GlobalAccel-CommandShortcut=true\n",
                 label = bind.label,
                 script = bind.script,
             ),
@@ -539,8 +539,8 @@ pub(crate) fn kde_shortcuts(binds: &[ScriptBind]) -> Vec<KdeShortcut> {
         .collect()
 }
 
-/// Upsert `_launch=` entries for alphacode's services into `kglobalshortcutsrc`
-/// INI text: existing `[services][alphacode-launch-*.desktop]` sections are
+/// Upsert `_launch=` entries for megacode's services into `kglobalshortcutsrc`
+/// INI text: existing `[services][megacode-launch-*.desktop]` sections are
 /// replaced, other sections are preserved, and missing sections are appended.
 /// Pure so the INI surgery is unit-testable.
 pub(crate) fn upsert_kde_shortcut_sections(current: &str, shortcuts: &[KdeShortcut]) -> String {
@@ -548,7 +548,7 @@ pub(crate) fn upsert_kde_shortcut_sections(current: &str, shortcuts: &[KdeShortc
     let mut skipping = false;
     for line in current.lines() {
         if line.starts_with('[') {
-            skipping = line.starts_with("[services][alphacode-launch-");
+            skipping = line.starts_with("[services][megacode-launch-");
         }
         if !skipping {
             out.push(line.to_string());
@@ -623,8 +623,8 @@ fn find_flat_managed_region(config: &str) -> Option<(usize, usize)> {
     Some((line_start, line_end))
 }
 
-/// Build the shell command a launch script uses to open alphacode in the user's
-/// terminal, as a `argv`-quoted string (e.g. `'kitty' '/bin/alphacode' 'self-dev'`).
+/// Build the shell command a launch script uses to open megacode in the user's
+/// terminal, as a `argv`-quoted string (e.g. `'kitty' '/bin/megacode' 'self-dev'`).
 /// Terminals differ in how they accept a command to run.
 pub(crate) fn terminal_exec_command(
     terminal: &str,
@@ -804,7 +804,7 @@ mod tests {
         assert_eq!(kbs.len(), 2);
         assert_eq!(kbs[0].path, gnome_keybinding_path(0));
         assert_eq!(kbs[1].path, gnome_keybinding_path(1));
-        assert_eq!(kbs[0].name, "alphacode: home");
+        assert_eq!(kbs[0].name, "megacode: home");
         assert_eq!(kbs[1].binding, "<Super>bracketleft");
     }
 
@@ -820,7 +820,7 @@ mod tests {
             merge_gnome_keybinding_list("[]", &ours[..1]),
             format!("['{}']", ours[0])
         );
-        // Foreign entries stay; stale alphacode slots are dropped before re-adding.
+        // Foreign entries stay; stale megacode slots are dropped before re-adding.
         let current = format!(
             "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '{}', '{}']",
             gnome_keybinding_path(0),
@@ -828,9 +828,9 @@ mod tests {
         );
         let merged = merge_gnome_keybinding_list(&current, &ours);
         assert!(merged.contains("custom0"));
-        assert!(!merged.contains("alphacode-launch-7"));
-        assert_eq!(merged.matches("alphacode-launch-0").count(), 1);
-        assert_eq!(merged.matches("alphacode-launch-1").count(), 1);
+        assert!(!merged.contains("megacode-launch-7"));
+        assert_eq!(merged.matches("megacode-launch-0").count(), 1);
+        assert_eq!(merged.matches("megacode-launch-1").count(), 1);
         // Idempotent.
         assert_eq!(merge_gnome_keybinding_list(&merged, &ours), merged);
     }
@@ -843,23 +843,23 @@ mod tests {
             bind("cmd+shift+'", "/b.sh", "self-dev", true),
         ]);
         assert_eq!(kbs.len(), 2);
-        assert_eq!(kbs[0].slot, "alphacode-launch-0");
-        assert_eq!(kbs[1].slot, "alphacode-launch-1");
+        assert_eq!(kbs[0].slot, "megacode-launch-0");
+        assert_eq!(kbs[1].slot, "megacode-launch-1");
         assert_eq!(kbs[0].binding, "<Super>semicolon");
         assert_eq!(kbs[1].binding, "<Super><Shift>apostrophe");
-        assert_eq!(kbs[1].name, "alphacode: self-dev");
+        assert_eq!(kbs[1].name, "megacode: self-dev");
     }
 
     #[test]
     fn gnome_list_merge_also_handles_cinnamon_slot_names() {
         // Cinnamon's custom-list holds bare slot names, not dconf paths.
         let ours = vec![dconf_slot_name(0), dconf_slot_name(1)];
-        let current = "['custom0', 'alphacode-launch-0', 'alphacode-launch-5']";
+        let current = "['custom0', 'megacode-launch-0', 'megacode-launch-5']";
         let merged = merge_gnome_keybinding_list(current, &ours);
         assert!(merged.contains("'custom0'"));
-        assert!(!merged.contains("alphacode-launch-5"));
-        assert_eq!(merged.matches("alphacode-launch-0").count(), 1);
-        assert!(merged.contains("alphacode-launch-1"));
+        assert!(!merged.contains("megacode-launch-5"));
+        assert_eq!(merged.matches("megacode-launch-0").count(), 1);
+        assert!(merged.contains("megacode-launch-1"));
         assert_eq!(merge_gnome_keybinding_list(&merged, &ours), merged);
     }
 
@@ -875,7 +875,7 @@ mod tests {
             bind("cmd+shift+'", "/b.sh", "self-dev", true),
         ]);
         assert_eq!(scs.len(), 2);
-        assert_eq!(scs[0].desktop_file_name, "alphacode-launch-0.desktop");
+        assert_eq!(scs[0].desktop_file_name, "megacode-launch-0.desktop");
         assert!(scs[0].desktop_file_body.contains("Exec=/a.sh"));
         assert!(scs[0].desktop_file_body.contains("NoDisplay=true"));
         assert_eq!(scs[1].launch_shortcut, "Meta+Shift+'");
@@ -884,19 +884,19 @@ mod tests {
     #[test]
     fn kde_ini_upsert_replaces_our_sections_and_keeps_others() {
         let scs = kde_shortcuts(&[bind("cmd+;", "/a.sh", "home", false)]);
-        let current = "[services][firefox.desktop]\n_launch=Meta+F\n\n[services][alphacode-launch-0.desktop]\n_launch=Meta+X\n\n[services][alphacode-launch-9.desktop]\n_launch=Meta+Y\n";
+        let current = "[services][firefox.desktop]\n_launch=Meta+F\n\n[services][megacode-launch-0.desktop]\n_launch=Meta+X\n\n[services][megacode-launch-9.desktop]\n_launch=Meta+Y\n";
         let updated = upsert_kde_shortcut_sections(current, &scs);
         assert!(updated.contains("[services][firefox.desktop]"));
         assert!(updated.contains("_launch=Meta+F"));
         assert_eq!(
             updated
-                .matches("[services][alphacode-launch-0.desktop]")
+                .matches("[services][megacode-launch-0.desktop]")
                 .count(),
             1
         );
         assert!(updated.contains("_launch=Meta+;"));
         assert!(!updated.contains("Meta+X"));
-        assert!(!updated.contains("alphacode-launch-9"));
+        assert!(!updated.contains("megacode-launch-9"));
         // Idempotent.
         assert_eq!(upsert_kde_shortcut_sections(&updated, &scs), updated);
     }
@@ -919,14 +919,14 @@ mod tests {
     fn hyprland_bind_line_maps_cmd_to_super() {
         let line = render_hyprland_bind_line(&bind(
             "cmd+;",
-            "/home/u/.alphacode/hotkey/launch_alphacode_0_cmd_semicolon.sh",
-            "alphacode",
+            "/home/u/.megacode/hotkey/launch_megacode_0_cmd_semicolon.sh",
+            "megacode",
             false,
         ))
         .unwrap();
         assert_eq!(
             line,
-            "bind = SUPER, semicolon, exec, '/home/u/.alphacode/hotkey/launch_alphacode_0_cmd_semicolon.sh'"
+            "bind = SUPER, semicolon, exec, '/home/u/.megacode/hotkey/launch_megacode_0_cmd_semicolon.sh'"
         );
 
         let shifted = render_hyprland_bind_line(&bind("cmd+shift+'", "/s.sh", "x", true)).unwrap();
@@ -935,7 +935,7 @@ mod tests {
 
     #[test]
     fn sway_bind_line_maps_cmd_to_mod4_and_alt_to_mod1() {
-        let line = render_sway_bind_line(&bind("cmd+;", "/s.sh", "alphacode", false)).unwrap();
+        let line = render_sway_bind_line(&bind("cmd+;", "/s.sh", "megacode", false)).unwrap();
         assert_eq!(
             line,
             "bindsym Mod4+semicolon exec --no-startup-id \"/s.sh\""
@@ -963,16 +963,16 @@ mod tests {
     #[test]
     fn blocks_wrap_sentinels_and_carry_labels() {
         let block = render_hyprland_block(&[
-            bind("cmd+;", "/a.sh", "alphacode", false),
+            bind("cmd+;", "/a.sh", "megacode", false),
             bind("cmd+'", "/b.sh", "home", false),
         ])
         .unwrap();
         assert!(block.starts_with(HASH_BLOCK_BEGIN));
         assert!(block.ends_with(HASH_BLOCK_END));
-        assert!(block.contains("# alphacode: alphacode"));
-        assert!(block.contains("# alphacode: home"));
+        assert!(block.contains("# megacode: megacode"));
+        assert!(block.contains("# megacode: home"));
 
-        let sway = render_sway_block(&[bind("cmd+;", "/a.sh", "alphacode", false)]).unwrap();
+        let sway = render_sway_block(&[bind("cmd+;", "/a.sh", "megacode", false)]).unwrap();
         assert!(sway.starts_with(HASH_BLOCK_BEGIN));
         assert!(sway.contains("bindsym Mod4+semicolon"));
     }
@@ -1021,25 +1021,25 @@ mod tests {
     #[test]
     fn terminal_exec_command_varies_by_terminal() {
         assert_eq!(
-            terminal_exec_command("kitty", "/bin/alphacode", "cmd+;", false),
-            "'kitty' '/bin/alphacode' '--spawn-hotkey' 'cmd+;'"
+            terminal_exec_command("kitty", "/bin/megacode", "cmd+;", false),
+            "'kitty' '/bin/megacode' '--spawn-hotkey' 'cmd+;'"
         );
         assert_eq!(
-            terminal_exec_command("alacritty", "/bin/alphacode", "cmd+shift+'", true),
-            r#"'alacritty' '-e' '/bin/alphacode' '--spawn-hotkey' 'cmd+shift+'\''' 'self-dev'"#
+            terminal_exec_command("alacritty", "/bin/megacode", "cmd+shift+'", true),
+            r#"'alacritty' '-e' '/bin/megacode' '--spawn-hotkey' 'cmd+shift+'\''' 'self-dev'"#
         );
         assert_eq!(
-            terminal_exec_command("wezterm", "/bin/alphacode", "cmd+;", false),
-            "'wezterm' 'start' '--' '/bin/alphacode' '--spawn-hotkey' 'cmd+;'"
+            terminal_exec_command("wezterm", "/bin/megacode", "cmd+;", false),
+            "'wezterm' 'start' '--' '/bin/megacode' '--spawn-hotkey' 'cmd+;'"
         );
         assert_eq!(
-            terminal_exec_command("foot", "/bin/alphacode", "cmd+;", false),
-            "'foot' '/bin/alphacode' '--spawn-hotkey' 'cmd+;'"
+            terminal_exec_command("foot", "/bin/megacode", "cmd+;", false),
+            "'foot' '/bin/megacode' '--spawn-hotkey' 'cmd+;'"
         );
         // Full paths keep the path but dispatch on the basename.
         assert_eq!(
-            terminal_exec_command("/usr/bin/ghostty", "/bin/alphacode", "cmd+;", false),
-            "'/usr/bin/ghostty' '-e' '/bin/alphacode' '--spawn-hotkey' 'cmd+;'"
+            terminal_exec_command("/usr/bin/ghostty", "/bin/megacode", "cmd+;", false),
+            "'/usr/bin/ghostty' '-e' '/bin/megacode' '--spawn-hotkey' 'cmd+;'"
         );
     }
 
@@ -1047,7 +1047,7 @@ mod tests {
     // runtime, but the enclosing module is compiled in test builds on every
     // platform, so the method would otherwise be flagged as dead code on
     // macOS/Windows CI. Verifying the labels here also documents the public
-    // user-facing names alphacode prints in setup hints.
+    // user-facing names megacode prints in setup hints.
     #[test]
     fn linux_compositor_name_matches_user_facing_labels() {
         assert_eq!(LinuxCompositor::Niri.name(), "niri");

@@ -1,4 +1,4 @@
-use crate::alphacode_swarm_core::ChannelIndex;
+use crate::megacode_swarm_core::ChannelIndex;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::RwLock;

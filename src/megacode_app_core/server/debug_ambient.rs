@@ -1,5 +1,5 @@
-use crate::alphacode_app_core::ambient_runner::AmbientRunnerHandle;
-use crate::alphacode_app_core::provider::Provider;
+use crate::megacode_app_core::ambient_runner::AmbientRunnerHandle;
+use crate::megacode_app_core::provider::Provider;
 use anyhow::Result;
 use std::sync::Arc;
 

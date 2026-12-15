@@ -6,7 +6,7 @@ use super::paths::{ambient_dir, queue_path, transcripts_dir};
 use super::{
     AmbientCycleResult, AmbientState, AmbientStatus, ScheduleRequest, ScheduledItem, ScheduledQueue,
 };
-use crate::alphacode_app_core::config::config;
+use crate::megacode_app_core::config::config;
 
 // ---------------------------------------------------------------------------
 // AmbientManager

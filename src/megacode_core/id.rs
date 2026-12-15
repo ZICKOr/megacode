@@ -196,7 +196,7 @@ const DEFAULT_SESSION_ICON: &str = "💫";
 /// Per-identity icons for new UUID-based sessions. We hash the first byte of
 /// the UUID into this pool so each session gets a stable, distinct visual
 /// identity even though the name itself is opaque. Icons here are
-/// alphacode-themed (geometric, modern, professional) and avoid the animal
+/// megacode-themed (geometric, modern, professional) and avoid the animal
 /// tokens that older legacy sessions carried.
 const UUID_ICONS: &[&str] = &[
     "◆", // ◆

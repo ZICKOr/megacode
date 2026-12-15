@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 const SCHEMA_VERSION: u32 = 2;
 const DEFAULT_RETEST_DAYS: i64 = 14;
-const LEDGER_ENV: &str = "ALPHACODE_LIVE_TEST_LEDGER";
-const COVERAGE_ENV: &str = "ALPHACODE_LIVE_TEST_COVERAGE";
+const LEDGER_ENV: &str = "MEGACODE_LIVE_TEST_LEDGER";
+const COVERAGE_ENV: &str = "MEGACODE_LIVE_TEST_COVERAGE";
 
 pub const CHECKPOINT_TAXONOMY_VERSION: u32 = 3;
 
@@ -29,7 +29,7 @@ pub mod checkpoints {
     pub const TOOL_CALL_PARSE: &str = "tool_call_parse";
     pub const TOOL_EXECUTION_LOOP: &str = "tool_execution_loop";
     pub const TOOL_RESULT_FOLLOWUP: &str = "tool_result_followup";
-    pub const REAL_ALPHACODE_TOOL_SMOKE: &str = "real_alphacode_tool_smoke";
+    pub const REAL_MEGACODE_TOOL_SMOKE: &str = "real_megacode_tool_smoke";
     /// Observe-only: did the model expose its reasoning (`streamed`), hide it
     /// behind an opaque signal (`opaque`, e.g. Gemini-3 / OpenAI), or emit none
     /// (`none`)? Never required for user-readiness; hiding reasoning is a pass.
@@ -65,7 +65,7 @@ const END_TO_END_CHECKPOINTS: &[LiveVerificationCheckpointDefinition] = &[
         category: "auth",
         required_for_user_ready: true,
         spends_balance: false,
-        description: "Alphacode can load the credential from the expected env/config source and records only a fingerprint.",
+        description: "Megacode can load the credential from the expected env/config source and records only a fingerprint.",
     },
     LiveVerificationCheckpointDefinition {
         id: checkpoints::CREDENTIAL_PERSISTENCE,
@@ -145,7 +145,7 @@ const END_TO_END_CHECKPOINTS: &[LiveVerificationCheckpointDefinition] = &[
         category: "tools",
         required_for_user_ready: true,
         spends_balance: true,
-        description: "A full Alphacode turn executes a harmless local tool requested by the model.",
+        description: "A full Megacode turn executes a harmless local tool requested by the model.",
     },
     LiveVerificationCheckpointDefinition {
         id: checkpoints::TOOL_RESULT_FOLLOWUP,
@@ -156,12 +156,12 @@ const END_TO_END_CHECKPOINTS: &[LiveVerificationCheckpointDefinition] = &[
         description: "The provider accepts tool results and the model completes the final assistant response.",
     },
     LiveVerificationCheckpointDefinition {
-        id: checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
-        label: "Real Alphacode tool smoke",
+        id: checkpoints::REAL_MEGACODE_TOOL_SMOKE,
+        label: "Real Megacode tool smoke",
         category: "tools",
         required_for_user_ready: true,
         spends_balance: true,
-        description: "A normal Alphacode agent turn uses the real streamed parser, advertised tool schema, registry execution, tool-result followup, and transcript validation without malformed tool calls.",
+        description: "A normal Megacode agent turn uses the real streamed parser, advertised tool schema, registry execution, tool-result followup, and transcript validation without malformed tool calls.",
     },
     LiveVerificationCheckpointDefinition {
         id: checkpoints::REASONING_CAPABILITY,
@@ -228,7 +228,7 @@ pub const STRICT_PROVIDER_MODEL_COVERAGE_CHECKPOINTS: &[&str] = &[
     checkpoints::TOOL_CALL_PARSE,
     checkpoints::TOOL_EXECUTION_LOOP,
     checkpoints::TOOL_RESULT_FOLLOWUP,
-    checkpoints::REAL_ALPHACODE_TOOL_SMOKE,
+    checkpoints::REAL_MEGACODE_TOOL_SMOKE,
 ];
 
 pub fn strict_provider_model_coverage_checkpoint_ids() -> impl Iterator<Item = &'static str> {
@@ -439,11 +439,11 @@ impl LiveVerificationAuth {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct LiveVerificationBuild {
-    pub alphacode_version: String,
-    pub alphacode_git_hash: String,
-    pub alphacode_git_date: String,
-    pub alphacode_git_dirty: bool,
-    pub alphacode_semver: String,
+    pub megacode_version: String,
+    pub megacode_git_hash: String,
+    pub megacode_git_date: String,
+    pub megacode_git_dirty: bool,
+    pub megacode_semver: String,
     pub os: String,
     pub arch: String,
     pub pid: u32,
@@ -451,13 +451,13 @@ pub struct LiveVerificationBuild {
 
 impl LiveVerificationBuild {
     pub fn current() -> Self {
-        let version = crate::alphacode_build_meta::version().to_string();
+        let version = crate::megacode_build_meta::version().to_string();
         Self {
-            alphacode_git_dirty: version.contains("dirty"),
-            alphacode_version: version,
-            alphacode_git_hash: crate::alphacode_build_meta::git_hash().to_string(),
-            alphacode_git_date: crate::alphacode_build_meta::git_date().to_string(),
-            alphacode_semver: crate::alphacode_build_meta::semver().to_string(),
+            megacode_git_dirty: version.contains("dirty"),
+            megacode_version: version,
+            megacode_git_hash: crate::megacode_build_meta::git_hash().to_string(),
+            megacode_git_date: crate::megacode_build_meta::git_date().to_string(),
+            megacode_semver: crate::megacode_build_meta::semver().to_string(),
             os: std::env::consts::OS.to_string(),
             arch: std::env::consts::ARCH.to_string(),
             pid: std::process::id(),
@@ -735,9 +735,9 @@ pub struct LiveVerificationCoverageEntry {
     pub expected_checkpoints: Vec<String>,
     pub result: LiveVerificationResult,
     pub retest_after: DateTime<Utc>,
-    pub alphacode_version: String,
-    pub alphacode_git_hash: String,
-    pub alphacode_git_dirty: bool,
+    pub megacode_version: String,
+    pub megacode_git_hash: String,
+    pub megacode_git_dirty: bool,
     #[serde(default)]
     pub user_ready: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -768,13 +768,13 @@ pub struct LiveProviderModelCoveragePair {
     pub source_provider_ids: Vec<String>,
     pub covered: bool,
     pub latest_recorded_at: DateTime<Utc>,
-    /// alphacode version string that produced the most recent entry for this pair.
+    /// megacode version string that produced the most recent entry for this pair.
     #[serde(default)]
-    pub latest_alphacode_version: String,
+    pub latest_megacode_version: String,
     /// Whether the most recent run came from a dirty (dev) build. Used to label
     /// the run as developer-driven vs user-driven (clean release build).
     #[serde(default)]
-    pub latest_alphacode_dirty: bool,
+    pub latest_megacode_dirty: bool,
     pub entries: usize,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub capabilities: Vec<String>,
@@ -861,7 +861,7 @@ pub struct LiveProviderModelCoverageSummary {
     /// ledger (e.g. provider-doctor full-tier runs).
     #[serde(default)]
     pub recorded_spend: LiveCoverageRecordedSpend,
-    /// Full monitoring roster: every provider alphacode knows about (OpenAI-compatible
+    /// Full monitoring roster: every provider megacode knows about (OpenAI-compatible
     /// profiles + login providers), whether `provider-doctor` can drive it, whether
     /// a credential is present, and how much live READY evidence exists. Lets the
     /// report enumerate *every* provider, not just ones with ledger evidence.
@@ -880,7 +880,7 @@ pub struct ProviderMonitorEntry {
     /// subscription) vs `anthropic-api` (direct API key).
     #[serde(default)]
     pub auth_method: String,
-    /// True when `alphacode provider-doctor <id>` can drive this provider today
+    /// True when `megacode provider-doctor <id>` can drive this provider today
     /// (OpenAI-compatible profile exists for the id).
     pub doctor_drivable: bool,
     /// True when an API key is present in env or the provider's `.env` file.
@@ -970,9 +970,9 @@ fn update_coverage(event: &LiveVerificationEvent, path: &Path) -> Result<()> {
             expected_checkpoints: event.expected_checkpoints.clone(),
             result: event.result.clone(),
             retest_after: event.retest_after,
-            alphacode_version: event.build.alphacode_version.clone(),
-            alphacode_git_hash: event.build.alphacode_git_hash.clone(),
-            alphacode_git_dirty: event.build.alphacode_git_dirty,
+            megacode_version: event.build.megacode_version.clone(),
+            megacode_git_hash: event.build.megacode_git_hash.clone(),
+            megacode_git_dirty: event.build.megacode_git_dirty,
             user_ready: event.user_ready(),
             readiness_gaps,
             checkpoint_statuses,
@@ -1011,7 +1011,7 @@ pub fn format_provider_test_coverage_report(
 ) -> String {
     let mut out = String::new();
     out.push_str("# Provider test coverage\n\n");
-    out.push_str("Developer/live verification evidence recorded by alphacode. This is evidence, not a guarantee of future provider availability.\n\n");
+    out.push_str("Developer/live verification evidence recorded by megacode. This is evidence, not a guarantee of future provider availability.\n\n");
     out.push_str(&format!("Provider: {}\n", provider_query));
     out.push_str(&format!("Model: {}\n\n", model_query));
 
@@ -1020,11 +1020,11 @@ pub fn format_provider_test_coverage_report(
         Err(err) => {
             out.push_str("Status: No verification ledger found on this install\n\n");
             out.push_str("No local or bundled developer live-test coverage file could be loaded. ");
-            out.push_str("Once alphacode ships a curated developer coverage snapshot, this command should prefer that snapshot and separately show local evidence.\n\n");
+            out.push_str("Once megacode ships a curated developer coverage snapshot, this command should prefer that snapshot and separately show local evidence.\n\n");
             out.push_str(&format!("Ledger error: {}\n\n", err));
             out.push_str("You can generate local evidence with:\n\n");
             out.push_str(&format!(
-                "  alphacode auth-test --provider {} --model {}",
+                "  megacode auth-test --provider {} --model {}",
                 provider_query, model_query
             ));
             return out;
@@ -1067,9 +1067,9 @@ pub fn format_provider_test_coverage_report(
     matches.sort_by_key(|entry| entry.recorded_at);
 
     let Some(entry) = matches.last() else {
-        out.push_str("Status: Not yet covered by this alphacode verification ledger\n\n");
+        out.push_str("Status: Not yet covered by this megacode verification ledger\n\n");
         out.push_str(&format!("Ledger: {}\n\n", path.display()));
-        out.push_str("This does not mean the provider/model is broken. It only means alphacode has no recorded live verification evidence for this exact provider/model pair.\n");
+        out.push_str("This does not mean the provider/model is broken. It only means megacode has no recorded live verification evidence for this exact provider/model pair.\n");
         return out;
     };
 
@@ -1110,16 +1110,16 @@ pub fn format_provider_test_coverage_report(
     out.push_str(&format!(
         "Last tested: {} by {}\n",
         humanize_time_ago(entry.recorded_at, Utc::now()),
-        coverage_actor_label(entry.alphacode_git_dirty, &entry.alphacode_version),
+        coverage_actor_label(entry.megacode_git_dirty, &entry.megacode_version),
     ));
     out.push_str(&format!("Evidence source: {}\n", path.display()));
     out.push_str(&format!("Matching evidence entries: {}\n", matches.len()));
     out.push_str(&format!("Test name: {}\n", entry.test_name));
     out.push_str(&format!(
-        "Tested with: alphacode {} ({}){}\n\n",
-        entry.alphacode_version,
-        entry.alphacode_git_hash,
-        if entry.alphacode_git_dirty {
+        "Tested with: megacode {} ({}){}\n\n",
+        entry.megacode_version,
+        entry.megacode_git_hash,
+        if entry.megacode_git_dirty {
             ", dirty"
         } else {
             ""
@@ -1158,7 +1158,7 @@ pub fn format_provider_test_coverage_report(
     }
 
     out.push_str("\n## What this means\n\n");
-    out.push_str("These checks exercise real alphacode runtime paths, including basic chat and tool-use smoke tests when present. Missing evidence should be read as 'not yet recorded', not as a failure.\n");
+    out.push_str("These checks exercise real megacode runtime paths, including basic chat and tool-use smoke tests when present. Missing evidence should be read as 'not yet recorded', not as a failure.\n");
     out
 }
 
@@ -1207,7 +1207,7 @@ fn provider_test_coverage_checkpoint_label(checkpoint: &str) -> String {
         checkpoints::TOOL_CALL_PARSE => "Tool call parsed".to_string(),
         checkpoints::TOOL_EXECUTION_LOOP => "Tool execution loop".to_string(),
         checkpoints::TOOL_RESULT_FOLLOWUP => "Tool result follow-up".to_string(),
-        checkpoints::REAL_ALPHACODE_TOOL_SMOKE => "Real alphacode tool smoke".to_string(),
+        checkpoints::REAL_MEGACODE_TOOL_SMOKE => "Real megacode tool smoke".to_string(),
         other => other.replace('_', " "),
     }
 }
@@ -1218,8 +1218,8 @@ struct ProviderModelCoverageBuilder {
     provider_label: String,
     model: String,
     latest_recorded_at: Option<DateTime<Utc>>,
-    latest_alphacode_version: String,
-    latest_alphacode_dirty: bool,
+    latest_megacode_version: String,
+    latest_megacode_dirty: bool,
     entries: usize,
     capabilities: BTreeSet<String>,
     source_provider_ids: BTreeSet<String>,
@@ -1245,8 +1245,8 @@ impl ProviderModelCoverageBuilder {
             .unwrap_or(true)
         {
             self.latest_recorded_at = Some(entry.recorded_at);
-            self.latest_alphacode_version = entry.alphacode_version.clone();
-            self.latest_alphacode_dirty = entry.alphacode_git_dirty;
+            self.latest_megacode_version = entry.megacode_version.clone();
+            self.latest_megacode_dirty = entry.megacode_git_dirty;
         }
         self.capabilities.extend(entry.capabilities.iter().cloned());
         for (checkpoint, status) in &entry.checkpoint_statuses {
@@ -1280,8 +1280,8 @@ impl ProviderModelCoverageBuilder {
             source_provider_ids: self.source_provider_ids.into_iter().collect(),
             covered,
             latest_recorded_at: self.latest_recorded_at.unwrap_or_else(Utc::now),
-            latest_alphacode_version: self.latest_alphacode_version,
-            latest_alphacode_dirty: self.latest_alphacode_dirty,
+            latest_megacode_version: self.latest_megacode_version,
+            latest_megacode_dirty: self.latest_megacode_dirty,
             entries: self.entries,
             capabilities: self.capabilities.into_iter().collect(),
             passed_checkpoints,
@@ -1364,7 +1364,7 @@ pub fn strict_live_provider_model_coverage_summary(
         ) {
             totals.3 += 1;
         }
-        match pair.checkpoint_status(checkpoints::REAL_ALPHACODE_TOOL_SMOKE) {
+        match pair.checkpoint_status(checkpoints::REAL_MEGACODE_TOOL_SMOKE) {
             Some(LiveVerificationStageStatus::Passed) => totals.4 += 1,
             Some(LiveVerificationStageStatus::Skipped) => totals.5 += 1,
             _ => {}
@@ -1450,7 +1450,7 @@ pub fn strict_live_provider_model_coverage_summary(
         coverage_source: coverage_source.into(),
         denominator: "observed canonical provider/model pairs in the live verification coverage ledger"
             .to_string(),
-        covered_definition: "covered means every strict provider/model E2E checkpoint passed for the exact canonical provider id and model after login-provider alias normalization: live catalog, current-session catalog refresh, TUI picker visibility/fallback labeling, model switch route, non-streaming completion, streaming completion, tool-call parse, tool execution loop, tool-result followup, and real Alphacode tool smoke".to_string(),
+        covered_definition: "covered means every strict provider/model E2E checkpoint passed for the exact canonical provider id and model after login-provider alias normalization: live catalog, current-session catalog refresh, TUI picker visibility/fallback labeling, model switch route, non-streaming completion, streaming completion, tool-call parse, tool execution loop, tool-result followup, and real Megacode tool smoke".to_string(),
         total_provider_model_pairs,
         covered_provider_model_pairs,
         coverage_percent: percent(covered_provider_model_pairs, total_provider_model_pairs),
@@ -1674,7 +1674,7 @@ const STRICT_PIPELINE_STAGES: &[(&str, &str)] = &[
     (checkpoints::TOOL_CALL_PARSE, "tool-call parse"),
     (checkpoints::TOOL_EXECUTION_LOOP, "tool execution"),
     (checkpoints::TOOL_RESULT_FOLLOWUP, "tool-result followup"),
-    (checkpoints::REAL_ALPHACODE_TOOL_SMOKE, "real tool smoke"),
+    (checkpoints::REAL_MEGACODE_TOOL_SMOKE, "real tool smoke"),
 ];
 
 /// Plain-English description of the first thing standing between a pair and
@@ -1704,7 +1704,7 @@ fn doctor_tier_for_stage(stage_id: &str) -> &'static str {
         | checkpoints::TOOL_CALL_PARSE
         | checkpoints::TOOL_EXECUTION_LOOP
         | checkpoints::TOOL_RESULT_FOLLOWUP
-        | checkpoints::REAL_ALPHACODE_TOOL_SMOKE => "full",
+        | checkpoints::REAL_MEGACODE_TOOL_SMOKE => "full",
         checkpoints::MODEL_CATALOG_LIVE_ENDPOINT => "catalog",
         _ => "offline",
     }
@@ -1716,7 +1716,7 @@ fn doctor_tier_for_stage(stage_id: &str) -> &'static str {
 /// native providers are not perpetually marked "needs native suite".
 fn doctor_supports_provider(provider_id: &str) -> bool {
     crate::provider_catalog::openai_compatible_profile_by_id(provider_id).is_some()
-        || crate::alphacode_base::auth::doctor::native_doctor_supports_provider(provider_id)
+        || crate::megacode_base::auth::doctor::native_doctor_supports_provider(provider_id)
 }
 
 /// True when a credential for `provider_id` is reachable, either via an
@@ -1742,7 +1742,7 @@ fn provider_has_credential(provider_id: &str) -> bool {
         "gemini" | "google" => &["GEMINI_API_KEY", "GOOGLE_API_KEY"],
         // Antigravity authenticates only via cached Google OAuth tokens, not an
         // env var; report a credential when those tokens are present on disk.
-        "antigravity" => return crate::alphacode_base::auth::antigravity::has_cached_auth(),
+        "antigravity" => return crate::megacode_base::auth::antigravity::has_cached_auth(),
         _ => &[],
     };
     env_candidates.iter().any(|key| {
@@ -1755,7 +1755,7 @@ fn provider_has_credential(provider_id: &str) -> bool {
 /// Build the full provider-monitoring roster: union of every OpenAI-compatible
 /// profile id and every login-provider id, annotated with doctor-drivability,
 /// credential presence, and the READY/observed pair tallies already computed for
-/// the report. Lets `provider-test-coverage` enumerate *every* provider alphacode
+/// the report. Lets `provider-test-coverage` enumerate *every* provider megacode
 /// knows about, not just ones that already have ledger evidence.
 fn build_provider_roster(providers: &[LiveProviderCoverageSummary]) -> Vec<ProviderMonitorEntry> {
     use std::collections::BTreeMap;
@@ -1867,7 +1867,7 @@ pub fn format_strict_live_provider_model_coverage_summary(
         stage_count,
     ));
     out.push_str(
-        "A pair is READY only after every stage below passes in a real Alphacode runtime.\n",
+        "A pair is READY only after every stage below passes in a real Megacode runtime.\n",
     );
     out.push_str("Anything short of READY is work-in-progress, not necessarily broken -- the\n");
     out.push_str("list below shows exactly how far each pair got and what to run next.\n\n");
@@ -1962,7 +1962,7 @@ pub fn format_strict_live_provider_model_coverage_summary(
 
     if all_pairs.is_empty() {
         out.push_str("No provider+model pairs have live evidence yet. Run\n");
-        out.push_str("`alphacode provider-doctor <provider> --tier full` to record one.\n\n");
+        out.push_str("`megacode provider-doctor <provider> --tier full` to record one.\n\n");
     } else {
         // `gap_limit == 0` means "no cap": show every pair.
         let cap = if gap_limit == 0 {
@@ -2001,7 +2001,7 @@ pub fn format_strict_live_provider_model_coverage_summary(
             let tested = format!(
                 "last tested {} by {}",
                 humanize_time_ago(pair.latest_recorded_at, now),
-                coverage_actor_label(pair.latest_alphacode_dirty, &pair.latest_alphacode_version),
+                coverage_actor_label(pair.latest_megacode_dirty, &pair.latest_megacode_version),
             );
             let detail = if pair.covered {
                 tested
@@ -2026,7 +2026,7 @@ pub fn format_strict_live_provider_model_coverage_summary(
         out.push('\n');
     }
 
-    // -- Full provider monitoring roster: EVERY provider alphacode knows about. ----
+    // -- Full provider monitoring roster: EVERY provider megacode knows about. ----
     if !summary.provider_roster.is_empty() {
         let roster = &summary.provider_roster;
         let ready = roster.iter().filter(|e| e.status == "READY").count();
@@ -2149,9 +2149,9 @@ pub fn format_strict_live_provider_model_coverage_summary(
     // -- Footer: how to act on this report. ------------------------------------
     out.push_str("Next steps:\n");
     out.push_str("  Drive any OpenAI-compatible pair through the pipeline (records evidence):\n");
-    out.push_str("    alphacode provider-doctor <provider> --tier full   # spends balance\n");
+    out.push_str("    megacode provider-doctor <provider> --tier full   # spends balance\n");
     out.push_str(
-        "    alphacode provider-doctor <provider> --tier offline # wiring only, no key/spend\n",
+        "    megacode provider-doctor <provider> --tier offline # wiring only, no key/spend\n",
     );
     out.push_str("  See docs/PROVIDER_DOCTOR.md for the full guide.\n");
     out.push_str(&format!("\nLedger: {}\n", summary.coverage_source));
@@ -2231,7 +2231,7 @@ fn coverage_actor_label(dirty: bool, version: &str) -> &'static str {
 fn pair_fix_hint(provider_id: &str, model: &str, stage_id: &str) -> String {
     if doctor_supports_provider(provider_id) {
         let tier = doctor_tier_for_stage(stage_id);
-        format!("run `alphacode provider-doctor {provider_id} --model {model} --tier {tier}`")
+        format!("run `megacode provider-doctor {provider_id} --model {model} --tier {tier}`")
     } else {
         // opencode and other non-OpenAI-compatible providers are recorded by their
         // own live suites, not provider-doctor.

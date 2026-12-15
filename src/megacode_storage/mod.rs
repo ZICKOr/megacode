@@ -93,11 +93,11 @@ pub use active_pids::{
 /// - macOS: `$TMPDIR` (per-user, e.g. `/var/folders/xx/.../T/`)
 /// - Fallback: `std::env::temp_dir()`
 ///
-/// Can be overridden with `$MEGACODE_RUNTIME_DIR` (or legacy `$ALPHACODE_RUNTIME_DIR`).
+/// Can be overridden with `$MEGACODE_RUNTIME_DIR` (or legacy `$MEGACODE_RUNTIME_DIR`).
 fn env_var_megacode(suffix: &str) -> Option<String> {
     std::env::var(format!("MEGACODE_{suffix}"))
         .ok()
-        .or_else(|| std::env::var(format!("ALPHACODE_{suffix}")).ok())
+        .or_else(|| std::env::var(format!("MEGACODE_{suffix}")).ok())
 }
 
 pub fn runtime_dir() -> PathBuf {
@@ -135,8 +135,8 @@ fn runtime_user_discriminator() -> String {
     // two service logons) share `%TEMP%` and would otherwise resolve the
     // same pipe name: the second daemon silently steals the first daemon's
     // connections. `SESSIONNAME` distinguishes console/RDP/RDS sessions;
-    // `ALPHACODE_SESSION_TAG` covers exotic service hosts. Keep this logic
-    // byte-identical to `alphacode_harness_api::sockets` so the API socket
+    // `MEGACODE_SESSION_TAG` covers exotic service hosts. Keep this logic
+    // byte-identical to `megacode_harness_api::sockets` so the API socket
     // always lands beside the daemon socket.
     let raw = std::env::var("SESSIONNAME")
         .ok()
@@ -183,7 +183,7 @@ fn ensure_private_runtime_dir(path: &Path) {
         // Pre-existing directory: tighten a legacy permissive mode. A chmod
         // failure is logged, not swallowed — a runtime dir we cannot make
         // private holds sockets other local users could connect to.
-        if let Err(e) = crate::alphacode_core::fs::set_directory_permissions_owner_only(path) {
+        if let Err(e) = crate::megacode_core::fs::set_directory_permissions_owner_only(path) {
             tracing::warn!(
                 "Failed to restrict runtime dir {} to owner-only: {}",
                 path.display(),
@@ -199,20 +199,20 @@ fn ensure_private_runtime_dir(path: &Path) {
     }
 }
 
-pub fn alphacode_dir() -> Result<PathBuf> {
+pub fn megacode_dir() -> Result<PathBuf> {
     if let Some(path) = env_var_megacode("HOME") {
         return Ok(PathBuf::from(path));
     }
 
     #[cfg(test)]
     {
-        Ok(shared_test_alphacode_home())
+        Ok(shared_test_megacode_home())
     }
     #[cfg(not(test))]
     {
         let home = dirs::home_dir().ok_or_else(|| anyhow::anyhow!("No home directory"))?;
         let megacode = home.join(".megacode");
-        let legacy = home.join(".alphacode");
+        let legacy = home.join(".megacode");
         if !megacode.exists() && legacy.exists() {
             return Ok(legacy);
         }
@@ -221,10 +221,10 @@ pub fn alphacode_dir() -> Result<PathBuf> {
 }
 
 /// The process-wide scratch `MEGACODE_HOME` shared by tests that do not scope
-/// their own, and the fallback whenever `MEGACODE_HOME`/`ALPHACODE_HOME` is unset in a test
+/// their own, and the fallback whenever `MEGACODE_HOME`/`MEGACODE_HOME` is unset in a test
 /// build.
 #[cfg(any(test, feature = "test-support"))]
-pub fn shared_test_alphacode_home() -> PathBuf {
+pub fn shared_test_megacode_home() -> PathBuf {
     static TEST_HOME: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     TEST_HOME
         .get_or_init(|| {
@@ -237,7 +237,7 @@ pub fn shared_test_alphacode_home() -> PathBuf {
 }
 
 pub fn logs_dir() -> Result<PathBuf> {
-    Ok(alphacode_dir()?.join("logs"))
+    Ok(megacode_dir()?.join("logs"))
 }
 
 /// Durable state directory for state that must survive reboots.
@@ -245,7 +245,7 @@ pub fn durable_state_dir() -> PathBuf {
     if let Some(dir) = env_var_megacode("RUNTIME_DIR") {
         return PathBuf::from(dir).join("durable-state");
     }
-    match alphacode_dir() {
+    match megacode_dir() {
         Ok(dir) => dir.join("state"),
         Err(_) => runtime_dir().join("durable-state"),
     }
@@ -254,14 +254,14 @@ pub fn durable_state_dir() -> PathBuf {
 /// Resolve MegaCode's app-owned config directory.
 ///
 /// Default location is the platform config dir + `megacode` (falling back to
-/// legacy `alphacode` if `megacode` does not exist yet and `alphacode` does).
-/// When `MEGACODE_HOME`/`ALPHACODE_HOME` is set, sandboxes under `<home>/config/megacode`
-/// (or existing `<home>/config/alphacode`).
+/// legacy `megacode` if `megacode` does not exist yet and `megacode` does).
+/// When `MEGACODE_HOME`/`MEGACODE_HOME` is set, sandboxes under `<home>/config/megacode`
+/// (or existing `<home>/config/megacode`).
 pub fn app_config_dir() -> Result<PathBuf> {
     if let Some(path) = env_var_megacode("HOME") {
         let base = PathBuf::from(path).join("config");
         let megacode = base.join("megacode");
-        let legacy = base.join("alphacode");
+        let legacy = base.join("megacode");
         if !megacode.exists() && legacy.exists() {
             return Ok(legacy);
         }
@@ -271,7 +271,7 @@ pub fn app_config_dir() -> Result<PathBuf> {
     let config_dir =
         dirs::config_dir().ok_or_else(|| anyhow::anyhow!("No config directory found"))?;
     let megacode = config_dir.join("megacode");
-    let legacy = config_dir.join("alphacode");
+    let legacy = config_dir.join("megacode");
     if !megacode.exists() && legacy.exists() {
         return Ok(legacy);
     }
@@ -279,7 +279,7 @@ pub fn app_config_dir() -> Result<PathBuf> {
 }
 
 /// Resolve a path under the user's home directory, but sandbox it under
-/// `$MEGACODE_HOME/external/` when `MEGACODE_HOME`/`ALPHACODE_HOME` is set.
+/// `$MEGACODE_HOME/external/` when `MEGACODE_HOME`/`MEGACODE_HOME` is set.
 pub fn user_home_path(relative: impl AsRef<Path>) -> Result<PathBuf> {
     let relative = relative.as_ref();
     if relative.is_absolute() {
@@ -302,7 +302,7 @@ pub fn harden_user_config_permissions() {
     #[cfg(windows)]
     {
         if let Some(config_dir) = dirs::config_dir() {
-            for dir_name in ["megacode", "alphacode"] {
+            for dir_name in ["megacode", "megacode"] {
                 let candidate = config_dir.join(dir_name);
                 if candidate.exists() {
                     schedule_windows_path_hardening(&candidate, true);
@@ -310,7 +310,7 @@ pub fn harden_user_config_permissions() {
             }
         }
 
-        if let Ok(megacode_home) = alphacode_dir()
+        if let Ok(megacode_home) = megacode_dir()
             && megacode_home.exists()
         {
             schedule_windows_path_hardening(&megacode_home, true);
@@ -320,19 +320,19 @@ pub fn harden_user_config_permissions() {
     #[cfg(not(windows))]
     {
         if let Some(config_dir) = dirs::config_dir() {
-            for dir_name in ["megacode", "alphacode"] {
+            for dir_name in ["megacode", "megacode"] {
                 let candidate = config_dir.join(dir_name);
                 if candidate.exists() {
                     let _ =
-                        crate::alphacode_core::fs::set_directory_permissions_owner_only(&candidate);
+                        crate::megacode_core::fs::set_directory_permissions_owner_only(&candidate);
                 }
             }
         }
 
-        if let Ok(megacode_home) = alphacode_dir()
+        if let Ok(megacode_home) = megacode_dir()
             && megacode_home.exists()
         {
-            let _ = crate::alphacode_core::fs::set_directory_permissions_owner_only(&megacode_home);
+            let _ = crate::megacode_core::fs::set_directory_permissions_owner_only(&megacode_home);
         }
     }
 }
@@ -350,10 +350,10 @@ pub fn harden_secret_file_permissions(path: &Path) {
     #[cfg(not(windows))]
     {
         if let Some(parent) = path.parent() {
-            let _ = crate::alphacode_core::fs::set_directory_permissions_owner_only(parent);
+            let _ = crate::megacode_core::fs::set_directory_permissions_owner_only(parent);
         }
         if path.exists() {
-            let _ = crate::alphacode_core::fs::set_permissions_owner_only(path);
+            let _ = crate::megacode_core::fs::set_permissions_owner_only(path);
         }
     }
 }
@@ -363,7 +363,7 @@ fn harden_secret_file_permissions_windows(path: &Path) {
     // Windows ACL replacement is substantially more expensive than chmod and
     // security products can amplify it into seconds. Credential readers call
     // this helper frequently, including on the startup and TUI render paths.
-    // Read-time hardening is opportunistic, while Alphacode's own secret writes
+    // Read-time hardening is opportunistic, while Megacode's own secret writes
     // harden synchronously below. Defer the opportunistic repair so first-frame
     // latency does not inherit multi-second SetNamedSecurityInfoW calls. The
     // worker coalesces repeated probes and retries paths after a short TTL.
@@ -389,7 +389,7 @@ fn schedule_windows_path_hardening(path: &Path, directory: bool) {
     }
 
     if std::thread::Builder::new()
-        .name("alphacode-windows-acl-harden".to_string())
+        .name("megacode-windows-acl-harden".to_string())
         .spawn(|| {
             std::thread::sleep(SECRET_HARDEN_DEFER_DELAY);
             run_windows_hardening_worker();
@@ -433,13 +433,13 @@ fn run_windows_hardening_worker() {
         let mut directory_results = Vec::with_capacity(directories.len());
         for path in &directories {
             let succeeded =
-                crate::alphacode_core::fs::set_directory_permissions_owner_only(path).is_ok();
+                crate::megacode_core::fs::set_directory_permissions_owner_only(path).is_ok();
             directory_results.push((path.clone(), succeeded));
         }
         let mut file_results = Vec::with_capacity(files.len());
         for path in &files {
             let succeeded = !path.exists()
-                || crate::alphacode_core::fs::set_permissions_owner_only(path).is_ok();
+                || crate::megacode_core::fs::set_permissions_owner_only(path).is_ok();
             file_results.push((path.clone(), succeeded));
         }
 
@@ -479,7 +479,7 @@ fn run_windows_hardening_worker() {
 
 /// Validate an external auth file managed by another tool before reading it.
 ///
-/// alphacode intentionally avoids mutating these files. We also reject obvious risky
+/// megacode intentionally avoids mutating these files. We also reject obvious risky
 /// cases like symlinks so a remembered trust decision stays bound to a real file
 /// path rather than an arbitrary redirect.
 pub fn validate_external_auth_file(path: &Path) -> Result<PathBuf> {
@@ -514,7 +514,7 @@ pub fn validate_external_auth_file(path: &Path) -> Result<PathBuf> {
 pub fn ensure_dir(path: &Path) -> Result<()> {
     if !path.exists() {
         std::fs::create_dir_all(path)?;
-        crate::alphacode_core::fs::set_directory_permissions_owner_only(path)?;
+        crate::megacode_core::fs::set_directory_permissions_owner_only(path)?;
     }
     Ok(())
 }
@@ -643,7 +643,7 @@ fn write_bytes_inner(path: &Path, bytes: &[u8], durable: bool, secret: bool) -> 
             // deferred on Windows. Harden the container before any secret
             // bytes are created so a permissive inherited ACL is never
             // published, even briefly.
-            crate::alphacode_core::fs::set_directory_permissions_owner_only(parent)?;
+            crate::megacode_core::fs::set_directory_permissions_owner_only(parent)?;
         }
     }
 
@@ -657,7 +657,7 @@ fn write_bytes_inner(path: &Path, bytes: &[u8], durable: bool, secret: bool) -> 
 
     let result = (|| -> Result<()> {
         if secret {
-            crate::alphacode_core::fs::set_permissions_owner_only(&tmp_path)?;
+            crate::megacode_core::fs::set_permissions_owner_only(&tmp_path)?;
         }
         let mut writer = std::io::BufWriter::new(file);
         writer.write_all(bytes)?;
@@ -673,7 +673,7 @@ fn write_bytes_inner(path: &Path, bytes: &[u8], durable: bool, secret: bool) -> 
         if path.exists() {
             let bak_path = path.with_extension("bak");
             if secret {
-                crate::alphacode_core::fs::set_permissions_owner_only(path)?;
+                crate::megacode_core::fs::set_permissions_owner_only(path)?;
             }
             // Stage the backup beside the primary. Replacing either name
             // leaves the old primary readable until the final atomic rename.
@@ -685,13 +685,13 @@ fn write_bytes_inner(path: &Path, bytes: &[u8], durable: bool, secret: bool) -> 
                 let _ = std::fs::remove_file(&staged_backup);
             }
             if secret && bak_path.exists() {
-                crate::alphacode_core::fs::set_permissions_owner_only(&bak_path)?;
+                crate::megacode_core::fs::set_permissions_owner_only(&bak_path)?;
             }
         }
 
         rename_replacing(&tmp_path, path)?;
         if secret {
-            crate::alphacode_core::fs::set_permissions_owner_only(path)?;
+            crate::megacode_core::fs::set_permissions_owner_only(path)?;
         }
 
         #[cfg(unix)]
@@ -854,7 +854,7 @@ mod windows_hardening_tests {
     fn first_path_starts_one_worker_and_repeated_paths_are_coalesced() {
         let mut state = SecretHardenState::default();
         let now = Instant::now();
-        let directory = Path::new(r"C:\Users\test\.alphacode");
+        let directory = Path::new(r"C:\Users\test\.megacode");
         let file = directory.join("auth.json");
 
         assert!(state.enqueue(directory, true, now));
@@ -869,7 +869,7 @@ mod windows_hardening_tests {
     fn recently_attempted_paths_are_not_requeued() {
         let mut state = SecretHardenState::default();
         let attempted_at = Instant::now();
-        let file = PathBuf::from(r"C:\Users\test\.alphacode\auth.json");
+        let file = PathBuf::from(r"C:\Users\test\.megacode\auth.json");
         state
             .files
             .insert(file.clone(), SecretHardenAttempt::Succeeded(attempted_at));
@@ -883,7 +883,7 @@ mod windows_hardening_tests {
     fn failed_paths_retry_after_shorter_backoff() {
         let mut state = SecretHardenState::default();
         let attempted_at = Instant::now();
-        let file = PathBuf::from(r"C:\Users\test\.alphacode\auth.json");
+        let file = PathBuf::from(r"C:\Users\test\.megacode\auth.json");
         state
             .files
             .insert(file.clone(), SecretHardenAttempt::Failed(attempted_at));
@@ -897,7 +897,7 @@ mod windows_hardening_tests {
     fn in_flight_paths_are_not_requeued() {
         let mut state = SecretHardenState::default();
         let now = Instant::now();
-        let file = PathBuf::from(r"C:\Users\test\.alphacode\auth.json");
+        let file = PathBuf::from(r"C:\Users\test\.megacode\auth.json");
         state
             .files
             .insert(file.clone(), SecretHardenAttempt::InFlight);

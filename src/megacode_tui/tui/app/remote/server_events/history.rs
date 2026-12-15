@@ -33,7 +33,7 @@ pub(super) fn apply(
             title,
             display_title,
         } => {
-            crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+            crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
             let active_session_id = app
                 .remote_session_id
                 .as_deref()
@@ -99,7 +99,7 @@ pub(super) fn apply(
                 } else {
                     app.session.unmark_saved();
                 }
-                crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
+                crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
                 app.set_status_notice(if saved {
                     "Chat saved"
                 } else {
@@ -203,16 +203,16 @@ pub(super) fn apply(
                         "Connected server is an older release; reloading it before attach",
                     );
                     app.push_display_message(DisplayMessage::system(format!(
-                        "ℹ Connected server is running an older release ({}) than this client ({}). Reloading it before applying session state. If reload does not take, run `alphacode server stop` and relaunch. Set ALPHACODE_ALLOW_SERVER_VERSION_MISMATCH=1 only for intentional compatibility testing.",
+                        "ℹ Connected server is running an older release ({}) than this client ({}). Reloading it before applying session state. If reload does not take, run `megacode server stop` and relaunch. Set MEGACODE_ALLOW_SERVER_VERSION_MISMATCH=1 only for intentional compatibility testing.",
                         app.remote_server_version.as_deref().unwrap_or("unknown"),
-                        crate::alphacode_build_meta::version(),
+                        crate::megacode_build_meta::version(),
                     )));
                 } else {
                     app.set_status_notice(
                         "Server/runtime mismatch detected; reloading server before attach",
                     );
                     app.push_display_message(DisplayMessage::system(
-                        "ℹ Connected server binary differs from the installed client channel. Reloading the server before applying remote session state. Set ALPHACODE_ALLOW_SERVER_VERSION_MISMATCH=1 only for intentional compatibility testing."
+                        "ℹ Connected server binary differs from the installed client channel. Reloading the server before applying remote session state. Set MEGACODE_ALLOW_SERVER_VERSION_MISMATCH=1 only for intentional compatibility testing."
                             .to_string(),
                     ));
                 }
@@ -284,7 +284,7 @@ pub(super) fn apply(
                 app.swarm_plan_swarm_id = None;
                 remote.reset_call_output_tokens_seen();
             }
-            let model_catalog_snapshot = crate::alphacode_provider_core::ModelCatalogSnapshot::new(
+            let model_catalog_snapshot = crate::megacode_provider_core::ModelCatalogSnapshot::new(
                 provider_name,
                 provider_model,
                 available_models,
@@ -492,7 +492,7 @@ pub(super) fn apply(
                         // frame re-registers the preview
                         // (markdown_render_full.rs set_streaming_preview_diagram).
                         if !session_changed {
-                            crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+                            crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
                             // A rewind (or rewind-undo) re-apply can race a
                             // stale `Done` from the just-finished turn: the
                             // History payload is written directly to the

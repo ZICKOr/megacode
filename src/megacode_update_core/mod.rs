@@ -88,11 +88,11 @@ pub enum UpdateCheckResult {
 /// matters — "you are genuinely on the latest release". All five look
 /// identical in the log and from the CLI, which is why a real auto-update
 /// failure and correct no-op behaviour are indistinguishable from the outside.
-/// Naming the gate lets callers log (and `alphacode doctor` report) which one
+/// Naming the gate lets callers log (and `megacode doctor` report) which one
 /// stopped the check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AutoUpdateSkipReason {
-    /// `ALPHACODE_NO_AUTO_UPDATE` is set in the environment.
+    /// `MEGACODE_NO_AUTO_UPDATE` is set in the environment.
     DisabledByEnv,
     /// This binary was not built as a release build, so there is no prebuilt
     /// asset to install and updates come from the source checkout instead.
@@ -108,11 +108,11 @@ pub enum AutoUpdateSkipReason {
 
 impl AutoUpdateSkipReason {
     /// Stable, human-readable description. Safe to log verbatim and to render
-    /// in `alphacode doctor --json`; the strings are part of the diagnostic
+    /// in `megacode doctor --json`; the strings are part of the diagnostic
     /// contract, not free-form prose.
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::DisabledByEnv => "ALPHACODE_NO_AUTO_UPDATE is set",
+            Self::DisabledByEnv => "MEGACODE_NO_AUTO_UPDATE is set",
             Self::NotAReleaseBuild => "not a release build (dev/source checkout)",
             Self::RunningFromCheckout => "running from inside a git checkout",
             Self::Throttled => "checked recently; next automatic check is throttled",
@@ -141,7 +141,7 @@ pub struct AutoUpdateGate {
 /// will not run, or `None` when it will.
 ///
 /// Order matters and must match the checks in
-/// `alphacode_app_core::update::check_and_maybe_update`: report the most
+/// `megacode_app_core::update::check_and_maybe_update`: report the most
 /// specific, most actionable reason first. A dev build that is *also*
 /// throttled is still a dev build.
 pub fn auto_update_skip_reason(gate: AutoUpdateGate) -> Option<AutoUpdateSkipReason> {
@@ -219,7 +219,7 @@ pub fn update_estimate(summary: String, duration: Duration) -> UpdateEstimate {
     }
 }
 
-/// Stable stem used for release assets, e.g. `alphacode-linux-x86_64`.
+/// Stable stem used for release assets, e.g. `megacode-linux-x86_64`.
 ///
 /// Mirrors the `archive:` field in `.github/workflows/release.yml` and the
 /// `ASSET=` lines in `scripts/install.sh` / `scripts/install.ps1`. The release
@@ -231,27 +231,27 @@ pub fn update_estimate(summary: String, duration: Duration) -> UpdateEstimate {
 pub fn get_asset_stem() -> &'static str {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {
-        "alphacode-linux-x86_64"
+        "megacode-linux-x86_64"
     }
     #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
     {
-        "alphacode-linux-arm64"
+        "megacode-linux-arm64"
     }
     #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
     {
-        "alphacode-macos-x86_64"
+        "megacode-macos-x86_64"
     }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
-        "alphacode-macos-arm64"
+        "megacode-macos-arm64"
     }
     #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
     {
-        "alphacode-windows-x86_64"
+        "megacode-windows-x86_64"
     }
     #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
     {
-        "alphacode-windows-arm64"
+        "megacode-windows-arm64"
     }
     #[cfg(not(any(
         all(target_os = "linux", target_arch = "x86_64"),
@@ -262,7 +262,7 @@ pub fn get_asset_stem() -> &'static str {
         all(target_os = "windows", target_arch = "aarch64"),
     )))]
     {
-        "alphacode-unknown"
+        "megacode-unknown"
     }
 }
 
@@ -280,8 +280,8 @@ pub fn get_asset_extension() -> &'static str {
     }
 }
 
-/// Full archive filename, e.g. `alphacode-linux-x86_64.tar.gz` or
-/// `alphacode-windows-x86_64.zip`. Built from [`get_asset_stem`] +
+/// Full archive filename, e.g. `megacode-linux-x86_64.tar.gz` or
+/// `megacode-windows-x86_64.zip`. Built from [`get_asset_stem`] +
 /// [`get_asset_extension`] so the two cannot drift.
 pub fn get_asset_filename() -> String {
     format!("{}.{}", get_asset_stem(), get_asset_extension())
@@ -708,7 +708,7 @@ mod tests {
         );
     }
 
-    /// These strings are logged and rendered in `alphacode doctor --json`.
+    /// These strings are logged and rendered in `megacode doctor --json`.
     /// A blank or duplicated one is a diagnostic that tells the reader nothing.
     #[test]
     fn auto_update_skip_reasons_have_distinct_descriptions() {
@@ -740,8 +740,8 @@ mod tests {
         let inputs = [
             "Update failed: Update check failed: error sending request for url (https://api.github.com/repos/ZICKOr/megacode/releases/latest)\n\nCaused by:\n    dns error: failed to lookup address information",
             "cargo build failed: error[E0308]: mismatched types\n  --> src/lib.rs:1:1",
-            "Checksum mismatch for alphacode-linux-x86_64.tar.gz: expected aaa, got bbb",
-            "Failed to install /home/u/.alphacode/builds/versions/0.1.0/alphacode: Permission denied (os error 13)",
+            "Checksum mismatch for megacode-linux-x86_64.tar.gz: expected aaa, got bbb",
+            "Failed to install /home/u/.megacode/builds/versions/0.1.0/megacode: Permission denied (os error 13)",
             "a very long single clause with no recognizable cause that just keeps going and going well past any sensible terminal width",
             "",
         ];
@@ -774,11 +774,11 @@ mod tests {
             "GitHub timed out"
         );
         assert_eq!(
-            summarize_update_error("Checksum mismatch for alphacode: expected a, got b"),
+            summarize_update_error("Checksum mismatch for megacode: expected a, got b"),
             "download failed checksum verification"
         );
         assert_eq!(
-            summarize_update_error("No asset found for platform: alphacode-linux-x86_64"),
+            summarize_update_error("No asset found for platform: megacode-linux-x86_64"),
             "no release build for this platform"
         );
     }
@@ -810,8 +810,8 @@ mod tests {
 
     #[test]
     fn asset_name_is_supported() {
-        assert_ne!(get_asset_name(), "alphacode-unknown");
-        assert_ne!(get_asset_stem(), "alphacode-unknown");
+        assert_ne!(get_asset_name(), "megacode-unknown");
+        assert_ne!(get_asset_stem(), "megacode-unknown");
     }
 
     /// The release workflow (`release.yml`) and the install scripts
@@ -844,17 +844,17 @@ mod tests {
         // GitHub has a newer release.
         let expected_assets: &[&str] = &[
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-            "alphacode-linux-x86_64.tar.gz",
+            "megacode-linux-x86_64.tar.gz",
             #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-            "alphacode-linux-arm64.tar.gz",
+            "megacode-linux-arm64.tar.gz",
             #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-            "alphacode-macos-x86_64.tar.gz",
+            "megacode-macos-x86_64.tar.gz",
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-            "alphacode-macos-arm64.tar.gz",
+            "megacode-macos-arm64.tar.gz",
             #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-            "alphacode-windows-x86_64.zip",
+            "megacode-windows-x86_64.zip",
             #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
-            "alphacode-windows-arm64.zip",
+            "megacode-windows-arm64.zip",
         ];
         assert!(
             !expected_assets.is_empty(),
@@ -907,16 +907,16 @@ mod tests {
     #[test]
     fn sha256sums_accepts_standard_and_binary_lines() {
         let checksums = parse_sha256sums(
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  alphacode-linux-x86_64\n\
-             bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *alphacode-macos-arm64\n",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  megacode-linux-x86_64\n\
+             bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *megacode-macos-arm64\n",
         )
         .unwrap();
         assert_eq!(
-            checksums.get("alphacode-linux-x86_64").map(String::as_str),
+            checksums.get("megacode-linux-x86_64").map(String::as_str),
             Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         );
         assert_eq!(
-            checksums.get("alphacode-macos-arm64").map(String::as_str),
+            checksums.get("megacode-macos-arm64").map(String::as_str),
             Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
         );
     }
@@ -925,14 +925,14 @@ mod tests {
     fn checksum_verification_accepts_matching_digest() {
         let bytes = b"hello world";
         let digest = format!("{:x}", Sha256::digest(bytes));
-        let sums = format!("{}  alphacode-linux-x86_64\n", digest);
-        verify_asset_checksum_text(&sums, "alphacode-linux-x86_64", bytes).unwrap();
+        let sums = format!("{}  megacode-linux-x86_64\n", digest);
+        verify_asset_checksum_text(&sums, "megacode-linux-x86_64", bytes).unwrap();
     }
 
     #[test]
     fn checksum_verification_rejects_mismatch() {
-        let sums = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  alphacode-linux-x86_64\n";
-        let err = verify_asset_checksum_text(sums, "alphacode-linux-x86_64", b"hello")
+        let sums = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  megacode-linux-x86_64\n";
+        let err = verify_asset_checksum_text(sums, "megacode-linux-x86_64", b"hello")
             .unwrap_err()
             .to_string();
         assert!(err.contains("Checksum mismatch"));
@@ -941,7 +941,7 @@ mod tests {
     #[test]
     fn checksum_verification_requires_asset_entry() {
         let sums = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other\n";
-        let err = verify_asset_checksum_text(sums, "alphacode-linux-x86_64", b"hello")
+        let err = verify_asset_checksum_text(sums, "megacode-linux-x86_64", b"hello")
             .unwrap_err()
             .to_string();
         assert!(err.contains("does not list"));
@@ -949,7 +949,7 @@ mod tests {
 
     #[test]
     fn sha256sums_rejects_invalid_digest() {
-        let err = parse_sha256sums("not-a-digest  alphacode\n")
+        let err = parse_sha256sums("not-a-digest  megacode\n")
             .unwrap_err()
             .to_string();
         assert!(err.contains("invalid SHA256 digest"));

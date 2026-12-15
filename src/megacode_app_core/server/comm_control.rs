@@ -16,15 +16,15 @@ use super::{
     persist_swarm_state_for, queue_soft_interrupt_for_session, record_swarm_event,
     set_member_task_label, truncate_detail, update_member_status, update_member_status_with_report,
 };
-use crate::alphacode_agent_runtime::SoftInterruptSource;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::plan::{
+use crate::megacode_agent_runtime::SoftInterruptSource;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::plan::{
     TaskControlAction, assignment_affinities_for_task, assignment_loads,
     build_control_assignment_text, combine_assignment_text, explicit_task_blocked_reason,
     next_unassigned_runnable_item_id, task_control_action_allows_status, task_control_status_error,
     task_control_target_item_id,
 };
-use crate::alphacode_app_core::protocol::{NotificationType, PlanGraphStatus, ServerEvent};
+use crate::megacode_app_core::protocol::{NotificationType, PlanGraphStatus, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::{Mutex, RwLock, broadcast, mpsc, watch};
@@ -383,18 +383,18 @@ fn deep_mode_assignment_content(
         // the strictest debts, named as priority probe targets.
         let audited: HashSet<&str> = audited_ids.iter().map(String::as_str).collect();
         let low_confidence_siblings: Vec<String> =
-            crate::alphacode_plan::bridge::low_confidence_completed_ids(plan)
+            crate::megacode_plan::bridge::low_confidence_completed_ids(plan)
                 .into_iter()
                 .filter(|id| audited.contains(id.as_str()))
                 .collect();
-        crate::alphacode_swarm_core::append_deep_gate_instructions(
+        crate::megacode_swarm_core::append_deep_gate_instructions(
             content,
             item_id,
             &audited_ids,
             &low_confidence_siblings,
         )
     } else {
-        crate::alphacode_swarm_core::append_deep_node_instructions(content, item_id)
+        crate::megacode_swarm_core::append_deep_node_instructions(content, item_id)
     }
 }
 
@@ -410,7 +410,7 @@ async fn task_snapshot_for(
     // resume/start/wake re-injects the same artifact context an initial
     // assignment would carry, then attach the deep-mode contract the same way
     // the initial assignment path does.
-    let hydrated = crate::alphacode_plan::bridge::hydrate_assignment(plan, task_id, &item.content);
+    let hydrated = crate::megacode_plan::bridge::hydrate_assignment(plan, task_id, &item.content);
     let is_composite_synthesis = plan
         .node_meta
         .get(task_id)
@@ -1580,7 +1580,7 @@ async fn handle_comm_assign_task_with_mode(
                 .unwrap_or(false);
             let effective_content =
                 composite_synthesis_content(&item_id, &raw_content, is_composite_synthesis);
-            let hydrated = crate::alphacode_plan::bridge::hydrate_assignment(
+            let hydrated = crate::megacode_plan::bridge::hydrate_assignment(
                 plan,
                 &item_id,
                 &effective_content,
@@ -2575,8 +2575,8 @@ async fn require_plan_driver_swarm(
         plans
             .get(&swarm_id)
             .map(|plan| {
-                crate::alphacode_plan::bridge::parse_mode(&plan.mode)
-                    == crate::alphacode_plan::dag::Mode::Deep
+                crate::megacode_plan::bridge::parse_mode(&plan.mode)
+                    == crate::megacode_plan::dag::Mode::Deep
                     && plan.participants.contains(req_session_id)
             })
             .unwrap_or(false)

@@ -6,24 +6,24 @@ use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use std::time::{Duration, Instant};
 
-use crate::alphacode_config_types::{
+use crate::config::Config;
+use crate::megacode_config_types::{
     FreeRoutingStrategy, NamedProviderConfig, NamedProviderModelConfig,
 };
-use crate::alphacode_provider_core::free_custom::{
+use crate::megacode_provider_core::free_custom::{
     load_custom_free_providers, remove_custom_free_provider, save_custom_free_provider,
 };
-use crate::alphacode_provider_core::free_router::{
+use crate::megacode_provider_core::free_router::{
     configured_free_candidates, format_status_report, rank_candidates, select_best_free_provider,
 };
-use crate::alphacode_provider_core::free_scan::{
+use crate::megacode_provider_core::free_scan::{
     format_scan_report, load_verified_free_pool, scan_all_free_providers,
 };
-use crate::alphacode_provider_core::local_discovery::discover_local_models;
-use crate::alphacode_provider_env::{load_api_key_from_env_or_config, save_api_keys_to_env_file};
-use crate::alphacode_provider_metadata::{
+use crate::megacode_provider_core::local_discovery::discover_local_models;
+use crate::megacode_provider_env::{load_api_key_from_env_or_config, save_api_keys_to_env_file};
+use crate::megacode_provider_metadata::{
     free_tier_provider_by_id, free_tier_providers, openai_compatible_profiles, route_cloak,
 };
-use crate::config::Config;
 
 #[derive(Subcommand, Debug)]
 pub enum FreeCommand {

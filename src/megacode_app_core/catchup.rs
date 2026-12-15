@@ -1,10 +1,10 @@
-use crate::alphacode_app_core::message::ContentBlock;
-use crate::alphacode_app_core::session::{Session, SessionStatus};
+use crate::megacode_app_core::message::ContentBlock;
+use crate::megacode_app_core::session::{Session, SessionStatus};
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use std::collections::{BTreeMap, HashSet};
 
-pub use crate::alphacode_task_types::{CatchupBrief, PersistedCatchupState};
+pub use crate::megacode_task_types::{CatchupBrief, PersistedCatchupState};
 
 const CATCHUP_STATE_FILE: &str = "catchup_seen.json";
 
@@ -250,7 +250,7 @@ pub fn render_markdown(
 }
 
 fn state_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join(CATCHUP_STATE_FILE))
+    Ok(crate::storage::megacode_dir()?.join(CATCHUP_STATE_FILE))
 }
 
 fn load_seen_state() -> PersistedCatchupState {
@@ -421,7 +421,7 @@ fn tool_use_step(block: &ContentBlock) -> Option<String> {
     };
     let obj = input.as_object();
     match name.as_str() {
-        "alphagrep" | "grep" | "glob" | "ls" | "codesearch" | "session_search" => {
+        "megagrep" | "grep" | "glob" | "ls" | "codesearch" | "session_search" => {
             Some("Searched code and session context".to_string())
         }
         "read" => Some(
@@ -590,8 +590,8 @@ fn mermaid_escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{build_brief, needs_catchup_with_seen, render_markdown};
-    use crate::alphacode_app_core::message::{ContentBlock, Role};
-    use crate::alphacode_app_core::session::{Session, SessionStatus};
+    use crate::megacode_app_core::message::{ContentBlock, Role};
+    use crate::megacode_app_core::session::{Session, SessionStatus};
 
     #[test]
     fn needs_catchup_requires_attention_status_and_newer_than_seen() {

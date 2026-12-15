@@ -1,7 +1,7 @@
 //! Tier 2: application and window management via System Events / NSWorkspace.
 
 use super::osa;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 
 pub fn list_apps() -> Result<ToolOutput> {

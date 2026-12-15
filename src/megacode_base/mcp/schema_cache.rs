@@ -1,4 +1,4 @@
-//! Disk cache of MCP tool schemas (`~/.alphacode/mcp-schema-cache.json`).
+//! Disk cache of MCP tool schemas (`~/.megacode/mcp-schema-cache.json`).
 //!
 //! MCP servers connect on a background task and only expose their tool
 //! schemas after a JSON-RPC `initialize` + `tools/list` round-trip. That means
@@ -84,7 +84,7 @@ pub fn fingerprint_config(config: &McpServerConfig) -> String {
 }
 
 fn cache_path() -> Option<PathBuf> {
-    crate::storage::alphacode_dir()
+    crate::storage::megacode_dir()
         .ok()
         .map(|d| d.join(CACHE_FILE))
 }

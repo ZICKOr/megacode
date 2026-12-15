@@ -8,8 +8,8 @@ fn apply_side_selection_highlight(
     scroll: usize,
 ) {
     let Some(range) = app.copy_selection_range().filter(|range| {
-        range.start.pane == crate::alphacode_tui::tui::CopySelectionPane::SidePane
-            && range.end.pane == crate::alphacode_tui::tui::CopySelectionPane::SidePane
+        range.start.pane == crate::megacode_tui::tui::CopySelectionPane::SidePane
+            && range.end.pane == crate::megacode_tui::tui::CopySelectionPane::SidePane
     }) else {
         return;
     };

@@ -4,9 +4,9 @@ use super::*;
 #[test]
 fn derive_session_provider_key_prefers_runtime_identity_over_transport() {
     let _lock = lock_env();
-    let _runtime = EnvVarGuard::set("ALPHACODE_RUNTIME_PROVIDER", "azure-openai");
-    let _namespace = EnvVarGuard::set("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", "azure-cache");
-    let _active = EnvVarGuard::set("ALPHACODE_ACTIVE_PROVIDER", "openrouter");
+    let _runtime = EnvVarGuard::set("MEGACODE_RUNTIME_PROVIDER", "azure-openai");
+    let _namespace = EnvVarGuard::set("MEGACODE_OPENROUTER_CACHE_NAMESPACE", "azure-cache");
+    let _active = EnvVarGuard::set("MEGACODE_ACTIVE_PROVIDER", "openrouter");
 
     assert_eq!(
         derive_session_provider_key("openrouter").as_deref(),
@@ -17,9 +17,9 @@ fn derive_session_provider_key_prefers_runtime_identity_over_transport() {
 #[test]
 fn derive_session_provider_key_falls_back_to_openrouter_namespace() {
     let _lock = lock_env();
-    let _runtime = EnvVarGuard::remove("ALPHACODE_RUNTIME_PROVIDER");
-    let _namespace = EnvVarGuard::set("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", "azure-openai");
-    let _active = EnvVarGuard::set("ALPHACODE_ACTIVE_PROVIDER", "openrouter");
+    let _runtime = EnvVarGuard::remove("MEGACODE_RUNTIME_PROVIDER");
+    let _namespace = EnvVarGuard::set("MEGACODE_OPENROUTER_CACHE_NAMESPACE", "azure-openai");
+    let _active = EnvVarGuard::set("MEGACODE_ACTIVE_PROVIDER", "openrouter");
 
     assert_eq!(
         derive_session_provider_key("openrouter").as_deref(),
@@ -30,9 +30,9 @@ fn derive_session_provider_key_falls_back_to_openrouter_namespace() {
 #[test]
 fn derive_session_provider_key_keeps_openai_compatible_profile_namespace() {
     let _lock = lock_env();
-    let _runtime = EnvVarGuard::set("ALPHACODE_RUNTIME_PROVIDER", "openai-compatible");
-    let _namespace = EnvVarGuard::set("ALPHACODE_OPENROUTER_CACHE_NAMESPACE", "zai");
-    let _active = EnvVarGuard::set("ALPHACODE_ACTIVE_PROVIDER", "openrouter");
+    let _runtime = EnvVarGuard::set("MEGACODE_RUNTIME_PROVIDER", "openai-compatible");
+    let _namespace = EnvVarGuard::set("MEGACODE_OPENROUTER_CACHE_NAMESPACE", "zai");
+    let _active = EnvVarGuard::set("MEGACODE_ACTIVE_PROVIDER", "openrouter");
 
     assert_eq!(
         derive_session_provider_key("openrouter").as_deref(),
@@ -139,10 +139,10 @@ fn released_provider_message_cache_rebuilds_from_canonical_history() {
 fn test_save_persists_provider_key() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-provider-key-save-test-")
+        .prefix("megacode-session-provider-key-save-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_provider_key_persist_test".to_string(),
@@ -164,10 +164,10 @@ fn test_save_persists_provider_key() -> Result<()> {
 fn test_save_persists_reasoning_effort() -> Result<()> {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-session-reasoning-effort-save-test-")
+        .prefix("megacode-session-reasoning-effort-save-test-")
         .tempdir()
         .map_err(|e| anyhow!(e))?;
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut session = Session::create_with_id(
         "session_reasoning_effort_persist_test".to_string(),

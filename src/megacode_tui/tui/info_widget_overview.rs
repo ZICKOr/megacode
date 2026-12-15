@@ -142,9 +142,9 @@ fn expanded_memory_height(data: &InfoWidgetData) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::{InfoPageKind, compute_page_layout};
-    use crate::alphacode_tui::prompt::ContextInfo;
-    use crate::alphacode_tui::todo::TodoItem;
-    use crate::alphacode_tui::tui::info_widget::{
+    use crate::megacode_tui::prompt::ContextInfo;
+    use crate::megacode_tui::todo::TodoItem;
+    use crate::megacode_tui::tui::info_widget::{
         InfoWidgetData, MemoryInfo, WidgetKind, is_overview_mergeable,
     };
     use std::collections::HashMap;

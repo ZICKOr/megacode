@@ -151,18 +151,18 @@ fn idle_worker_reap_window_env_zero_disables() {
     // env var is read on every call (not cached), and no other test touches
     // it.
     unsafe {
-        std::env::set_var("ALPHACODE_SWARM_IDLE_WORKER_REAP_SECS", "0");
+        std::env::set_var("MEGACODE_SWARM_IDLE_WORKER_REAP_SECS", "0");
     }
     assert_eq!(super::super::swarm_idle_worker_reap_after(), None);
     unsafe {
-        std::env::set_var("ALPHACODE_SWARM_IDLE_WORKER_REAP_SECS", "90");
+        std::env::set_var("MEGACODE_SWARM_IDLE_WORKER_REAP_SECS", "90");
     }
     assert_eq!(
         super::super::swarm_idle_worker_reap_after(),
         Some(Duration::from_secs(90))
     );
     unsafe {
-        std::env::remove_var("ALPHACODE_SWARM_IDLE_WORKER_REAP_SECS");
+        std::env::remove_var("MEGACODE_SWARM_IDLE_WORKER_REAP_SECS");
     }
     assert!(super::super::swarm_idle_worker_reap_after().is_some());
 }

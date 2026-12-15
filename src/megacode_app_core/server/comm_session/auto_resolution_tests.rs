@@ -6,13 +6,13 @@ fn route(
     api_method: &str,
     available: bool,
     cost_micros: Option<u64>,
-) -> crate::alphacode_provider_core::ModelRoute {
+) -> crate::megacode_provider_core::ModelRoute {
     let cheapness =
         cost_micros.map(
-            |micros| crate::alphacode_provider_core::RouteCheapnessEstimate {
-                billing_kind: crate::alphacode_provider_core::RouteBillingKind::Metered,
-                source: crate::alphacode_provider_core::RouteCostSource::PublicApiPricing,
-                confidence: crate::alphacode_provider_core::RouteCostConfidence::High,
+            |micros| crate::megacode_provider_core::RouteCheapnessEstimate {
+                billing_kind: crate::megacode_provider_core::RouteBillingKind::Metered,
+                source: crate::megacode_provider_core::RouteCostSource::PublicApiPricing,
+                confidence: crate::megacode_provider_core::RouteCostConfidence::High,
                 monthly_price_micros: None,
                 input_price_per_mtok_micros: None,
                 output_price_per_mtok_micros: None,
@@ -24,7 +24,7 @@ fn route(
                 note: None,
             },
         );
-    crate::alphacode_provider_core::ModelRoute {
+    crate::megacode_provider_core::ModelRoute {
         model: model.to_string(),
         provider: provider.to_string(),
         api_method: api_method.to_string(),

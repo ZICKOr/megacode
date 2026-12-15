@@ -12,7 +12,7 @@
 //! # Usage
 //!
 //! ```ignore
-//! use crate::alphacode_tui_style::tokens;
+//! use crate::megacode_tui_style::tokens;
 //! let pad = tokens::Spacing::Card.to_padding();   // (vertical, horizontal)
 //! let radius = tokens::Radius::Card;              // BorderType::Rounded
 //! ```

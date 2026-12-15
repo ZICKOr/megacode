@@ -66,7 +66,7 @@ export function ToolCard({
 
   const isBash = ['bash', 'terminal', 'sh', 'cmd', 'exec'].includes(toolNameLower);
   const isCode = ['read', 'write', 'edit', 'multiedit', 'patch', 'apply_patch'].includes(toolNameLower);
-  const isGrepOrList = ['alphagrep', 'glob', 'ls'].includes(toolNameLower);
+  const isGrepOrList = ['megagrep', 'glob', 'ls'].includes(toolNameLower);
   const isRecon = ['subfinder', 'dnsx', 'naabu', 'assetfinder', 'gau', 'waybackurls', 'httpx'].includes(toolNameLower);
   const isVuln = ['nuclei', 'sqlmap', 'dalfox', 'corsy', 'crlfuzz'].includes(toolNameLower);
   const isTodoOrPlan = ['todo', 'plan'].includes(toolNameLower);
@@ -395,7 +395,7 @@ function CodeRenderer({
 }
 
 // ----------------------------------------------------
-// 3. AlphaGrep / Glob / LS Match Items List
+// 3. MegaGrep / Glob / LS Match Items List
 // ----------------------------------------------------
 function GrepListRenderer({ toolCall, isAr }: { toolCall: ToolCall; isAr: boolean }) {
   const result = toolCall.result || '';

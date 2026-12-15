@@ -1,8 +1,8 @@
-use crate::alphacode_message_types::Message;
+use crate::megacode_message_types::Message;
 
 #[test]
 fn test_cancel_pending_provider_failover_clears_countdown() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         write_test_config("[provider]\ncross_provider_failover = \"countdown\"\n");
         let (mut app, _active_provider) = create_switchable_test_app("claude");
         let prompt = crate::provider::ProviderFailoverPrompt {
@@ -25,7 +25,7 @@ fn test_cancel_pending_provider_failover_clears_countdown() {
 
 #[test]
 fn test_provider_failover_countdown_expires() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         write_test_config("[provider]\ncross_provider_failover = \"countdown\"\n");
         let (mut app, _active_provider) = create_switchable_test_app("claude");
         let prompt = crate::provider::ProviderFailoverPrompt {

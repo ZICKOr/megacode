@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_tui::tui::ui::ScrollbarPress;
-use crate::alphacode_tui::tui::ui::input_ui;
+use crate::megacode_tui::tui::ui::ScrollbarPress;
+use crate::megacode_tui::tui::ui::input_ui;
 use ratatui::layout::Rect;
 
 impl App {

@@ -30,7 +30,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::alphacode_tui_messages::{PreparedChatFrame, PreparedSection, PreparedSectionKind};
+use crate::megacode_tui_messages::{PreparedChatFrame, PreparedSection, PreparedSectionKind};
 
 /// One hit of the transcript search.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -400,8 +400,7 @@ fn extend_section_hits(
                         .wrapped_lines
                         .get(offset)
                         .and_then(|line| line.alignment);
-                    let gutter =
-                        crate::alphacode_tui_markdown::wrapped_gutter_text(text, alignment);
+                    let gutter = crate::megacode_tui_markdown::wrapped_gutter_text(text, alignment);
                     if extend_wrapped_hits(
                         matches,
                         continuations,
@@ -529,7 +528,7 @@ mod tests {
     fn wrapped_phrase_projects_around_repeated_code_gutters() {
         use ratatui::text::Line;
         let raw = "  │ build summary done";
-        let rows: Vec<String> = crate::alphacode_tui_markdown::wrap_line(Line::from(raw), 12)
+        let rows: Vec<String> = crate::megacode_tui_markdown::wrap_line(Line::from(raw), 12)
             .into_iter()
             .map(|line| {
                 line.spans
@@ -538,7 +537,7 @@ mod tests {
                     .collect()
             })
             .collect();
-        let gutter = crate::alphacode_tui_markdown::wrapped_gutter_text(raw, None);
+        let gutter = crate::megacode_tui_markdown::wrapped_gutter_text(raw, None);
         let mut hits = Vec::new();
         let mut continuations = Vec::new();
         assert!(extend_wrapped_hits(

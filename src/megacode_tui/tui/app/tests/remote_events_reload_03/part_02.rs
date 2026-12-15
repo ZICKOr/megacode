@@ -2,8 +2,8 @@
 fn test_metadata_only_history_preserves_fast_restored_startup_state() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_fast_resume_meta_42";
     let mut session = crate::session::Session::create_with_id(
@@ -29,7 +29,7 @@ fn test_metadata_only_history_preserves_fast_restored_startup_state() {
     let mut app = App::new_for_remote(Some(session_id.to_string()));
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard_rt = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::History {
@@ -84,9 +84,9 @@ fn test_metadata_only_history_preserves_fast_restored_startup_state() {
     assert_eq!(app.connection_type.as_deref(), Some("https"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -95,7 +95,7 @@ fn test_duplicate_history_for_same_session_is_ignored_after_fast_path_restore() 
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("ses_fast_path".to_string());
     app.push_display_message(DisplayMessage::assistant(
@@ -288,7 +288,7 @@ fn test_compacted_history_event_applies_expanded_window() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_session_id = Some("session_lazy_history".to_string());
@@ -346,7 +346,7 @@ fn remote_rate_limit_hint_is_visible_without_automatic_replay() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.rate_limit_pending_message = Some(PendingRemoteMessage {
         content: "retry me".to_string(),

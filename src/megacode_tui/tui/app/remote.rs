@@ -5,10 +5,10 @@ use super::{
     SendAction, ctrl_bracket_fallback_to_esc, input,
     remote_notifications::present_swarm_notification, spawn_in_new_terminal,
 };
-use crate::alphacode_tui::bus::BusEvent;
-use crate::alphacode_tui::message::ToolCall;
-use crate::alphacode_tui::protocol::{ServerEvent, TranscriptMode};
-use crate::alphacode_tui::tui::backend::{
+use crate::megacode_tui::bus::BusEvent;
+use crate::megacode_tui::message::ToolCall;
+use crate::megacode_tui::protocol::{ServerEvent, TranscriptMode};
+use crate::megacode_tui::tui::backend::{
     RemoteConnection, RemoteDisconnectReason, RemoteEventState, RemoteRead,
 };
 use anyhow::Result;
@@ -71,17 +71,17 @@ pub(super) enum RemoteEventOutcome {
 }
 
 pub(super) async fn handle_tick(app: &mut App, remote: &mut RemoteConnection) -> bool {
-    crate::alphacode_tui::tui::ui::set_frame_input_attribution(
-        crate::alphacode_tui::tui::ui::FrameInputAttribution {
+    crate::megacode_tui::tui::ui::set_frame_input_attribution(
+        crate::megacode_tui::tui::ui::FrameInputAttribution {
             event: Some("tick".to_string()),
             scroll_delta: None,
             model_picker_open: app
                 .inline_interactive_state
                 .as_ref()
-                .is_some_and(|state| state.kind == crate::alphacode_tui::tui::PickerKind::Model),
+                .is_some_and(|state| state.kind == crate::megacode_tui::tui::PickerKind::Model),
         },
     );
-    let mut needs_redraw = crate::alphacode_tui::tui::periodic_redraw_required(app);
+    let mut needs_redraw = crate::megacode_tui::tui::periodic_redraw_required(app);
     needs_redraw |= super::commands_copy::poll_session_copy(app);
     needs_redraw |= super::commands_add::poll_add(app);
     needs_redraw |= app.flush_pending_resize_redraw();
@@ -312,13 +312,13 @@ async fn apply_terminal_event(
     event: Option<std::result::Result<Event, std::io::Error>>,
 ) -> Result<bool> {
     let mut needs_redraw = false;
-    let mut input_attribution = crate::alphacode_tui::tui::ui::FrameInputAttribution {
+    let mut input_attribution = crate::megacode_tui::tui::ui::FrameInputAttribution {
         event: None,
         scroll_delta: None,
         model_picker_open: app
             .inline_interactive_state
             .as_ref()
-            .is_some_and(|state| state.kind == crate::alphacode_tui::tui::PickerKind::Model),
+            .is_some_and(|state| state.kind == crate::megacode_tui::tui::PickerKind::Model),
     };
     match event {
         Some(Ok(Event::FocusGained)) => {
@@ -380,20 +380,20 @@ async fn apply_terminal_event(
             }
             if let Some(selection) = app.pending_account_picker_action.take() {
                 match selection {
-                    crate::alphacode_tui::tui::AccountPickerAction::Switch {
+                    crate::megacode_tui::tui::AccountPickerAction::Switch {
                         provider_id,
                         label,
                     } => match provider_id.as_str() {
                         "claude" => {
                             if let Err(e) =
-                                crate::alphacode_base::auth::claude::set_active_account(&label)
+                                crate::megacode_base::auth::claude::set_active_account(&label)
                             {
                                 app.push_display_message(DisplayMessage::error(format!(
                                     "Failed to switch account: {}",
                                     e
                                 )));
                             } else {
-                                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                                 app.context_limit = app.provider.context_window() as u64;
                                 app.context_warning_shown = false;
                                 let _ = remote.switch_anthropic_account(&label).await;
@@ -406,14 +406,14 @@ async fn apply_terminal_event(
                         }
                         "openai" => {
                             if let Err(e) =
-                                crate::alphacode_base::auth::codex::set_active_account(&label)
+                                crate::megacode_base::auth::codex::set_active_account(&label)
                             {
                                 app.push_display_message(DisplayMessage::error(format!(
                                     "Failed to switch OpenAI account: {}",
                                     e
                                 )));
                             } else {
-                                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                                 app.context_limit = app.provider.context_window() as u64;
                                 app.context_warning_shown = false;
                                 let _ = remote.switch_openai_account(&label).await;
@@ -432,9 +432,9 @@ async fn apply_terminal_event(
                             provider_id
                         ))),
                     },
-                    crate::alphacode_tui::tui::AccountPickerAction::Add { .. }
-                    | crate::alphacode_tui::tui::AccountPickerAction::Replace { .. }
-                    | crate::alphacode_tui::tui::AccountPickerAction::OpenCenter { .. } => {}
+                    crate::megacode_tui::tui::AccountPickerAction::Add { .. }
+                    | crate::megacode_tui::tui::AccountPickerAction::Replace { .. }
+                    | crate::megacode_tui::tui::AccountPickerAction::OpenCenter { .. } => {}
                 }
             }
             needs_redraw = true;
@@ -467,7 +467,7 @@ async fn apply_terminal_event(
             input_attribution.event = Some("none".to_string());
         }
     }
-    crate::alphacode_tui::tui::ui::set_frame_input_attribution(input_attribution);
+    crate::megacode_tui::tui::ui::set_frame_input_attribution(input_attribution);
     Ok(needs_redraw)
 }
 
@@ -613,7 +613,7 @@ fn auth_provider_hint_for_login_provider(provider: &str) -> Option<&'static str>
         return Some("azure-openai");
     }
 
-    use crate::alphacode_tui::provider_catalog::LoginProviderTarget;
+    use crate::megacode_tui::provider_catalog::LoginProviderTarget;
     let descriptor = crate::provider_catalog::resolve_login_provider_loose(provider)?;
     match descriptor.target {
         LoginProviderTarget::Azure => Some("azure-openai"),
@@ -626,7 +626,7 @@ fn auth_provider_hint_for_login_provider(provider: &str) -> Option<&'static str>
 }
 
 fn auth_changed_event_for_login_provider(provider: &str) -> Option<crate::protocol::AuthChanged> {
-    use crate::alphacode_tui::provider_catalog::LoginProviderTarget;
+    use crate::megacode_tui::provider_catalog::LoginProviderTarget;
     let provider_id = auth_provider_hint_for_login_provider(provider)?;
     let mut auth = crate::protocol::AuthChanged::new(provider_id);
     // These fields are informational; the server routes off `provider` and the
@@ -635,7 +635,7 @@ fn auth_changed_event_for_login_provider(provider: &str) -> Option<crate::protoc
     let descriptor = crate::provider_catalog::resolve_login_provider_loose(provider);
     let api_key_login = descriptor
         .map(|descriptor| {
-            use crate::alphacode_tui::provider_catalog::LoginProviderAuthKind;
+            use crate::megacode_tui::provider_catalog::LoginProviderAuthKind;
             matches!(
                 descriptor.auth_kind,
                 LoginProviderAuthKind::ApiKey | LoginProviderAuthKind::Hybrid
@@ -738,9 +738,9 @@ pub(super) async fn handle_remote_event<B: Backend>(
             // Render once before producing the response so callers always receive
             // the current TUI state rather than "no frames captured".
             if debug_command_needs_current_frame(&command) {
-                crate::alphacode_tui::tui::visual_debug::enable();
+                crate::megacode_tui::tui::visual_debug::enable();
                 if let Err(error) =
-                    terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))
+                    terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))
                 {
                     let output = format!("ERR: failed to capture current frame: {error}");
                     let _ = remote.send_client_debug_response(id, output).await;
@@ -942,11 +942,11 @@ async fn handle_debug_command(app: &mut App, cmd: &str, remote: &mut RemoteConne
             "diagram_pane_enabled": app.diagram_pane_enabled,
             "diagram_pane_position": format!("{:?}", app.diagram_pane_position),
             "diagram_zoom": app.diagram_zoom,
-            "diagram_count": crate::alphacode_tui::tui::mermaid::get_active_diagrams().len(),
+            "diagram_count": crate::megacode_tui::tui::mermaid::get_active_diagrams().len(),
             "remote": true,
             "server_version": app.remote_server_version.clone(),
             "server_has_update": app.remote_server_has_update,
-            "version": crate::alphacode_build_meta::version(),
+            "version": crate::megacode_build_meta::version(),
             "diagram_mode": format!("{:?}", app.diagram_mode),
         })
         .to_string();

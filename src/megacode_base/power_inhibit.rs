@@ -1,6 +1,6 @@
-//! Process-wide "keep the machine awake while alphacode is working" inhibitor.
+//! Process-wide "keep the machine awake while megacode is working" inhibitor.
 //!
-//! The shared `alphacode serve` daemon hosts every session, so a single inhibitor
+//! The shared `megacode serve` daemon hosts every session, so a single inhibitor
 //! living in that process is enough to keep the laptop awake while *any* session
 //! is streaming/processing (the same signal Waybar surfaces as "N streaming").
 //!
@@ -27,7 +27,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 
 /// Legacy/global override shared with the desktop app: when set, never inhibit.
-const DISABLE_ENV: &str = "ALPHACODE_DISABLE_POWER_INHIBIT";
+const DISABLE_ENV: &str = "MEGACODE_DISABLE_POWER_INHIBIT";
 
 /// How long each spawned helper holds the lock before it must be refreshed.
 /// Bounding this is what makes orphaned locks self-heal after a crash/reload.
@@ -37,7 +37,7 @@ const INHIBIT_TTL: Duration = Duration::from_secs(150);
 /// below `INHIBIT_TTL` so coverage never lapses between reconcile ticks.
 const INHIBIT_REFRESH_AFTER: Duration = Duration::from_secs(90);
 
-/// Best-effort inhibitor that keeps the machine awake while alphacode is actively
+/// Best-effort inhibitor that keeps the machine awake while megacode is actively
 /// streaming/processing.
 pub struct PowerInhibitor {
     handle: Option<InhibitHandle>,
@@ -70,7 +70,7 @@ impl Default for PowerInhibitor {
 
 impl PowerInhibitor {
     /// Build an inhibitor. The inhibitor is "available" on supported platforms
-    /// unless the legacy `ALPHACODE_DISABLE_POWER_INHIBIT` env escape hatch is set.
+    /// unless the legacy `MEGACODE_DISABLE_POWER_INHIBIT` env escape hatch is set.
     ///
     /// The user-facing config toggle is intentionally *not* baked in here: the
     /// caller evaluates it per-reconcile (via [`PowerInhibitor::set_active`]) so
@@ -262,7 +262,7 @@ impl WindowsPowerGuard {
         let (stop_tx, stop_rx) = mpsc::channel();
         let (done_tx, done_rx) = mpsc::sync_channel(1);
         let thread = thread::Builder::new()
-            .name("alphacode-power-inhibit".to_string())
+            .name("megacode-power-inhibit".to_string())
             .spawn(move || run_windows_power_guard(ready_tx, stop_rx, done_tx))?;
 
         match ready_rx.recv() {
@@ -324,7 +324,7 @@ impl WindowsPowerGuard {
 impl Drop for WindowsPowerGuard {
     fn drop(&mut self) {
         if let Err(error) = self.stop() {
-            crate::alphacode_logging::warn(&format!("failed to stop Windows power guard: {error}"));
+            crate::megacode_logging::warn(&format!("failed to stop Windows power guard: {error}"));
         }
     }
 }
@@ -345,7 +345,7 @@ fn run_windows_power_guard(
 
     if ready_tx.send(Ok(())).is_err() {
         if unsafe { SetThreadExecutionState(windows_clear_execution_state_flags()) } == 0 {
-            crate::alphacode_logging::warn(
+            crate::megacode_logging::warn(
                 "failed to clear Windows power guard after receiver disconnect",
             );
         }
@@ -378,8 +378,8 @@ fn build_linux_systemd_inhibit_command(ttl: Duration) -> Command {
     let mut command = Command::new("systemd-inhibit");
     command
         .arg("--what=sleep:handle-lid-switch")
-        .arg("--who=alphacode")
-        .arg("--why=Alphacode is streaming or processing active work")
+        .arg("--who=megacode")
+        .arg("--why=Megacode is streaming or processing active work")
         .arg("--mode=block")
         .arg("sleep")
         .arg(ttl.as_secs().to_string())
@@ -447,7 +447,7 @@ mod tests {
 
         assert_eq!(command_name(&command), "systemd-inhibit");
         assert!(args.contains(&"--what=sleep:handle-lid-switch".to_string()));
-        assert!(args.contains(&"--who=alphacode".to_string()));
+        assert!(args.contains(&"--who=megacode".to_string()));
         assert!(args.contains(&"--mode=block".to_string()));
         assert!(args.contains(&"sleep".to_string()));
         // Bounded TTL (not "infinity") so orphaned locks self-heal.

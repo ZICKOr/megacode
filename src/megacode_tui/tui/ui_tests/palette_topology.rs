@@ -1,6 +1,6 @@
 //! Measure the palette topology from real rendered frames.
 //!
-//! The graph model in `alphacode-tui-style::harmony::graph` needs to know which
+//! The graph model in `megacode-tui-style::harmony::graph` needs to know which
 //! roles actually cover screen area and which ones sit next to each other. Both
 //! are properties of the rendered UI, not of the palette, so they are measured
 //! here by rendering frames and attributing every cell back to a role.
@@ -9,8 +9,8 @@
 //! counts are what belongs in the checked-in default.
 
 use super::{TestState, viewport_snapshot_test_lock};
-use crate::alphacode_tui_messages::DisplayMessage;
-use crate::alphacode_tui_style::palette::role_for_rendered;
+use crate::megacode_tui_messages::DisplayMessage;
+use crate::megacode_tui_style::palette::role_for_rendered;
 use ratatui::style::Color;
 use std::collections::BTreeMap;
 
@@ -25,7 +25,7 @@ fn measure() -> (RoleArea, Adjacency) {
     // detects 256-color and quantizes every cell, which pushed most colors
     // out of their role's family radius and left the adjacency graph nearly
     // empty (4 edges instead of the required 5+).
-    crate::alphacode_tui_style::color::pin_truecolor_for_tests();
+    crate::megacode_tui_style::color::pin_truecolor_for_tests();
     let mut area: RoleArea = BTreeMap::new();
     let mut touches: Adjacency = BTreeMap::new();
 
@@ -39,7 +39,7 @@ fn measure() -> (RoleArea, Adjacency) {
             TestState {
                 provider_name: Some("OpenAI".into()),
                 provider_model: Some("gpt-5.2".into()),
-                working_dir: Some("projects/alphacode".into()),
+                working_dir: Some("projects/megacode".into()),
                 display_messages: vec![
                     DisplayMessage::user("Check the build"),
                     DisplayMessage::assistant(
@@ -58,7 +58,7 @@ fn measure() -> (RoleArea, Adjacency) {
             20,
             TestState {
                 display_messages: vec![DisplayMessage::user("Run the checks")],
-                status: crate::alphacode_tui::tui::ProcessingStatus::Streaming,
+                status: crate::megacode_tui::tui::ProcessingStatus::Streaming,
                 streaming_text: "**Checking** `Cargo.toml`…".into(),
                 pending_soft_interrupts: vec!["Check the lockfile too".into()],
                 current_context_tokens: Some(4_096),
@@ -67,11 +67,11 @@ fn measure() -> (RoleArea, Adjacency) {
         ),
     ];
     for (width, height, app) in samples {
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let backend = ratatui::backend::TestBackend::new(width, height);
         let mut terminal = ratatui::Terminal::new(backend).expect("terminal");
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .expect("draw");
         let buffer = terminal.backend().buffer().clone();
 

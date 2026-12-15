@@ -1,8 +1,8 @@
 //! Fold per-session summaries into the global [`ProductivityReport`], including
 //! the shareable "flavor" fields (archetype, badges, power score).
 
-use crate::alphacode_productivity_core::model::{ProductivityReport, SessionSummary, Tally};
-use crate::alphacode_productivity_core::scan::ScanResult;
+use crate::megacode_productivity_core::model::{ProductivityReport, SessionSummary, Tally};
+use crate::megacode_productivity_core::scan::ScanResult;
 use chrono::{Datelike, Local, NaiveDate};
 use std::collections::{BTreeSet, HashMap};
 
@@ -106,7 +106,7 @@ pub fn build_report(scan: ScanResult) -> ProductivityReport {
     let tool = |name: &str| tools.get(name).copied().unwrap_or(0);
     r.code_edits = tool("edit") + tool("write") + tool("multiedit") + tool("apply_patch");
     r.commands_run = tool("bash");
-    r.searches = tool("grep") + tool("alphagrep") + tool("glob");
+    r.searches = tool("grep") + tool("megagrep") + tool("glob");
     r.web_actions = tool("browser") + tool("websearch") + tool("webfetch");
 
     r.top_projects = top_n(projects, 8);

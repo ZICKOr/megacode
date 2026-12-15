@@ -1,5 +1,5 @@
-use crate::alphacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_core::EventStream;
+use crate::megacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
+use crate::megacode_provider_core::EventStream;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -12,8 +12,8 @@ use super::CHATGPT_WEB_MODEL;
 
 const CHATGPT_WEB_URL: &str = "https://chatgpt.com/?model=gpt-5-6-pro&temporary-chat=true";
 const EDITOR_SELECTOR: &str = "[contenteditable=true][aria-label='Chat with ChatGPT']";
-const TOOL_CALL_START: &str = "<alphacode_tool_call>";
-const TOOL_CALL_END: &str = "</alphacode_tool_call>";
+const TOOL_CALL_START: &str = "<megacode_tool_call>";
+const TOOL_CALL_END: &str = "</megacode_tool_call>";
 const PROMPT_CHUNK_BYTES: usize = 24_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(750);
 const REQUIRED_STABLE_POLLS: usize = 8;
@@ -23,7 +23,7 @@ static TOOL_CALL_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 /// Per-provider browser state. A single provider instance serializes turns that
 /// each run in an isolated, temporary browser fork. Provider forks get a fresh
-/// state, so parallel alphacode agents do not cross streams.
+/// state, so parallel megacode agents do not cross streams.
 pub(crate) struct ChatGptWebState {
     turn_lock: Mutex<()>,
 }
@@ -47,7 +47,7 @@ impl ChatGptWebState {
         let advertised_tools: Vec<String> = tools.iter().map(|tool| tool.name.clone()).collect();
         let (tx, rx) = mpsc::channel(128);
 
-        crate::alphacode_provider_core::request_audit::spawn(async move {
+        crate::megacode_provider_core::request_audit::spawn(async move {
             if tx
                 .send(Ok(StreamEvent::ConnectionType {
                     connection: "browser/chatgpt-web".to_string(),
@@ -96,14 +96,14 @@ impl ChatGptWebState {
             anyhow::bail!("ChatGPT web response consumer was closed before browser setup");
         }
 
-        let status = crate::alphacode_base::browser::ensure_browser_ready_noninteractive()
+        let status = crate::megacode_base::browser::ensure_browser_ready_noninteractive()
             .await
             .context(
-                "ChatGPT web transport needs the Firefox Browser Agent Bridge. Run `alphacode browser status`, start Firefox, and log in at chatgpt.com",
+                "ChatGPT web transport needs the Firefox Browser Agent Bridge. Run `megacode browser status`, start Firefox, and log in at chatgpt.com",
             )?;
         if !status.ready {
             anyhow::bail!(
-                "Firefox Browser Agent Bridge is not ready. Run `alphacode browser status`, start Firefox, and log in at chatgpt.com"
+                "Firefox Browser Agent Bridge is not ready. Run `megacode browser status`, start Firefox, and log in at chatgpt.com"
             );
         }
 
@@ -112,7 +112,7 @@ impl ChatGptWebState {
         let result = async {
             send_phase(
                 tx,
-                crate::alphacode_message_types::ConnectionPhase::Authenticating,
+                crate::megacode_message_types::ConnectionPhase::Authenticating,
             )
             .await?;
 
@@ -125,7 +125,7 @@ impl ChatGptWebState {
 
             send_phase(
                 tx,
-                crate::alphacode_message_types::ConnectionPhase::SendingRequest,
+                crate::megacode_message_types::ConnectionPhase::SendingRequest,
             )
             .await?;
             if tx.is_closed() {
@@ -141,7 +141,7 @@ impl ChatGptWebState {
 
             send_phase(
                 tx,
-                crate::alphacode_message_types::ConnectionPhase::WaitingForResponse,
+                crate::megacode_message_types::ConnectionPhase::WaitingForResponse,
             )
             .await?;
 
@@ -153,7 +153,7 @@ impl ChatGptWebState {
             (Ok(response), Ok(())) => Ok(response),
             (Err(err), Ok(())) => Err(err),
             (Ok(_), Err(cleanup_err)) => Err(cleanup_err.context(
-                "GPT-5.6 Pro answered, but alphacode could not securely close its browser tab",
+                "GPT-5.6 Pro answered, but megacode could not securely close its browser tab",
             )),
             (Err(err), Err(cleanup_err)) => {
                 Err(err.context(format!("Browser tab cleanup also failed: {cleanup_err:#}")))
@@ -164,7 +164,7 @@ impl ChatGptWebState {
 
 async fn send_phase(
     tx: &mpsc::Sender<Result<StreamEvent>>,
-    phase: crate::alphacode_message_types::ConnectionPhase,
+    phase: crate::megacode_message_types::ConnectionPhase,
 ) -> Result<()> {
     tx.send(Ok(StreamEvent::ConnectionPhase { phase }))
         .await
@@ -235,7 +235,7 @@ fn next_owned_tab_name() -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis();
-    format!("alphacode-chatgpt-web-{millis}-{sequence}")
+    format!("megacode-chatgpt-web-{millis}-{sequence}")
 }
 
 async fn wait_for_editor(tab_id: u64) -> Result<()> {
@@ -289,12 +289,12 @@ return { onboarding: false, model, temporary, signedOut };
 
     if preparation.get("onboarding").and_then(Value::as_bool) == Some(true) {
         anyhow::bail!(
-            "ChatGPT is waiting for a workspace onboarding choice. Open chatgpt.com in Firefox and finish onboarding; alphacode will not merge or move your personal chat history automatically"
+            "ChatGPT is waiting for a workspace onboarding choice. Open chatgpt.com in Firefox and finish onboarding; megacode will not merge or move your personal chat history automatically"
         );
     }
     if preparation.get("signedOut").and_then(Value::as_bool) == Some(true) {
         anyhow::bail!(
-            "Firefox is not logged in to ChatGPT. Log in at chatgpt.com, then retry the alphacode turn"
+            "Firefox is not logged in to ChatGPT. Log in at chatgpt.com, then retry the megacode turn"
         );
     }
 
@@ -336,7 +336,7 @@ return { model, temporary };
     }
     if verification.get("temporary").and_then(Value::as_bool) != Some(true) {
         anyhow::bail!(
-            "ChatGPT did not enter Temporary Chat. Refusing to send the alphacode system prompt into persistent web history"
+            "ChatGPT did not enter Temporary Chat. Refusing to send the megacode system prompt into persistent web history"
         );
     }
     Ok(())
@@ -417,7 +417,7 @@ return { length: text.length, hash: hash >>> 0, submitDisabled: !submit || submi
 }
 
 async fn poll_for_response(tab_id: u64, tx: &mpsc::Sender<Result<StreamEvent>>) -> Result<String> {
-    let timeout_secs = std::env::var("ALPHACODE_CHATGPT_WEB_TIMEOUT_SECS")
+    let timeout_secs = std::env::var("MEGACODE_CHATGPT_WEB_TIMEOUT_SECS")
         .ok()
         .and_then(|raw| raw.parse::<u64>().ok())
         .unwrap_or(900)
@@ -446,7 +446,7 @@ return true;
         }
         if Instant::now() >= deadline {
             anyhow::bail!(
-                "GPT-5.6 Pro web response timed out after {} seconds (override with ALPHACODE_CHATGPT_WEB_TIMEOUT_SECS)",
+                "GPT-5.6 Pro web response timed out after {} seconds (override with MEGACODE_CHATGPT_WEB_TIMEOUT_SECS)",
                 timeout_secs
             );
         }
@@ -496,7 +496,7 @@ return { text, busy, terminal, alert, model: message ? message.dataset.messageMo
         if !text.is_empty() && !streaming_emitted {
             send_phase(
                 tx,
-                crate::alphacode_message_types::ConnectionPhase::Streaming,
+                crate::megacode_message_types::ConnectionPhase::Streaming,
             )
             .await?;
             streaming_emitted = true;
@@ -552,7 +552,7 @@ async fn emit_response(
     if let Some(parsed) = parse_tool_call(response)? {
         if !advertised_tools.iter().any(|name| name == &parsed.name) {
             anyhow::bail!(
-                "GPT-5.6 Pro requested unknown alphacode tool '{}'; advertised tools were: {}",
+                "GPT-5.6 Pro requested unknown megacode tool '{}'; advertised tools were: {}",
                 parsed.name,
                 advertised_tools.join(", ")
             );
@@ -599,22 +599,22 @@ fn parse_tool_call(response: &str) -> Result<Option<ParsedToolCall>> {
     }
     if !trimmed.starts_with(TOOL_CALL_START) || !trimmed.ends_with(TOOL_CALL_END) {
         anyhow::bail!(
-            "GPT-5.6 Pro mentioned a alphacode tool-call envelope without emitting it as the entire response"
+            "GPT-5.6 Pro mentioned a megacode tool-call envelope without emitting it as the entire response"
         );
     }
     let payload_text = &trimmed[TOOL_CALL_START.len()..trimmed.len() - TOOL_CALL_END.len()];
     let payload: Value = serde_json::from_str(payload_text.trim())
-        .context("GPT-5.6 Pro emitted invalid JSON in a alphacode tool-call envelope")?;
+        .context("GPT-5.6 Pro emitted invalid JSON in a megacode tool-call envelope")?;
     let name = payload
         .get("name")
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|name| !name.is_empty())
-        .ok_or_else(|| anyhow::anyhow!("alphacode tool-call envelope is missing a non-empty name"))?
+        .ok_or_else(|| anyhow::anyhow!("megacode tool-call envelope is missing a non-empty name"))?
         .to_string();
     let input = payload.get("input").cloned().unwrap_or_else(|| json!({}));
     if !input.is_object() {
-        anyhow::bail!("alphacode tool-call envelope input must be a JSON object");
+        anyhow::bail!("megacode tool-call envelope input must be a JSON object");
     }
     Ok(Some(ParsedToolCall { name, input }))
 }
@@ -634,9 +634,9 @@ fn build_web_prompt(
     system: &str,
 ) -> Result<String> {
     let mut prompt = String::new();
-    prompt.push_str("# Alphacode system instructions\n\n");
+    prompt.push_str("# Megacode system instructions\n\n");
     prompt.push_str(system);
-    prompt.push_str("\n\n# Alphacode tools available for this turn\n\n");
+    prompt.push_str("\n\n# Megacode tools available for this turn\n\n");
     prompt.push_str(&serde_json::to_string(tools)?);
     prompt.push_str("\n\n# Conversation data\n\n");
     prompt.push_str(
@@ -701,16 +701,16 @@ fn build_web_prompt(
     prompt.push_str(
         r#"
 
-# Mandatory Alphacode web-transport protocol
+# Mandatory Megacode web-transport protocol
 
-Act as the assistant for the conversation above and obey the Alphacode system instructions.
-You do not have native access to Alphacode tools in this web transport. When a tool is needed,
+Act as the assistant for the conversation above and obey the Megacode system instructions.
+You do not have native access to Megacode tools in this web transport. When a tool is needed,
 request exactly one tool and stop by emitting this exact envelope with raw JSON and no code fence:
 
-<alphacode_tool_call>{"name":"tool_name","input":{"argument":"value"}}</alphacode_tool_call>
+<megacode_tool_call>{"name":"tool_name","input":{"argument":"value"}}</megacode_tool_call>
 
-The name must exactly match one of the advertised Alphacode tools. Put every required field,
-including `intent` when its schema requires one, inside `input`. Alphacode will execute the tool
+The name must exactly match one of the advertised Megacode tools. Put every required field,
+including `intent` when its schema requires one, inside `input`. Megacode will execute the tool
 and return its result in a later conversation turn. Never claim a tool ran unless its result is
 present above. If no tool is needed, answer normally and do not emit the envelope.
 "#,
@@ -761,11 +761,11 @@ async fn evaluate(tab_id: u64, script: &str) -> Result<Value> {
 }
 
 async fn bridge_command(action: &str, params: Value) -> Result<Value> {
-    let binary = crate::alphacode_base::browser::browser_binary_path();
+    let binary = crate::megacode_base::browser::browser_binary_path();
     if !binary.exists() {
-        crate::alphacode_base::browser::ensure_browser_setup().await?;
+        crate::megacode_base::browser::ensure_browser_setup().await?;
     }
-    let binary = crate::alphacode_base::browser::browser_binary_path();
+    let binary = crate::megacode_base::browser::browser_binary_path();
     if !binary.exists() {
         anyhow::bail!(
             "Browser bridge installation failed. Ensure network connectivity and try again."
@@ -811,7 +811,7 @@ mod tests {
     #[test]
     fn tool_call_parser_accepts_valid_exact_envelope() {
         let parsed = parse_tool_call(
-            "  <alphacode_tool_call>{\"name\":\"bash\",\"input\":{\"command\":\"pwd\",\"intent\":\"Check cwd\"}}</alphacode_tool_call>\n",
+            "  <megacode_tool_call>{\"name\":\"bash\",\"input\":{\"command\":\"pwd\",\"intent\":\"Check cwd\"}}</megacode_tool_call>\n",
         )
         .unwrap()
         .unwrap();
@@ -821,7 +821,7 @@ mod tests {
 
     #[test]
     fn tool_call_parser_rejects_incomplete_envelope() {
-        let err = parse_tool_call("<alphacode_tool_call>{\"name\":\"bash\"}")
+        let err = parse_tool_call("<megacode_tool_call>{\"name\":\"bash\"}")
             .err()
             .expect("incomplete marker should fail");
         assert!(err.to_string().contains("entire response"));
@@ -830,8 +830,8 @@ mod tests {
     #[test]
     fn tool_call_parser_rejects_quoted_or_suffixed_envelope() {
         for response in [
-            "Example: <alphacode_tool_call>{\"name\":\"bash\",\"input\":{}}</alphacode_tool_call>",
-            "<alphacode_tool_call>{\"name\":\"bash\",\"input\":{}}</alphacode_tool_call> done",
+            "Example: <megacode_tool_call>{\"name\":\"bash\",\"input\":{}}</megacode_tool_call>",
+            "<megacode_tool_call>{\"name\":\"bash\",\"input\":{}}</megacode_tool_call> done",
         ] {
             let err = parse_tool_call(response)
                 .err()
@@ -843,7 +843,7 @@ mod tests {
     #[test]
     fn tool_call_parser_rejects_non_object_input() {
         let err = parse_tool_call(
-            "<alphacode_tool_call>{\"name\":\"bash\",\"input\":[\"not\",\"an\",\"object\"]}</alphacode_tool_call>",
+            "<megacode_tool_call>{\"name\":\"bash\",\"input\":[\"not\",\"an\",\"object\"]}</megacode_tool_call>",
         )
         .err()
         .expect("array tool input should fail");
@@ -853,11 +853,11 @@ mod tests {
     #[test]
     fn tool_call_parser_allows_marker_text_inside_json_string_values() {
         let parsed = parse_tool_call(
-            "<alphacode_tool_call>{\"name\":\"bash\",\"input\":{\"command\":\"printf '</alphacode_tool_call>'\"}}</alphacode_tool_call>",
+            "<megacode_tool_call>{\"name\":\"bash\",\"input\":{\"command\":\"printf '</megacode_tool_call>'\"}}</megacode_tool_call>",
         )
         .unwrap()
         .unwrap();
-        assert_eq!(parsed.input["command"], "printf '</alphacode_tool_call>'");
+        assert_eq!(parsed.input["command"], "printf '</megacode_tool_call>'");
     }
 
     #[test]

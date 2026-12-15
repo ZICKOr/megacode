@@ -7,7 +7,7 @@ fn test_remote_super_backspace_deletes_previous_word() {
     app.set_input_for_test("hello world again");
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_key(KeyCode::Left, KeyModifiers::CONTROL)
         .unwrap();
@@ -20,7 +20,7 @@ fn test_remote_super_backspace_deletes_previous_word() {
 
 #[test]
 fn test_create_transfer_session_from_parent_copies_todos_and_uses_compacted_context_only() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.session.working_dir = Some("/tmp".to_string());
         app.session.model = Some("test-model".to_string());

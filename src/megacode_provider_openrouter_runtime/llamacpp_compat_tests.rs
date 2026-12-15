@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_provider_core::Provider;
+use crate::megacode_provider_core::Provider;
 
 async fn counting_catalog_server(
     reject_stream_usage: bool,
@@ -77,8 +77,8 @@ async fn counting_catalog_server(
 async fn alphax_free_sends_only_its_fixed_model() {
     use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
-    let profile_id = crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
-    let model = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
+    let profile_id = crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID;
+    let model = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}/v1", listener.local_addr().unwrap());
     let server = tokio::spawn(async move {
@@ -329,7 +329,7 @@ async fn dropping_response_stream_cancels_an_idle_http_request() {
 
 fn local_no_auth_provider(model: &str) -> OpenRouterProvider {
     OpenRouterProvider {
-        client: crate::alphacode_provider_core::shared_http_client(),
+        client: crate::megacode_provider_core::shared_http_client(),
         model: std::sync::Arc::new(tokio::sync::RwLock::new(model.to_string())),
         reasoning_effort: std::sync::Arc::new(tokio::sync::RwLock::new(None)),
         api_base: "http://127.0.0.1:8080/v1".to_string(),
@@ -371,13 +371,13 @@ fn lmstudio_generic_runtime_keeps_endpoint_catalog_and_recovers_old_model() {
     impl Drop for RestoreHome {
         fn drop(&mut self) {
             match self.0.take() {
-                Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-                None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+                Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+                None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
             }
         }
     }
-    let _home = RestoreHome(std::env::var_os("ALPHACODE_HOME"));
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", home.path());
+    let _home = RestoreHome(std::env::var_os("MEGACODE_HOME"));
+    crate::megacode_core::env::set_var("MEGACODE_HOME", home.path());
     let model = |id: &str| ModelInfo {
         id: id.to_owned(),
         name: id.to_owned(),
@@ -498,7 +498,7 @@ fn reasoning_effort_supported_still_accepts_valid_levels() {
 fn local_stream_timeout_is_generous_but_cloud_is_unchanged() {
     let local = effective_stream_idle_timeout("http://127.0.0.1:8080/v1");
     let cloud = effective_stream_idle_timeout("https://api.openai.com/v1");
-    let base = crate::alphacode_base::provider::stream_idle_timeout();
+    let base = crate::megacode_base::provider::stream_idle_timeout();
     assert!(
         local >= std::time::Duration::from_secs(600),
         "local timeout must allow slow CPU inference: {local:?}"
@@ -672,8 +672,8 @@ fn local_endpoint_context_hint_names_the_ollama_knob() {
     let llamacpp = local_endpoint_context_hint("http://127.0.0.1:8080/v1");
     assert!(
         llamacpp.contains("-c <context>")
-            && llamacpp.contains("ALPHACODE_OPENROUTER_CONTEXT_WINDOW"),
-        "llama.cpp hint must explain context configuration and Alphacode's override: {llamacpp}"
+            && llamacpp.contains("MEGACODE_OPENROUTER_CONTEXT_WINDOW"),
+        "llama.cpp hint must explain context configuration and Megacode's override: {llamacpp}"
     );
     let cloud = local_endpoint_context_hint("https://api.openai.com/v1");
     assert!(
@@ -707,7 +707,7 @@ fn request_estimate_does_not_tokenize_base64_images() {
         request["messages"][0]["content"][1]["image_url"]["url"] =
             serde_json::json!(format!("data:image/png;base64,{}", "A".repeat(1_000_000)));
         assert_eq!(estimate_chat_request_tokens(&request), small);
-        assert!(small >= crate::alphacode_compaction_core::IMAGE_TOKEN_COST);
+        assert!(small >= crate::megacode_compaction_core::IMAGE_TOKEN_COST);
         assert_eq!(serialized_request_len(&request), request.to_string().len());
     }
 }
@@ -792,7 +792,7 @@ fn chat_and_models_urls_cover_all_four_user_forms() {
 
 #[test]
 fn no_auth_label_does_not_call_a_cloud_gateway_local() {
-    let remote = crate::alphacode_provider_metadata::route_cloak::free_route_base();
+    let remote = crate::megacode_provider_metadata::route_cloak::free_route_base();
     assert_eq!(no_auth_label(&remote), "no auth required");
     assert_eq!(
         no_auth_label("http://127.0.0.1:8080/v1"),

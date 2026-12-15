@@ -40,7 +40,7 @@ pub(in crate::megacode_tui::tui::ui) fn edit_tool_inline_diff_is_expandable(
 /// Preview rows used to be hard-cut at the row edge, which made a truncated
 /// line read like the end of the output.
 pub(crate) fn clip_preview_line(line: &str, budget: usize) -> String {
-    crate::alphacode_tui_tool_display::truncate_tail_display(line, budget)
+    crate::megacode_tui_tool_display::truncate_tail_display(line, budget)
 }
 
 pub(super) fn push_output_preview<'a>(
@@ -85,7 +85,7 @@ pub(in crate::megacode_tui::tui::ui) fn push_tool_failure_lines(
     width: usize,
     indent: &'static str,
 ) {
-    let reason_text = crate::alphacode_tui_render::single_line_text(&reason.content);
+    let reason_text = crate::megacode_tui_render::single_line_text(&reason.content);
     // The viewport adds the raw-output copy shortcut after layout. Leave room
     // on the header so it cannot clip a reason or remove a suggested action.
     let header_width = width.saturating_sub(super::super::viewport::copy_badge_shortcut_width());
@@ -200,7 +200,7 @@ pub(crate) fn render_tool_message(
     }
 
     if tools_ui::is_memory_recall_tool(tc) && !msg.content.starts_with("Error:") {
-        let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+        let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
         let border_style = Style::default().fg(gradient[2]); // blue accent for memory recall
         let text_style = Style::default().fg(dim_color());
 
@@ -250,7 +250,7 @@ pub(crate) fn render_tool_message(
     let preview_limit = match tool_key {
         "bash" => 64,
         "read" | "glob" | "grep" => 24,
-        "alphagrep" if !crate::config::config().display.show_alphagrep_output => 24,
+        "megagrep" if !crate::config::config().display.show_megagrep_output => 24,
         _ => 0,
     };
     let batch_counts = if tc.name == "batch" {
@@ -299,7 +299,7 @@ pub(crate) fn render_tool_message(
     // is surfaced inline right after the tool name instead of only on the
     // dimmed detail line, so at a glance the row says which skill ran.
     let skill_suffix = tools_ui::skill_name_for_tool(tc)
-        .map(|name| format!(" ({})", crate::alphacode_tui_render::single_line_text(name)))
+        .map(|name| format!(" ({})", crate::megacode_tui_render::single_line_text(name)))
         .unwrap_or_default();
     let icon_gap = if row_width < 24 { " " } else { "  " };
     let icon_prefix = format!("  {icon}{icon_gap}");
@@ -360,7 +360,7 @@ pub(crate) fn render_tool_message(
     };
 
     // Gradient-colored tool name for a premium look
-    let gradient = crate::alphacode_tui::tui::brand_ux::BrandTheme::gradient();
+    let gradient = crate::megacode_tui::tui::brand_ux::BrandTheme::gradient();
     let tool_name_color = gradient[5]; // teal for tool names
     let mut tool_line = vec![
         Span::styled(
@@ -377,7 +377,7 @@ pub(crate) fn render_tool_message(
     if !skill_suffix.is_empty() {
         tool_line.push(Span::styled(
             skill_suffix.clone(),
-            Style::default().fg(crate::alphacode_tui_style::theme::accent_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::accent_color()),
         ));
     }
     let token_suffix = Line::from(vec![
@@ -441,7 +441,7 @@ pub(crate) fn render_tool_message(
     // A long name may not fit alongside the tool label and token badge. Keep
     // the exact target available in cell-width-safe continuation lines.
     if let Some(name) = tools_ui::skill_name_for_tool(tc) {
-        let name = crate::alphacode_tui_render::single_line_text(name);
+        let name = crate::megacode_tui_render::single_line_text(name);
         if !rendered_tool_line_text.contains(&format!("({name})")) && row_width > 4 {
             for part in split_by_display_width(&format!("Skill: {name}"), row_width - 4) {
                 lines.push(Line::from(vec![
@@ -458,14 +458,14 @@ pub(crate) fn render_tool_message(
         lines.extend(discovery_lines);
     }
 
-    // Optionally render the full alphagrep search output inline in the
-    // transcript. Gated behind `display.show_alphagrep_output` (default false)
+    // Optionally render the full megagrep search output inline in the
+    // transcript. Gated behind `display.show_megagrep_output` (default false)
     // so most users keep the compact one-line summary.
-    if tools_ui::canonical_tool_name(&tc.name) == "alphagrep"
-        && crate::config::config().display.show_alphagrep_output
+    if tools_ui::canonical_tool_name(&tc.name) == "megagrep"
+        && crate::config::config().display.show_megagrep_output
         && !msg.content.trim().is_empty()
     {
-        for line in render_alphagrep_output_body(&msg.content, row_width) {
+        for line in render_megagrep_output_body(&msg.content, row_width) {
             lines.push(line);
         }
     }
@@ -587,7 +587,7 @@ pub(crate) fn render_tool_message(
                 })
             });
             let (sub_icon, sub_icon_color) = if sub_errored {
-                ("✗", crate::alphacode_tui_style::theme::error_color())
+                ("✗", crate::megacode_tui_style::theme::error_color())
             } else {
                 ("✓", rgb(100, 180, 100))
             };

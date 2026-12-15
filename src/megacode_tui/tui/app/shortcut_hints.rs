@@ -1,6 +1,6 @@
 //! Learned-keybinding nudges.
 //!
-//! alphacode tracks, per action, how often the user reaches a result via its
+//! megacode tracks, per action, how often the user reaches a result via its
 //! configured keyboard shortcut (the *fast* path) versus the slow way (typing a
 //! slash command). From those two counters we infer which keybindings the user
 //! has *learned* and which they keep paying a "tax" on, and we occasionally
@@ -86,7 +86,7 @@ impl LearnableAction {
     /// Resolve the display label of the configured shortcut, or `None` when the
     /// binding is disabled/unbound (in which case the action is never nudged).
     fn shortcut_label(self) -> Option<String> {
-        use crate::alphacode_tui::tui::keybind;
+        use crate::megacode_tui::tui::keybind;
         match self {
             LearnableAction::Resume => keybind::load_open_resume_key().label,
             LearnableAction::ModelSwitch => keybind::model_switch_next_label(),
@@ -349,8 +349,8 @@ mod tests {
     fn fast_and_slow_counters_persist_independently() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
-        let prev = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         record_slow(LearnableAction::Resume);
         record_slow(LearnableAction::Resume);
@@ -362,9 +362,9 @@ mod tests {
         assert_eq!(stat.fast_uses, 1);
 
         if let Some(prev) = prev {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }

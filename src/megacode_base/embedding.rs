@@ -1,18 +1,18 @@
-//! Embedding facade for alphacode.
+//! Embedding facade for megacode.
 //!
-//! The heavy ONNX/tokenizer implementation lives in the `alphacode-embedding`
+//! The heavy ONNX/tokenizer implementation lives in the `megacode-embedding`
 //! workspace crate so unchanged embedding code can stay cached across self-dev
-//! builds. This module keeps alphacode's process-wide cache, stats, and local path /
+//! builds. This module keeps megacode's process-wide cache, stats, and local path /
 //! logging integration stable.
 
-use crate::alphacode_embedding as backend;
+use crate::megacode_embedding as backend;
 use anyhow::Result;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use crate::storage::alphacode_dir;
+use crate::storage::megacode_dir;
 
 /// LRU cache capacity for recent embeddings
 const EMBEDDING_CACHE_CAPACITY: usize = 128;
@@ -511,7 +511,7 @@ pub fn find_similar(
 
 /// Get the models directory path.
 pub fn models_dir() -> Result<PathBuf> {
-    let dir = alphacode_dir()?.join("models").join(backend::MODEL_NAME);
+    let dir = megacode_dir()?.join("models").join(backend::MODEL_NAME);
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }

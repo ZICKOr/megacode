@@ -1,14 +1,14 @@
 use anyhow::Result;
 use std::path::PathBuf;
 
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 
 // ---------------------------------------------------------------------------
 // Storage paths
 // ---------------------------------------------------------------------------
 
 pub(super) fn ambient_dir() -> Result<PathBuf> {
-    let dir = storage::alphacode_dir()?.join("ambient");
+    let dir = storage::megacode_dir()?.join("ambient");
     storage::ensure_dir(&dir)?;
     Ok(dir)
 }

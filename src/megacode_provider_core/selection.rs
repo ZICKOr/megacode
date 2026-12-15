@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::{ModelRoute, normalize_copilot_model_name};
+use crate::megacode_provider_core::{ModelRoute, normalize_copilot_model_name};
 use std::borrow::Cow;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -369,7 +369,7 @@ pub fn cli_provider_arg_for_session_key(key: &str) -> Option<&'static str> {
         .unwrap_or(normalized.as_str());
     // Dual-auth (Anthropic/OpenAI OAuth-vs-API) keys share one canonical alias
     // table, so the CLI arg never drifts from the route/runtime vocabularies.
-    if let Some(route) = crate::alphacode_provider_core::auth_mode::AuthRoute::parse(base) {
+    if let Some(route) = crate::megacode_provider_core::auth_mode::AuthRoute::parse(base) {
         return Some(route.cli_provider_arg());
     }
     match base {

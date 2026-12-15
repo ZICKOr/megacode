@@ -4,7 +4,7 @@ use super::*;
 impl OpenRouterProvider {
     /// Parse provider routing configuration from environment variables
     pub(super) fn parse_provider_routing() -> ProviderRouting {
-        crate::alphacode_provider_openrouter::parse_provider_routing_from_env()
+        crate::megacode_provider_openrouter::parse_provider_routing_from_env()
     }
 }
 
@@ -58,7 +58,7 @@ impl OpenRouterProvider {
 
 impl OpenRouterProvider {
     pub(super) fn rank_providers_from_endpoints(endpoints: &[EndpointInfo]) -> Vec<String> {
-        crate::alphacode_provider_openrouter::rank_providers_from_endpoints(endpoints)
+        crate::megacode_provider_openrouter::rank_providers_from_endpoints(endpoints)
     }
 }
 

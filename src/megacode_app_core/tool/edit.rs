@@ -1,6 +1,6 @@
 use super::diff_utils::{build_file_touch_preview, generate_diff_with_start};
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
+use crate::megacode_app_core::bus::{Bus, BusEvent, FileOp, FileTouch};
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -107,10 +107,7 @@ impl Tool for EditTool {
             return Err(anyhow::anyhow!("File not found: {}", params.file_path));
         }
 
-        crate::alphacode_token_saver::read_cache::verify_not_stale_for_edit(
-            &ctx.session_id,
-            &path,
-        )?;
+        crate::megacode_token_saver::read_cache::verify_not_stale_for_edit(&ctx.session_id, &path)?;
 
         let content = tokio::fs::read_to_string(&path).await?;
 

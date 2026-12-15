@@ -1,6 +1,6 @@
 use super::{App, DisplayMessage};
-use crate::alphacode_security_core::investigation::InvestigationStatus;
 use crate::engagement_runtime::EngagementRuntime;
+use crate::megacode_security_core::investigation::InvestigationStatus;
 
 fn command_rest<'a>(line: &'a str, command: &str) -> Option<&'a str> {
     if line == command {
@@ -193,7 +193,7 @@ pub(super) fn handle_engagement_command(app: &mut App, trimmed: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::{
+    use crate::megacode_security_core::{
         Deduplicator, ResearchSession, ResourceLedger, ScopePolicy,
     };
 

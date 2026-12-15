@@ -1,7 +1,7 @@
 //! Pluggable embedding backends for memory retrieval.
 //!
 //! Memory dense-retrieval embeds two kinds of text: stored memories (passages)
-//! and the current query. Historically alphacode had exactly one embedder, the
+//! and the current query. Historically megacode had exactly one embedder, the
 //! bundled local all-MiniLM-L6-v2 ONNX model, reached directly via
 //! [`crate::embedding`]. This module introduces a small abstraction so the
 //! embedder can be swapped (e.g. a stronger local model, or a remote provider
@@ -232,7 +232,7 @@ impl OpenAiEmbeddingBackend {
             scope
                 .spawn(move || -> Result<Vec<Vec<f32>>> {
                     let client = reqwest::blocking::Client::builder()
-                        .user_agent(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+                        .user_agent(crate::megacode_provider_core::MEGACODE_USER_AGENT)
                         .connect_timeout(std::time::Duration::from_secs(10))
                         .redirect(reqwest::redirect::Policy::none())
                         .timeout(std::time::Duration::from_secs(60))

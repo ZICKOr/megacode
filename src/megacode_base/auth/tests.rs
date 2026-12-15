@@ -3,9 +3,9 @@ use std::ffi::OsString;
 
 fn restore_env_var(key: &str, previous: Option<OsString>) {
     if let Some(previous) = previous {
-        crate::alphacode_core::env::set_var(key, previous);
+        crate::megacode_core::env::set_var(key, previous);
     } else {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
 }
 
@@ -25,7 +25,7 @@ fn write_mock_cursor_agent(dir: &std::path::Path, script_body: &str) -> std::pat
 
 #[test]
 fn command_candidates_adds_extension_on_windows() {
-    crate::alphacode_core::env::set_var("PATHEXT", ".EXE;.BAT");
+    crate::megacode_core::env::set_var("PATHEXT", ".EXE;.BAT");
     let candidates = command_candidates("testcmd");
     if cfg!(windows) {
         let normalized: Vec<String> = candidates
@@ -66,15 +66,15 @@ fn auth_status_default_all_not_configured() {
 #[test]
 fn auth_status_check_fast_includes_bedrock_probe() {
     let _lock = crate::storage::lock_test_env();
-    let prev_bedrock_enable = std::env::var_os("ALPHACODE_BEDROCK_ENABLE");
+    let prev_bedrock_enable = std::env::var_os("MEGACODE_BEDROCK_ENABLE");
 
-    crate::alphacode_core::env::set_var("ALPHACODE_BEDROCK_ENABLE", "1");
+    crate::megacode_core::env::set_var("MEGACODE_BEDROCK_ENABLE", "1");
     AuthStatus::invalidate_cache();
 
     let status = AuthStatus::check_fast();
     assert_eq!(status.bedrock, AuthState::Available);
 
-    restore_env_var("ALPHACODE_BEDROCK_ENABLE", prev_bedrock_enable);
+    restore_env_var("MEGACODE_BEDROCK_ENABLE", prev_bedrock_enable);
     AuthStatus::invalidate_cache();
 }
 
@@ -87,82 +87,82 @@ fn full_and_fast_auth_status_match_for_shared_probe_fields() {
     std::fs::create_dir_all(&home).expect("create temp home");
     std::fs::create_dir_all(&xdg).expect("create temp xdg config");
     let saved = [
-        "ALPHACODE_HOME",
+        "MEGACODE_HOME",
         "XDG_CONFIG_HOME",
         "HOME",
-        crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
+        crate::subscription_catalog::MEGACODE_API_KEY_ENV,
         "ANTHROPIC_API_KEY",
         "OPENAI_API_KEY",
         "OPENROUTER_API_KEY",
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_STATIC_MODELS",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        crate::alphacode_base::auth::azure::ENDPOINT_ENV,
-        crate::alphacode_base::auth::azure::API_KEY_ENV,
-        crate::alphacode_base::auth::azure::MODEL_ENV,
-        crate::alphacode_base::auth::azure::USE_ENTRA_ENV,
-        "ALPHACODE_BEDROCK_ENABLE",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_STATIC_MODELS",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        crate::megacode_base::auth::azure::ENDPOINT_ENV,
+        crate::megacode_base::auth::azure::API_KEY_ENV,
+        crate::megacode_base::auth::azure::MODEL_ENV,
+        crate::megacode_base::auth::azure::USE_ENTRA_ENV,
+        "MEGACODE_BEDROCK_ENABLE",
         "COPILOT_GITHUB_TOKEN",
         "GH_TOKEN",
         "GITHUB_TOKEN",
         "CURSOR_API_KEY",
         "CURSOR_ACCESS_TOKEN",
         "CURSOR_REFRESH_TOKEN",
-        "ALPHACODE_CURSOR_CLI_PATH",
+        "MEGACODE_CURSOR_CLI_PATH",
     ]
     .into_iter()
     .map(|key| (key, std::env::var_os(key)))
     .collect::<Vec<_>>();
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path().join("alphacode-home"));
-    crate::alphacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
-    crate::alphacode_core::env::set_var("HOME", &home);
-    crate::alphacode_core::env::set_var(
-        crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
-        "alphacode-test-key",
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path().join("megacode-home"));
+    crate::megacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
+    crate::megacode_core::env::set_var("HOME", &home);
+    crate::megacode_core::env::set_var(
+        crate::subscription_catalog::MEGACODE_API_KEY_ENV,
+        "megacode-test-key",
     );
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "anthropic-test-key");
-    crate::alphacode_core::env::set_var("OPENAI_API_KEY", "openai-test-key");
-    crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", "openrouter-test-key");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "anthropic-test-key");
+    crate::megacode_core::env::set_var("OPENAI_API_KEY", "openai-test-key");
+    crate::megacode_core::env::set_var("OPENROUTER_API_KEY", "openrouter-test-key");
     for key in [
-        "ALPHACODE_OPENROUTER_API_BASE",
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENROUTER_ENV_FILE",
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        "ALPHACODE_OPENROUTER_PROVIDER_FEATURES",
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "ALPHACODE_OPENROUTER_ALLOW_NO_AUTH",
-        "ALPHACODE_OPENROUTER_MODEL_CATALOG",
-        "ALPHACODE_OPENROUTER_STATIC_MODELS",
-        "ALPHACODE_OPENROUTER_MODEL",
-        "ALPHACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "MEGACODE_OPENROUTER_API_BASE",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_ENV_FILE",
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        "MEGACODE_OPENROUTER_PROVIDER_FEATURES",
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "MEGACODE_OPENROUTER_ALLOW_NO_AUTH",
+        "MEGACODE_OPENROUTER_MODEL_CATALOG",
+        "MEGACODE_OPENROUTER_STATIC_MODELS",
+        "MEGACODE_OPENROUTER_MODEL",
+        "MEGACODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
     ] {
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
     }
-    crate::alphacode_core::env::set_var(
-        crate::alphacode_base::auth::azure::ENDPOINT_ENV,
+    crate::megacode_core::env::set_var(
+        crate::megacode_base::auth::azure::ENDPOINT_ENV,
         "https://example.openai.azure.com",
     );
-    crate::alphacode_core::env::set_var(crate::alphacode_base::auth::azure::API_KEY_ENV, "azure-test-key");
-    crate::alphacode_core::env::set_var(crate::alphacode_base::auth::azure::MODEL_ENV, "gpt-test-deployment");
-    crate::alphacode_core::env::remove_var(crate::alphacode_base::auth::azure::USE_ENTRA_ENV);
-    crate::alphacode_core::env::set_var("ALPHACODE_BEDROCK_ENABLE", "1");
-    crate::alphacode_core::env::set_var("COPILOT_GITHUB_TOKEN", "gho_test_token");
-    crate::alphacode_core::env::remove_var("GH_TOKEN");
-    crate::alphacode_core::env::remove_var("GITHUB_TOKEN");
-    crate::alphacode_core::env::set_var("CURSOR_API_KEY", "cursor-test-key");
-    crate::alphacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
-    crate::alphacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_CURSOR_CLI_PATH",
+    crate::megacode_core::env::set_var(crate::megacode_base::auth::azure::API_KEY_ENV, "azure-test-key");
+    crate::megacode_core::env::set_var(crate::megacode_base::auth::azure::MODEL_ENV, "gpt-test-deployment");
+    crate::megacode_core::env::remove_var(crate::megacode_base::auth::azure::USE_ENTRA_ENV);
+    crate::megacode_core::env::set_var("MEGACODE_BEDROCK_ENABLE", "1");
+    crate::megacode_core::env::set_var("COPILOT_GITHUB_TOKEN", "gho_test_token");
+    crate::megacode_core::env::remove_var("GH_TOKEN");
+    crate::megacode_core::env::remove_var("GITHUB_TOKEN");
+    crate::megacode_core::env::set_var("CURSOR_API_KEY", "cursor-test-key");
+    crate::megacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
+    crate::megacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_CURSOR_CLI_PATH",
         temp.path().join("missing-cursor-agent"),
     );
     AuthStatus::invalidate_cache();
@@ -171,7 +171,7 @@ fn full_and_fast_auth_status_match_for_shared_probe_fields() {
     let (fast, _) = build_auth_status_uncached(AuthProbeMode::Fast);
 
     assert_auth_status_shared_fields_match(&full, &fast);
-    assert_eq!(full.alphacode, AuthState::Available);
+    assert_eq!(full.megacode, AuthState::Available);
     assert_eq!(full.anthropic.state, AuthState::Available);
     assert_eq!(full.openai, AuthState::Available);
     assert_eq!(full.openrouter, AuthState::Available);
@@ -196,13 +196,13 @@ fn full_and_fast_auth_status_document_cursor_cli_exception() {
     std::fs::create_dir_all(&home).expect("create temp home");
     std::fs::create_dir_all(&xdg).expect("create temp xdg config");
     let saved = [
-        "ALPHACODE_HOME",
+        "MEGACODE_HOME",
         "XDG_CONFIG_HOME",
         "HOME",
         "CURSOR_API_KEY",
         "CURSOR_ACCESS_TOKEN",
         "CURSOR_REFRESH_TOKEN",
-        "ALPHACODE_CURSOR_CLI_PATH",
+        "MEGACODE_CURSOR_CLI_PATH",
     ]
     .into_iter()
     .map(|key| (key, std::env::var_os(key)))
@@ -212,13 +212,13 @@ fn full_and_fast_auth_status_document_cursor_cli_exception() {
         "#!/bin/sh\nif [ \"$1\" = \"status\" ]; then\n  echo \"Authenticated\\nAccount: test@example.com\"\n  exit 0\nfi\nexit 1\n",
     );
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path().join("alphacode-home"));
-    crate::alphacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
-    crate::alphacode_core::env::set_var("HOME", &home);
-    crate::alphacode_core::env::remove_var("CURSOR_API_KEY");
-    crate::alphacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
-    crate::alphacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
-    crate::alphacode_core::env::set_var("ALPHACODE_CURSOR_CLI_PATH", &mock_cli);
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path().join("megacode-home"));
+    crate::megacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
+    crate::megacode_core::env::set_var("HOME", &home);
+    crate::megacode_core::env::remove_var("CURSOR_API_KEY");
+    crate::megacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
+    crate::megacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
+    crate::megacode_core::env::set_var("MEGACODE_CURSOR_CLI_PATH", &mock_cli);
     AuthStatus::invalidate_cache();
 
     let (full, _) = build_auth_status_uncached(AuthProbeMode::Full);
@@ -239,7 +239,7 @@ fn full_and_fast_auth_status_document_cursor_cli_exception() {
 }
 
 fn assert_auth_status_shared_fields_match(full: &AuthStatus, fast: &AuthStatus) {
-    assert_eq!(full.alphacode, fast.alphacode, "alphacode");
+    assert_eq!(full.megacode, fast.megacode, "megacode");
     assert_eq!(
         full.anthropic.state, fast.anthropic.state,
         "anthropic.state"
@@ -446,7 +446,7 @@ fn auth_status_check_fast_ignores_expired_full_cache() {
     AuthStatus::invalidate_cache();
 
     let stale_status = AuthStatus {
-        alphacode: AuthState::Expired,
+        megacode: AuthState::Expired,
         ..Default::default()
     };
     // `Instant` cannot describe instants before its origin (system uptime on
@@ -467,7 +467,7 @@ fn auth_status_check_fast_ignores_expired_full_cache() {
 
     let status = AuthStatus::check_fast();
     assert_ne!(
-        status.alphacode,
+        status.megacode,
         AuthState::Expired,
         "check_fast must not reuse an expired full auth cache forever"
     );
@@ -479,23 +479,23 @@ fn auth_status_check_fast_ignores_expired_full_cache() {
 fn copilot_recent_token_exchange_failure_is_not_auto_usable() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let prev_copilot_token = std::env::var_os("COPILOT_GITHUB_TOKEN");
     let prev_gh_token = std::env::var_os("GH_TOKEN");
     let prev_github_token = std::env::var_os("GITHUB_TOKEN");
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-    crate::alphacode_core::env::remove_var("COPILOT_GITHUB_TOKEN");
-    crate::alphacode_core::env::remove_var("GH_TOKEN");
-    crate::alphacode_core::env::remove_var("GITHUB_TOKEN");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+    crate::megacode_core::env::remove_var("COPILOT_GITHUB_TOKEN");
+    crate::megacode_core::env::remove_var("GH_TOKEN");
+    crate::megacode_core::env::remove_var("GITHUB_TOKEN");
     AuthStatus::invalidate_cache();
-    crate::alphacode_base::auth::copilot::invalidate_github_token_cache();
+    crate::megacode_base::auth::copilot::invalidate_github_token_cache();
 
-    crate::alphacode_base::auth::copilot::save_github_token("gho_saved_token", "tester")
+    crate::megacode_base::auth::copilot::save_github_token("gho_saved_token", "tester")
         .expect("save copilot token");
-    crate::alphacode_base::auth::validation::save(
+    crate::megacode_base::auth::validation::save(
         "copilot",
-        crate::alphacode_base::auth::validation::ProviderValidationRecord {
+        crate::megacode_base::auth::validation::ProviderValidationRecord {
             checked_at_ms: chrono::Utc::now().timestamp_millis(),
             success: false,
             provider_smoke_ok: None,
@@ -508,7 +508,7 @@ fn copilot_recent_token_exchange_failure_is_not_auto_usable() {
     .expect("save validation failure");
 
     AuthStatus::invalidate_cache();
-    crate::alphacode_base::auth::copilot::invalidate_github_token_cache();
+    crate::megacode_base::auth::copilot::invalidate_github_token_cache();
     let status = AuthStatus::check_fast();
     assert_eq!(status.copilot, AuthState::Expired);
     assert!(!status.copilot_has_api_token);
@@ -517,32 +517,32 @@ fn copilot_recent_token_exchange_failure_is_not_auto_usable() {
         (AuthState::Expired, false)
     );
 
-    crate::alphacode_core::env::set_var("GH_TOKEN", "gho_env_override");
+    crate::megacode_core::env::set_var("GH_TOKEN", "gho_env_override");
     AuthStatus::invalidate_cache();
-    crate::alphacode_base::auth::copilot::invalidate_github_token_cache();
+    crate::megacode_base::auth::copilot::invalidate_github_token_cache();
     let status = AuthStatus::check_fast();
     assert_eq!(status.copilot, AuthState::Available);
     assert!(status.copilot_has_api_token);
 
-    restore_env_var("ALPHACODE_HOME", prev_home);
+    restore_env_var("MEGACODE_HOME", prev_home);
     restore_env_var("COPILOT_GITHUB_TOKEN", prev_copilot_token);
     restore_env_var("GH_TOKEN", prev_gh_token);
     restore_env_var("GITHUB_TOKEN", prev_github_token);
     AuthStatus::invalidate_cache();
-    crate::alphacode_base::auth::copilot::invalidate_github_token_cache();
+    crate::megacode_base::auth::copilot::invalidate_github_token_cache();
 }
 
 #[test]
 fn openrouter_like_status_is_provider_specific() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
     let prev_chutes = std::env::var_os("CHUTES_API_KEY");
     let prev_opencode = std::env::var_os("OPENCODE_API_KEY");
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-    crate::alphacode_core::env::set_var("CHUTES_API_KEY", "chutes-test-key");
-    crate::alphacode_core::env::remove_var("OPENCODE_API_KEY");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var("CHUTES_API_KEY", "chutes-test-key");
+    crate::megacode_core::env::remove_var("OPENCODE_API_KEY");
     AuthStatus::invalidate_cache();
 
     let status = AuthStatus::check_fast();
@@ -557,7 +557,7 @@ fn openrouter_like_status_is_provider_specific() {
         "API key (`CHUTES_API_KEY`)".to_string()
     );
 
-    restore_env_var("ALPHACODE_HOME", prev_home);
+    restore_env_var("MEGACODE_HOME", prev_home);
     restore_env_var("CHUTES_API_KEY", prev_chutes);
     restore_env_var("OPENCODE_API_KEY", prev_opencode);
     AuthStatus::invalidate_cache();
@@ -568,24 +568,24 @@ fn azure_readiness_distinguishes_credentials_from_deployment_validation() {
     let _lock = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
     let saved = [
-        "ALPHACODE_HOME",
-        crate::alphacode_base::auth::azure::ENDPOINT_ENV,
-        crate::alphacode_base::auth::azure::API_KEY_ENV,
-        crate::alphacode_base::auth::azure::MODEL_ENV,
-        crate::alphacode_base::auth::azure::USE_ENTRA_ENV,
+        "MEGACODE_HOME",
+        crate::megacode_base::auth::azure::ENDPOINT_ENV,
+        crate::megacode_base::auth::azure::API_KEY_ENV,
+        crate::megacode_base::auth::azure::MODEL_ENV,
+        crate::megacode_base::auth::azure::USE_ENTRA_ENV,
     ]
     .into_iter()
     .map(|key| (key, std::env::var_os(key)))
     .collect::<Vec<_>>();
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-    crate::alphacode_core::env::set_var(
-        crate::alphacode_base::auth::azure::ENDPOINT_ENV,
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+    crate::megacode_core::env::set_var(
+        crate::megacode_base::auth::azure::ENDPOINT_ENV,
         "https://example.openai.azure.com",
     );
-    crate::alphacode_core::env::set_var(crate::alphacode_base::auth::azure::API_KEY_ENV, "azure-test-key");
-    crate::alphacode_core::env::set_var(crate::alphacode_base::auth::azure::MODEL_ENV, "gpt-test-deployment");
-    crate::alphacode_core::env::remove_var(crate::alphacode_base::auth::azure::USE_ENTRA_ENV);
+    crate::megacode_core::env::set_var(crate::megacode_base::auth::azure::API_KEY_ENV, "azure-test-key");
+    crate::megacode_core::env::set_var(crate::megacode_base::auth::azure::MODEL_ENV, "gpt-test-deployment");
+    crate::megacode_core::env::remove_var(crate::megacode_base::auth::azure::USE_ENTRA_ENV);
     AuthStatus::invalidate_cache();
 
     let status = AuthStatus::check_fast();
@@ -598,9 +598,9 @@ fn azure_readiness_distinguishes_credentials_from_deployment_validation() {
             .contains("readiness: credential present")
     );
 
-    crate::alphacode_base::auth::validation::save(
+    crate::megacode_base::auth::validation::save(
         "azure",
-        crate::alphacode_base::auth::validation::ProviderValidationRecord {
+        crate::megacode_base::auth::validation::ProviderValidationRecord {
             checked_at_ms: chrono::Utc::now().timestamp_millis(),
             success: false,
             provider_smoke_ok: Some(false),
@@ -612,9 +612,9 @@ fn azure_readiness_distinguishes_credentials_from_deployment_validation() {
     let assessment = status.assessment_for_provider(crate::provider_catalog::AZURE_LOGIN_PROVIDER);
     assert_eq!(assessment.readiness, AuthReadinessLevel::CredentialPresent);
 
-    crate::alphacode_base::auth::validation::save(
+    crate::megacode_base::auth::validation::save(
         "azure",
-        crate::alphacode_base::auth::validation::ProviderValidationRecord {
+        crate::megacode_base::auth::validation::ProviderValidationRecord {
             checked_at_ms: chrono::Utc::now().timestamp_millis(),
             success: true,
             provider_smoke_ok: Some(true),
@@ -644,14 +644,14 @@ fn cursor_status_is_available_when_api_key_exists_without_cli() {
     let prev_access_token = std::env::var_os("CURSOR_ACCESS_TOKEN");
     let prev_refresh_token = std::env::var_os("CURSOR_REFRESH_TOKEN");
     let prev_api_key = std::env::var_os("CURSOR_API_KEY");
-    let prev_cli_path = std::env::var_os("ALPHACODE_CURSOR_CLI_PATH");
+    let prev_cli_path = std::env::var_os("MEGACODE_CURSOR_CLI_PATH");
     let temp = tempfile::TempDir::new().expect("create temp dir");
 
-    crate::alphacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
-    crate::alphacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
-    crate::alphacode_core::env::set_var("CURSOR_API_KEY", "cursor-test-key");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_CURSOR_CLI_PATH",
+    crate::megacode_core::env::remove_var("CURSOR_ACCESS_TOKEN");
+    crate::megacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
+    crate::megacode_core::env::set_var("CURSOR_API_KEY", "cursor-test-key");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_CURSOR_CLI_PATH",
         temp.path().join("missing-cursor-agent"),
     );
     AuthStatus::invalidate_cache();
@@ -662,7 +662,7 @@ fn cursor_status_is_available_when_api_key_exists_without_cli() {
     restore_env_var("CURSOR_ACCESS_TOKEN", prev_access_token);
     restore_env_var("CURSOR_REFRESH_TOKEN", prev_refresh_token);
     restore_env_var("CURSOR_API_KEY", prev_api_key);
-    restore_env_var("ALPHACODE_CURSOR_CLI_PATH", prev_cli_path);
+    restore_env_var("MEGACODE_CURSOR_CLI_PATH", prev_cli_path);
     AuthStatus::invalidate_cache();
 }
 
@@ -673,17 +673,17 @@ fn cursor_status_is_available_for_native_auth_without_cli() {
     let prev_access_token = std::env::var_os("CURSOR_ACCESS_TOKEN");
     let prev_refresh_token = std::env::var_os("CURSOR_REFRESH_TOKEN");
     let prev_api_key = std::env::var_os("CURSOR_API_KEY");
-    let prev_cli_path = std::env::var_os("ALPHACODE_CURSOR_CLI_PATH");
+    let prev_cli_path = std::env::var_os("MEGACODE_CURSOR_CLI_PATH");
     let temp = tempfile::TempDir::new().expect("create temp dir");
 
-    crate::alphacode_core::env::set_var(
+    crate::megacode_core::env::set_var(
         "CURSOR_ACCESS_TOKEN",
         "eyJhbGciOiJub25lIn0.eyJleHAiIjo0MTAyNDQ0ODAwfQ.",
     );
-    crate::alphacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
-    crate::alphacode_core::env::remove_var("CURSOR_API_KEY");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_CURSOR_CLI_PATH",
+    crate::megacode_core::env::remove_var("CURSOR_REFRESH_TOKEN");
+    crate::megacode_core::env::remove_var("CURSOR_API_KEY");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_CURSOR_CLI_PATH",
         temp.path().join("missing-cursor-agent"),
     );
     AuthStatus::invalidate_cache();
@@ -694,7 +694,7 @@ fn cursor_status_is_available_for_native_auth_without_cli() {
     restore_env_var("CURSOR_ACCESS_TOKEN", prev_access_token);
     restore_env_var("CURSOR_REFRESH_TOKEN", prev_refresh_token);
     restore_env_var("CURSOR_API_KEY", prev_api_key);
-    restore_env_var("ALPHACODE_CURSOR_CLI_PATH", prev_cli_path);
+    restore_env_var("MEGACODE_CURSOR_CLI_PATH", prev_cli_path);
     AuthStatus::invalidate_cache();
 }
 
@@ -703,35 +703,35 @@ fn cursor_status_is_available_for_native_auth_without_cli() {
 fn cursor_status_is_available_for_authenticated_cli_session() {
     let _lock = crate::storage::lock_test_env();
     let prev_api_key = std::env::var_os("CURSOR_API_KEY");
-    let prev_cli_path = std::env::var_os("ALPHACODE_CURSOR_CLI_PATH");
+    let prev_cli_path = std::env::var_os("MEGACODE_CURSOR_CLI_PATH");
     let temp = tempfile::TempDir::new().expect("create temp dir");
     let mock_cli = write_mock_cursor_agent(
         temp.path(),
         "#!/bin/sh\nif [ \"$1\" = \"status\" ]; then\n  echo \"Authenticated\\nAccount: test@example.com\"\n  exit 0\nfi\nexit 1\n",
     );
 
-    crate::alphacode_core::env::remove_var("CURSOR_API_KEY");
-    crate::alphacode_core::env::set_var("ALPHACODE_CURSOR_CLI_PATH", &mock_cli);
+    crate::megacode_core::env::remove_var("CURSOR_API_KEY");
+    crate::megacode_core::env::set_var("MEGACODE_CURSOR_CLI_PATH", &mock_cli);
     AuthStatus::invalidate_cache();
 
     let status = AuthStatus::check();
     assert_eq!(status.cursor, AuthState::Available);
 
     restore_env_var("CURSOR_API_KEY", prev_api_key);
-    restore_env_var("ALPHACODE_CURSOR_CLI_PATH", prev_cli_path);
+    restore_env_var("MEGACODE_CURSOR_CLI_PATH", prev_cli_path);
     AuthStatus::invalidate_cache();
 }
 
 #[test]
 fn configured_api_key_source_uses_valid_overrides() {
     let _lock = crate::storage::lock_test_env();
-    let key_var = "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME";
-    let file_var = "ALPHACODE_OPENAI_COMPAT_ENV_FILE";
+    let key_var = "MEGACODE_OPENAI_COMPAT_API_KEY_NAME";
+    let file_var = "MEGACODE_OPENAI_COMPAT_ENV_FILE";
     let prev_key = std::env::var(key_var).ok();
     let prev_file = std::env::var(file_var).ok();
 
-    crate::alphacode_core::env::set_var(key_var, "GROQ_API_KEY");
-    crate::alphacode_core::env::set_var(file_var, "groq.env");
+    crate::megacode_core::env::set_var(key_var, "GROQ_API_KEY");
+    crate::megacode_core::env::set_var(file_var, "groq.env");
 
     let source = crate::provider_catalog::configured_api_key_source(
         key_var,
@@ -745,27 +745,27 @@ fn configured_api_key_source_uses_valid_overrides() {
     );
 
     if let Some(v) = prev_key {
-        crate::alphacode_core::env::set_var(key_var, v);
+        crate::megacode_core::env::set_var(key_var, v);
     } else {
-        crate::alphacode_core::env::remove_var(key_var);
+        crate::megacode_core::env::remove_var(key_var);
     }
     if let Some(v) = prev_file {
-        crate::alphacode_core::env::set_var(file_var, v);
+        crate::megacode_core::env::set_var(file_var, v);
     } else {
-        crate::alphacode_core::env::remove_var(file_var);
+        crate::megacode_core::env::remove_var(file_var);
     }
 }
 
 #[test]
 fn configured_api_key_source_rejects_invalid_values() {
     let _lock = crate::storage::lock_test_env();
-    let key_var = "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME";
-    let file_var = "ALPHACODE_OPENAI_COMPAT_ENV_FILE";
+    let key_var = "MEGACODE_OPENAI_COMPAT_API_KEY_NAME";
+    let file_var = "MEGACODE_OPENAI_COMPAT_ENV_FILE";
     let prev_key = std::env::var(key_var).ok();
     let prev_file = std::env::var(file_var).ok();
 
-    crate::alphacode_core::env::set_var(key_var, "bad-key");
-    crate::alphacode_core::env::set_var(file_var, "../bad.env");
+    crate::megacode_core::env::set_var(key_var, "bad-key");
+    crate::megacode_core::env::set_var(file_var, "../bad.env");
 
     let source = crate::provider_catalog::configured_api_key_source(
         key_var,
@@ -776,14 +776,14 @@ fn configured_api_key_source_rejects_invalid_values() {
     assert!(source.is_none());
 
     if let Some(v) = prev_key {
-        crate::alphacode_core::env::set_var(key_var, v);
+        crate::megacode_core::env::set_var(key_var, v);
     } else {
-        crate::alphacode_core::env::remove_var(key_var);
+        crate::megacode_core::env::remove_var(key_var);
     }
     if let Some(v) = prev_file {
-        crate::alphacode_core::env::set_var(file_var, v);
+        crate::megacode_core::env::set_var(file_var, v);
     } else {
-        crate::alphacode_core::env::remove_var(file_var);
+        crate::megacode_core::env::remove_var(file_var);
     }
 }
 
@@ -800,15 +800,15 @@ fn anthropic_api_provider_reports_api_key_independently_of_oauth() {
     let xdg = temp.path().join("xdg");
     std::fs::create_dir_all(&home).expect("create temp home");
     std::fs::create_dir_all(&xdg).expect("create temp xdg config");
-    let saved = ["ALPHACODE_HOME", "XDG_CONFIG_HOME", "HOME", "ANTHROPIC_API_KEY"]
+    let saved = ["MEGACODE_HOME", "XDG_CONFIG_HOME", "HOME", "ANTHROPIC_API_KEY"]
         .into_iter()
         .map(|key| (key, std::env::var_os(key)))
         .collect::<Vec<_>>();
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path().join("alphacode-home"));
-    crate::alphacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
-    crate::alphacode_core::env::set_var("HOME", &home);
-    crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path().join("megacode-home"));
+    crate::megacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
+    crate::megacode_core::env::set_var("HOME", &home);
+    crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
     AuthStatus::invalidate_cache();
 
     // No API key anywhere: the API-key provider must be NotConfigured, even if
@@ -824,7 +824,7 @@ fn anthropic_api_provider_reports_api_key_independently_of_oauth() {
 
     // With an API key present (env here; config-file path is covered separately),
     // the API-key provider becomes available and names ANTHROPIC_API_KEY honestly.
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-api-test-key");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-api-test-key");
     AuthStatus::invalidate_cache();
     let status = AuthStatus::check_fast();
     let api = status.assessment_for_provider(crate::provider_catalog::ANTHROPIC_API_LOGIN_PROVIDER);
@@ -854,17 +854,17 @@ fn claude_oauth_provider_reports_oauth_independently_of_api_key() {
     let xdg = temp.path().join("xdg");
     std::fs::create_dir_all(&home).expect("create temp home");
     std::fs::create_dir_all(&xdg).expect("create temp xdg config");
-    let saved = ["ALPHACODE_HOME", "XDG_CONFIG_HOME", "HOME", "ANTHROPIC_API_KEY"]
+    let saved = ["MEGACODE_HOME", "XDG_CONFIG_HOME", "HOME", "ANTHROPIC_API_KEY"]
         .into_iter()
         .map(|key| (key, std::env::var_os(key)))
         .collect::<Vec<_>>();
 
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path().join("alphacode-home"));
-    crate::alphacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
-    crate::alphacode_core::env::set_var("HOME", &home);
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path().join("megacode-home"));
+    crate::megacode_core::env::set_var("XDG_CONFIG_HOME", &xdg);
+    crate::megacode_core::env::set_var("HOME", &home);
     // API key present, no OAuth anywhere: the OAuth provider must stay
     // NotConfigured and must not describe the API key as its method.
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-api-test-key");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-api-test-key");
     AuthStatus::invalidate_cache();
 
     let status = AuthStatus::check_fast();
@@ -895,7 +895,7 @@ fn claude_oauth_provider_reports_oauth_independently_of_api_key() {
 /// are exercised heavily by unit tests, and each ungated `open::that` pops an
 /// OAuth page on the developer's desktop. `running_in_test_harness` detects
 /// the `target/**/deps/` test-binary path, and `browser_suppressed` must honor
-/// it even without --no-browser or NO_BROWSER/ALPHACODE_NO_BROWSER.
+/// it even without --no-browser or NO_BROWSER/MEGACODE_NO_BROWSER.
 #[test]
 fn browser_suppressed_inside_test_harness_without_env_overrides() {
     assert!(

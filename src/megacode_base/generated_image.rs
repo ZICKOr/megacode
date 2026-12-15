@@ -60,7 +60,7 @@ impl GeneratedImagePanelInfo {
 
         Self {
             path: path.to_string(),
-            file_label: crate::alphacode_terminal_image::metadata::compact_path_label(path),
+            file_label: crate::megacode_terminal_image::metadata::compact_path_label(path),
             metadata_path: metadata_path
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
@@ -78,7 +78,7 @@ impl GeneratedImagePanelInfo {
         if let Some((width, height)) = self.dimensions {
             title.push_str(" · ");
             title.push_str(
-                &crate::alphacode_terminal_image::metadata::format_dimensions(width, height),
+                &crate::megacode_terminal_image::metadata::format_dimensions(width, height),
             );
         }
         title
@@ -87,13 +87,17 @@ impl GeneratedImagePanelInfo {
     fn summary_parts(&self) -> Vec<String> {
         let mut parts = Vec::new();
         if let Some((width, height)) = self.dimensions {
-            parts.push(crate::alphacode_terminal_image::metadata::format_dimensions(width, height));
+            parts.push(crate::megacode_terminal_image::metadata::format_dimensions(
+                width, height,
+            ));
         }
         parts.push(
-            crate::alphacode_terminal_image::metadata::compact_image_format(&self.output_format),
+            crate::megacode_terminal_image::metadata::compact_image_format(&self.output_format),
         );
         if let Some(byte_count) = self.byte_count {
-            parts.push(crate::alphacode_terminal_image::metadata::format_byte_count(byte_count));
+            parts.push(crate::megacode_terminal_image::metadata::format_byte_count(
+                byte_count,
+            ));
         }
         if let Some(source) = self.source_summary() {
             parts.push(source);
@@ -134,9 +138,9 @@ impl GeneratedImagePanelInfo {
         markdown.push_str(&format!("- File: {}\n", markdown_code(&self.path)));
         if let Some((width, height)) = self.dimensions {
             let mut dimensions =
-                crate::alphacode_terminal_image::metadata::format_dimensions(width, height);
+                crate::megacode_terminal_image::metadata::format_dimensions(width, height);
             if let Some(ratio) =
-                crate::alphacode_terminal_image::metadata::aspect_ratio(width, height)
+                crate::megacode_terminal_image::metadata::aspect_ratio(width, height)
             {
                 dimensions.push_str(&format!(" ({ratio})"));
             }
@@ -145,7 +149,7 @@ impl GeneratedImagePanelInfo {
         markdown.push_str(&format!(
             "- Format: {}\n",
             markdown_code(
-                &crate::alphacode_terminal_image::metadata::compact_image_format(
+                &crate::megacode_terminal_image::metadata::compact_image_format(
                     &self.output_format,
                 )
             )
@@ -154,7 +158,7 @@ impl GeneratedImagePanelInfo {
             markdown.push_str(&format!(
                 "- Bytes: {}\n",
                 markdown_code(
-                    &crate::alphacode_terminal_image::metadata::format_byte_count(byte_count)
+                    &crate::megacode_terminal_image::metadata::format_byte_count(byte_count)
                 )
             ));
         }
@@ -292,7 +296,7 @@ mod tests {
     #[test]
     fn generated_image_side_panel_markdown_prefers_compact_useful_metadata() {
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-generated-image-side-panel-test-{}",
+            "megacode-generated-image-side-panel-test-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).expect("create temp generated image dir");
@@ -348,7 +352,7 @@ mod tests {
     #[test]
     fn generated_image_side_panel_title_includes_filename_and_dimensions() {
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-generated-image-title-test-{}",
+            "megacode-generated-image-title-test-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).expect("create temp generated image dir");

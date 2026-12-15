@@ -1,11 +1,11 @@
 use super::*;
-use crate::storage::alphacode_dir;
+use crate::storage::megacode_dir;
 use std::path::PathBuf;
 
 impl Config {
     /// Get the config file path
     pub fn path() -> Option<PathBuf> {
-        alphacode_dir().ok().map(|d| d.join("config.toml"))
+        megacode_dir().ok().map(|d| d.join("config.toml"))
     }
 
     /// Load config from file, with environment variable overrides
@@ -136,8 +136,8 @@ impl Config {
         // servers and permission mode all silently revert to defaults — and the
         // next `set_*` call then persists those defaults over the top, making
         // the loss permanent. There was no `.bak` to recover from, because the
-        // correct helper 200 lines away in `alphacode_storage` was not used.
-        crate::alphacode_storage::write_bytes(&path, content.as_bytes())?;
+        // correct helper 200 lines away in `megacode_storage` was not used.
+        crate::megacode_storage::write_bytes(&path, content.as_bytes())?;
         Self::invalidate_cache();
         Ok(())
     }
@@ -189,8 +189,8 @@ impl Config {
     pub fn has_explicit_provider_defaults() -> bool {
         // Env overrides are applied after the parse, so they are checked
         // separately and count as explicit on their own.
-        if std::env::var("ALPHACODE_MODEL").is_ok_and(|v| !v.trim().is_empty())
-            || std::env::var("ALPHACODE_PROVIDER").is_ok_and(|v| !v.trim().is_empty())
+        if std::env::var("MEGACODE_MODEL").is_ok_and(|v| !v.trim().is_empty())
+            || std::env::var("MEGACODE_PROVIDER").is_ok_and(|v| !v.trim().is_empty())
         {
             return true;
         }
@@ -332,11 +332,11 @@ impl Config {
         Ok(())
     }
 
-    /// Update the persisted show-alphagrep-output preference.
-    pub fn set_show_alphagrep_output(show: bool) -> anyhow::Result<()> {
-        Self::mutate_config(|cfg| cfg.display.show_alphagrep_output = show)?;
+    /// Update the persisted show-megagrep-output preference.
+    pub fn set_show_megagrep_output(show: bool) -> anyhow::Result<()> {
+        Self::mutate_config(|cfg| cfg.display.show_megagrep_output = show)?;
         crate::logging::info(&format!(
-            "Saved display.show_alphagrep_output to config: {}",
+            "Saved display.show_megagrep_output to config: {}",
             show
         ));
         Ok(())
@@ -358,7 +358,7 @@ impl Config {
     /// inferred. `imported` is set so the bake never runs twice and later manual
     /// edits are not clobbered.
     pub fn set_launch_hotkeys(
-        entries: Vec<crate::alphacode_config_types::LaunchHotkeyEntry>,
+        entries: Vec<crate::megacode_config_types::LaunchHotkeyEntry>,
         enabled: bool,
     ) -> anyhow::Result<()> {
         let mut count = 0usize;
@@ -376,7 +376,7 @@ impl Config {
 
     /// One-time bake of per-repo launch hotkeys from session history.
     ///
-    /// Scans `~/.alphacode/sessions` for the directories the user works in most,
+    /// Scans `~/.megacode/sessions` for the directories the user works in most,
     /// ranks them (recency-weighted, git-root folded, home excluded), and writes
     /// a static chord -> directory mapping into config: top repo on `Cmd+;`, home
     /// on `Cmd+'`, and the next repos on `Cmd+[` / `Cmd+]` / `Cmd+\`.
@@ -395,16 +395,16 @@ impl Config {
     /// swallowed.
     #[cfg(any(target_os = "macos", target_os = "linux", windows))]
     pub fn bake_launch_hotkeys_once() -> bool {
-        use crate::alphacode_import_core::repo_ranking;
+        use crate::megacode_import_core::repo_ranking;
 
         let cfg = Self::load();
         if cfg.launch_hotkeys.imported {
             return false;
         }
-        let Ok(alphacode_dir) = alphacode_dir() else {
+        let Ok(megacode_dir) = megacode_dir() else {
             return false;
         };
-        let sessions_dir = alphacode_dir.join("sessions");
+        let sessions_dir = megacode_dir.join("sessions");
         let Some(home) = dirs::home_dir() else {
             return false;
         };
@@ -449,9 +449,9 @@ impl Config {
             return false;
         }
 
-        let entries: Vec<crate::alphacode_config_types::LaunchHotkeyEntry> = plan
+        let entries: Vec<crate::megacode_config_types::LaunchHotkeyEntry> = plan
             .into_iter()
-            .map(|p| crate::alphacode_config_types::LaunchHotkeyEntry {
+            .map(|p| crate::megacode_config_types::LaunchHotkeyEntry {
                 chord: p.chord,
                 // Home keeps the dynamic sentinel so it tracks `$HOME`; repos are
                 // baked to absolute paths.
@@ -497,7 +497,7 @@ impl Config {
     /// Returns `true` when it rewrote the config. Best-effort: errors are
     /// logged and swallowed.
     pub fn migrate_legacy_swarm_spawn_mode_once() -> bool {
-        let Ok(dir) = alphacode_dir() else {
+        let Ok(dir) = megacode_dir() else {
             return false;
         };
         let marker = dir.join("migrations").join("swarm-spawn-mode-inline");
@@ -559,7 +559,7 @@ impl Config {
         // the whole config file, so a truncating write here carries the same
         // risk of leaving a half-written `config.toml` that then loads as
         // defaults.
-        match crate::alphacode_storage::write_bytes(&path, new_content.as_bytes()) {
+        match crate::megacode_storage::write_bytes(&path, new_content.as_bytes()) {
             Ok(()) => {
                 Self::invalidate_cache();
                 write_marker();
@@ -589,7 +589,7 @@ impl Config {
     /// Returns `true` when it rewrote the config. Best-effort: errors are
     /// logged and swallowed.
     pub fn migrate_idle_animation_off_once() -> bool {
-        let Ok(dir) = alphacode_dir() else {
+        let Ok(dir) = megacode_dir() else {
             return false;
         };
         let marker = dir.join("migrations").join("idle-animation-off");
@@ -645,7 +645,7 @@ impl Config {
             new_content.push('\n');
         }
         // Atomic write, same reasoning as the swarm_spawn_mode migration above.
-        match crate::alphacode_storage::write_bytes(&path, new_content.as_bytes()) {
+        match crate::megacode_storage::write_bytes(&path, new_content.as_bytes()) {
             Ok(()) => {
                 Self::invalidate_cache();
                 write_marker();
@@ -729,7 +729,7 @@ impl Config {
         }
 
         // The global config snapshot can be initialized before an auth flow saves
-        // a new path-bound trust decision, or before tests switch ALPHACODE_HOME. Fall
+        // a new path-bound trust decision, or before tests switch MEGACODE_HOME. Fall
         // back to a fresh load on cache misses so fast auth probes remain correct
         // without penalizing the common already-trusted path.
         Self::load()
@@ -839,23 +839,23 @@ mod tests {
     fn with_temp_home<T>(f: impl FnOnce() -> T) -> T {
         let _guard = crate::storage::lock_test_env();
         let dir = tempfile::tempdir().expect("tempdir");
-        let previous = std::env::var_os("ALPHACODE_HOME");
-        let previous_model = std::env::var_os("ALPHACODE_MODEL");
-        let previous_provider = std::env::var_os("ALPHACODE_PROVIDER");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
-        crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
-        crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+        let previous = std::env::var_os("MEGACODE_HOME");
+        let previous_model = std::env::var_os("MEGACODE_MODEL");
+        let previous_provider = std::env::var_os("MEGACODE_PROVIDER");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
+        crate::megacode_core::env::remove_var("MEGACODE_MODEL");
+        crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
         let result = f();
-        restore("ALPHACODE_HOME", previous);
-        restore("ALPHACODE_MODEL", previous_model);
-        restore("ALPHACODE_PROVIDER", previous_provider);
+        restore("MEGACODE_HOME", previous);
+        restore("MEGACODE_MODEL", previous_model);
+        restore("MEGACODE_PROVIDER", previous_provider);
         result
     }
 
     fn restore(key: &str, value: Option<std::ffi::OsString>) {
         match value {
-            Some(value) => crate::alphacode_core::env::set_var(key, value),
-            None => crate::alphacode_core::env::remove_var(key),
+            Some(value) => crate::megacode_core::env::set_var(key, value),
+            None => crate::megacode_core::env::remove_var(key),
         }
     }
 
@@ -918,18 +918,18 @@ mod tests {
     }
 
     /// Env overrides are applied after the parse, so they have to be
-    /// checked separately or `ALPHACODE_MODEL=...` would read as a fresh
+    /// checked separately or `MEGACODE_MODEL=...` would read as a fresh
     /// install with no model chosen.
     #[test]
     fn env_overrides_count_as_explicit() {
         with_temp_home(|| {
             write_config("[display]\ncompact_notifications = false\n");
-            crate::alphacode_core::env::set_var("ALPHACODE_MODEL", "gpt-5.1");
+            crate::megacode_core::env::set_var("MEGACODE_MODEL", "gpt-5.1");
             assert!(Config::has_explicit_provider_defaults());
-            crate::alphacode_core::env::remove_var("ALPHACODE_MODEL");
-            crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER", "openai");
+            crate::megacode_core::env::remove_var("MEGACODE_MODEL");
+            crate::megacode_core::env::set_var("MEGACODE_PROVIDER", "openai");
             assert!(Config::has_explicit_provider_defaults());
-            crate::alphacode_core::env::remove_var("ALPHACODE_PROVIDER");
+            crate::megacode_core::env::remove_var("MEGACODE_PROVIDER");
             assert!(!Config::has_explicit_provider_defaults());
         });
     }
@@ -1024,7 +1024,7 @@ mod tests {
             write_config("[sponsors]\nendpoint = \"https://api.solosystems.dev/v1/discovery\"\n");
             assert_eq!(
                 Config::load().sponsors.endpoint,
-                "https://api.alphacode.sh/v1/discovery"
+                "https://api.megacode.sh/v1/discovery"
             );
         });
     }
@@ -1045,7 +1045,7 @@ mod tests {
             write_config("[sponsors]\nendpoint = \"https://api.solosystems.dev/v1/discovery/\"\n");
             assert_eq!(
                 Config::load().sponsors.endpoint,
-                "https://api.alphacode.sh/v1/discovery",
+                "https://api.megacode.sh/v1/discovery",
                 "a trailing slash does not disguise the frozen legacy default"
             );
         });

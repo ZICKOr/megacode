@@ -60,5 +60,5 @@ where
 }
 
 pub(super) fn reload_marker_active() -> bool {
-    crate::alphacode_app_core::server::reload_marker_active(RELOAD_MARKER_MAX_AGE)
+    crate::megacode_app_core::server::reload_marker_active(RELOAD_MARKER_MAX_AGE)
 }

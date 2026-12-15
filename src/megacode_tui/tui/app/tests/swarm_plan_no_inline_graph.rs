@@ -6,12 +6,12 @@
 fn swarm_plan_with_no_items_does_not_add_an_inline_diagram() {
     // Pin the capabilities this fixture exercises instead of relying on the
     // host terminal or process-wide renderer configuration.
-    crate::alphacode_tui::tui::markdown::with_mermaid_rendering_override(Some(true), || {
-        crate::alphacode_tui::tui::mermaid::with_image_protocol_override(Some(true), || {
+    crate::megacode_tui::tui::markdown::with_mermaid_rendering_override(Some(true), || {
+        crate::megacode_tui::tui::mermaid::with_image_protocol_override(Some(true), || {
             let mut app = create_test_app();
             let rt = tokio::runtime::Runtime::new().unwrap();
             let _guard = rt.enter();
-            let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+            let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
             remote.mark_history_loaded();
             let message_count = app.display_messages().len();
 

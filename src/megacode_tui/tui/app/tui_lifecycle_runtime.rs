@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::connection_type_icon;
+use crate::megacode_tui::tui::connection_type_icon;
 
 impl App {
     /// Create an App instance for replay mode (playing back a saved session)
@@ -94,32 +94,29 @@ impl App {
         let server_name = self
             .remote_server_short_name
             .as_deref()
-            .unwrap_or(crate::alphacode_brand::SLUG);
+            .unwrap_or(crate::megacode_brand::SLUG);
         let icon = connection_type_icon(self.connection_type.as_deref()).unwrap_or(session_icon);
         let session_label =
-            crate::alphacode_base::process_title::terminal_session_label(&session_name, None);
+            crate::megacode_base::process_title::terminal_session_label(&session_name, None);
         // The brand is added by `terminal_window_title`; adding it here too
         // produced titles that named the product twice, the second time in the
         // lowercase slug spelling.
-        let fallback_label = crate::alphacode_base::process_title::terminal_fallback_label(
+        let fallback_label = crate::megacode_base::process_title::terminal_fallback_label(
             Some(server_name),
             &session_label,
         );
-        if server_name.eq_ignore_ascii_case("alphacode")
-            || server_name.eq_ignore_ascii_case(crate::alphacode_brand::SLUG)
+        if server_name.eq_ignore_ascii_case("megacode")
+            || server_name.eq_ignore_ascii_case(crate::megacode_brand::SLUG)
         {
-            crate::alphacode_base::process_title::set_client_display_title(
-                &session_name,
-                is_canary,
-            );
+            crate::megacode_base::process_title::set_client_display_title(&session_name, is_canary);
         } else {
-            crate::alphacode_base::process_title::set_client_remote_display_title(
+            crate::megacode_base::process_title::set_client_remote_display_title(
                 server_name,
                 &session_name,
                 is_canary,
             );
         }
-        let window_title = crate::alphacode_base::process_title::terminal_window_title(
+        let window_title = crate::megacode_base::process_title::terminal_window_title(
             icon,
             display_title,
             Some(&fallback_label),
@@ -144,7 +141,7 @@ impl App {
     /// (`pending_reload_session_id`), then the resume target the client was
     /// launched with. Only when none of those is known do we fabricate a fresh
     /// `ses_*` id. Fabricating eagerly is what caused issue #328: the re-exec
-    /// would `alphacode --resume <bogus-id>` and crash with "No session found
+    /// would `megacode --resume <bogus-id>` and crash with "No session found
     /// matching ..." after an auto-update, because the version-mismatch defer
     /// path returns before `remote_session_id` is ever assigned.
     pub(super) fn reload_handoff_session_id(&self) -> String {
@@ -324,7 +321,7 @@ impl App {
             let mut assistant_turns = 0;
             let mut total_chars = 0;
 
-            for item in crate::alphacode_tui_messages::display_messages_from_rendered_messages(
+            for item in crate::megacode_tui_messages::display_messages_from_rendered_messages(
                 crate::session::render_messages(&session),
             ) {
                 if item.role == "user" {
@@ -518,7 +515,7 @@ impl App {
     ///    including the non-error self-dev reload handoff marker
     /// 2. Last assistant message ends with "[generation interrupted - server reloading]"
     pub(super) fn was_interrupted_by_reload(&self) -> bool {
-        use crate::alphacode_tui::message::{ContentBlock, Role};
+        use crate::megacode_tui::message::{ContentBlock, Role};
         let messages = &self.session.messages;
         if messages.is_empty() {
             return false;
@@ -688,7 +685,7 @@ pub(super) fn handle_dev_command(app: &mut App, trimmed: &str) -> bool {
     if trimmed == "/restart" {
         app.push_display_message(DisplayMessage {
             role: "system".to_string(),
-            content: "Restarting alphacode (same binary, session preserved)...".to_string(),
+            content: "Restarting megacode (same binary, session preserved)...".to_string(),
             tool_calls: vec![],
             duration_secs: None,
             title: None,
@@ -715,7 +712,7 @@ pub(super) fn handle_dev_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/z" || trimmed == "/zz" || trimmed == "/zzz" || trimmed == "/zstatus" {
-        use crate::alphacode_tui::provider::copilot::PremiumMode;
+        use crate::megacode_tui::provider::copilot::PremiumMode;
         let current = app.provider.premium_mode();
 
         if trimmed == "/zstatus" {
@@ -724,14 +721,14 @@ pub(super) fn handle_dev_command(app: &mut App, trimmed: &str) -> bool {
                 PremiumMode::OnePerSession => "one premium per session",
                 PremiumMode::Zero => "zero premium requests",
             };
-            let env = std::env::var("ALPHACODE_COPILOT_PREMIUM").ok();
+            let env = std::env::var("MEGACODE_COPILOT_PREMIUM").ok();
             let env_label = match env.as_deref() {
                 Some("0") => "0 (zero)",
                 Some("1") => "1 (one per session)",
                 _ => "unset (normal)",
             };
             app.push_display_message(DisplayMessage::system(format!(
-                "Premium mode: {}\nEnv ALPHACODE_COPILOT_PREMIUM: {}",
+                "Premium mode: {}\nEnv MEGACODE_COPILOT_PREMIUM: {}",
                 label, env_label,
             )));
             return true;

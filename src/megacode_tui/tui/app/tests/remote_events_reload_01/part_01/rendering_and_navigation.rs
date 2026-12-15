@@ -6,7 +6,7 @@ fn test_native_generated_image_renders_inline_without_opening_side_panel() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.side_panel = crate::side_panel::SidePanelSnapshot::default();

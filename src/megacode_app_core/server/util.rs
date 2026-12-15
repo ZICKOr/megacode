@@ -1,4 +1,4 @@
-use crate::alphacode_app_core::build;
+use crate::megacode_app_core::build;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,7 +15,7 @@ pub(crate) fn debug_control_allowed() -> bool {
     if crate::config::config().display.debug_socket {
         return true;
     }
-    if std::env::var("ALPHACODE_DEBUG_CONTROL")
+    if std::env::var("MEGACODE_DEBUG_CONTROL")
         .ok()
         .map(|v| matches!(v.as_str(), "1" | "true" | "yes" | "on"))
         .unwrap_or(false)
@@ -23,8 +23,8 @@ pub(crate) fn debug_control_allowed() -> bool {
         return true;
     }
     // Check for file-based toggle (allows enabling without restart)
-    if let Ok(alphacode_dir) = crate::storage::alphacode_dir()
-        && alphacode_dir.join("debug_control").exists()
+    if let Ok(megacode_dir) = crate::storage::megacode_dir()
+        && megacode_dir.join("debug_control").exists()
     {
         return true;
     }
@@ -33,7 +33,7 @@ pub(crate) fn debug_control_allowed() -> bool {
 
 pub(crate) fn embedding_idle_unload_secs() -> u64 {
     parse_embedding_idle_unload_secs(
-        std::env::var("ALPHACODE_EMBEDDING_IDLE_UNLOAD_SECS")
+        std::env::var("MEGACODE_EMBEDDING_IDLE_UNLOAD_SECS")
             .ok()
             .as_deref(),
     )
@@ -327,7 +327,7 @@ pub(crate) fn git_common_dir_for(path: &Path) -> Option<PathBuf> {
 }
 
 pub(crate) fn swarm_id_for_dir(dir: Option<PathBuf>) -> Option<String> {
-    if let Ok(sw_id) = std::env::var("ALPHACODE_SWARM_ID") {
+    if let Ok(sw_id) = std::env::var("MEGACODE_SWARM_ID") {
         let trimmed = sw_id.trim();
         if !trimmed.is_empty() {
             return Some(trimmed.to_string());
@@ -468,7 +468,7 @@ impl ServerIdentity {
 }
 
 pub(crate) fn startup_headless_recovery_test_delay() -> Option<std::time::Duration> {
-    let raw = std::env::var("ALPHACODE_TEST_HEADLESS_STARTUP_RECOVERY_DELAY_MS").ok()?;
+    let raw = std::env::var("MEGACODE_TEST_HEADLESS_STARTUP_RECOVERY_DELAY_MS").ok()?;
     let delay_ms = raw.trim().parse::<u64>().ok()?;
     (delay_ms > 0).then(|| std::time::Duration::from_millis(delay_ms))
 }
@@ -485,20 +485,20 @@ mod newer_binary_tests {
 
     #[test]
     fn reports_update_when_candidate_is_strictly_newer() {
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), Some(t(200)))];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), Some(t(200)))];
         assert!(newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
 
     #[test]
     fn ignores_candidate_that_is_not_newer() {
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), Some(t(100)))];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), Some(t(100)))];
         assert!(!newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
@@ -506,10 +506,10 @@ mod newer_binary_tests {
     #[test]
     fn never_reloads_into_self_even_if_paths_were_equal() {
         // Same canonical path must never count as an update, regardless of mtime.
-        let candidates = vec![(PathBuf::from("/x/current/alphacode"), Some(t(999)))];
+        let candidates = vec![(PathBuf::from("/x/current/megacode"), Some(t(999)))];
         assert!(!newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
@@ -518,10 +518,10 @@ mod newer_binary_tests {
     fn suppresses_update_when_current_mtime_unavailable() {
         // Regression for issue #277: an unreadable current mtime previously fell
         // through to a path-difference heuristic that could loop forever.
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), Some(t(200)))];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), Some(t(200)))];
         assert!(!newer_binary_available(
             None,
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
@@ -530,10 +530,10 @@ mod newer_binary_tests {
     fn suppresses_update_when_candidate_mtime_unavailable() {
         // The dangerous case from issue #277: candidate path differs but its
         // mtime cannot be read. Must NOT report an update.
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), None)];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), None)];
         assert!(!newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
@@ -541,12 +541,12 @@ mod newer_binary_tests {
     #[test]
     fn reports_update_if_any_candidate_is_newer() {
         let candidates = vec![
-            (PathBuf::from("/x/stable/alphacode"), None),
-            (PathBuf::from("/x/shared/alphacode"), Some(t(300))),
+            (PathBuf::from("/x/stable/megacode"), None),
+            (PathBuf::from("/x/shared/megacode"), Some(t(300))),
         ];
         assert!(newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/current/alphacode")),
+            Some(std::path::Path::new("/x/current/megacode")),
             candidates,
         ));
     }
@@ -558,10 +558,10 @@ mod newer_binary_tests {
         // server (t=300) is newer than the only candidate (stable at t=100), so
         // there is no update. Previously a channel-version *mismatch* short-circuit
         // reported `true` here and told the newer server to downgrade itself.
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), Some(t(100)))];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), Some(t(100)))];
         assert!(!newer_binary_available(
             Some(t(300)),
-            Some(std::path::Path::new("/x/builds/versions/dev/alphacode")),
+            Some(std::path::Path::new("/x/builds/versions/dev/megacode")),
             candidates,
         ));
     }
@@ -570,10 +570,10 @@ mod newer_binary_tests {
     fn equal_mtime_channel_binary_is_not_an_update() {
         // A candidate with the same mtime is not strictly newer, so it must not
         // trigger a reload (avoids the differ-but-not-newer reload loop, #277).
-        let candidates = vec![(PathBuf::from("/x/stable/alphacode"), Some(t(100)))];
+        let candidates = vec![(PathBuf::from("/x/stable/megacode"), Some(t(100)))];
         assert!(!newer_binary_available(
             Some(t(100)),
-            Some(std::path::Path::new("/x/builds/versions/dev/alphacode")),
+            Some(std::path::Path::new("/x/builds/versions/dev/megacode")),
             candidates,
         ));
     }
@@ -598,10 +598,10 @@ mod reload_target_tests {
         // Reloading into ourselves never raises a version question, even with an
         // older mtime reading.
         let decision = guarded_reload_target(
-            candidate("/x/current/alphacode"),
-            Path::new("/x/current/alphacode"),
-            Some(Path::new("/x/current/alphacode")),
-            Some(Path::new("/x/current/alphacode")),
+            candidate("/x/current/megacode"),
+            Path::new("/x/current/megacode"),
+            Some(Path::new("/x/current/megacode")),
+            Some(Path::new("/x/current/megacode")),
             Some(t(200)),
             Some(t(100)),
         );
@@ -612,16 +612,16 @@ mod reload_target_tests {
     fn newer_candidate_is_used() {
         // The self-dev case: a freshly written candidate is newer, so apply it.
         let decision = guarded_reload_target(
-            candidate("/x/shared-server/alphacode"),
-            Path::new("/x/builds/versions/new/alphacode"),
-            Some(Path::new("/x/builds/versions/old/alphacode")),
-            Some(Path::new("/x/builds/versions/old/alphacode")),
+            candidate("/x/shared-server/megacode"),
+            Path::new("/x/builds/versions/new/megacode"),
+            Some(Path::new("/x/builds/versions/old/megacode")),
+            Some(Path::new("/x/builds/versions/old/megacode")),
             Some(t(100)),
             Some(t(200)),
         );
         match decision {
             ReloadTargetDecision::UseCandidate((path, _)) => {
-                assert_eq!(path, PathBuf::from("/x/shared-server/alphacode"));
+                assert_eq!(path, PathBuf::from("/x/shared-server/megacode"));
             }
             other => panic!("expected candidate to be used, got {other:?}"),
         }
@@ -631,10 +631,10 @@ mod reload_target_tests {
     fn equal_mtime_candidate_is_used() {
         // Same mtime is not a downgrade.
         let decision = guarded_reload_target(
-            candidate("/x/shared-server/alphacode"),
-            Path::new("/x/builds/versions/same/alphacode"),
-            Some(Path::new("/x/builds/versions/current/alphacode")),
-            Some(Path::new("/x/builds/versions/current/alphacode")),
+            candidate("/x/shared-server/megacode"),
+            Path::new("/x/builds/versions/same/megacode"),
+            Some(Path::new("/x/builds/versions/current/megacode")),
+            Some(Path::new("/x/builds/versions/current/megacode")),
             Some(t(100)),
             Some(t(100)),
         );
@@ -647,16 +647,16 @@ mod reload_target_tests {
         // the running client. Force reload must NOT downgrade; it re-execs the
         // current binary instead.
         let decision = guarded_reload_target(
-            candidate("/x/shared-server/alphacode"),
-            Path::new("/x/builds/versions/old-0.14.3/alphacode"),
-            Some(Path::new("/x/builds/versions/new/alphacode")),
-            Some(Path::new("/x/builds/versions/new/alphacode")),
+            candidate("/x/shared-server/megacode"),
+            Path::new("/x/builds/versions/old-0.14.3/megacode"),
+            Some(Path::new("/x/builds/versions/new/megacode")),
+            Some(Path::new("/x/builds/versions/new/megacode")),
             Some(t(300)),
             Some(t(100)),
         );
         match decision {
             ReloadTargetDecision::DowngradeBlockedUseCurrent((path, _)) => {
-                assert_eq!(path, PathBuf::from("/x/builds/versions/new/alphacode"));
+                assert_eq!(path, PathBuf::from("/x/builds/versions/new/megacode"));
             }
             other => panic!("expected downgrade to be blocked, got {other:?}"),
         }
@@ -665,10 +665,10 @@ mod reload_target_tests {
     #[test]
     fn unreadable_candidate_mtime_is_treated_as_downgrade() {
         let decision = guarded_reload_target(
-            candidate("/x/shared-server/alphacode"),
-            Path::new("/x/builds/versions/unknown/alphacode"),
-            Some(Path::new("/x/builds/versions/new/alphacode")),
-            Some(Path::new("/x/builds/versions/new/alphacode")),
+            candidate("/x/shared-server/megacode"),
+            Path::new("/x/builds/versions/unknown/megacode"),
+            Some(Path::new("/x/builds/versions/new/megacode")),
+            Some(Path::new("/x/builds/versions/new/megacode")),
             Some(t(300)),
             None,
         );
@@ -683,8 +683,8 @@ mod reload_target_tests {
         // If we cannot identify the running exe we cannot re-exec it, so we have
         // to proceed with the candidate rather than refuse to reload entirely.
         let decision = guarded_reload_target(
-            candidate("/x/shared-server/alphacode"),
-            Path::new("/x/builds/versions/old/alphacode"),
+            candidate("/x/shared-server/megacode"),
+            Path::new("/x/builds/versions/old/megacode"),
             None,
             None,
             None,
@@ -724,14 +724,14 @@ mod pick_newest_candidate_tests {
         // can actually apply the update it advertises.
         let chosen = pick_newest_candidate([
             entry(
-                "/x/versions/old-selfdev/alphacode",
+                "/x/versions/old-selfdev/megacode",
                 "shared-server",
                 Some(t(100)),
             ),
-            entry("/x/versions/new-release/alphacode", "stable", Some(t(200))),
+            entry("/x/versions/new-release/megacode", "stable", Some(t(200))),
         ])
         .expect("a candidate");
-        assert_eq!(chosen.0, PathBuf::from("/x/versions/new-release/alphacode"));
+        assert_eq!(chosen.0, PathBuf::from("/x/versions/new-release/megacode"));
     }
 
     #[test]
@@ -740,30 +740,30 @@ mod pick_newest_candidate_tests {
         // other flavor must be preserved (self-dev pin protection).
         let chosen = pick_newest_candidate([
             entry(
-                "/x/versions/selfdev/alphacode",
+                "/x/versions/selfdev/megacode",
                 "shared-server",
                 Some(t(200)),
             ),
-            entry("/x/versions/release/alphacode", "stable", Some(t(200))),
+            entry("/x/versions/release/megacode", "stable", Some(t(200))),
         ])
         .expect("a candidate");
-        assert_eq!(chosen.0, PathBuf::from("/x/versions/selfdev/alphacode"));
+        assert_eq!(chosen.0, PathBuf::from("/x/versions/selfdev/megacode"));
     }
 
     #[test]
     fn own_flavor_wins_when_strictly_newer() {
         let chosen = pick_newest_candidate([
             entry(
-                "/x/versions/fresh-selfdev/alphacode",
+                "/x/versions/fresh-selfdev/megacode",
                 "shared-server",
                 Some(t(300)),
             ),
-            entry("/x/versions/release/alphacode", "stable", Some(t(200))),
+            entry("/x/versions/release/megacode", "stable", Some(t(200))),
         ])
         .expect("a candidate");
         assert_eq!(
             chosen.0,
-            PathBuf::from("/x/versions/fresh-selfdev/alphacode")
+            PathBuf::from("/x/versions/fresh-selfdev/megacode")
         );
     }
 
@@ -773,14 +773,14 @@ mod pick_newest_candidate_tests {
         // never swap to an unverifiable binary.
         let chosen = pick_newest_candidate([
             entry(
-                "/x/versions/selfdev/alphacode",
+                "/x/versions/selfdev/megacode",
                 "shared-server",
                 Some(t(100)),
             ),
-            entry("/x/versions/release/alphacode", "stable", None),
+            entry("/x/versions/release/megacode", "stable", None),
         ])
         .expect("a candidate");
-        assert_eq!(chosen.0, PathBuf::from("/x/versions/selfdev/alphacode"));
+        assert_eq!(chosen.0, PathBuf::from("/x/versions/selfdev/megacode"));
     }
 
     #[test]
@@ -788,8 +788,8 @@ mod pick_newest_candidate_tests {
         // Both flavors resolving to the same binary must not double-count; the
         // first (preferred) occurrence wins.
         let chosen = pick_newest_candidate([
-            entry("/x/versions/same/alphacode", "shared-server", Some(t(100))),
-            entry("/x/versions/same/alphacode", "stable", Some(t(999))),
+            entry("/x/versions/same/megacode", "shared-server", Some(t(100))),
+            entry("/x/versions/same/megacode", "stable", Some(t(999))),
         ])
         .expect("a candidate");
         assert_eq!(chosen.1, "shared-server");
@@ -805,11 +805,11 @@ mod pick_newest_candidate_tests {
 mod newest_reload_candidate_integration_tests {
     //! End-to-end-ish coverage that drives `newest_reload_candidate` through the
     //! REAL channel resolution (`build::shared_server_update_candidate`) against
-    //! a temp `ALPHACODE_HOME`. This reproduces the field "/update -> new client,
+    //! a temp `MEGACODE_HOME`. This reproduces the field "/update -> new client,
     //! stale server" state and proves the fix: a self-dev daemon now reloads into
     //! the freshly installed release instead of its old pinned binary.
     use super::{newer_binary_available, newest_reload_candidate};
-    use crate::alphacode_app_core::build;
+    use crate::megacode_app_core::build;
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
@@ -860,8 +860,8 @@ mod newest_reload_candidate_integration_tests {
     fn selfdev_daemon_reloads_into_fresh_release_after_update() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().expect("temp dir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         // Fixture mtimes must be fresher than the running test binary: since
         // `shared_server_update_candidate` can fall back to `current_exe()`
@@ -895,9 +895,9 @@ mod newest_reload_candidate_integration_tests {
         );
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 
@@ -905,8 +905,8 @@ mod newest_reload_candidate_integration_tests {
     fn selfdev_pin_is_preserved_when_it_is_the_freshest_build() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().expect("temp dir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         // Fixture mtimes must be fresher than the running test binary: since
         // `shared_server_update_candidate` can fall back to `current_exe()`
@@ -930,9 +930,9 @@ mod newest_reload_candidate_integration_tests {
         );
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 
@@ -977,8 +977,8 @@ mod newest_reload_candidate_integration_tests {
     fn normal_user_daemon_detects_and_targets_update_after_update() {
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().expect("temp dir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         // Fixture mtimes must be fresher than the running test binary: since
         // `shared_server_update_candidate` can fall back to `current_exe()`
@@ -1017,12 +1017,12 @@ mod newest_reload_candidate_integration_tests {
         );
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         }
     }
 
-    /// Install a release-archive-style version dir: a tiny `alphacode` wrapper
-    /// script plus the real `alphacode-linux-x86_64.bin` payload, with independently
+    /// Install a release-archive-style version dir: a tiny `megacode` wrapper
+    /// script plus the real `megacode-linux-x86_64.bin` payload, with independently
     /// settable mtimes. This is exactly what `/update`'s tar.gz install path
     /// produces on disk.
     fn install_release_style_binary(
@@ -1035,7 +1035,7 @@ mod newest_reload_candidate_integration_tests {
             .join("versions")
             .join(version);
         std::fs::create_dir_all(&dir).expect("create version dir");
-        let payload = dir.join("alphacode-linux-x86_64.bin");
+        let payload = dir.join("megacode-linux-x86_64.bin");
         // `existing_binary` validates native executable magic before using a
         // release candidate. Model the ELF header present in the real archive.
         std::fs::write(&payload, b"\x7fELF\x02\x01\x01\x00").expect("write ELF payload");
@@ -1048,7 +1048,7 @@ mod newest_reload_candidate_integration_tests {
         let wrapper = dir.join(build::binary_name());
         std::fs::write(
             &wrapper,
-            "#!/usr/bin/env sh\nexec ./alphacode-linux-x86_64.bin \"$@\"\n",
+            "#!/usr/bin/env sh\nexec ./megacode-linux-x86_64.bin \"$@\"\n",
         )
         .expect("write wrapper");
         std::fs::OpenOptions::new()
@@ -1071,7 +1071,7 @@ mod newest_reload_candidate_integration_tests {
     #[test]
     fn freshly_updated_release_daemon_reports_no_phantom_update() {
         // This models the Linux tar.gz release layout: a tiny shell wrapper
-        // (`#!`) next to an `alphacode-linux-x86_64.bin` payload in the same
+        // (`#!`) next to an `megacode-linux-x86_64.bin` payload in the same
         // version dir. Channel symlinks keep the wrapper next to its payload
         // only on Unix; on Windows the channel entry is a standalone copy with
         // no payload sibling, so `resolve_binary_payload` cannot see the shared
@@ -1083,8 +1083,8 @@ mod newest_reload_candidate_integration_tests {
 
         let _guard = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().expect("temp dir");
-        let prev_home = std::env::var_os("ALPHACODE_HOME");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        let prev_home = std::env::var_os("MEGACODE_HOME");
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
         // Fixture mtimes must be fresher than the running test binary: since
         // `shared_server_update_candidate` can fall back to `current_exe()`
@@ -1118,9 +1118,9 @@ mod newest_reload_candidate_integration_tests {
         assert!(wrapper_mtime > payload_mtime);
 
         if let Some(prev_home) = prev_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
     }
 }
@@ -1132,23 +1132,23 @@ mod deleted_suffix_tests {
 
     #[test]
     fn strips_linux_deleted_marker() {
-        let p = PathBuf::from("/home/u/.alphacode/builds/versions/abc/alphacode (deleted)");
+        let p = PathBuf::from("/home/u/.megacode/builds/versions/abc/megacode (deleted)");
         assert_eq!(
             strip_deleted_suffix(p),
-            PathBuf::from("/home/u/.alphacode/builds/versions/abc/alphacode")
+            PathBuf::from("/home/u/.megacode/builds/versions/abc/megacode")
         );
     }
 
     #[test]
     fn leaves_normal_paths_untouched() {
-        let p = PathBuf::from("/home/u/.alphacode/builds/versions/abc/alphacode");
+        let p = PathBuf::from("/home/u/.megacode/builds/versions/abc/megacode");
         assert_eq!(strip_deleted_suffix(p.clone()), p);
     }
 
     #[test]
     fn only_strips_trailing_marker() {
         // A path that merely contains the substring must not be altered.
-        let p = PathBuf::from("/home/u/alphacode (deleted)/alphacode");
+        let p = PathBuf::from("/home/u/megacode (deleted)/megacode");
         assert_eq!(strip_deleted_suffix(p.clone()), p);
     }
 }

@@ -4,8 +4,8 @@ use super::await_members_state::{
     save_state,
 };
 use super::{AwaitMembersRuntime, SwarmEvent, SwarmMember};
-use crate::alphacode_app_core::bus::{Bus, BusEvent, SwarmAwaitCompleted, UiActivity};
-use crate::alphacode_app_core::protocol::{
+use crate::megacode_app_core::bus::{Bus, BusEvent, SwarmAwaitCompleted, UiActivity};
+use crate::megacode_app_core::protocol::{
     AwaitedMemberStatus, ServerEvent, format_comm_awaited_members_with_reports,
 };
 use std::collections::{HashMap, HashSet};
@@ -71,7 +71,7 @@ pub(super) async fn awaited_member_statuses(
 
 fn short_member_name(member: &AwaitedMemberStatus) -> String {
     member.friendly_name.clone().unwrap_or_else(|| {
-        crate::alphacode_swarm_core::short_session_id(&member.session_id).to_string()
+        crate::megacode_swarm_core::short_session_id(&member.session_id).to_string()
     })
 }
 
@@ -660,7 +660,7 @@ fn publish_await_started_card(
     Bus::global().publish(BusEvent::UiActivity(UiActivity::background(
         Some(state.session_id.clone()),
         format!(
-            "🐝 **Swarm await started** · watching `{}`\n\nAlphacode is waiting for these members in the background and will report back when they finish.",
+            "🐝 **Swarm await started** · watching `{}`\n\nMegacode is waiting for these members in the background and will report back when they finish.",
             watching
         ),
         Some(format!("Swarm await started · {}", watching)),

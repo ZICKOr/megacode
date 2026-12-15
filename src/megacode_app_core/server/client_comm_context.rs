@@ -3,7 +3,7 @@ use super::{
     FileTouchService, SharedContext, SwarmEvent, SwarmEventType, SwarmMember, fanout_session_event,
     record_swarm_event,
 };
-use crate::alphacode_app_core::protocol::{AgentInfo, ContextEntry, NotificationType, ServerEvent};
+use crate::megacode_app_core::protocol::{AgentInfo, ContextEntry, NotificationType, ServerEvent};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;

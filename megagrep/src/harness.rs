@@ -1,6 +1,6 @@
 //! Reader for the session harness context.
 //!
-//! The alphacode agent tool writes a small JSON document describing what the
+//! The megacode agent tool writes a small JSON document describing what the
 //! session has already read and searched, then deletes it after the call. Trace
 //! uses it to prefer files and symbols the agent has already touched, and
 //! outline uses it to mention that part of a file is already in context.
@@ -130,13 +130,13 @@ impl HarnessContext {
         let metadata = match std::fs::metadata(path) {
             Ok(metadata) => metadata,
             Err(error) => {
-                eprintln!("alphagrep: harness context {path}: {error}");
+                eprintln!("megagrep: harness context {path}: {error}");
                 return None;
             }
         };
         if metadata.len() > fsutil::MAX_SCAN_BYTES {
             eprintln!(
-                "alphagrep: harness context {path}: {} bytes exceeds the {} byte limit, ignoring",
+                "megagrep: harness context {path}: {} bytes exceeds the {} byte limit, ignoring",
                 metadata.len(),
                 fsutil::MAX_SCAN_BYTES
             );
@@ -145,14 +145,14 @@ impl HarnessContext {
         let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) => {
-                eprintln!("alphagrep: harness context {path}: {error}");
+                eprintln!("megagrep: harness context {path}: {error}");
                 return None;
             }
         };
         match serde_json::from_slice(&bytes) {
             Ok(context) => Some(context),
             Err(error) => {
-                eprintln!("alphagrep: harness context {path}: invalid JSON: {error}");
+                eprintln!("megagrep: harness context {path}: invalid JSON: {error}");
                 None
             }
         }
@@ -210,7 +210,7 @@ impl HarnessContext {
     }
 }
 
-/// Compare a harness path with an alphagrep path, tolerating separator and
+/// Compare a harness path with an megagrep path, tolerating separator and
 /// root differences such as `src\lib.rs` versus `lib.rs`.
 fn path_matches(left: &str, right: &str) -> bool {
     if fsutil::same_path(left, right) {

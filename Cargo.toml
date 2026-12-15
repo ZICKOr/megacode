@@ -1,6 +1,6 @@
 [package]
 name = "megacode"
-version = "1.1.40"
+version = "1.1.41"
 rust-version = "1.94.1"
 authors = ["ZieDev2026 <https://github.com/ZICKOr>"]
 description = "Terminal-native coding agent with multi-model free-tier orchestration, built-in token saving, swarm coordination, and 45+ tools."
@@ -14,17 +14,17 @@ readme = "README.md"
 # and the browser extension ships from its own channel) — packaging them
 # ballooned every upload and tripped crates.io's edge timeouts on publish.
 exclude = [
-    "alphacode-demo.mp4",
-    "AlphaCode-Browser-Agent-1.6.3.xpi",
-    "AlphaCode-Browser-Agent-1.7.1.xpi",
+    "megacode-demo.mp4",
+    "MegaCode-Browser-Agent-1.6.3.xpi",
+    "MegaCode-Browser-Agent-1.7.1.xpi",
     "logo.png",
 ]
 
 [workspace]
-members = ["alphagrep"]
+members = ["megagrep"]
 
 [lib]
-name = "alphacode"
+name = "megacode"
 path = "src/lib.rs"
 
 [[bin]]
@@ -119,10 +119,10 @@ webpki-roots = "1"
 walkdir = "2"
 wait-timeout = "0.2"
 xa11y = "0.9"
-# Publishing note: a version requirement is mandatory next to `path`
-# (cargo rejects publishing path-only deps). `alphagrep` ships to crates.io
-# alongside this crate, so the two stay version-locked while vendored here.
-alphagrep = { version = "0.1.7", path = "alphagrep" }
+# Publishing: a version requirement is mandatory next to `path`
+# (cargo rejects path-only deps). `megagrep` lives in-repo alongside
+# this crate, so the two stay version-locked while vendored here.
+megagrep = { version = "0.1.7", path = "megagrep" }
 
 # TUI
 ratatui = "0.30"
@@ -152,7 +152,7 @@ arboard = { version = "3", features = ["wayland-data-control"] }
 
 # Optional integrations
 # The alpha pin is required by the current notify_email implementation
-# (src/alphacode_notify_email/mod.rs::poll_imap_once), which builds its
+# (src/megacode_notify_email/mod.rs::poll_imap_once), which builds its
 # client through `imap::ClientBuilder` and selects TLS with
 # `imap::ConnectionMode::AutoTls` — the builder API that the
 # 3.0.0-alpha.15 line provides and that the code is written against.
@@ -251,7 +251,7 @@ crossterm = { version = "0.29", features = ["use-dev-tty"] }
 windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_System_Console", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Power", "Win32_UI", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
-# Native WebView2 (Windows) / WKWebView (macOS) desktop window for `alphacode --gui`.
+# Native WebView2 (Windows) / WKWebView (macOS) desktop window for `megacode --gui`.
 # Scoped to Windows and macOS so Linux/Alpine builds do not pull in webkit2gtk/gtk3.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 tao = "0.31"
@@ -299,13 +299,13 @@ objc2-app-kit = { version = "0.3", features = [
 ] }
 
 # NOTE: do NOT re-add a `[patch.crates-io] crossterm = { git = ... }` override
-# here. alphacode 1.0.95 briefly pinned the eitsupi `feature/windows-vt-input`
+# here. megacode 1.0.95 briefly pinned the eitsupi `feature/windows-vt-input`
 # fork (upstream PR #1030) to decode native Windows Terminal paste framing, but
 # that fork routes *every* Windows key record through a new VT/ANSI parser for
-# the whole session (alphacode keeps bracketed paste enabled for its lifetime,
+# the whole session (megacode keeps bracketed paste enabled for its lifetime,
 # which is what turns VT input on). On Windows that made all input - typing,
 # Ctrl+Backspace, and the model/provider pickers - visibly laggy compared with
-# 1.0.92. Ctrl+V/Alt+V paste is handled by alphacode's own asynchronous
+# 1.0.92. Ctrl+V/Alt+V paste is handled by megacode's own asynchronous
 # clipboard read, so the stock crossterm reader is sufficient.
 
 [profile.release]
@@ -333,7 +333,7 @@ codegen-units = 16
 #
 # `cargo clippy` also flags `panic = "abort"` builds that contain
 # `catch_unwind` as unreachable recovery logic, so this must stay in sync
-# with the recovery sites in `alphacode_tui` and `alphacode_tui_mermaid`.
+# with the recovery sites in `megacode_tui` and `megacode_tui_mermaid`.
 panic = "unwind"
 strip = true
 debug = 0
@@ -384,7 +384,7 @@ codegen-units = 64
 # The panic strategy is deliberately absent from `[profile.dev]` and
 # `[profile.test]`: both need unwinding — the test harness to catch and
 # report `#[should_panic]` and failed assertions, and the dev build to keep
-# the `catch_unwind` recovery paths in `alphacode_tui` exercisable while
+# the `catch_unwind` recovery paths in `megacode_tui` exercisable while
 # working on them.
 [profile.dev]
 opt-level = 0

@@ -61,8 +61,8 @@ fn test_stop_command_processing_requests_interrupt() {
     assert!(app.cancel_requested, "'/stop' must interrupt like /cancel");
 }
 
-fn pending_api_key_login() -> crate::alphacode_tui::tui::app::PendingLogin {
-    crate::alphacode_tui::tui::app::PendingLogin::ApiKeyProfile {
+fn pending_api_key_login() -> crate::megacode_tui::tui::app::PendingLogin {
+    crate::megacode_tui::tui::app::PendingLogin::ApiKeyProfile {
         provider_id: "openrouter".to_string(),
         provider: "OpenRouter".to_string(),
         auth_method: "api_key".to_string(),
@@ -123,7 +123,7 @@ fn test_menu_number_rejected_as_api_key() {
     assert!(
         matches!(
             app.pending_login,
-            Some(crate::alphacode_tui::tui::app::PendingLogin::ApiKeyProfile { .. })
+            Some(crate::megacode_tui::tui::app::PendingLogin::ApiKeyProfile { .. })
         ),
         "API key prompt must remain pending after rejecting menu-number input"
     );

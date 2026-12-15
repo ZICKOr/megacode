@@ -123,7 +123,7 @@ pub(super) fn handle_subagent_model_command(app: &mut App, trimmed: &str) -> boo
 
     if app.is_remote {
         app.push_display_message(DisplayMessage::error(
-            "/subagent-model requires a live alphacode server connection in remote mode."
+            "/subagent-model requires a live megacode server connection in remote mode."
                 .to_string(),
         ));
         return true;
@@ -170,7 +170,7 @@ pub(super) fn handle_subagent_command(app: &mut App, trimmed: &str) -> bool {
 
     if app.is_remote {
         app.push_display_message(DisplayMessage::error(
-            "/subagent requires a live alphacode server connection in remote mode.".to_string(),
+            "/subagent requires a live megacode server connection in remote mode.".to_string(),
         ));
         return true;
     }
@@ -196,23 +196,21 @@ pub(super) fn handle_subagent_command(app: &mut App, trimmed: &str) -> bool {
     true
 }
 
-pub(super) fn parse_agents_target(
-    raw: &str,
-) -> Option<crate::alphacode_tui::tui::AgentModelTarget> {
+pub(super) fn parse_agents_target(raw: &str) -> Option<crate::megacode_tui::tui::AgentModelTarget> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "swarm" | "agent" | "agents" | "subagent" | "subagents" => {
-            Some(crate::alphacode_tui::tui::AgentModelTarget::Swarm)
+            Some(crate::megacode_tui::tui::AgentModelTarget::Swarm)
         }
         "review" | "reviewer" | "code-review" | "codereview" => {
-            Some(crate::alphacode_tui::tui::AgentModelTarget::Review)
+            Some(crate::megacode_tui::tui::AgentModelTarget::Review)
         }
         "judge" | "judging" | "execution-judge" | "autojudge" => {
-            Some(crate::alphacode_tui::tui::AgentModelTarget::Judge)
+            Some(crate::megacode_tui::tui::AgentModelTarget::Judge)
         }
         "memory" | "memories" | "sidecar" => {
-            Some(crate::alphacode_tui::tui::AgentModelTarget::Memory)
+            Some(crate::megacode_tui::tui::AgentModelTarget::Memory)
         }
-        "ambient" => Some(crate::alphacode_tui::tui::AgentModelTarget::Ambient),
+        "ambient" => Some(crate::megacode_tui::tui::AgentModelTarget::Ambient),
         _ => None,
     }
 }
@@ -225,23 +223,23 @@ pub(super) fn file_has_nonblank_content(path: &std::path::Path) -> bool {
 
 pub(super) fn ensure_swarm_prompt_edit_path(
     working_dir: Option<&str>,
-    alphacode_dir: &std::path::Path,
+    megacode_dir: &std::path::Path,
 ) -> std::io::Result<PathBuf> {
     let project_dir = match working_dir {
         Some(path) => PathBuf::from(path),
         None => std::env::current_dir()?,
     };
-    let project_path = project_dir.join(".alphacode").join("swarm-prompt.md");
+    let project_path = project_dir.join(".megacode").join("swarm-prompt.md");
     if file_has_nonblank_content(&project_path) {
         return Ok(project_path);
     }
 
-    let global_path = alphacode_dir.join("swarm-prompt.md");
+    let global_path = megacode_dir.join("swarm-prompt.md");
     if file_has_nonblank_content(&global_path) {
         return Ok(global_path);
     }
 
-    std::fs::create_dir_all(alphacode_dir)?;
+    std::fs::create_dir_all(megacode_dir)?;
     let contents = format!("{}\n", crate::prompt::DEFAULT_SWARM_PROMPT.trim());
     std::fs::write(&global_path, contents)?;
     Ok(global_path)
@@ -262,18 +260,18 @@ pub(in crate::megacode_tui::tui::app) fn handle_swarm_prompt_command(
         return false;
     }
 
-    let alphacode_dir = match crate::storage::alphacode_dir() {
+    let megacode_dir = match crate::storage::megacode_dir() {
         Ok(path) => path,
         Err(error) => {
             app.push_display_message(DisplayMessage::error(format!(
-                "Failed to locate the Alphacode config directory: {}",
+                "Failed to locate the Megacode config directory: {}",
                 error
             )));
             return true;
         }
     };
     let path =
-        match ensure_swarm_prompt_edit_path(app.session.working_dir.as_deref(), &alphacode_dir) {
+        match ensure_swarm_prompt_edit_path(app.session.working_dir.as_deref(), &megacode_dir) {
             Ok(path) => path,
             Err(error) => {
                 app.push_display_message(DisplayMessage::error(format!(
@@ -307,7 +305,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_swarm_prompt_command(
     {
         Ok(_) => {
             app.push_display_message(DisplayMessage::system(format!(
-                "Opening the active swarm routing prompt in {}:\n{}\n\nChanges apply after restarting or reloading Alphacode because running agent tool registries cache the prompt.",
+                "Opening the active swarm routing prompt in {}:\n{}\n\nChanges apply after restarting or reloading Megacode because running agent tool registries cache the prompt.",
                 editor,
                 path.display()
             )));

@@ -72,13 +72,13 @@ pub(super) fn run_reload_helper(args: &Args) -> Result<()> {
     ));
 
     let mark_failed = |detail: String| {
-        if let Some(state) = crate::alphacode_app_core::server::recent_reload_state(
+        if let Some(state) = crate::megacode_app_core::server::recent_reload_state(
             std::time::Duration::from_secs(60),
         ) {
-            crate::alphacode_app_core::server::write_reload_state(
+            crate::megacode_app_core::server::write_reload_state(
                 &state.request_id,
                 &state.hash,
-                crate::alphacode_app_core::server::ReloadPhase::Failed,
+                crate::megacode_app_core::server::ReloadPhase::Failed,
                 Some(detail),
             );
         }
@@ -220,7 +220,7 @@ pub(super) fn run_reload_helper(args: &Args) -> Result<()> {
         ));
         cmd.arg("--resume").arg(session_id);
     }
-    cmd.env_remove("ALPHACODE_READY_FD")
+    cmd.env_remove("MEGACODE_READY_FD")
         .current_dir(std::env::current_dir().unwrap_or_else(|_| {
             target_path
                 .parent()

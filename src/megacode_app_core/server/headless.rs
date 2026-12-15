@@ -1,11 +1,11 @@
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::protocol::ServerEvent;
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::server::{
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::protocol::ServerEvent;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::server::{
     SessionInterruptQueues, SwarmMember, VersionedPlan, broadcast_swarm_status,
     register_background_tool_signal, register_session_interrupt_queue, swarm_id_for_dir,
 };
-use crate::alphacode_app_core::tool::Registry;
+use crate::megacode_app_core::tool::Registry;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -197,7 +197,7 @@ pub(super) async fn create_headless_session(
     let friendly_name = crate::id::extract_session_name(&client_session_id)
         .map(|s| s.to_string())
         .unwrap_or_else(|| {
-            crate::alphacode_swarm_core::short_session_id(&client_session_id).to_string()
+            crate::megacode_swarm_core::short_session_id(&client_session_id).to_string()
         });
 
     let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel::<ServerEvent>();

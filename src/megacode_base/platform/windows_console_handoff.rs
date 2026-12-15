@@ -12,7 +12,7 @@ use windows_sys::Win32::System::Threading::{
     WaitForSingleObject,
 };
 
-const HANDOFF_DIR: &str = "ALPHACODE_WINDOWS_CONSOLE_HANDOFF";
+const HANDOFF_DIR: &str = "MEGACODE_WINDOWS_CONSOLE_HANDOFF";
 
 struct Supervisor {
     directory: PathBuf,
@@ -161,7 +161,7 @@ pub(super) fn replace(command: &mut Command) -> io::Error {
     }
 
     let directory = tempfile::Builder::new()
-        .prefix("alphacode-console-")
+        .prefix("megacode-console-")
         .tempdir()
         .ok()
         .filter(|directory| {

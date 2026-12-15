@@ -1,10 +1,10 @@
 //! Harness API bridge: exposes the stable versioned harness API on its own
-//! Unix socket and translates to the internal (legacy) alphacode protocol.
+//! Unix socket and translates to the internal (legacy) megacode protocol.
 //!
 //! Architecture (milestone 2 of docs/HARNESS_API_AND_DESKTOP_REWRITE.md):
-//! - Listens on `~/.alphacode/alphacode-api.sock` (or `ALPHACODE_API_SOCKET`).
-//! - For each API client, dials the legacy daemon socket (`ALPHACODE_SOCKET` or
-//!   `~/.alphacode/alphacode.sock`) and speaks `subscribe`/`message`/... on its
+//! - Listens on `~/.megacode/megacode-api.sock` (or `MEGACODE_API_SOCKET`).
+//! - For each API client, dials the legacy daemon socket (`MEGACODE_SOCKET` or
+//!   `~/.megacode/megacode.sock`) and speaks `subscribe`/`message`/... on its
 //!   behalf.
 //! - Translation is JSON-to-JSON so this crate does not depend on the heavy
 //!   internal protocol types and cannot be broken by additive internal
@@ -17,7 +17,7 @@
 pub mod background_progress;
 pub mod translate;
 
-use crate::alphacode_harness_api::{API_VERSION_MAJOR, ApiEvent, ErrorCode, ServerFrame};
+use crate::megacode_harness_api::{API_VERSION_MAJOR, ApiEvent, ErrorCode, ServerFrame};
 use anyhow::{Context, Result};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -25,10 +25,10 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 
-// Socket paths live in `alphacode-harness-api` so clients and the bridge can never
+// Socket paths live in `megacode-harness-api` so clients and the bridge can never
 // resolve different directories (they once did, and the desktop app could not
 // connect as a result).
-pub use crate::alphacode_harness_api::{api_socket_path, legacy_socket_path};
+pub use crate::megacode_harness_api::{api_socket_path, legacy_socket_path};
 
 /// Maximum number of retry attempts when connecting to the legacy daemon.
 const MAX_CONNECT_RETRIES: u32 = 3;
@@ -133,7 +133,7 @@ async fn handle_api_client(stream: UnixStream, legacy_socket: PathBuf) -> Result
         reply_to,
         ApiEvent::HelloOk {
             version: API_VERSION_MAJOR,
-            server: format!("alphacode-harness-api-bridge/{}", env!("CARGO_PKG_VERSION")),
+            server: format!("megacode-harness-api-bridge/{}", env!("CARGO_PKG_VERSION")),
             capabilities: vec!["sessions".into(), "streaming".into()],
         },
     );

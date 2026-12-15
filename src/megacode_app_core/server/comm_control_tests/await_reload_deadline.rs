@@ -1,6 +1,6 @@
 #[test]
 fn await_observed_cohort_survives_reload_removal_and_preference_updates() {
-    use crate::alphacode_app_core::server::await_members_state as persistence;
+    use crate::megacode_app_core::server::await_members_state as persistence;
     let (_env, _runtime_dir) = RuntimeEnvGuard::new();
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -81,7 +81,7 @@ async fn await_members_reuses_persisted_deadline_after_reload_retry() {
     let swarm_id = "swarm-c";
     let requester = "req";
     let peer = "peer-1";
-    let key = crate::alphacode_app_core::server::await_members_state::request_key(
+    let key = crate::megacode_app_core::server::await_members_state::request_key(
         requester,
         swarm_id,
         &[],
@@ -92,8 +92,8 @@ async fn await_members_reuses_persisted_deadline_after_reload_retry() {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64;
-    crate::alphacode_app_core::server::await_members_state::save_state(
-        &crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersState {
+    crate::megacode_app_core::server::await_members_state::save_state(
+        &crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersState {
             key,
             session_id: requester.to_string(),
             swarm_id: swarm_id.to_string(),

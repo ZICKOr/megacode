@@ -328,7 +328,7 @@ pub(crate) fn enforce_tool_policy(ctx: &ToolContext, tool_name: &str, input: &Va
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tool_core::ToolExecutionMode;
+    use crate::megacode_tool_core::ToolExecutionMode;
 
     fn test_ctx(session_id: &str, dir: &Path) -> ToolContext {
         ToolContext {

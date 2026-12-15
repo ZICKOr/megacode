@@ -1,12 +1,12 @@
-//! `alphacode-base`: foundational layer of the alphacode application core.
+//! `megacode-base`: foundational layer of the megacode application core.
 //!
 //! This crate holds the downward-closed set of modules that the upper
-//! server/tool/agent layer (`alphacode-app-core`) depends on: provider, auth,
+//! server/tool/agent layer (`megacode-app-core`) depends on: provider, auth,
 //! config, session, message, memory, telemetry, and their supporting leaves.
 //! Splitting it out lets the two halves compile as separate rustc units so the
 //! largest compilation unit (and its peak memory) is roughly halved.
 //!
-//! `alphacode-app-core` re-exports this crate via `pub use crate::alphacode_base::*`, so every
+//! `megacode-app-core` re-exports this crate via `pub use crate::megacode_base::*`, so every
 //! existing `crate::<module>` path in the upper layers keeps resolving.
 
 #![allow(
@@ -85,7 +85,7 @@ pub mod subscription_api;
 pub mod subscription_catalog;
 pub mod telegram;
 pub mod telemetry {
-    pub use crate::alphacode_telemetry_core::*;
+    pub use crate::megacode_telemetry_core::*;
 }
 pub mod terminal_launch;
 pub mod todo;
@@ -95,7 +95,7 @@ pub mod usage_ledger;
 pub mod util;
 
 // Embedding facade: the heavy ONNX/tokenizer backend (`embedding.rs` +
-// `crate::alphacode_embedding`) is compiled only with `--features embeddings`
+// `crate::megacode_embedding`) is compiled only with `--features embeddings`
 // (default builds use the no-op stub, keeping cold builds free of the tract /
 // tokenizers dependency stack). Both expose the same public API.
 #[cfg(feature = "embeddings")]

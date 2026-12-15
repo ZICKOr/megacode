@@ -21,14 +21,14 @@ use super::{
     FileTouchService, ServerIdentity, SharedContext, SwarmEvent, SwarmMember, VersionedPlan,
     debug_control_allowed, fanout_session_event,
 };
-use crate::alphacode_agent_runtime::InterruptSignal;
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::ambient_runner::AmbientRunnerHandle;
-use crate::alphacode_app_core::protocol::{
+use crate::megacode_agent_runtime::InterruptSignal;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::ambient_runner::AmbientRunnerHandle;
+use crate::megacode_app_core::protocol::{
     Request, ServerEvent, TranscriptMode, decode_request, encode_event,
 };
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::transport::Stream;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::transport::Stream;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -176,7 +176,7 @@ async fn resolve_transcript_target_session(
         return Ok(session_id);
     }
 
-    if let Ok(Some(session_id)) = crate::dictation::focused_alphacode_session()
+    if let Ok(Some(session_id)) = crate::dictation::focused_megacode_session()
         && live_sessions.contains(&session_id)
     {
         return Ok(session_id);
@@ -363,7 +363,7 @@ pub(super) async fn handle_debug_client(
                 if !debug_control_allowed() {
                     let event = ServerEvent::Error {
                         id,
-                        message: "Debug control is disabled. Set ALPHACODE_DEBUG_CONTROL=1, enable display.debug_socket, or start the shared server from a self-dev session.".to_string(),
+                        message: "Debug control is disabled. Set MEGACODE_DEBUG_CONTROL=1, enable display.debug_socket, or start the shared server from a self-dev session.".to_string(),
                         retry_after_secs: None,
                     };
                     let json = encode_event(&event);

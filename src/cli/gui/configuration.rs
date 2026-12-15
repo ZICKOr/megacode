@@ -29,16 +29,16 @@ impl Bridge {
         let tags = request.tags.clone().unwrap_or_default();
 
         tokio::task::spawn_blocking(move || {
-            let manager = crate::alphacode_base::memory::MemoryManager::new()
+            let manager = crate::megacode_base::memory::MemoryManager::new()
                 .with_project_dir(&workspace)
                 .with_skills(false);
 
             match op.as_str() {
                 "list" => {
                     let scope = match scope_str.as_str() {
-                        "global" => crate::alphacode_base::memory::MemoryScope::Global,
-                        "all" => crate::alphacode_base::memory::MemoryScope::All,
-                        _ => crate::alphacode_base::memory::MemoryScope::Project,
+                        "global" => crate::megacode_base::memory::MemoryScope::Global,
+                        "all" => crate::megacode_base::memory::MemoryScope::All,
+                        _ => crate::megacode_base::memory::MemoryScope::Project,
                     };
                     match manager.list_all_scoped(scope) {
                         Ok(entries) => {
@@ -76,12 +76,12 @@ impl Bridge {
                     if text.is_empty() {
                         return json!({"ok": false, "action": "memory", "error": "Memory content is required"});
                     }
-                    let cat: crate::alphacode_base::memory::MemoryCategory = category
+                    let cat: crate::megacode_base::memory::MemoryCategory = category
                         .as_deref()
                         .unwrap_or("fact")
                         .parse()
-                        .unwrap_or(crate::alphacode_base::memory::MemoryCategory::Fact);
-                    let mut entry = crate::alphacode_base::memory::MemoryEntry::new(cat, text);
+                        .unwrap_or(crate::megacode_base::memory::MemoryCategory::Fact);
+                    let mut entry = crate::megacode_base::memory::MemoryEntry::new(cat, text);
                     entry.tags = tags;
                     entry.refresh_search_text();
                     entry.source = Some("gui".to_string());
@@ -134,26 +134,26 @@ impl Bridge {
 impl Bridge {
     pub(super) async fn config_get(&self) -> Value {
         let cfg = crate::config::Config::load();
-        let shaping = match crate::alphacode_render_core::get_shaping_mode() {
-            crate::alphacode_render_core::ArabicShapingMode::Auto => "auto",
-            crate::alphacode_render_core::ArabicShapingMode::StandardUnicode => "standard",
-            crate::alphacode_render_core::ArabicShapingMode::PresentationForms => "presentation",
+        let shaping = match crate::megacode_render_core::get_shaping_mode() {
+            crate::megacode_render_core::ArabicShapingMode::Auto => "auto",
+            crate::megacode_render_core::ArabicShapingMode::StandardUnicode => "standard",
+            crate::megacode_render_core::ArabicShapingMode::PresentationForms => "presentation",
         };
         let reasoning_display = match cfg.display.reasoning_display() {
-            crate::alphacode_config_types::ReasoningDisplayMode::Off => "off",
-            crate::alphacode_config_types::ReasoningDisplayMode::Full => "full",
-            crate::alphacode_config_types::ReasoningDisplayMode::Current => "current",
+            crate::megacode_config_types::ReasoningDisplayMode::Off => "off",
+            crate::megacode_config_types::ReasoningDisplayMode::Full => "full",
+            crate::megacode_config_types::ReasoningDisplayMode::Current => "current",
         };
         let markdown_spacing = match cfg.display.markdown_spacing {
-            crate::alphacode_config_types::MarkdownSpacingMode::Compact => "compact",
-            crate::alphacode_config_types::MarkdownSpacingMode::Document => "document",
+            crate::megacode_config_types::MarkdownSpacingMode::Compact => "compact",
+            crate::megacode_config_types::MarkdownSpacingMode::Document => "document",
         };
         let diff_mode = match cfg.display.diff_mode {
-            crate::alphacode_config_types::DiffDisplayMode::Off => "off",
-            crate::alphacode_config_types::DiffDisplayMode::Inline => "inline",
-            crate::alphacode_config_types::DiffDisplayMode::FullInline => "full-inline",
-            crate::alphacode_config_types::DiffDisplayMode::Pinned => "pinned",
-            crate::alphacode_config_types::DiffDisplayMode::File => "file",
+            crate::megacode_config_types::DiffDisplayMode::Off => "off",
+            crate::megacode_config_types::DiffDisplayMode::Inline => "inline",
+            crate::megacode_config_types::DiffDisplayMode::FullInline => "full-inline",
+            crate::megacode_config_types::DiffDisplayMode::Pinned => "pinned",
+            crate::megacode_config_types::DiffDisplayMode::File => "file",
         };
         let fast_mode = cfg.provider.openai_service_tier.as_deref() == Some("priority");
         let transport = cfg
@@ -184,11 +184,11 @@ impl Bridge {
                 "tool_call_details": cfg.display.tool_call_details,
                 "pin_todos": cfg.display.pin_todos,
                 "pin_images": cfg.display.pin_images,
-                "show_alphagrep_output": cfg.display.show_alphagrep_output,
+                "show_megagrep_output": cfg.display.show_megagrep_output,
                 "theme": cfg.display.theme,
                 "preset": cfg.display.preset,
                 "arabic_shaping_mode": shaping,
-                "native_shaping_supported": crate::alphacode_render_core::terminal_supports_native_shaping(),
+                "native_shaping_supported": crate::megacode_render_core::terminal_supports_native_shaping(),
             },
             "provider": {
                 "default_model": model_display,
@@ -265,27 +265,27 @@ impl Bridge {
                         let s = val.as_str().unwrap_or("").trim().to_ascii_lowercase();
                         cfg.display.markdown_spacing = match s.as_str() {
                             "document" | "doc" => {
-                                crate::alphacode_config_types::MarkdownSpacingMode::Document
+                                crate::megacode_config_types::MarkdownSpacingMode::Document
                             }
-                            _ => crate::alphacode_config_types::MarkdownSpacingMode::Compact,
+                            _ => crate::megacode_config_types::MarkdownSpacingMode::Compact,
                         };
                     }
                     "diff_mode" | "display.diff_mode" => {
                         let s = val.as_str().unwrap_or("").trim().to_ascii_lowercase();
                         cfg.display.diff_mode = match s.as_str() {
-                            "off" => crate::alphacode_config_types::DiffDisplayMode::Off,
+                            "off" => crate::megacode_config_types::DiffDisplayMode::Off,
                             "full-inline" | "full_inline" | "full" => {
-                                crate::alphacode_config_types::DiffDisplayMode::FullInline
+                                crate::megacode_config_types::DiffDisplayMode::FullInline
                             }
-                            "pinned" => crate::alphacode_config_types::DiffDisplayMode::Pinned,
-                            "file" => crate::alphacode_config_types::DiffDisplayMode::File,
-                            _ => crate::alphacode_config_types::DiffDisplayMode::Inline,
+                            "pinned" => crate::megacode_config_types::DiffDisplayMode::Pinned,
+                            "file" => crate::megacode_config_types::DiffDisplayMode::File,
+                            _ => crate::megacode_config_types::DiffDisplayMode::Inline,
                         };
                     }
                     "reasoning_display" | "display.reasoning_display" => {
                         if let Some(mode) = val
                             .as_str()
-                            .and_then(crate::alphacode_config_types::ReasoningDisplayMode::parse)
+                            .and_then(crate::megacode_config_types::ReasoningDisplayMode::parse)
                         {
                             cfg.display.set_reasoning_display(mode);
                         }
@@ -302,8 +302,8 @@ impl Bridge {
                     "pin_images" | "display.pin_images" => {
                         cfg.display.pin_images = val.as_bool().unwrap_or(true);
                     }
-                    "show_alphagrep_output" | "display.show_alphagrep_output" => {
-                        cfg.display.show_alphagrep_output = val.as_bool().unwrap_or(false);
+                    "show_megagrep_output" | "display.show_megagrep_output" => {
+                        cfg.display.show_megagrep_output = val.as_bool().unwrap_or(false);
                     }
                     "theme" | "display.theme" => {
                         cfg.display.theme = val.as_str().unwrap_or("").trim().to_string();
@@ -315,14 +315,14 @@ impl Bridge {
                         let s = val.as_str().unwrap_or("auto").trim().to_ascii_lowercase();
                         let mode = match s.as_str() {
                             "standard" | "unicode" | "native" => {
-                                crate::alphacode_render_core::ArabicShapingMode::StandardUnicode
+                                crate::megacode_render_core::ArabicShapingMode::StandardUnicode
                             }
                             "presentation" | "forms" | "legacy" => {
-                                crate::alphacode_render_core::ArabicShapingMode::PresentationForms
+                                crate::megacode_render_core::ArabicShapingMode::PresentationForms
                             }
-                            _ => crate::alphacode_render_core::ArabicShapingMode::Auto,
+                            _ => crate::megacode_render_core::ArabicShapingMode::Auto,
                         };
-                        crate::alphacode_render_core::set_shaping_mode_override(Some(mode));
+                        crate::megacode_render_core::set_shaping_mode_override(Some(mode));
                     }
                     "fast_mode" | "provider.fast_mode" => {
                         let enabled = val.as_bool().unwrap_or(false);
@@ -352,7 +352,7 @@ impl Bridge {
                         if raw.is_empty() {
                             cfg.provider.default_model = None;
                         } else {
-                            let resolved = crate::alphacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(raw).unwrap_or(raw);
+                            let resolved = crate::megacode_app_core::agent::free_pool_rotation::resolve_free_pool_model_selection(raw).unwrap_or(raw);
                             cfg.provider.default_model = Some(resolved.to_string());
                             runtime_model = Some(raw.to_string());
                         }
@@ -388,7 +388,7 @@ impl Bridge {
                     "swarm_spawn_mode" | "agents.swarm_spawn_mode" => {
                         if let Some(mode) = val
                             .as_str()
-                            .and_then(crate::alphacode_config_types::SwarmSpawnMode::parse)
+                            .and_then(crate::megacode_config_types::SwarmSpawnMode::parse)
                         {
                             cfg.agents.swarm_spawn_mode = mode;
                         }
@@ -396,7 +396,7 @@ impl Bridge {
                     "swarm_strip_layout" | "agents.swarm_strip_layout" => {
                         if let Some(layout) = val
                             .as_str()
-                            .and_then(crate::alphacode_config_types::SwarmStripLayout::parse)
+                            .and_then(crate::megacode_config_types::SwarmStripLayout::parse)
                         {
                             cfg.agents.swarm_strip_layout = layout;
                         }

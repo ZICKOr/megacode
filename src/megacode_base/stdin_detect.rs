@@ -1,1 +1,1 @@
-pub use crate::alphacode_core::stdin_detect::*;
+pub use crate::megacode_core::stdin_detect::*;

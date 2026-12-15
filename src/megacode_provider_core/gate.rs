@@ -38,8 +38,8 @@
 //!
 //! | Env var | Default | Meaning |
 //! |---|---|---|
-//! | `ALPHACODE_PROVIDER_MAX_INFLIGHT` | `2` | Max concurrent request initiations |
-//! | `ALPHACODE_PROVIDER_MIN_INTERVAL_MS` | `150` | Min spacing between starts *under contention* |
+//! | `MEGACODE_PROVIDER_MAX_INFLIGHT` | `2` | Max concurrent request initiations |
+//! | `MEGACODE_PROVIDER_MIN_INTERVAL_MS` | `150` | Min spacing between starts *under contention* |
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -136,9 +136,9 @@ fn env_u64(name: &str, default: u64) -> u64 {
 }
 
 fn new_gate() -> Gate {
-    let configured_max = env_usize("ALPHACODE_PROVIDER_MAX_INFLIGHT", default_max_in_flight());
+    let configured_max = env_usize("MEGACODE_PROVIDER_MAX_INFLIGHT", default_max_in_flight());
     let min_interval = Duration::from_millis(env_u64(
-        "ALPHACODE_PROVIDER_MIN_INTERVAL_MS",
+        "MEGACODE_PROVIDER_MIN_INTERVAL_MS",
         DEFAULT_MIN_INTERVAL_MS,
     ));
     let now = Instant::now();

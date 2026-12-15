@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{id, session, telemetry, tui};
 
-pub use crate::alphacode_core::panic_util::panic_payload_to_string;
+pub use crate::megacode_core::panic_util::panic_payload_to_string;
 
 pub struct TuiRuntimeState {
     mouse_capture: bool,
@@ -14,8 +14,8 @@ pub struct TuiRuntimeState {
     focus_change: bool,
 }
 
-const INHERITED_MODES_ENV: &str = "ALPHACODE_TUI_INHERITED_MODES";
-const INHERITED_THEME_ENV: &str = "ALPHACODE_TUI_INHERITED_THEME";
+const INHERITED_MODES_ENV: &str = "MEGACODE_TUI_INHERITED_MODES";
+const INHERITED_THEME_ENV: &str = "MEGACODE_TUI_INHERITED_THEME";
 
 #[cfg(any(windows, test))]
 const WINDOWS_VT_MOUSE_ENABLE: &[u8] = b"\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1015h\x1b[?1006h";
@@ -113,13 +113,13 @@ impl TuiRuntimeGuard {
 
     pub fn finish_for_run_result(
         self,
-        run_result: &crate::alphacode_tui::tui::RunResult,
+        run_result: &crate::megacode_tui::tui::RunResult,
         extra_exec: bool,
     ) {
         self.finish(true);
         if extra_exec || super::hot_exec::has_requested_action(run_result) {
-            let theme = crate::alphacode_tui::tui::theme_detect::current_theme_label();
-            crate::alphacode_core::env::set_var(INHERITED_THEME_ENV, theme);
+            let theme = crate::megacode_tui::tui::theme_detect::current_theme_label();
+            crate::megacode_core::env::set_var(INHERITED_THEME_ENV, theme);
         }
     }
 }
@@ -190,7 +190,7 @@ pub fn install_panic_hook() {
     let default_hook = panic::take_hook();
 
     panic::set_hook(Box::new(move |info| {
-        if crate::alphacode_core::panic_util::panic_output_suppressed() {
+        if crate::megacode_core::panic_util::panic_output_suppressed() {
             return;
         }
         if io::stdout().is_terminal() {
@@ -198,7 +198,7 @@ pub fn install_panic_hook() {
         }
         // Flush the buffered log before the default hook prints the panic, so
         // the crash context is on disk even if the process aborts right after.
-        crate::alphacode_logging::flush();
+        crate::megacode_logging::flush();
         default_hook(info);
 
         if let Some(session_id) = get_current_session() {
@@ -267,9 +267,9 @@ fn crash_resume_hint_lines(
     if crashed.len() == 1 {
         vec![
             format!(
-                "{yellow}💥 Session {bold}{session_label}{reset}{yellow} crashed. Resume with:{reset}  alphacode --resume {id}"
+                "{yellow}💥 Session {bold}{session_label}{reset}{yellow} crashed. Resume with:{reset}  megacode --resume {id}"
             ),
-            format!("{yellow}   Or browse all:{reset} alphacode --resume"),
+            format!("{yellow}   Or browse all:{reset} megacode --resume"),
         ]
     } else {
         vec![
@@ -277,8 +277,8 @@ fn crash_resume_hint_lines(
                 "{yellow}💥 {} sessions crashed recently. Most recent: {bold}{session_label}{reset}",
                 crashed.len()
             ),
-            format!("{yellow}   Resume with:{reset}  alphacode --resume {id}"),
-            format!("{yellow}   List all:{reset}     alphacode --resume"),
+            format!("{yellow}   Resume with:{reset}  megacode --resume {id}"),
+            format!("{yellow}   List all:{reset}     megacode --resume"),
         ]
     }
 }
@@ -309,8 +309,8 @@ pub fn ensure_interactive_terminal() -> Result<()> {
         (true, true) => unreachable!("both streams are terminals, the check passed"),
     };
     Err(anyhow!(
-        "alphacode TUI requires an interactive terminal: {broken}.\n\
-         Run alphacode directly in a terminal window. Piping or redirecting its output (for example `alphacode | tee log`, `alphacode > out.txt`, or running it from a CI job or an IDE task) leaves no terminal to draw on."
+        "megacode TUI requires an interactive terminal: {broken}.\n\
+         Run megacode directly in a terminal window. Piping or redirecting its output (for example `megacode | tee log`, `megacode > out.txt`, or running it from a CI job or an IDE task) leaves no terminal to draw on."
     ))
 }
 
@@ -319,7 +319,7 @@ fn init_tui_terminal(inherited_terminal: bool) -> Result<ratatui::DefaultTermina
         return init_tui_terminal_resume();
     }
 
-    // Alphacode already owns panic cleanup. Construct the terminal directly so
+    // Megacode already owns panic cleanup. Construct the terminal directly so
     // Ratatui cannot install another hook that prints during a console failure.
     crossterm::terminal::enable_raw_mode().context("Failed to enable raw terminal input")?;
     crossterm::execute!(io::stdout(), crossterm::terminal::EnterAlternateScreen)
@@ -381,15 +381,15 @@ fn restore_failed_runtime_setup() {
     restore_terminal_after_failed_init();
     // A failed resume has restored ordinary terminal modes. A retry in this
     // process must initialize normally rather than trusting the old handoff.
-    crate::alphacode_core::env::remove_var(INHERITED_MODES_ENV);
-    crate::alphacode_core::env::remove_var(INHERITED_THEME_ENV);
+    crate::megacode_core::env::remove_var(INHERITED_MODES_ENV);
+    crate::megacode_core::env::remove_var(INHERITED_THEME_ENV);
 }
 
 pub fn init_tui_runtime() -> Result<(ratatui::DefaultTerminal, TuiRuntimeGuard)> {
     // Reject redirected streams before theme queries or cleanup sequences can
     // write terminal controls into a pipe or file.
     ensure_interactive_terminal()?;
-    let is_resuming = std::env::var_os("ALPHACODE_RESUMING").is_some();
+    let is_resuming = std::env::var_os("MEGACODE_RESUMING").is_some();
     let inherited_theme = std::env::var(INHERITED_THEME_ENV).ok();
     let inherited_modes_raw = std::env::var(INHERITED_MODES_ENV).ok();
     let inherited_modes = inherited_modes_raw
@@ -403,11 +403,11 @@ pub fn init_tui_runtime() -> Result<(ratatui::DefaultTerminal, TuiRuntimeGuard)>
     );
 
     if is_resuming && (inherited_terminal || inherited_theme.is_some()) {
-        crate::alphacode_tui::tui::theme_detect::init_theme_mode_for_resume(
+        crate::megacode_tui::tui::theme_detect::init_theme_mode_for_resume(
             inherited_theme.as_deref(),
         );
     } else {
-        crate::alphacode_tui::tui::theme_detect::init_theme_mode();
+        crate::megacode_tui::tui::theme_detect::init_theme_mode();
     }
 
     let terminal = match init_tui_terminal(inherited_terminal) {
@@ -419,9 +419,9 @@ pub fn init_tui_runtime() -> Result<(ratatui::DefaultTerminal, TuiRuntimeGuard)>
     };
 
     let runtime_setup = (|| -> Result<InheritedTerminalModes> {
-        crate::alphacode_tui::tui::mermaid::install_alphacode_mermaid_hooks();
-        crate::alphacode_tui::tui::markdown::install_alphacode_markdown_hooks();
-        crate::alphacode_tui::tui::mermaid::init_picker();
+        crate::megacode_tui::tui::mermaid::install_megacode_mermaid_hooks();
+        crate::megacode_tui::tui::markdown::install_megacode_markdown_hooks();
+        crate::megacode_tui::tui::mermaid::init_picker();
 
         let perf_policy = crate::perf::tui_policy();
         let fallback_modes = InheritedTerminalModes {
@@ -440,8 +440,8 @@ pub fn init_tui_runtime() -> Result<(ratatui::DefaultTerminal, TuiRuntimeGuard)>
         .context("Failed to configure terminal input")?;
         TUI_KEYBOARD_ENABLED.store(modes.keyboard_enhanced, Ordering::Relaxed);
 
-        crate::alphacode_core::env::remove_var(INHERITED_MODES_ENV);
-        crate::alphacode_core::env::remove_var(INHERITED_THEME_ENV);
+        crate::megacode_core::env::remove_var(INHERITED_MODES_ENV);
+        crate::megacode_core::env::remove_var(INHERITED_THEME_ENV);
 
         crate::logging::info(&format!(
             "EVENT event=TUI_TERMINAL_MODES phase=initialized pid={} resuming={} handoff={} handoff_raw={} raw_mode={} mouse_capture={} keyboard_enhanced={} focus_change={} idempotent_modes_reasserted={}",
@@ -486,9 +486,9 @@ fn cleanup_tui_runtime(state: &TuiRuntimeState, restore_terminal: bool) {
         state.focus_change,
     ));
 
-    crate::alphacode_tui::tui::mermaid::clear_image_state();
+    crate::megacode_tui::tui::mermaid::clear_image_state();
 
-    let image_cleanup = crate::alphacode_tui::tui::mermaid::take_terminal_image_cleanup_payload();
+    let image_cleanup = crate::megacode_tui::tui::mermaid::take_terminal_image_cleanup_payload();
     if !image_cleanup.is_empty() {
         let mut stdout = io::stdout().lock();
         let _ = stdout.write_all(image_cleanup.as_bytes());

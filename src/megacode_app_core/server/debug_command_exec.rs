@@ -2,10 +2,10 @@
 
 use super::debug_jobs::{DebugJob, maybe_start_async_debug_job};
 use super::{ServerIdentity, SessionControlHandle, SessionInterruptQueues};
-use crate::alphacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::build;
-use crate::alphacode_app_core::mcp::McpConfig;
+use crate::megacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::build;
+use crate::megacode_app_core::mcp::McpConfig;
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -77,7 +77,7 @@ pub(super) async fn resolve_debug_session(
 }
 
 pub(super) fn debug_message_timeout_secs() -> Option<u64> {
-    let raw = std::env::var("ALPHACODE_DEBUG_MESSAGE_TIMEOUT_SECS").ok()?;
+    let raw = std::env::var("MEGACODE_DEBUG_MESSAGE_TIMEOUT_SECS").ok()?;
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
@@ -247,8 +247,8 @@ pub(super) async fn execute_debug_command(
         let connected_servers: Vec<String> = connected.keys().cloned().collect();
 
         let config = McpConfig::load();
-        let config_path = if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-            let path = alphacode_dir.join("mcp.json");
+        let config_path = if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+            let path = megacode_dir.join("mcp.json");
             if path.exists() {
                 Some(path.to_string_lossy().to_string())
             } else {
@@ -548,10 +548,10 @@ pub(super) async fn execute_debug_command(
                 if claude_usage_exhausted {
                     "claude-sonnet-4-6"
                 } else {
-                    crate::alphacode_provider_core::DEFAULT_CLAUDE_MODEL
+                    crate::megacode_provider_core::DEFAULT_CLAUDE_MODEL
                 }
             }
-            "openai" | "codex" => crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL,
+            "openai" | "codex" => crate::megacode_provider_core::DEFAULT_OPENAI_MODEL,
             "openrouter" => "anthropic/claude-sonnet-4",
             "cursor" => "gpt-5",
             "copilot" => "copilot:claude-sonnet-4",
@@ -592,13 +592,13 @@ pub(super) async fn execute_debug_command(
 
     if trimmed == "reload" {
         let repo_dir = crate::build::get_repo_dir()
-            .ok_or_else(|| anyhow::anyhow!("Could not find alphacode repository directory"))?;
+            .ok_or_else(|| anyhow::anyhow!("Could not find megacode repository directory"))?;
 
         let target_binary = crate::build::find_dev_binary(&repo_dir)
             .unwrap_or_else(|| build::release_binary_path(&repo_dir));
         if !target_binary.exists() {
             return Err(anyhow::anyhow!(format!(
-                "No binary found at {}. Run 'alphacode self-dev --build' first, or build with 'scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode' and publish current.",
+                "No binary found at {}. Run 'megacode self-dev --build' first, or build with 'scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode' and publish current.",
                 target_binary.display()
             )));
         }
@@ -615,8 +615,8 @@ pub(super) async fn execute_debug_command(
         manifest.canary_status = Some(crate::build::CanaryStatus::Testing);
         manifest.save()?;
 
-        let alphacode_dir = crate::storage::alphacode_dir()?;
-        let info_path = alphacode_dir.join("reload-info");
+        let megacode_dir = crate::storage::megacode_dir()?;
+        let info_path = megacode_dir.join("reload-info");
         std::fs::write(&info_path, format!("reload:{}", hash))?;
 
         let _request_id = super::send_reload_signal(hash.clone(), None, false);
@@ -633,10 +633,10 @@ pub(super) async fn execute_debug_command(
 #[cfg(test)]
 mod tests {
     use super::{DebugInterruptContext, execute_debug_command};
-    use crate::alphacode_agent_runtime::InterruptSignal;
-    use crate::alphacode_app_core::agent::Agent;
-    use crate::alphacode_app_core::provider::{EventStream, Provider};
-    use crate::alphacode_app_core::tool::Registry;
+    use crate::megacode_agent_runtime::InterruptSignal;
+    use crate::megacode_app_core::agent::Agent;
+    use crate::megacode_app_core::provider::{EventStream, Provider};
+    use crate::megacode_app_core::tool::Registry;
     use anyhow::Result;
     use async_trait::async_trait;
     use std::collections::HashMap;
@@ -650,7 +650,7 @@ mod tests {
     /// Env vars are per-process, so a private mutex here would only exclude
     /// other tests in this module while racing every other test that mutates
     /// the environment (notably the `IsolatedHome` users in `reload_recovery`,
-    /// which set `ALPHACODE_HOME` under `storage::lock_test_env`). Two mutexes
+    /// which set `MEGACODE_HOME` under `storage::lock_test_env`). Two mutexes
     /// guarding one global serialize nothing, which showed up as a rotating set
     /// of failures under `cargo test` that all passed with `--test-threads=1`
     /// (issue #593). Everything touching the environment must share one lock.
@@ -666,7 +666,7 @@ mod tests {
     impl EnvGuard {
         fn set(key: &'static str, value: &str) -> Self {
             let original = std::env::var_os(key);
-            crate::alphacode_core::env::set_var(key, value);
+            crate::megacode_core::env::set_var(key, value);
             Self { key, original }
         }
     }
@@ -674,9 +674,9 @@ mod tests {
     impl Drop for EnvGuard {
         fn drop(&mut self) {
             if let Some(value) = &self.original {
-                crate::alphacode_core::env::set_var(self.key, value);
+                crate::megacode_core::env::set_var(self.key, value);
             } else {
-                crate::alphacode_core::env::remove_var(self.key);
+                crate::megacode_core::env::remove_var(self.key);
             }
         }
     }
@@ -713,15 +713,15 @@ mod tests {
         // where a git working tree is present. Copy-only workspaces (e.g. a
         // synced folder without `.git`) must skip instead of failing.
         if crate::build::get_repo_dir().is_none() {
-            eprintln!("skipping: no alphacode git checkout available");
+            eprintln!("skipping: no megacode git checkout available");
             return;
         }
 
         let _env_lock = lock_env();
-        let _test_session = EnvGuard::set("ALPHACODE_TEST_SESSION", "1");
-        let _debug_control = EnvGuard::set("ALPHACODE_DEBUG_CONTROL", "1");
+        let _test_session = EnvGuard::set("MEGACODE_TEST_SESSION", "1");
+        let _debug_control = EnvGuard::set("MEGACODE_DEBUG_CONTROL", "1");
 
-        let mut reload_rx = crate::alphacode_app_core::server::subscribe_reload_signal_for_tests();
+        let mut reload_rx = crate::megacode_app_core::server::subscribe_reload_signal_for_tests();
 
         let provider: Arc<dyn Provider> = Arc::new(TestProvider);
         let registry = Registry::new(provider.clone()).await;
@@ -736,7 +736,7 @@ mod tests {
         let ack_task = tokio::spawn(async move {
             loop {
                 if let Some(signal) = reload_rx.borrow_and_update().clone() {
-                    crate::alphacode_app_core::server::acknowledge_reload_signal(&signal);
+                    crate::megacode_app_core::server::acknowledge_reload_signal(&signal);
                     return;
                 }
                 reload_rx

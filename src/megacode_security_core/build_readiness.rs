@@ -363,7 +363,7 @@ mod tests {
 
     fn temp_repo(files: &[(&str, &str)]) -> std::path::PathBuf {
         let dir = tempfile::Builder::new()
-            .prefix("alphacode-buildprobe-")
+            .prefix("megacode-buildprobe-")
             .tempdir()
             .expect("temp dir");
         for (rel, content) in files {

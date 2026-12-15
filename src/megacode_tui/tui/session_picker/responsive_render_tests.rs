@@ -12,7 +12,7 @@ fn fitted_preview_stops_scroll_momentum() {
             centered: false,
             diff_mode: crate::config::config().display.diff_mode,
             search_query: String::new(),
-            palette: crate::alphacode_tui_style::palette::palette(),
+            palette: crate::megacode_tui_style::palette::palette(),
         },
         wrapped_lines: vec![Line::from("short preview")],
         show_scrollbar: false,
@@ -76,8 +76,8 @@ fn sample_sessions() -> SessionPicker {
                 search_index: String::new(),
                 server_name: None,
                 server_icon: None,
-                source: SessionSource::Alphacode,
-                resume_target: ResumeTarget::AlphacodeSession { session_id: id },
+                source: SessionSource::Megacode,
+                resume_target: ResumeTarget::MegacodeSession { session_id: id },
                 external_path: None,
             }
         })

@@ -163,7 +163,7 @@ fn cell_display_width(text: &str) -> usize {
 pub(super) fn render_table_aligned(
     rows: &[Vec<String>],
     max_width: Option<usize>,
-    alignments: &[crate::alphacode_render_core::Alignment],
+    alignments: &[crate::megacode_render_core::Alignment],
 ) -> Vec<Line<'static>> {
     if rows.is_empty() {
         return vec![];
@@ -172,18 +172,18 @@ pub(super) fn render_table_aligned(
     // Calculate column widths on display-shaped cells so Lam-Alif ligatures
     // (width 2 -> 1 in PresentationForms) or normalized pasted Forms-B
     // (width 1 -> 2 in StandardUnicode) never misalign `│` column borders.
-    let native_shaping = crate::alphacode_render_core::is_native_shaping_active();
+    let native_shaping = crate::megacode_render_core::is_native_shaping_active();
     let shaped_rows: Vec<Vec<String>> = rows
         .iter()
         .map(|row| {
             row.iter()
                 .map(|cell| {
-                    if !crate::alphacode_render_core::contains_rtl(cell) {
+                    if !crate::megacode_render_core::contains_rtl(cell) {
                         cell.clone()
                     } else if native_shaping {
-                        crate::alphacode_render_core::normalize_rtl_text(cell).into_owned()
+                        crate::megacode_render_core::normalize_rtl_text(cell).into_owned()
                     } else {
-                        crate::alphacode_render_core::shape_rtl_text(cell)
+                        crate::megacode_render_core::shape_rtl_text(cell)
                     }
                 })
                 .collect()
@@ -243,10 +243,8 @@ pub(super) fn render_table_aligned(
         let cell_base_dirs: Vec<Option<unicode_bidi::Level>> = row
             .iter()
             .map(|cell| {
-                if !native_shaping && crate::alphacode_render_core::contains_rtl(cell) {
-                    Some(crate::alphacode_render_core::detect_dominant_direction(
-                        cell,
-                    ))
+                if !native_shaping && crate::megacode_render_core::contains_rtl(cell) {
+                    Some(crate::megacode_render_core::detect_dominant_direction(cell))
                 } else {
                     None
                 }
@@ -265,8 +263,8 @@ pub(super) fn render_table_aligned(
                     wrapped
                         .into_iter()
                         .map(|physical_line| {
-                            if crate::alphacode_render_core::contains_rtl(&physical_line) {
-                                crate::alphacode_render_core::prepare_rtl_text_presentation(
+                            if crate::megacode_render_core::contains_rtl(&physical_line) {
+                                crate::megacode_render_core::prepare_rtl_text_presentation(
                                     &physical_line,
                                     Some(base),
                                 )
@@ -304,19 +302,19 @@ pub(super) fn render_table_aligned(
 
                 // Build padded text with alignment — use pre-computed space strings
                 let padded = match alignments.get(i).copied().unwrap_or_default() {
-                    crate::alphacode_render_core::Alignment::Left => {
+                    crate::megacode_render_core::Alignment::Left => {
                         let mut s = String::with_capacity(display_text.len() + pad);
                         s.push_str(display_text);
                         s.extend(std::iter::repeat_n(' ', pad));
                         s
                     }
-                    crate::alphacode_render_core::Alignment::Right => {
+                    crate::megacode_render_core::Alignment::Right => {
                         let mut s = String::with_capacity(display_text.len() + pad);
                         s.extend(std::iter::repeat_n(' ', pad));
                         s.push_str(display_text);
                         s
                     }
-                    crate::alphacode_render_core::Alignment::Center => {
+                    crate::megacode_render_core::Alignment::Center => {
                         let left = pad / 2;
                         let right = pad - left;
                         let mut s = String::with_capacity(display_text.len() + pad);

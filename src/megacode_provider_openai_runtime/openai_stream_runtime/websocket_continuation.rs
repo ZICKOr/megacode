@@ -25,7 +25,7 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         Some(s) => s,
         None => {
             log_openai_stream_lifecycle(
-                crate::alphacode_base::logging::LogLevel::Info,
+                crate::megacode_base::logging::LogLevel::Info,
                 "persistent_reuse_unavailable_detail",
                 vec![
                     ("model", request_model.clone()),
@@ -38,9 +38,9 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
 
     // Check connection age - reconnect before the 60-min server limit
     if state.connected_at.elapsed() >= Duration::from_secs(WEBSOCKET_PERSISTENT_MAX_AGE_SECS) {
-        crate::alphacode_base::logging::info("Persistent WS connection too old; forcing reconnect");
+        crate::megacode_base::logging::info("Persistent WS connection too old; forcing reconnect");
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "persistent_state_reset",
             vec![
                 ("model", request_model.clone()),
@@ -64,12 +64,12 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
             reset_reason,
             detail,
         }) => {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Persistent WS healthcheck requested reconnect before reuse: {}",
                 detail
             ));
             log_openai_stream_lifecycle(
-                crate::alphacode_base::logging::LogLevel::Info,
+                crate::megacode_base::logging::LogLevel::Info,
                 "persistent_state_reset",
                 vec![
                     ("model", request_model.clone()),
@@ -81,12 +81,12 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
             return PersistentWsResult::NotAvailable;
         }
         Err(err) => {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Persistent WS healthcheck failed: {}; forcing reconnect",
                 err
             ));
             log_openai_stream_lifecycle(
-                crate::alphacode_base::logging::LogLevel::Warn,
+                crate::megacode_base::logging::LogLevel::Warn,
                 "persistent_state_reset",
                 vec![
                     ("model", request_model.clone()),
@@ -104,12 +104,12 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
     // was reset (e.g., after compaction) - we need a fresh connection.
     if input_item_count <= state.last_input_item_count {
         let last_input_item_count = state.last_input_item_count;
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Input items didn't grow ({} <= {}); conversation may have been compacted, reconnecting",
             input_item_count, last_input_item_count
         ));
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "persistent_state_reset",
             vec![
                 ("model", request_model.clone()),
@@ -133,15 +133,15 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
     let (incremental_items, skipped_reasoning_items) =
         persistent_ws_incremental_items(input, state.last_input_item_count);
     if skipped_reasoning_items > 0 {
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Skipped {} reasoning item(s) in persistent WS continuation delta to avoid duplicate rs_* replay",
             skipped_reasoning_items
         ));
     }
     if incremental_items.is_empty() {
-        crate::alphacode_base::logging::info("No incremental items to send; need fresh request");
+        crate::megacode_base::logging::info("No incremental items to send; need fresh request");
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "persistent_state_reset",
             vec![
                 ("model", request_model.clone()),
@@ -155,15 +155,15 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
     let previous_response_id = state.last_response_id.clone();
     let request_prompt_cache_key_hash = request
         .get("prompt_cache_key")
-        .map(crate::alphacode_provider_core::fingerprint::stable_hash_json);
-    let usage_snapshot = crate::alphacode_base::usage::get_openai_usage_sync();
-    crate::alphacode_base::logging::info(&format!(
+        .map(crate::megacode_provider_core::fingerprint::stable_hash_json);
+    let usage_snapshot = crate::megacode_base::usage::get_openai_usage_sync();
+    crate::megacode_base::logging::info(&format!(
         "OpenAI limit diag: attempting persistent WS reuse previous_response_id_present={} usage=({}) state=({})",
         !previous_response_id.is_empty(),
         usage_snapshot.diagnostic_fields(),
         state.diag_snapshot().log_fields()
     ));
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Persistent WS continuation: previous_response_id={} {} tool_callback={} (was {} now {})",
         previous_response_id,
         incremental_stats.log_fields(),
@@ -172,7 +172,7 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         input_item_count,
     ));
     log_openai_stream_lifecycle(
-        crate::alphacode_base::logging::LogLevel::Info,
+        crate::megacode_base::logging::LogLevel::Info,
         "persistent_reuse_start",
         vec![
             ("model", request_model.clone()),
@@ -272,12 +272,12 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         .unwrap_or(0);
     let prompt_cache_key_hash = continuation_request
         .get("prompt_cache_key")
-        .map(crate::alphacode_provider_core::fingerprint::stable_hash_json);
+        .map(crate::megacode_provider_core::fingerprint::stable_hash_json);
     let model_for_fingerprint = continuation_request
         .get("model")
         .and_then(|value| value.as_str())
         .unwrap_or("unknown");
-    if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+    if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
         let continuation_tools = continuation_request
             .get("tools")
             .cloned()
@@ -285,7 +285,7 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         let continuation_instructions = continuation_request.get("instructions").cloned();
         let continuation_payload = serde_json::json!({
             "type": continuation_request.get("type"),
-            "previous_response_id_hash": crate::alphacode_provider_core::fingerprint::stable_hash_str(&previous_response_id),
+            "previous_response_id_hash": crate::megacode_provider_core::fingerprint::stable_hash_str(&previous_response_id),
             "model": continuation_request.get("model"),
             "instructions": continuation_request.get("instructions"),
             "input": &incremental_items,
@@ -299,7 +299,7 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
             "prompt_cache_key": continuation_request.get("prompt_cache_key"),
             "prompt_cache_retention": continuation_request.get("prompt_cache_retention"),
         });
-        crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+        crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
             "openai",
             model_for_fingerprint,
             "openai_responses_ws_delta",
@@ -369,10 +369,10 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
     let send_started_at = Instant::now();
     emit_connection_phase(
         tx,
-        crate::alphacode_message_types::ConnectionPhase::SendingRequest,
+        crate::megacode_message_types::ConnectionPhase::SendingRequest,
     )
     .await;
-    crate::alphacode_provider_core::request_audit::record_operation(
+    crate::megacode_provider_core::request_audit::record_operation(
         &state.audit_origin,
         "WS",
         "websocket_inference",
@@ -382,11 +382,11 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
     }
     emit_connection_phase(
         tx,
-        crate::alphacode_message_types::ConnectionPhase::WaitingForResponse,
+        crate::megacode_message_types::ConnectionPhase::WaitingForResponse,
     )
     .await;
     state.last_activity_at = Instant::now();
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Persistent WS continuation request sent in {}ms ({})",
         send_started_at.elapsed().as_millis(),
         incremental_stats.log_fields(),
@@ -458,10 +458,10 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
                 if !logged_first_server_event {
                     emit_connection_phase(
                         tx,
-                        crate::alphacode_message_types::ConnectionPhase::Streaming,
+                        crate::megacode_message_types::ConnectionPhase::Streaming,
                     )
                     .await;
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Persistent WS first server event after {}ms ({})",
                         stream_started.elapsed().as_millis(),
                         incremental_stats.log_fields(),
@@ -488,15 +488,15 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
                         .and_then(|id| id.as_str())
                 {
                     new_response_id = Some(id.to_string());
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Persistent WS got new response_id after {}ms: {} ({})",
                         stream_started.elapsed().as_millis(),
                         id,
                         incremental_stats.log_fields(),
                     ));
-                    let usage_snapshot = crate::alphacode_base::usage::get_openai_usage_sync();
+                    let usage_snapshot = crate::megacode_base::usage::get_openai_usage_sync();
                     if usage_snapshot.exhausted() {
-                        crate::alphacode_base::logging::warn(&format!(
+                        crate::megacode_base::logging::warn(&format!(
                             "OpenAI limit diag: persistent WS reuse accepted request while local usage indicates exhausted usage=({}) state=({})",
                             usage_snapshot.diagnostic_fields(),
                             state.diag_snapshot().log_fields()
@@ -581,12 +581,12 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         } else {
             "response_incomplete"
         };
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Persistent WS response is not reusable (consumer_dropped={}, response_completed={}); clearing response chain",
             consumer_dropped, saw_response_completed
         ));
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "persistent_state_reset",
             vec![
                 ("model", request_model),
@@ -605,14 +605,14 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         state.message_count += 1;
         state.last_activity_at = Instant::now();
         state.last_response_completed_at = Instant::now();
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Persistent WS continuation success after {}ms (chain length: {}, {})",
             stream_started.elapsed().as_millis(),
             state.message_count,
             incremental_stats.log_fields(),
         ));
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Info,
+            crate::megacode_base::logging::LogLevel::Info,
             "persistent_reuse_stream_complete",
             vec![
                 ("model", request_model),
@@ -628,11 +628,11 @@ pub(in crate::megacode_provider_openai_runtime) async fn try_persistent_ws_conti
         PersistentWsResult::Success
     } else {
         // Got response but no response_id - can't chain further
-        crate::alphacode_base::logging::warn(
+        crate::megacode_base::logging::warn(
             "Persistent WS: no response_id in response; breaking chain",
         );
         log_openai_stream_lifecycle(
-            crate::alphacode_base::logging::LogLevel::Warn,
+            crate::megacode_base::logging::LogLevel::Warn,
             "persistent_state_reset",
             vec![
                 ("model", request_model),

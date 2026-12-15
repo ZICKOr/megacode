@@ -12,11 +12,11 @@ impl App {
 
     fn memory_profile_value(&self, include_history: bool) -> serde_json::Value {
         let process = crate::process_memory::snapshot_with_source("client:memory");
-        let markdown = crate::alphacode_tui::tui::markdown::debug_memory_profile();
-        let mermaid = crate::alphacode_tui::tui::mermaid::debug_memory_profile();
-        let visual_debug = crate::alphacode_tui::tui::visual_debug::debug_memory_profile();
-        let ui_render = crate::alphacode_tui::tui::ui::debug_memory_profile();
-        let side_panel_render = crate::alphacode_tui::tui::ui::debug_side_panel_memory_profile();
+        let markdown = crate::megacode_tui::tui::markdown::debug_memory_profile();
+        let mermaid = crate::megacode_tui::tui::mermaid::debug_memory_profile();
+        let visual_debug = crate::megacode_tui::tui::visual_debug::debug_memory_profile();
+        let ui_render = crate::megacode_tui::tui::ui::debug_memory_profile();
+        let side_panel_render = crate::megacode_tui::tui::ui::debug_side_panel_memory_profile();
         let mcp = self
             .mcp_manager
             .try_read()
@@ -31,7 +31,7 @@ impl App {
                     Cow::Owned(self.session.messages_for_provider_uncached()),
                 )
             };
-        let transcript_memory = crate::alphacode_tui::tui::transcript_memory_profile(
+        let transcript_memory = crate::megacode_tui::tui::transcript_memory_profile(
             &self.session,
             &self.messages,
             &materialized_provider_messages,

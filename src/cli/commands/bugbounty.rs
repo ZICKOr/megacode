@@ -1,4 +1,4 @@
-//! `alphacode bugbounty {doctor,install,list}`
+//! `megacode bugbounty {doctor,install,list}`
 //!
 //! The recon tools are external binaries, so a bug-bounty run can fail purely
 //! because `subfinder` is not on `PATH`. These commands make that a first-class,
@@ -7,9 +7,9 @@
 
 use serde_json::json;
 
-use crate::alphacode_app_core::bugbounty_doctor::{self, ToolStatus};
-use crate::alphacode_app_core::bugbounty_error::BountyError;
-use crate::alphacode_app_core::bugbounty_install::{self, InstallOutcome};
+use crate::megacode_app_core::bugbounty_doctor::{self, ToolStatus};
+use crate::megacode_app_core::bugbounty_error::BountyError;
+use crate::megacode_app_core::bugbounty_install::{self, InstallOutcome};
 
 /// The pipeline most bug-bounty engagements need, used when `install` is
 /// called with no arguments. Deliberately excludes the heavyweight scanners
@@ -42,8 +42,8 @@ pub async fn run(args: &crate::cli::args::BugBountyCommand) -> anyhow::Result<()
             Ok(())
         }
         crate::cli::args::BugBountyCommand::ProgramTemplate { platform } => {
-            let program = crate::alphacode_app_core::bugbounty_program::BountyProgram::template(
-                crate::alphacode_app_core::bugbounty_program::Platform::parse(platform),
+            let program = crate::megacode_app_core::bugbounty_program::BountyProgram::template(
+                crate::megacode_app_core::bugbounty_program::Platform::parse(platform),
             );
             println!("{}", serde_json::to_string_pretty(&program)?);
             Ok(())
@@ -107,7 +107,7 @@ fn list(as_json: bool) -> anyhow::Result<()> {
             spec.purpose
         );
     }
-    println!("\n`auto` = `alphacode bugbounty install <name>` works without further setup.");
+    println!("\n`auto` = `megacode bugbounty install <name>` works without further setup.");
     Ok(())
 }
 
@@ -129,9 +129,8 @@ async fn doctor(tools: &[String], as_json: bool) {
     let mut probes = Vec::with_capacity(filtered.len());
     for r in &filtered {
         if matches!(r.status, ToolStatus::Present { .. }) {
-            probes.push(
-                crate::alphacode_app_core::bugbounty_tool_compat::probe_tool(&r.binary).await,
-            );
+            probes
+                .push(crate::megacode_app_core::bugbounty_tool_compat::probe_tool(&r.binary).await);
         }
     }
 
@@ -186,7 +185,7 @@ async fn doctor(tools: &[String], as_json: bool) {
             .collect();
         if !installable.is_empty() {
             md.push_str(&format!(
-                "\nInstall the missing pipeline in one step:\n\n    alphacode bugbounty install {}\n",
+                "\nInstall the missing pipeline in one step:\n\n    megacode bugbounty install {}\n",
                 installable.join(" ")
             ));
         }
@@ -205,8 +204,8 @@ async fn orchestrate(
     dry_run: bool,
     resume: bool,
 ) -> anyhow::Result<()> {
-    use crate::alphacode_app_core::bugbounty_executor;
-    use crate::alphacode_app_core::bugbounty_orchestrator::BugBountyOrchestrator;
+    use crate::megacode_app_core::bugbounty_executor;
+    use crate::megacode_app_core::bugbounty_orchestrator::BugBountyOrchestrator;
 
     let output_dir = std::path::PathBuf::from(output);
     let orchestrator = BugBountyOrchestrator::new(target);
@@ -334,7 +333,7 @@ use serde_json::Value;
 ///
 /// Every mutating action loads the ledger, applies exactly one guarded
 /// transition through
-/// [`crate::alphacode_app_core::bugbounty_submission::SubmissionLedger`],
+/// [`crate::megacode_app_core::bugbounty_submission::SubmissionLedger`],
 /// and saves it back — so the CLI, the agent, and a resumed session all
 /// see the same authoritative submission state.
 fn submissions(
@@ -342,11 +341,11 @@ fn submissions(
     as_json: bool,
     action: &crate::cli::args::SubmissionCommand,
 ) -> anyhow::Result<()> {
-    use crate::alphacode_app_core::bugbounty_program::{BountyProgram, Platform};
-    use crate::alphacode_app_core::bugbounty_submission::{
+    use crate::cli::args::SubmissionCommand;
+    use crate::megacode_app_core::bugbounty_program::{BountyProgram, Platform};
+    use crate::megacode_app_core::bugbounty_submission::{
         SubmissionLedger, evaluate_reportability,
     };
-    use crate::cli::args::SubmissionCommand;
 
     let dir_path = std::path::PathBuf::from(dir);
     std::fs::create_dir_all(&dir_path)?;
@@ -418,10 +417,9 @@ fn submissions(
                 )
             })?;
             let finding_bytes = std::fs::read(finding)?;
-            let finding: crate::alphacode_security_core::finding::Finding =
+            let finding: crate::megacode_security_core::finding::Finding =
                 serde_json::from_slice(&finding_bytes)?;
-            let observed: Vec<crate::alphacode_security_core::proof::HttpExchange> = match observed
-            {
+            let observed: Vec<crate::megacode_security_core::proof::HttpExchange> = match observed {
                 Some(path) => serde_json::from_slice(&std::fs::read(path)?)?,
                 None => Vec::new(),
             };
@@ -533,7 +531,7 @@ async fn install(tools: &[String], dry_run: bool, as_json: bool) -> anyhow::Resu
                 None => json!({
                     "binary": b,
                     "would_run": Value::Null,
-                    "reason": "no automated installer; see `alphacode bugbounty list`",
+                    "reason": "no automated installer; see `megacode bugbounty list`",
                 }),
             })
             .collect();

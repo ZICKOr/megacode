@@ -1,6 +1,6 @@
 //! Standalone harness API bridge daemon.
 //!
-//! Usage: alphacode-harness-api-bridge [api_socket] [legacy_socket]
+//! Usage: megacode-harness-api-bridge [api_socket] [legacy_socket]
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> anyhow::Result<()> {
@@ -8,10 +8,10 @@ async fn main() -> anyhow::Result<()> {
     let api_socket = args
         .next()
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(crate::alphacode_harness_api_server::api_socket_path);
+        .unwrap_or_else(crate::megacode_harness_api_server::api_socket_path);
     let legacy_socket = args
         .next()
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(crate::alphacode_harness_api_server::legacy_socket_path);
-    crate::alphacode_harness_api_server::run_bridge(api_socket, legacy_socket).await
+        .unwrap_or_else(crate::megacode_harness_api_server::legacy_socket_path);
+    crate::megacode_harness_api_server::run_bridge(api_socket, legacy_socket).await
 }

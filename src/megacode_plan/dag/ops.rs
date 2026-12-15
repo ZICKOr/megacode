@@ -273,7 +273,7 @@ pub fn expand_node(
                     "plan node cap reached: this graph has {} nodes and expanding '{}' by {} \
                      child(ren) would reach {projected}, above the limit of {limit}. \
                      Finish or drop work instead of splitting further, or raise \
-                     agents.plan_max_nodes / ALPHACODE_PLAN_MAX_NODES.",
+                     agents.plan_max_nodes / MEGACODE_PLAN_MAX_NODES.",
                     graph.len(),
                     node_id,
                     children.len()

@@ -1,5 +1,5 @@
 use super::App;
-use crate::alphacode_tui::side_panel::{
+use crate::megacode_tui::side_panel::{
     SidePanelPage, SidePanelPageFormat, SidePanelPageSource, SidePanelSnapshot,
 };
 use std::collections::hash_map::DefaultHasher;
@@ -159,13 +159,13 @@ pub(super) fn handle_split_view_command(app: &mut App, trimmed: &str) -> bool {
             app.set_split_view_enabled(enabled, true);
             if enabled {
                 app.set_status_notice("Split view: ON");
-                app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+                app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                     "Split view enabled. The side panel now mirrors this chat with its own scroll position."
                         .to_string(),
                 ));
             } else {
                 app.set_status_notice("Split view: OFF");
-                app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+                app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                     "Split view disabled.".to_string(),
                 ));
             }
@@ -173,7 +173,7 @@ pub(super) fn handle_split_view_command(app: &mut App, trimmed: &str) -> bool {
         "on" => {
             app.set_split_view_enabled(true, true);
             app.set_status_notice("Split view: ON");
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 "Split view enabled. The side panel now mirrors this chat with its own scroll position."
                     .to_string(),
             ));
@@ -181,17 +181,17 @@ pub(super) fn handle_split_view_command(app: &mut App, trimmed: &str) -> bool {
         "off" => {
             app.set_split_view_enabled(false, false);
             app.set_status_notice("Split view: OFF");
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 "Split view disabled.".to_string(),
             ));
         }
         "status" => {
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 split_view_status_message(app),
             ));
         }
         _ => {
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::error(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::error(
                 "Usage: `/splitview [on|off|status]`".to_string(),
             ));
         }

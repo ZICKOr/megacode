@@ -1,8 +1,8 @@
 use super::App;
-use crate::alphacode_tui::side_panel::{
+use crate::megacode_tui::side_panel::{
     SidePanelPage, SidePanelPageFormat, SidePanelPageSource, SidePanelSnapshot,
 };
-use crate::alphacode_tui::todo::TodoItem;
+use crate::megacode_tui::todo::TodoItem;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -61,7 +61,7 @@ impl App {
             }
             self.remove_display_message(idx);
         }
-        self.push_display_message(crate::alphacode_tui::tui::DisplayMessage::todos(content));
+        self.push_display_message(crate::megacode_tui::tui::DisplayMessage::todos(content));
         self.set_status_notice("Todos card");
     }
 
@@ -322,7 +322,7 @@ impl App {
 pub(super) fn todos_view_status_message(app: &App) -> String {
     format!(
         "Todo card: shown inline in the chat with /todos or {}.\n\nTodo side-panel screen: {}\n\nPinned todo band: {}\n\nWhen the panel screen is enabled (/todos panel), the side panel shows a transient Todos page dedicated to the current session's todo list and refreshes as the list changes. It is not persisted to session side-panel storage.\n\nWhen the pinned band is enabled (/todos pin), the full todo list stays pinned to the top of the chat transcript while it scrolls, like the previous-prompt preview.",
-        crate::alphacode_tui::tui::keybind::todo_card_key_label(),
+        crate::megacode_tui::tui::keybind::todo_card_key_label(),
         if app.todos_view_enabled() {
             "enabled"
         } else {
@@ -357,13 +357,13 @@ pub(super) fn handle_todos_view_command(app: &mut App, trimmed: &str) -> bool {
             app.set_todos_view_enabled(enabled, true);
             if enabled {
                 app.set_status_notice("Todos panel: ON");
-                app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+                app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                     "Todo screen enabled. The side panel now shows only this session's todo list."
                         .to_string(),
                 ));
             } else {
                 app.set_status_notice("Todos panel: OFF");
-                app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+                app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                     "Todo screen disabled.".to_string(),
                 ));
             }
@@ -371,7 +371,7 @@ pub(super) fn handle_todos_view_command(app: &mut App, trimmed: &str) -> bool {
         "on" | "panel on" => {
             app.set_todos_view_enabled(true, true);
             app.set_status_notice("Todos panel: ON");
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 "Todo screen enabled. The side panel now shows only this session's todo list."
                     .to_string(),
             ));
@@ -379,7 +379,7 @@ pub(super) fn handle_todos_view_command(app: &mut App, trimmed: &str) -> bool {
         "off" | "panel off" => {
             app.set_todos_view_enabled(false, false);
             app.set_status_notice("Todos panel: OFF");
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 "Todo screen disabled.".to_string(),
             ));
         }
@@ -396,7 +396,7 @@ pub(super) fn handle_todos_view_command(app: &mut App, trimmed: &str) -> bool {
                 "Pinned todos: OFF"
             });
             match crate::config::Config::set_pin_todos(enabled) {
-                Ok(()) => app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+                Ok(()) => app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                     if enabled {
                         "Pinned todo band enabled. The todo list stays pinned to the top of the transcript while it scrolls."
                     } else {
@@ -404,19 +404,19 @@ pub(super) fn handle_todos_view_command(app: &mut App, trimmed: &str) -> bool {
                     }
                     .to_string(),
                 )),
-                Err(error) => app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::error(
+                Err(error) => app.push_display_message(crate::megacode_tui::tui::DisplayMessage::error(
                     format!("Failed to save display.pin_todos: {}", error),
                 )),
             }
             app.refresh_pinned_todos_now();
         }
         "status" => {
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::system(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::system(
                 todos_view_status_message(app),
             ));
         }
         _ => {
-            app.push_display_message(crate::alphacode_tui::tui::DisplayMessage::error(
+            app.push_display_message(crate::megacode_tui::tui::DisplayMessage::error(
                 "Usage: /todos [card|panel|pin|on|off|status]".to_string(),
             ));
         }

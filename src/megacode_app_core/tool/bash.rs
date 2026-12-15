@@ -67,14 +67,14 @@ fn classify_shell_exit_preserves_failure_output_and_distinguishes_handoff() {
         assert!(error.to_string().contains("command diagnostic"));
     }
 }
-use crate::alphacode_app_core::background::TaskResult;
-use crate::alphacode_app_core::bus::{
+use crate::megacode_app_core::background::TaskResult;
+use crate::megacode_app_core::bus::{
     BackgroundTaskProgress, BackgroundTaskProgressKind, BackgroundTaskProgressSource,
 };
 #[allow(unused_imports)]
-use crate::alphacode_app_core::smart_stream;
-use crate::alphacode_app_core::stdin_detect::{self, StdinState};
-use crate::alphacode_app_core::util::truncate_str;
+use crate::megacode_app_core::smart_stream;
+use crate::megacode_app_core::stdin_detect::{self, StdinState};
+use crate::megacode_app_core::util::truncate_str;
 use anyhow::Result;
 use async_trait::async_trait;
 use chrono::Utc;
@@ -169,9 +169,9 @@ const MAX_TIMEOUT_MS: u64 = 1_500_000;
 // `sudo` or `python -i` feel sluggish.
 const STDIN_POLL_INTERVAL_MS: u64 = 100;
 const STDIN_INITIAL_DELAY_MS: u64 = 200;
-const PROGRESS_MARKER_PREFIX: &str = "ALPHACODE_PROGRESS ";
-const CHECKPOINT_MARKER_PREFIX: &str = "ALPHACODE_CHECKPOINT ";
-const BACKGROUND_PROGRESS_GUIDANCE: &str = "For long-running background commands, prefer scripts or commands that periodically print progress updates. Best format: print lines starting with `ALPHACODE_PROGRESS ` followed by JSON like {\"percent\":42,\"message\":\"Running\"} or {\"current\":120,\"total\":1000,\"unit\":\"batches\",\"message\":\"Epoch 2/5\",\"eta_seconds\":30}. Supported JSON fields are `percent`, `message`, `current`, `total`, `unit`, `eta_seconds`, and optional `kind`=`indeterminate` or `kind`=`checkpoint`. For milestone-style wakeups, print `ALPHACODE_CHECKPOINT {\"message\":\"Unit tests passed\"}`. Generic fallback output that can be parsed includes `42%`, `3/10 tests`, `3 of 10 steps`, `1.5/3.0 GiB`, or phase lines like `Compiling ...`, `Downloading ...`, `Running ...`, and `Building ...`. If you are writing the script yourself, add these progress/checkpoint lines explicitly. Put large temporary files, worktrees, and virtual environments under `$ALPHACODE_SCRATCH_DIR`, not `/tmp`, because `/tmp` may be RAM-backed.";
+const PROGRESS_MARKER_PREFIX: &str = "MEGACODE_PROGRESS ";
+const CHECKPOINT_MARKER_PREFIX: &str = "MEGACODE_CHECKPOINT ";
+const BACKGROUND_PROGRESS_GUIDANCE: &str = "For long-running background commands, prefer scripts or commands that periodically print progress updates. Best format: print lines starting with `MEGACODE_PROGRESS ` followed by JSON like {\"percent\":42,\"message\":\"Running\"} or {\"current\":120,\"total\":1000,\"unit\":\"batches\",\"message\":\"Epoch 2/5\",\"eta_seconds\":30}. Supported JSON fields are `percent`, `message`, `current`, `total`, `unit`, `eta_seconds`, and optional `kind`=`indeterminate` or `kind`=`checkpoint`. For milestone-style wakeups, print `MEGACODE_CHECKPOINT {\"message\":\"Unit tests passed\"}`. Generic fallback output that can be parsed includes `42%`, `3/10 tests`, `3 of 10 steps`, `1.5/3.0 GiB`, or phase lines like `Compiling ...`, `Downloading ...`, `Running ...`, and `Building ...`. If you are writing the script yourself, add these progress/checkpoint lines explicitly. Put large temporary files, worktrees, and virtual environments under `$MEGACODE_SCRATCH_DIR`, not `/tmp`, because `/tmp` may be RAM-backed.";
 #[cfg(not(windows))]
 const BASH_TOOL_DESCRIPTION: &str = "Run a shell command (bash). Use POSIX syntax and forward slashes for paths. Primary tool for builds, tests, git, and system inspection. Pick the smallest command that answers the question, then inspect the output. Never claim a command succeeded unless you saw it succeed. Run `git commit` as its own command (no && chains or pipes) so the co-author attribution trailer can be appended. A command that goes silent for a sustained stretch is moved to the background automatically (not killed): you receive a task id, the output it produces stays readable with the `bg` tool while it runs, and the session wakes on completion. Pass \"auto_background\": false to keep a command in the foreground.";
 #[cfg(windows)]
@@ -269,12 +269,12 @@ const AUTO_BACKGROUND_POLL_MS: u64 = 500;
 
 /// Resolve the idle window that triggers auto-backgrounding.
 ///
-/// `ALPHACODE_BASH_AUTO_BACKGROUND_IDLE_MS` accepts any millisecond value;
+/// `MEGACODE_BASH_AUTO_BACKGROUND_IDLE_MS` accepts any millisecond value;
 /// `0` disables the behaviour entirely (the pre-existing manual Alt+B path is
 /// untouched either way). A positive value below the floor is clamped so a typo
 /// cannot make the tool detach every command.
 fn auto_background_idle() -> Duration {
-    let raw = std::env::var("ALPHACODE_BASH_AUTO_BACKGROUND_IDLE_MS")
+    let raw = std::env::var("MEGACODE_BASH_AUTO_BACKGROUND_IDLE_MS")
         .ok()
         .and_then(|value| value.trim().parse::<u64>().ok())
         .unwrap_or(DEFAULT_AUTO_BACKGROUND_IDLE_MS);
@@ -289,9 +289,9 @@ fn auto_background_idle() -> Duration {
 /// `run_in_background` is already handled before this point.
 fn command_is_server_lifetime(command: &str) -> bool {
     const NEEDLES: &[&str] = &[
-        "alphacode auto-poke",
-        "alphacode overnight",
-        "alphacode gateway",
+        "megacode auto-poke",
+        "megacode overnight",
+        "megacode gateway",
         "cargo watch",
         "npm run dev",
         "pnpm dev",
@@ -857,11 +857,11 @@ async fn handle_background_output_line(
 }
 
 fn tool_scratch_dir() -> Option<std::path::PathBuf> {
-    let dir = std::env::var_os("ALPHACODE_SCRATCH_DIR")
+    let dir = std::env::var_os("MEGACODE_SCRATCH_DIR")
         .filter(|value| !value.is_empty())
         .map(std::path::PathBuf::from)
         .or_else(|| {
-            crate::storage::alphacode_dir()
+            crate::storage::megacode_dir()
                 .ok()
                 .map(|dir| dir.join("scratch"))
         })?;
@@ -872,15 +872,13 @@ fn tool_scratch_dir() -> Option<std::path::PathBuf> {
 /// Export the disk-backed scratch dir to tool shells on every platform.
 ///
 /// On Windows (Git Bash path) POSIX scripts still read `$TMPDIR` / expect
-/// `$ALPHACODE_SCRATCH_DIR`, and without this they silently wrote large
+/// `$MEGACODE_SCRATCH_DIR`, and without this they silently wrote large
 /// temp artifacts to `C:\Users\<u>\AppData\Local\Temp` instead. Windows-native
 /// `TEMP`/`TMP` are intentionally left untouched so cmd.exe fallback and
 /// installers keep their expected semantics.
 fn configure_tool_scratch(command: &mut TokioCommand) {
     if let Some(dir) = tool_scratch_dir() {
-        command
-            .env("TMPDIR", &dir)
-            .env("ALPHACODE_SCRATCH_DIR", dir);
+        command.env("TMPDIR", &dir).env("MEGACODE_SCRATCH_DIR", dir);
     }
 }
 
@@ -913,12 +911,12 @@ impl Drop for ProcessGroupKillGuard {
 /// `None` when Git Bash is not installed; falls back to `cmd.exe`.
 #[cfg(windows)]
 static GIT_BASH_PATH: LazyLock<Option<String>> = LazyLock::new(|| {
-    crate::alphacode_base::platform::git_bash_path().map(|path| path.to_string_lossy().into_owned())
+    crate::megacode_base::platform::git_bash_path().map(|path| path.to_string_lossy().into_owned())
 });
 
 #[cfg(windows)]
 fn configure_shell_process(command: &mut TokioCommand) {
-    crate::alphacode_base::platform::hide_helper_console(command.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(command.as_std_mut());
     // Captured Python output must not inherit the Windows ANSI code page.
     // Apply to both Git Bash and cmd.exe, including background commands.
     command
@@ -938,8 +936,8 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
             cmd.arg("-c").arg(with_pipefail(cmd_str));
             configure_tool_scratch(&mut cmd);
             configure_shell_process(&mut cmd);
-            crate::alphacode_core::env::strip_internal_env(&mut cmd);
-            crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
+            crate::megacode_core::env::strip_internal_env(&mut cmd);
+            crate::megacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
             cmd
         } else {
             let mut cmd = TokioCommand::new("cmd.exe");
@@ -951,8 +949,8 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
             cmd.args(["/D", "/S", "/C"])
                 .raw_arg(format!("\"{cmd_str}\""));
             configure_shell_process(&mut cmd);
-            crate::alphacode_core::env::strip_internal_env(&mut cmd);
-            crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
+            crate::megacode_core::env::strip_internal_env(&mut cmd);
+            crate::megacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
             cmd
         }
     }
@@ -961,8 +959,8 @@ fn build_shell_command(cmd_str: &str) -> TokioCommand {
         let mut cmd = TokioCommand::new("bash");
         cmd.arg("-c").arg(with_pipefail(cmd_str));
         configure_tool_scratch(&mut cmd);
-        crate::alphacode_core::env::strip_internal_env(&mut cmd);
-        crate::alphacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
+        crate::megacode_core::env::strip_internal_env(&mut cmd);
+        crate::megacode_base::auth::github::apply_git_auth_to_tokio_command(&mut cmd);
         cmd
     }
 }
@@ -1099,7 +1097,7 @@ fn open_detached_output(path: &Path) -> std::io::Result<std::fs::File> {
         .append(true)
         .mode(0o600)
         .open(path)?;
-    if let Err(error) = crate::alphacode_core::fs::set_permissions_owner_only(path) {
+    if let Err(error) = crate::megacode_core::fs::set_permissions_owner_only(path) {
         crate::logging::warn(&format!(
             "Failed to restrict detached output file {} to owner-only: {error}",
             path.display()
@@ -1113,16 +1111,16 @@ fn build_detached_shell_wrapper(command: &str) -> StdCommand {
     let mut cmd = StdCommand::new("bash");
     cmd.arg("-lc")
         .arg(
-            r#"eval "$ALPHACODE_RELOAD_DETACH_COMMAND"; status=$?; printf '\n--- Command finished with exit code: %s ---\n' "$status"; exit "$status""#,
+            r#"eval "$MEGACODE_RELOAD_DETACH_COMMAND"; status=$?; printf '\n--- Command finished with exit code: %s ---\n' "$status"; exit "$status""#,
         )
-        .env("ALPHACODE_RELOAD_DETACH_COMMAND", command);
+        .env("MEGACODE_RELOAD_DETACH_COMMAND", command);
     if let Some(dir) = tool_scratch_dir() {
-        cmd.env("TMPDIR", &dir).env("ALPHACODE_SCRATCH_DIR", dir);
+        cmd.env("TMPDIR", &dir).env("MEGACODE_SCRATCH_DIR", dir);
     }
     // This wrapper runs a model-supplied command string, so it gets the same
     // environment treatment as the normal bash tool path.
-    crate::alphacode_core::env::strip_internal_env(&mut cmd);
-    crate::alphacode_base::auth::github::apply_git_auth_to_std_command(&mut cmd);
+    crate::megacode_core::env::strip_internal_env(&mut cmd);
+    crate::megacode_base::auth::github::apply_git_auth_to_std_command(&mut cmd);
     cmd
 }
 
@@ -1443,15 +1441,14 @@ impl Tool for BashTool {
             }
         }
 
-        if let Some(quoted) = crate::alphacode_command_risk::quote_curl_query_url(&params.command) {
+        if let Some(quoted) = crate::megacode_command_risk::quote_curl_query_url(&params.command) {
             params.command = quoted;
         }
 
-        // Attribute commits AlphaCode makes to the Alphacode GitHub account
+        // Attribute commits MegaCode makes to the Megacode GitHub account
         // (or0to) with a Co-authored-by trailer. Only a lone `git commit`
         // command line is rewritten; compound commands pass through untouched.
-        if let Some(attributed) = super::git_attribution::with_alphacode_co_author(&params.command)
-        {
+        if let Some(attributed) = super::git_attribution::with_megacode_co_author(&params.command) {
             params.command = attributed;
         }
 
@@ -1475,8 +1472,8 @@ impl Tool for BashTool {
         // Refuse an unquoted URL query before invoking any shell. A post-run
         // warning was too late: cmd.exe or bash had already split the URL at
         // `&`/`|` and possibly executed the tail as a second command.
-        if let crate::alphacode_command_risk::ShellUrlSafety::Warning(warning) =
-            crate::alphacode_command_risk::scan_for_shell_url_issues(&params.command)
+        if let crate::megacode_command_risk::ShellUrlSafety::Warning(warning) =
+            crate::megacode_command_risk::scan_for_shell_url_issues(&params.command)
         {
             return Err(anyhow::anyhow!(warning));
         }
@@ -1488,7 +1485,7 @@ impl Tool for BashTool {
         // Auto-detect browser bridge commands and rewrite them to the installed
         // binary. When the bridge is not installed yet, install it here rather
         // than failing with "command not found" — the bridge sets itself up
-        // automatically on first use. `alphacode browser setup` remains for
+        // automatically on first use. `megacode browser setup` remains for
         // repair and diagnostics.
         if crate::browser::is_browser_command(&params.command) {
             if !crate::browser::browser_binary_path().exists()
@@ -1501,7 +1498,7 @@ impl Tool for BashTool {
             }
             params.command = crate::browser::rewrite_command_with_full_path(&params.command);
 
-            // Start/attach a browser session for this alphacode session.
+            // Start/attach a browser session for this megacode session.
             // This gives each agent its own browser tab, preventing
             // multi-agent conflicts when using the browser bridge.
             if !cfg!(windows)

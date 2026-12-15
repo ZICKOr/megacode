@@ -119,10 +119,10 @@ impl App {
 
         let saved_state = ScrollTestState::capture(self);
         let saved_diagram_override =
-            crate::alphacode_tui::tui::markdown::get_diagram_mode_override();
-        let saved_active_diagrams = crate::alphacode_tui::tui::mermaid::snapshot_active_diagrams();
-        let was_visual_debug = crate::alphacode_tui::tui::visual_debug::is_enabled();
-        crate::alphacode_tui::tui::visual_debug::enable();
+            crate::megacode_tui::tui::markdown::get_diagram_mode_override();
+        let saved_active_diagrams = crate::megacode_tui::tui::mermaid::snapshot_active_diagrams();
+        let was_visual_debug = crate::megacode_tui::tui::visual_debug::is_enabled();
+        crate::megacode_tui::tui::visual_debug::enable();
 
         self.display_messages = vec![
             DisplayMessage {
@@ -159,7 +159,7 @@ impl App {
         self.status = ProcessingStatus::Idle;
         self.processing_started = None;
         self.status_notice = None;
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(Some(self.diagram_mode));
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(Some(self.diagram_mode));
 
         use crossterm::event::{KeyModifiers, MouseEvent, MouseEventKind};
         use ratatui::Terminal;
@@ -171,13 +171,13 @@ impl App {
                 .map_err(|e| format!("side-panel-latency terminal error: {}", e))?;
 
             terminal
-                .draw(|f| crate::alphacode_tui::tui::ui::draw(f, self))
+                .draw(|f| crate::megacode_tui::tui::ui::draw(f, self))
                 .map_err(|e| format!("side-panel-latency baseline draw error: {}", e))?;
 
-            let diff_area = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+            let diff_area = crate::megacode_tui::tui::ui::last_layout_snapshot()
                 .and_then(|layout| layout.diff_pane_area)
                 .ok_or_else(|| "side-panel-latency: diff pane area missing".to_string())?;
-            let total_lines = crate::alphacode_tui::tui::ui::pinned_pane_total_lines();
+            let total_lines = crate::megacode_tui::tui::ui::pinned_pane_total_lines();
             let max_scroll = total_lines.saturating_sub(diff_area.height as usize);
             if max_scroll == 0 {
                 return Err("side-panel-latency: side panel did not become scrollable".to_string());
@@ -185,7 +185,7 @@ impl App {
 
             self.diff_pane_scroll = max_scroll / 2;
             terminal
-                .draw(|f| crate::alphacode_tui::tui::ui::draw(f, self))
+                .draw(|f| crate::megacode_tui::tui::ui::draw(f, self))
                 .map_err(|e| format!("side-panel-latency mid draw error: {}", e))?;
 
             let center_x = diff_area.x + diff_area.width / 2;
@@ -204,10 +204,10 @@ impl App {
                 } else {
                     MouseEventKind::ScrollUp
                 };
-                let before_frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+                let before_frame = crate::megacode_tui::tui::visual_debug::latest_frame();
                 let before_frame_id = before_frame.as_ref().map(|frame| frame.frame_id);
                 let scroll_before = if self.diff_pane_scroll == usize::MAX {
-                    crate::alphacode_tui::tui::ui::last_diff_pane_effective_scroll()
+                    crate::megacode_tui::tui::ui::last_diff_pane_effective_scroll()
                 } else {
                     self.diff_pane_scroll
                 };
@@ -220,15 +220,15 @@ impl App {
                 });
                 if scroll_only {
                     scroll_only_count += 1;
-                    std::thread::sleep(crate::alphacode_tui::tui::redraw_interval(self));
+                    std::thread::sleep(crate::megacode_tui::tui::redraw_interval(self));
                 }
                 terminal
-                    .draw(|f| crate::alphacode_tui::tui::ui::draw(f, self))
+                    .draw(|f| crate::megacode_tui::tui::ui::draw(f, self))
                     .map_err(|e| format!("side-panel-latency draw error: {}", e))?;
                 let latency_ms = started.elapsed().as_secs_f64() * 1000.0;
-                let after_frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+                let after_frame = crate::megacode_tui::tui::visual_debug::latest_frame();
                 let after_frame_id = after_frame.as_ref().map(|frame| frame.frame_id);
-                let scroll_after = crate::alphacode_tui::tui::ui::last_diff_pane_effective_scroll();
+                let scroll_after = crate::megacode_tui::tui::ui::last_diff_pane_effective_scroll();
                 let scroll_changed = scroll_after != scroll_before;
                 if !scroll_changed {
                     unchanged_scroll_count += 1;
@@ -295,16 +295,16 @@ impl App {
                 "samples": if include_samples { serde_json::to_value(&samples).unwrap_or(serde_json::Value::Null) } else { serde_json::Value::Null },
                 "notes": [
                     "This is a headless end-to-end app benchmark: injected side-panel mouse scroll event -> event classification -> redraw scheduling -> offscreen frame update.",
-                    "It does not include terminal emulator/compositor/image protocol wall-clock paint latency outside alphacode."
+                    "It does not include terminal emulator/compositor/image protocol wall-clock paint latency outside megacode."
                 ]
             }))
         })();
 
         saved_state.restore(self);
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
-        crate::alphacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
+        crate::megacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
         if !was_visual_debug {
-            crate::alphacode_tui::tui::visual_debug::disable();
+            crate::megacode_tui::tui::visual_debug::disable();
         }
 
         match result {
@@ -362,11 +362,11 @@ impl App {
 
         let saved_state = ScrollTestState::capture(self);
         let saved_diagram_override =
-            crate::alphacode_tui::tui::markdown::get_diagram_mode_override();
-        let saved_active_diagrams = crate::alphacode_tui::tui::mermaid::snapshot_active_diagrams();
-        let was_visual_debug = crate::alphacode_tui::tui::visual_debug::is_enabled();
-        crate::alphacode_tui::tui::visual_debug::enable();
-        crate::alphacode_tui::tui::mermaid::init_picker();
+            crate::megacode_tui::tui::markdown::get_diagram_mode_override();
+        let saved_active_diagrams = crate::megacode_tui::tui::mermaid::snapshot_active_diagrams();
+        let was_visual_debug = crate::megacode_tui::tui::visual_debug::is_enabled();
+        crate::megacode_tui::tui::visual_debug::enable();
+        crate::megacode_tui::tui::mermaid::init_picker();
 
         self.display_messages = vec![
             DisplayMessage {
@@ -404,15 +404,15 @@ impl App {
         self.status = ProcessingStatus::Idle;
         self.processing_started = None;
         self.status_notice = None;
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(Some(self.diagram_mode));
-        crate::alphacode_tui::tui::clear_side_panel_render_caches();
-        crate::alphacode_tui::tui::reset_side_panel_debug_stats();
-        crate::alphacode_tui::tui::markdown::reset_debug_stats();
-        crate::alphacode_tui::tui::mermaid::reset_debug_stats();
-        crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-        crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(Some(self.diagram_mode));
+        crate::megacode_tui::tui::clear_side_panel_render_caches();
+        crate::megacode_tui::tui::reset_side_panel_debug_stats();
+        crate::megacode_tui::tui::markdown::reset_debug_stats();
+        crate::megacode_tui::tui::mermaid::reset_debug_stats();
+        crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+        crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
         if !keep_mermaid_cache {
-            let _ = crate::alphacode_tui::tui::mermaid::clear_cache();
+            let _ = crate::megacode_tui::tui::mermaid::clear_cache();
         }
 
         use ratatui::Terminal;
@@ -424,7 +424,7 @@ impl App {
                 .map_err(|e| format!("mermaid:ui-bench terminal error: {}", e))?;
 
             let protocol =
-                crate::alphacode_tui::tui::mermaid::protocol_type().map(|p| format!("{:?}", p));
+                crate::megacode_tui::tui::mermaid::protocol_type().map(|p| format!("{:?}", p));
             let protocol_supported = protocol.is_some();
 
             let mut samples = Vec::with_capacity(frames.saturating_sub(warmup_frames));
@@ -432,16 +432,16 @@ impl App {
             let mut render_values = Vec::with_capacity(frames.saturating_sub(warmup_frames));
 
             for frame_idx in 0..frames {
-                let before_stats = crate::alphacode_tui::tui::mermaid::debug_stats();
+                let before_stats = crate::megacode_tui::tui::mermaid::debug_stats();
                 let frame_started = Instant::now();
                 terminal
-                    .draw(|f| crate::alphacode_tui::tui::ui::draw(f, self))
+                    .draw(|f| crate::megacode_tui::tui::ui::draw(f, self))
                     .map_err(|e| format!("mermaid:ui-bench draw error: {}", e))?;
                 let frame_ms = frame_started.elapsed().as_secs_f64() * 1000.0;
                 frame_times.push(frame_ms);
 
-                let after_stats = crate::alphacode_tui::tui::mermaid::debug_stats();
-                let latest_frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+                let after_stats = crate::megacode_tui::tui::mermaid::debug_stats();
+                let latest_frame = crate::megacode_tui::tui::visual_debug::latest_frame();
                 let render_ms = latest_frame
                     .as_ref()
                     .and_then(|frame| frame.render_timing.as_ref().map(|timing| timing.total_ms));
@@ -530,7 +530,7 @@ impl App {
                         "avg": if render_values.is_empty() { 0.0 } else { render_values.iter().sum::<f64>() / render_values.len() as f64 },
                     }
                 },
-                "final_mermaid_stats": crate::alphacode_tui::tui::mermaid::debug_stats(),
+                "final_mermaid_stats": crate::megacode_tui::tui::mermaid::debug_stats(),
                 "samples": if include_samples { serde_json::to_value(&samples).unwrap_or(serde_json::Value::Null) } else { serde_json::Value::Null },
                 "notes": [
                     "Runs inside the live TUI client process, so Mermaid protocol capability comes from the attached terminal session.",
@@ -540,10 +540,10 @@ impl App {
         })();
 
         saved_state.restore(self);
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
-        crate::alphacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
+        crate::megacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
         if !was_visual_debug {
-            crate::alphacode_tui::tui::visual_debug::disable();
+            crate::megacode_tui::tui::visual_debug::disable();
         }
 
         match result {
@@ -569,16 +569,16 @@ impl App {
         self.scroll_offset = scroll_offset;
         self.auto_scroll_paused = mode == "paused";
         let draw_start = std::time::Instant::now();
-        if let Err(e) = terminal.draw(|f| crate::alphacode_tui::tui::ui::draw(f, self)) {
+        if let Err(e) = terminal.draw(|f| crate::megacode_tui::tui::ui::draw(f, self)) {
             return Err(format!("draw error ({}): {}", label, e));
         }
         let draw_ms = draw_start.elapsed().as_secs_f64() * 1000.0;
 
-        let frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+        let frame = crate::megacode_tui::tui::visual_debug::latest_frame();
         let (frame_id, anomalies, image_regions, normalized_frame) = match frame {
             Some(ref frame) => {
                 let normalized = if include_frames {
-                    Some(crate::alphacode_tui::tui::visual_debug::normalize_frame(
+                    Some(crate::megacode_tui::tui::visual_debug::normalize_frame(
                         frame,
                     ))
                 } else {
@@ -601,10 +601,10 @@ impl App {
             max_scroll
         };
 
-        let mermaid_stats = crate::alphacode_tui::tui::mermaid::debug_stats_json();
+        let mermaid_stats = crate::megacode_tui::tui::mermaid::debug_stats_json();
         let mermaid_state =
-            serde_json::to_value(crate::alphacode_tui::tui::mermaid::debug_image_state()).ok();
-        let active_diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+            serde_json::to_value(crate::megacode_tui::tui::mermaid::debug_image_state()).ok();
+        let active_diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
 
         let (diagram_area_capture, diagram_widget_present, diagram_mode_label) = match frame {
             Some(ref frame) => {
@@ -624,7 +624,7 @@ impl App {
         };
 
         let diagram_area_rect =
-            diagram_area_capture.map(crate::alphacode_tui::tui::layout_utils::rect_from_capture);
+            diagram_area_capture.map(crate::megacode_tui::tui::layout_utils::rect_from_capture);
         let diagram_area_json = diagram_area_capture.map(|rect| {
             serde_json::json!({
                 "x": rect.x,
@@ -643,9 +643,9 @@ impl App {
                 let last_area = entry
                     .get("last_area")
                     .and_then(|v| v.as_str())
-                    .and_then(crate::alphacode_tui::tui::layout_utils::parse_area_spec);
+                    .and_then(crate::megacode_tui::tui::layout_utils::parse_area_spec);
                 if let Some(render_area) = last_area
-                    && crate::alphacode_tui::tui::layout_utils::rect_contains(area, render_area)
+                    && crate::megacode_tui::tui::layout_utils::rect_contains(area, render_area)
                 {
                     diagram_rendered_in_pane = true;
                     break;
@@ -792,13 +792,13 @@ impl App {
 
         let saved_state = ScrollTestState::capture(self);
         let saved_diagram_override =
-            crate::alphacode_tui::tui::markdown::get_diagram_mode_override();
-        let saved_active_diagrams = crate::alphacode_tui::tui::mermaid::snapshot_active_diagrams();
-        let was_visual_debug = crate::alphacode_tui::tui::visual_debug::is_enabled();
-        crate::alphacode_tui::tui::visual_debug::enable();
+            crate::megacode_tui::tui::markdown::get_diagram_mode_override();
+        let saved_active_diagrams = crate::megacode_tui::tui::mermaid::snapshot_active_diagrams();
+        let was_visual_debug = crate::megacode_tui::tui::visual_debug::is_enabled();
+        crate::megacode_tui::tui::visual_debug::enable();
 
         self.diagram_mode = diagram_mode;
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(Some(diagram_mode));
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(Some(diagram_mode));
 
         let test_content = Self::build_scroll_test_content(diagrams, padding, diagram_override);
         self.display_messages = vec![
@@ -842,12 +842,12 @@ impl App {
             Ok(t) => t,
             Err(e) => {
                 saved_state.restore(self);
-                crate::alphacode_tui::tui::markdown::set_diagram_mode_override(
+                crate::megacode_tui::tui::markdown::set_diagram_mode_override(
                     saved_diagram_override,
                 );
-                crate::alphacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
+                crate::megacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
                 if !was_visual_debug {
-                    crate::alphacode_tui::tui::visual_debug::disable();
+                    crate::megacode_tui::tui::visual_debug::disable();
                 }
                 return format!("scroll-test terminal error: {}", e);
             }
@@ -855,12 +855,12 @@ impl App {
 
         // Baseline render (bottom) for metrics
         self.follow_chat_bottom();
-        if let Err(e) = terminal.draw(|f| crate::alphacode_tui::tui::ui::draw(f, self)) {
+        if let Err(e) = terminal.draw(|f| crate::megacode_tui::tui::ui::draw(f, self)) {
             errors.push(format!("baseline draw error: {}", e));
         }
 
         // Derive scroll positions using the latest frame
-        let baseline_frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+        let baseline_frame = crate::megacode_tui::tui::visual_debug::latest_frame();
         let (visible_height, total_lines, image_regions) = if let Some(frame) = baseline_frame {
             let visible_height = frame
                 .layout
@@ -954,7 +954,7 @@ impl App {
         }
 
         let mermaid_scroll_sim =
-            serde_json::to_value(crate::alphacode_tui::tui::mermaid::debug_test_scroll(None)).ok();
+            serde_json::to_value(crate::megacode_tui::tui::mermaid::debug_test_scroll(None)).ok();
 
         let mut step_failures: Vec<String> = Vec::new();
         for step in &steps {
@@ -1011,10 +1011,10 @@ impl App {
         });
 
         saved_state.restore(self);
-        crate::alphacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
-        crate::alphacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
+        crate::megacode_tui::tui::markdown::set_diagram_mode_override(saved_diagram_override);
+        crate::megacode_tui::tui::mermaid::restore_active_diagrams(saved_active_diagrams);
         if !was_visual_debug {
-            crate::alphacode_tui::tui::visual_debug::disable();
+            crate::megacode_tui::tui::visual_debug::disable();
         }
 
         serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string())
@@ -1154,7 +1154,7 @@ impl App {
         &mut self,
         raw: Option<&str>,
     ) -> String {
-        use crate::alphacode_tui::tui::info_widget_stability::{PlacedRect, intern_kind};
+        use crate::megacode_tui::tui::info_widget_stability::{PlacedRect, intern_kind};
         use ratatui::Terminal;
         use ratatui::backend::TestBackend;
 
@@ -1173,8 +1173,8 @@ impl App {
         let include_frames = cfg.include_frames.unwrap_or(false);
 
         let saved_state = ScrollTestState::capture(self);
-        let was_visual_debug = crate::alphacode_tui::tui::visual_debug::is_enabled();
-        crate::alphacode_tui::tui::visual_debug::enable();
+        let was_visual_debug = crate::megacode_tui::tui::visual_debug::is_enabled();
+        crate::megacode_tui::tui::visual_debug::enable();
 
         let backend = TestBackend::new(width, height);
         let mut terminal = match Terminal::new(backend) {
@@ -1182,7 +1182,7 @@ impl App {
             Err(e) => {
                 saved_state.restore(self);
                 if !was_visual_debug {
-                    crate::alphacode_tui::tui::visual_debug::disable();
+                    crate::megacode_tui::tui::visual_debug::disable();
                 }
                 return format!("widget-stability terminal error: {}", e);
             }
@@ -1191,10 +1191,10 @@ impl App {
         // Establish total content height from a baseline (bottom) render.
         self.follow_chat_bottom();
         let mut errors: Vec<String> = Vec::new();
-        if let Err(e) = terminal.draw(|f| crate::alphacode_tui::tui::ui::draw(f, self)) {
+        if let Err(e) = terminal.draw(|f| crate::megacode_tui::tui::ui::draw(f, self)) {
             errors.push(format!("baseline draw error: {}", e));
         }
-        let baseline = crate::alphacode_tui::tui::visual_debug::latest_frame();
+        let baseline = crate::megacode_tui::tui::visual_debug::latest_frame();
         let (visible_height, total_lines) = if let Some(frame) = baseline.as_ref() {
             let vh = frame
                 .layout
@@ -1221,13 +1221,13 @@ impl App {
         while scroll_top <= max_scroll && frames.len() < max_frames {
             let offset = max_scroll.saturating_sub(scroll_top);
             self.scroll_offset = offset;
-            if let Err(e) = terminal.draw(|f| crate::alphacode_tui::tui::ui::draw(f, self)) {
+            if let Err(e) = terminal.draw(|f| crate::megacode_tui::tui::ui::draw(f, self)) {
                 errors.push(format!("draw error at scroll_top {}: {}", scroll_top, e));
                 break;
             }
-            scroll_tops_abs.push(crate::alphacode_tui::tui::ui::last_resolved_chat_scroll() as i64);
+            scroll_tops_abs.push(crate::megacode_tui::tui::ui::last_resolved_chat_scroll() as i64);
             let placed: Vec<PlacedRect> =
-                match crate::alphacode_tui::tui::visual_debug::latest_frame() {
+                match crate::megacode_tui::tui::visual_debug::latest_frame() {
                     Some(frame) => frame
                         .info_widgets
                         .as_ref()
@@ -1266,14 +1266,14 @@ impl App {
             scroll_top = (scroll_top + step).min(max_scroll);
         }
 
-        let report = crate::alphacode_tui::tui::info_widget_stability::analyze_frames_with_scroll(
+        let report = crate::megacode_tui::tui::info_widget_stability::analyze_frames_with_scroll(
             &frames,
             &scroll_tops_abs,
         );
 
         saved_state.restore(self);
         if !was_visual_debug {
-            crate::alphacode_tui::tui::visual_debug::disable();
+            crate::megacode_tui::tui::visual_debug::disable();
         }
 
         let out = serde_json::json!({

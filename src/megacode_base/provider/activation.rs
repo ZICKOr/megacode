@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::{ActiveProvider, provider_key};
+use crate::megacode_provider_core::{ActiveProvider, provider_key};
 use anyhow::Result;
 
 /// Stable product/runtime identity selected by login or provider initialization.
@@ -8,7 +8,7 @@ use anyhow::Result;
 /// transport, but its runtime identity is still Azure OpenAI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuntimeProviderId {
-    Alphacode,
+    Megacode,
     Claude,
     ClaudeApiKey,
     /// Anthropic-compatible gateway (e.g. AgentRouter). Routes through the
@@ -33,7 +33,7 @@ pub enum RuntimeProviderId {
 impl RuntimeProviderId {
     pub const fn key(self) -> &'static str {
         match self {
-            Self::Alphacode => "alphacode",
+            Self::Megacode => "megacode",
             Self::Claude => "claude",
             Self::ClaudeApiKey => "claude-api",
             Self::AgentRouterAnthropic => "agentrouter-anthropic",
@@ -54,7 +54,7 @@ impl RuntimeProviderId {
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Alphacode => "MegaCode Subscription",
+            Self::Megacode => "MegaCode Subscription",
             Self::Claude => "Anthropic/Claude",
             Self::ClaudeApiKey => "Anthropic API",
             Self::AgentRouterAnthropic => "AgentRouter (Anthropic)",
@@ -143,7 +143,7 @@ impl ProviderActivation {
     pub fn azure_openai(model: Option<String>) -> Self {
         let activation = Self::initial(RuntimeProviderId::AzureOpenAi, ActiveProvider::OpenRouter);
         if let Some(model) = model.filter(|value| !value.trim().is_empty()) {
-            activation.with_model_hint("ALPHACODE_OPENROUTER_MODEL", model)
+            activation.with_model_hint("MEGACODE_OPENROUTER_MODEL", model)
         } else {
             activation
         }
@@ -155,42 +155,42 @@ impl ProviderActivation {
             ActiveProvider::OpenRouter,
         );
         if let Some(model) = model.filter(|value| !value.trim().is_empty()) {
-            activation.with_model_hint("ALPHACODE_OPENROUTER_MODEL", model)
+            activation.with_model_hint("MEGACODE_OPENROUTER_MODEL", model)
         } else {
             activation
         }
     }
 
-    pub fn alphacode_subscription(model: impl Into<String>) -> Self {
-        Self::initial(RuntimeProviderId::Alphacode, ActiveProvider::OpenRouter)
-            .with_model_hint("ALPHACODE_OPENROUTER_MODEL", model)
+    pub fn megacode_subscription(model: impl Into<String>) -> Self {
+        Self::initial(RuntimeProviderId::Megacode, ActiveProvider::OpenRouter)
+            .with_model_hint("MEGACODE_OPENROUTER_MODEL", model)
     }
 
     pub fn apply_env(&self) -> Result<()> {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", self.runtime_id.key());
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", self.runtime_id.key());
         match self.runtime_id {
-            RuntimeProviderId::Alphacode => crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-                "alphacode-subscription",
+            RuntimeProviderId::Megacode => crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+                "megacode-subscription",
             ),
-            RuntimeProviderId::OpenRouter => crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+            RuntimeProviderId::OpenRouter => crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                 "openrouter-api-key",
             ),
-            RuntimeProviderId::AzureOpenAi => crate::alphacode_core::env::set_var(
-                "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+            RuntimeProviderId::AzureOpenAi => crate::megacode_core::env::set_var(
+                "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                 "direct-api-key",
             ),
             RuntimeProviderId::OpenAiCompatible => {
-                if std::env::var_os("ALPHACODE_OPENROUTER_TRANSPORT_STATE").is_none() {
-                    crate::alphacode_core::env::set_var(
-                        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
+                if std::env::var_os("MEGACODE_OPENROUTER_TRANSPORT_STATE").is_none() {
+                    crate::megacode_core::env::set_var(
+                        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
                         "direct-api-key",
                     );
                 }
             }
             _ => {
-                crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_TRANSPORT_STATE");
+                crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_TRANSPORT_STATE");
             }
         }
 
@@ -198,29 +198,26 @@ impl ProviderActivation {
         match self.selection {
             RuntimeSelection::Initial(active_provider) => {
                 active_key_for_log = provider_key(active_provider);
-                crate::alphacode_core::env::set_var(
-                    "ALPHACODE_ACTIVE_PROVIDER",
-                    active_key_for_log,
-                );
-                crate::alphacode_core::env::set_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT", "1");
+                crate::megacode_core::env::set_var("MEGACODE_ACTIVE_PROVIDER", active_key_for_log);
+                crate::megacode_core::env::set_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT", "1");
             }
             RuntimeSelection::Unlocked { active_hint } => {
-                crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+                crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
                 if let Some(active_provider) = active_hint {
                     active_key_for_log = provider_key(active_provider);
-                    crate::alphacode_core::env::set_var(
-                        "ALPHACODE_ACTIVE_PROVIDER",
+                    crate::megacode_core::env::set_var(
+                        "MEGACODE_ACTIVE_PROVIDER",
                         active_key_for_log,
                     );
                 } else {
-                    crate::alphacode_core::env::remove_var("ALPHACODE_ACTIVE_PROVIDER");
+                    crate::megacode_core::env::remove_var("MEGACODE_ACTIVE_PROVIDER");
                 }
             }
             RuntimeSelection::Unchanged => {}
         }
 
         if let Some(model_hint) = &self.model_hint {
-            crate::alphacode_core::env::set_var(model_hint.env_key, &model_hint.model);
+            crate::megacode_core::env::set_var(model_hint.env_key, &model_hint.model);
         }
 
         let model_env = self
@@ -245,8 +242,8 @@ impl ProviderActivation {
 /// Select the provider used when a new multi-provider runtime starts.
 /// Later model switches remain free to select any configured provider.
 pub fn select_initial_runtime_provider_key(provider_key_raw: &str) {
-    crate::alphacode_core::env::set_var("ALPHACODE_ACTIVE_PROVIDER", provider_key_raw);
-    crate::alphacode_core::env::set_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT", "1");
+    crate::megacode_core::env::set_var("MEGACODE_ACTIVE_PROVIDER", provider_key_raw);
+    crate::megacode_core::env::set_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT", "1");
     crate::logging::auth_event(
         "runtime_activation_initial_provider",
         provider_key_raw,
@@ -255,8 +252,8 @@ pub fn select_initial_runtime_provider_key(provider_key_raw: &str) {
 }
 
 pub fn clear_initial_runtime_provider() {
-    crate::alphacode_core::env::remove_var("ALPHACODE_ACTIVE_PROVIDER");
-    crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+    crate::megacode_core::env::remove_var("MEGACODE_ACTIVE_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
     crate::logging::auth_event(
         "runtime_activation_clear_initial_provider",
         "runtime",
@@ -265,8 +262,8 @@ pub fn clear_initial_runtime_provider() {
 }
 
 pub fn apply_azure_openai_runtime() -> Result<Option<String>> {
-    crate::alphacode_base::auth::azure::apply_runtime_env()?;
-    let model = crate::alphacode_base::auth::azure::load_model();
+    crate::megacode_base::auth::azure::apply_runtime_env()?;
+    let model = crate::megacode_base::auth::azure::load_model();
     ProviderActivation::azure_openai(model.clone()).apply_env()?;
     Ok(model)
 }
@@ -290,7 +287,7 @@ mod tests {
                 .map(|key| (*key, std::env::var(key).ok()))
                 .collect();
             for key in keys {
-                crate::alphacode_core::env::remove_var(key);
+                crate::megacode_core::env::remove_var(key);
             }
             Self { saved }
         }
@@ -300,9 +297,9 @@ mod tests {
         fn drop(&mut self) {
             for (key, value) in self.saved.drain(..) {
                 if let Some(value) = value {
-                    crate::alphacode_core::env::set_var(key, value);
+                    crate::megacode_core::env::set_var(key, value);
                 } else {
-                    crate::alphacode_core::env::remove_var(key);
+                    crate::megacode_core::env::remove_var(key);
                 }
             }
         }
@@ -311,14 +308,14 @@ mod tests {
     #[test]
     fn azure_activation_preserves_identity_while_using_openrouter_slot() {
         // Serialize with every other test that mutates provider env vars
-        // (e.g. anthropic_tests sets ALPHACODE_RUNTIME_PROVIDER=claude); without
+        // (e.g. anthropic_tests sets MEGACODE_RUNTIME_PROVIDER=claude); without
         // this lock the assertions below race parallel tests.
         let _lock = crate::storage::lock_test_env();
         let _guard = EnvGuard::new(&[
-            "ALPHACODE_RUNTIME_PROVIDER",
-            "ALPHACODE_ACTIVE_PROVIDER",
-            "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
-            "ALPHACODE_OPENROUTER_MODEL",
+            "MEGACODE_RUNTIME_PROVIDER",
+            "MEGACODE_ACTIVE_PROVIDER",
+            "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
+            "MEGACODE_OPENROUTER_MODEL",
         ]);
 
         ProviderActivation::azure_openai(Some("gpt-4.1-mini".to_string()))
@@ -326,19 +323,19 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            std::env::var("ALPHACODE_RUNTIME_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_RUNTIME_PROVIDER").as_deref(),
             Ok("azure-openai")
         );
         assert_eq!(
-            std::env::var("ALPHACODE_ACTIVE_PROVIDER").as_deref(),
+            std::env::var("MEGACODE_ACTIVE_PROVIDER").as_deref(),
             Ok("openrouter")
         );
         assert_eq!(
-            std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
+            std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT").as_deref(),
             Ok("1")
         );
         assert_eq!(
-            std::env::var("ALPHACODE_OPENROUTER_MODEL").as_deref(),
+            std::env::var("MEGACODE_OPENROUTER_MODEL").as_deref(),
             Ok("gpt-4.1-mini")
         );
     }

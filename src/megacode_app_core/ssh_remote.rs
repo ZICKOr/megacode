@@ -22,11 +22,11 @@ fn default_workspace() -> String {
 }
 
 pub fn config_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("ssh_remotes.json"))
+    Ok(crate::storage::megacode_dir()?.join("ssh_remotes.json"))
 }
 
 pub fn control_dir() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("ssh-control"))
+    Ok(crate::storage::megacode_dir()?.join("ssh-control"))
 }
 
 pub fn control_socket_path(name: &str) -> Result<PathBuf> {
@@ -76,7 +76,7 @@ pub fn find_profile(name: &str) -> Result<Option<SshRemoteProfile>> {
         return Ok(None);
     };
     // Older MVP builds could save a pasted command like `ssh user@host`. Normalize on load so
-    // users do not have to manually repair ~/.alphacode/ssh_remotes.json.
+    // users do not have to manually repair ~/.megacode/ssh_remotes.json.
     profile.ssh_target = normalize_ssh_target(&profile.ssh_target)?;
     Ok(Some(profile))
 }
@@ -178,19 +178,19 @@ pub fn build_control_master_script(profile: &SshRemoteProfile) -> Result<String>
     let target = &profile.ssh_target;
     Ok(format!(
         r#"printf '%s\n' '========================================'
-printf '%s\n' 'Alphacode SSH login for {name}'
+printf '%s\n' 'Megacode SSH login for {name}'
 printf '%s\n' '========================================'
 printf '%s\n' ''
 printf '%s\n' 'Step 2/4: Authenticate with your system SSH client'
 printf '%s\n' ''
 printf '%s\n' 'What is happening:'
-printf '%s\n' '  - This terminal is running OpenSSH, not a Alphacode password form.'
+printf '%s\n' '  - This terminal is running OpenSSH, not a Megacode password form.'
 printf '%s\n' '  - If a password or two-factor prompt appears, type it here.'
-printf '%s\n' '  - Alphacode cannot read or store what you type in this terminal.'
+printf '%s\n' '  - Megacode cannot read or store what you type in this terminal.'
 printf '%s\n' ''
 printf '%s\n' 'After authentication:'
 printf '%s\n' '  - SSH will create a temporary background control socket.'
-printf '%s\n' '  - Alphacode will verify that socket before this terminal closes.'
+printf '%s\n' '  - Megacode will verify that socket before this terminal closes.'
 printf '%s\n' '  - If anything fails, this terminal stays open with the reason.'
 printf '%s\n' ''
 ssh -f -M -S {socket} -N {target}
@@ -214,7 +214,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   if ssh -S {socket} -O check {target} >/dev/null 2>&1; then
     printf '%s\n' ''
     printf '%s\n' 'Step 4/4: Connected and verified.'
-    printf '%s\n' 'Alphacode can now use this SSH connection headlessly.'
+    printf '%s\n' 'Megacode can now use this SSH connection headlessly.'
     printf '%s\n' 'This terminal will close automatically.'
     sleep 1
     exit 0
@@ -223,12 +223,12 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 printf '%s\n' ''
-printf '%s\n' 'Step 3/4 failed: Alphacode could not verify the background control socket.'
+printf '%s\n' 'Step 3/4 failed: Megacode could not verify the background control socket.'
 printf '%s\n' ''
 printf '%s\n' 'What this means:'
 printf '%s\n' '  - SSH login may have succeeded, but multiplexing did not stay available.'
 printf '%s\n' '  - The server may disallow SSH ControlMaster, or the connection closed immediately.'
-printf '%s\n' '  - Alphacode is keeping this terminal open so you can read the reason.'
+printf '%s\n' '  - Megacode is keeping this terminal open so you can read the reason.'
 printf '%s' 'Press Enter to close this terminal... '
 read _
 exit 1
@@ -245,7 +245,7 @@ pub fn spawn_control_master_terminal(profile: &SshRemoteProfile) -> Result<bool>
         "sh".to_string(),
         vec!["-c".to_string(), script],
     )
-    .title(format!("alphacode ssh · {}", profile.name));
+    .title(format!("megacode ssh · {}", profile.name));
     crate::terminal_launch::spawn_command_in_new_terminal(&command, Path::new("."))
 }
 
@@ -304,6 +304,6 @@ mod tests {
         assert!(script.contains("ssh -S"));
         assert!(script.contains("-O check"));
         assert!(script.contains("Press Enter to close this terminal"));
-        assert!(script.contains("Alphacode cannot read or store"));
+        assert!(script.contains("Megacode cannot read or store"));
     }
 }

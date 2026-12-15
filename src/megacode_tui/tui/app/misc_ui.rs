@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::core::{
+use crate::megacode_tui::tui::core::{
     next_grapheme_boundary, prev_grapheme_boundary, snap_grapheme_caret,
 };
 
@@ -198,7 +198,7 @@ impl App {
     }
 
     pub(super) fn request_usage_report(&mut self) {
-        use crate::alphacode_tui::bus::{Bus, BusEvent};
+        use crate::megacode_tui::bus::{Bus, BusEvent};
 
         if self.usage_report_refreshing {
             return;
@@ -227,31 +227,31 @@ impl App {
     pub(super) fn update_cost_impl(&mut self) {
         let provider_name = self.provider.name().to_lowercase();
         let runtime_provider = active_runtime_provider_key();
-        let auth_status = crate::alphacode_base::auth::AuthStatus::check_fast();
+        let auth_status = crate::megacode_base::auth::AuthStatus::check_fast();
 
-        let pinned_anthropic = crate::alphacode_provider_core::pinned_mode_for(
-            crate::alphacode_provider_core::DualAuthProvider::Anthropic,
+        let pinned_anthropic = crate::megacode_provider_core::pinned_mode_for(
+            crate::megacode_provider_core::DualAuthProvider::Anthropic,
             runtime_provider.as_deref(),
         );
-        let pinned_openai = crate::alphacode_provider_core::pinned_mode_for(
-            crate::alphacode_provider_core::DualAuthProvider::OpenAI,
+        let pinned_openai = crate::megacode_provider_core::pinned_mode_for(
+            crate::megacode_provider_core::DualAuthProvider::OpenAI,
             runtime_provider.as_deref(),
         );
         let is_explicit_anthropic_api = matches!(
             pinned_anthropic,
-            Some(crate::alphacode_provider_core::AuthMode::ApiKey)
+            Some(crate::megacode_provider_core::AuthMode::ApiKey)
         );
         let is_explicit_anthropic_oauth = matches!(
             pinned_anthropic,
-            Some(crate::alphacode_provider_core::AuthMode::Oauth)
+            Some(crate::megacode_provider_core::AuthMode::Oauth)
         );
         let is_explicit_openai_api = matches!(
             pinned_openai,
-            Some(crate::alphacode_provider_core::AuthMode::ApiKey)
+            Some(crate::megacode_provider_core::AuthMode::ApiKey)
         );
         let is_explicit_openai_oauth = matches!(
             pinned_openai,
-            Some(crate::alphacode_provider_core::AuthMode::Oauth)
+            Some(crate::megacode_provider_core::AuthMode::Oauth)
         );
 
         let is_anthropic = provider_name.contains("anthropic") || provider_name.contains("claude");
@@ -427,7 +427,7 @@ impl App {
         if !call_cost.is_finite() || call_cost <= 0.0 {
             return;
         }
-        use crate::alphacode_tui::tui::TuiState;
+        use crate::megacode_tui::tui::TuiState;
         let label = <Self as TuiState>::provider_name(self);
         let runtime = active_runtime_provider_key();
         let source_key =
@@ -444,7 +444,7 @@ impl App {
     /// provider we cannot price). Mirrors the cost-based decision the info widget
     /// uses so the displayed `$` total and the widget stay consistent.
     fn resolve_remote_cost_pricing(&mut self) -> Option<ResolvedTokenPricing> {
-        use crate::alphacode_tui::tui::TuiState;
+        use crate::megacode_tui::tui::TuiState;
         if !self.is_remote {
             return None;
         }
@@ -458,7 +458,7 @@ impl App {
         // when it is an API key (OAuth subscriptions are not metered per token).
         let api_key_billed = matches!(
             self.remote_resolved_credential,
-            Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey)
+            Some(crate::megacode_provider_core::ResolvedCredential::ApiKey)
         );
 
         // For dual-auth providers (Anthropic/OpenAI) we require an API-key
@@ -522,7 +522,7 @@ impl App {
         } else if is_openai {
             "openai:api-key".to_string()
         } else {
-            use crate::alphacode_tui::tui::TuiState;
+            use crate::megacode_tui::tui::TuiState;
             let label = <Self as TuiState>::provider_name(self);
             let runtime = active_runtime_provider_key();
             crate::provider_activity::source_key_for_provider_label(&label, runtime.as_deref())
@@ -707,9 +707,9 @@ impl App {
                 return Ok(());
             }
         }
-        let max_scroll = crate::alphacode_tui::tui::ui::help_max_scroll();
+        let max_scroll = crate::megacode_tui::tui::ui::help_max_scroll();
         let scroll = self.help_scroll.unwrap_or(0).min(max_scroll);
-        let page = crate::alphacode_tui::tui::ui::help_page_height()
+        let page = crate::megacode_tui::tui::ui::help_page_height()
             .saturating_sub(1)
             .max(1);
         match code {

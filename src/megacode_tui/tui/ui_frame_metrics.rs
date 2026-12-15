@@ -290,7 +290,7 @@ pub(crate) fn debug_draw_call_history(limit: usize) -> serde_json::Value {
     if samples.is_empty() {
         return serde_json::json!({
             "buffered_samples": 0,
-            "idle_animation": crate::alphacode_tui::tui::ui::idle_animation_debug_json(),
+            "idle_animation": crate::megacode_tui::tui::ui::idle_animation_debug_json(),
             "summary": serde_json::Value::Null,
             "samples": [],
         });
@@ -333,7 +333,7 @@ pub(crate) fn debug_draw_call_history(limit: usize) -> serde_json::Value {
     serde_json::json!({
         "buffered_samples": samples.len(),
         "window_ms": window_ms,
-        "idle_animation": crate::alphacode_tui::tui::ui::idle_animation_debug_json(),
+        "idle_animation": crate::megacode_tui::tui::ui::idle_animation_debug_json(),
         "summary": {
             "draws_per_second": draws_per_second,
             "render_ms": {
@@ -461,7 +461,7 @@ pub(crate) fn wall_clock_ms() -> u64 {
 fn slow_frame_threshold_ms() -> f64 {
     static THRESHOLD_MS: OnceLock<f64> = OnceLock::new();
     *THRESHOLD_MS.get_or_init(|| {
-        std::env::var("ALPHACODE_TUI_SLOW_FRAME_MS")
+        std::env::var("MEGACODE_TUI_SLOW_FRAME_MS")
             .ok()
             .and_then(|raw| raw.trim().parse::<f64>().ok())
             .filter(|value| value.is_finite() && *value > 0.0)
@@ -479,7 +479,7 @@ fn flicker_detection_enabled() -> bool {
     {
         static ENABLED: OnceLock<bool> = OnceLock::new();
         *ENABLED.get_or_init(|| {
-            std::env::var("ALPHACODE_TUI_FLICKER_DETECTION")
+            std::env::var("MEGACODE_TUI_FLICKER_DETECTION")
                 .ok()
                 .map(|raw| {
                     matches!(
@@ -1273,7 +1273,7 @@ pub(crate) fn recent_flicker_ui_notice() -> Option<FlickerUiNotice> {
 
     let log_hint = crate::logging::log_path()
         .map(|path| abbreviate_flicker_log_path(&path))
-        .unwrap_or_else(|| "~/.alphacode/logs/".to_string());
+        .unwrap_or_else(|| "~/.megacode/logs/".to_string());
     let summary = format!("⚠ flicker detected ({})", flicker_event_label(&event.kind));
     let hint = format!("logs: {} · debug: client:flicker-frames 32", log_hint);
     Some(FlickerUiNotice { summary, hint })

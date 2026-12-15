@@ -40,8 +40,8 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
         echo "call \"C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul 2>&1"
         echo "if errorlevel 1 for %%f in (\"C:\\Program Files\\Microsoft Visual Studio\\2022\\*\\VC\\Auxiliary\\Build\\vcvars64.bat\") do call \"%%f\" >nul 2>&1"
         echo "set CARGO_TARGET_DIR=$(cygpath -w "$CARGO_TARGET_DIR")"
-        echo "set ALPHACODE_RELEASE_BUILD=1"
-        echo "set ALPHACODE_BUILD_GIT_DIRTY=0"
+        echo "set MEGACODE_RELEASE_BUILD=1"
+        echo "set MEGACODE_BUILD_GIT_DIRTY=0"
         # Match .github/workflows/release.yml: remap the workspace and the cargo
         # registry to stable virtual prefixes. `strip = true` drops the symbol
         # table but not `file!()` string literals, so without this the local
@@ -89,7 +89,7 @@ python3 scripts/verify-pe-metadata.py "$BIN" || exit 1
 python3 scripts/verify-pe-metadata.py "$HOST" || exit 1
 
 echo "==> embedded GUI asset guard"
-for needle in ALPHACODE_EMBEDDED_GUI_UI_V1 index.html; do
+for needle in MEGACODE_EMBEDDED_GUI_UI_V1 index.html; do
     if ! grep -aq -- "$needle" "$BIN"; then
         echo "error: embedded GUI marker '$needle' missing from $BIN" >&2
         exit 1

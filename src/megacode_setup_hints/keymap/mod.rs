@@ -1,13 +1,13 @@
 //! Keymap discovery: snapshot the key bindings that exist on the machine
-//! (macOS system shortcuts + terminal emulator bindings) so alphacode can detect
-//! when one of them intercepts a key alphacode wants to use.
+//! (macOS system shortcuts + terminal emulator bindings) so megacode can detect
+//! when one of them intercepts a key megacode wants to use.
 //!
 //! This module is the data layer. It:
 //!   1. discovers bindings from each source ([`macos_hotkeys`], [`terminal`]),
 //!   2. normalizes them to [`KeyChord`]s ([`chord`]),
 //!   3. records them in a durable JSON snapshot ([`KeymapSnapshot`]).
 //!
-//! Conflict detection against alphacode's own bindings is built on top of this in a
+//! Conflict detection against megacode's own bindings is built on top of this in a
 //! later layer.
 
 pub mod chord;
@@ -20,7 +20,7 @@ pub mod terminal;
 
 pub use chord::KeyChord;
 pub use conflicts::{
-    AlphacodeBinding, Conflict, alphacode_bindings, conflict_signature, detect_conflicts,
+    Conflict, MegacodeBinding, conflict_signature, detect_conflicts, megacode_bindings,
 };
 pub use report::{render_report, render_status_line};
 pub use source::{DiscoveredBinding, KeySource};
@@ -114,10 +114,10 @@ pub fn collect_snapshot() -> KeymapSnapshot {
 
 /// Path of the on-disk keymap snapshot.
 pub fn snapshot_path() -> anyhow::Result<std::path::PathBuf> {
-    Ok(crate::alphacode_storage::alphacode_dir()?.join("keymap-snapshot.json"))
+    Ok(crate::megacode_storage::megacode_dir()?.join("keymap-snapshot.json"))
 }
 
-/// Collect a fresh snapshot and persist it to `~/.alphacode/keymap-snapshot.json`.
+/// Collect a fresh snapshot and persist it to `~/.megacode/keymap-snapshot.json`.
 /// Returns the snapshot regardless of whether the write succeeded.
 pub fn refresh_and_save() -> KeymapSnapshot {
     let snapshot = collect_snapshot();
@@ -125,9 +125,9 @@ pub fn refresh_and_save() -> KeymapSnapshot {
         // Regeneratable cache (refreshed at least daily): a power-loss losing the
         // newest copy just means one more refresh on the next launch, so skip the
         // ~8ms macOS `F_FULLFSYNC` and use the atomic-rename fast write.
-        && let Err(err) = crate::alphacode_storage::write_json_fast(&path, &snapshot)
+        && let Err(err) = crate::megacode_storage::write_json_fast(&path, &snapshot)
     {
-        crate::alphacode_logging::warn(&format!("keymap snapshot write failed: {err}"));
+        crate::megacode_logging::warn(&format!("keymap snapshot write failed: {err}"));
     }
     snapshot
 }
@@ -135,7 +135,7 @@ pub fn refresh_and_save() -> KeymapSnapshot {
 /// Load the last persisted snapshot, if any.
 pub fn load_snapshot() -> Option<KeymapSnapshot> {
     let path = snapshot_path().ok()?;
-    crate::alphacode_storage::read_json(&path).ok()
+    crate::megacode_storage::read_json(&path).ok()
 }
 
 /// Maximum age (seconds) before a cached snapshot is considered stale and

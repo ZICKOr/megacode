@@ -1,4 +1,4 @@
-//! CLI orchestration for the AlphaCode account device authorization flow.
+//! CLI orchestration for the MegaCode account device authorization flow.
 //!
 //! Protocol parsing and HTTP behavior live in `subscription_api` so the CLI and
 //! TUI share the same contract and redaction guarantees.
@@ -46,7 +46,7 @@ where
         let delay = backoff.delay();
         if tokio::time::Instant::now() + delay >= deadline {
             anyhow::bail!(
-                "AlphaCode account login timed out before browser approval. Run `alphacode account login` to try again."
+                "MegaCode account login timed out before browser approval. Run `megacode account login` to try again."
             );
         }
         tokio::select! {
@@ -75,10 +75,10 @@ where
                 return Ok(KeyPollCompletion::Approved(key));
             }
             Ok(TokenPollOutcome::Expired) => anyhow::bail!(
-                "The browser approval expired or was already exchanged. Run `alphacode account login` to start a new single-use flow."
+                "The browser approval expired or was already exchanged. Run `megacode account login` to start a new single-use flow."
             ),
             Ok(TokenPollOutcome::Denied) => {
-                anyhow::bail!("AlphaCode account login was canceled or denied in the browser.")
+                anyhow::bail!("MegaCode account login was canceled or denied in the browser.")
             }
             Err(error) if error.is_temporary() => {
                 if !reported_offline {
@@ -99,26 +99,26 @@ fn persist_approved_key(approved: &ApprovedAccountKey) -> Result<()> {
         Some(&approved.email),
         Some(&approved.tier),
     )?;
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     Ok(())
 }
 
 /// Full browser-first device login. No email or secret is requested in the
 /// terminal. A valid exchanged key is retained when plan activation times out or
 /// the user cancels activation polling.
-pub(super) async fn login_alphacode_device_flow(no_browser: bool) -> Result<LoginCompletion> {
+pub(super) async fn login_megacode_device_flow(no_browser: bool) -> Result<LoginCompletion> {
     let client = crate::provider::shared_http_client();
     let api_base = subscription_api::configured_api_base();
     let device = subscription_api::request_device_authorization(
         &client,
         &api_base,
-        Some(crate::subscription_catalog::AlphacodeTier::Pro),
+        Some(crate::subscription_catalog::MegacodeTier::Pro),
     )
     .await
     .map_err(anyhow::Error::new)
-    .context("Failed to start AlphaCode account login")?;
+    .context("Failed to start MegaCode account login")?;
 
-    eprintln!("\nAlphacode Account Login");
+    eprintln!("\nMegacode Account Login");
     eprintln!("  Opening the secure account approval page:");
     eprintln!("  {}", device.verification_uri_complete);
     eprintln!("\n  Approve the request in that browser. No terminal email entry is needed.");
@@ -174,7 +174,7 @@ pub(super) async fn login_alphacode_device_flow(no_browser: bool) -> Result<Logi
                 .map(|tier| tier.display_name().to_string())
                 .unwrap_or(me.tier);
             eprintln!(
-                "  ✓ {} plan is active. AlphaCode account login is complete.",
+                "  ✓ {} plan is active. MegaCode account login is complete.",
                 tier
             );
             LoginCompletion::Active
@@ -203,13 +203,13 @@ pub(super) async fn login_alphacode_device_flow(no_browser: bool) -> Result<Logi
         Some(ActivationOutcome::Revoked) => {
             crate::subscription_catalog::clear_account_credentials()?;
             anyhow::bail!(
-                "The newly issued account key was revoked before plan activation. Local credentials were cleared; run `alphacode account login` again."
+                "The newly issued account key was revoked before plan activation. Local credentials were cleared; run `megacode account login` again."
             );
         }
         Some(ActivationOutcome::Denied) => {
             crate::subscription_catalog::clear_account_credentials()?;
             anyhow::bail!(
-                "The account server denied plan activation checks. Local credentials were cleared; run `alphacode account login` again."
+                "The account server denied plan activation checks. Local credentials were cleared; run `megacode account login` again."
             );
         }
         None => {
@@ -219,12 +219,12 @@ pub(super) async fn login_alphacode_device_flow(no_browser: bool) -> Result<Logi
         }
     };
 
-    crate::telemetry::record_auth_success("alphacode-subscription", "device_code_browser");
+    crate::telemetry::record_auth_success("megacode-subscription", "device_code_browser");
     Ok(completion)
 }
 
 fn print_recovery_actions() {
-    eprintln!("  Check:   alphacode account status");
-    eprintln!("  Manage:  alphacode account manage");
-    eprintln!("  Log out: alphacode account logout");
+    eprintln!("  Check:   megacode account status");
+    eprintln!("  Manage:  megacode account manage");
+    eprintln!("  Log out: megacode account logout");
 }

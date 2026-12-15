@@ -37,8 +37,8 @@ impl App {
             // User is reading history; never remove anything they might see.
             return false;
         }
-        let total = crate::alphacode_tui::tui::ui::last_total_wrapped_lines();
-        let viewport = crate::alphacode_tui::tui::ui::last_layout_snapshot()
+        let total = crate::megacode_tui::tui::ui::last_total_wrapped_lines();
+        let viewport = crate::megacode_tui::tui::ui::last_layout_snapshot()
             .map(|l| l.messages_area.height as usize)
             .unwrap_or(0);
         if total == 0 || viewport == 0 {
@@ -142,15 +142,15 @@ impl App {
 
 impl App {
     /// Apply a batch of paced [`StreamOp`]s from the segment-aware
-    /// [`StreamBuffer`](crate::alphacode_tui::tui::stream_buffer::StreamBuffer) to the live
+    /// [`StreamBuffer`](crate::megacode_tui::tui::stream_buffer::StreamBuffer) to the live
     /// streaming view, preserving arrival order across answer text, reasoning
     /// text, and reasoning-region boundaries. Returns true when anything
     /// visible changed.
     pub(in crate::megacode_tui::tui::app) fn apply_stream_ops(
         &mut self,
-        ops: Vec<crate::alphacode_tui::tui::stream_buffer::StreamOp>,
+        ops: Vec<crate::megacode_tui::tui::stream_buffer::StreamOp>,
     ) -> bool {
-        use crate::alphacode_tui::tui::stream_buffer::StreamOp;
+        use crate::megacode_tui::tui::stream_buffer::StreamOp;
         let mut changed = false;
         for op in ops {
             match op {
@@ -230,7 +230,7 @@ impl App {
         self.reasoning_block_start = None;
         self.refresh_split_view_if_needed();
         self.streaming_md_renderer.borrow_mut().reset();
-        crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+        crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
     }
 }
 
@@ -303,7 +303,7 @@ impl App {
         self.reasoning_block_start = None;
         self.refresh_split_view_if_needed();
         self.streaming_md_renderer.borrow_mut().reset();
-        crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+        crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
         content
     }
 }
@@ -332,7 +332,7 @@ impl App {
             // `replace_streaming_text` (remote TextReplace, debug snapshot
             // restore); `take_streaming_text` and `clear_streaming_render_state`
             // both clear it themselves.
-            crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+            crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
             return false;
         }
 
@@ -455,7 +455,7 @@ impl App {
 
             if self.is_remote {
                 self.push_display_message(DisplayMessage::system(
-                    "Input-line ! shell commands are only available in a local alphacode TUI session.",
+                    "Input-line ! shell commands are only available in a local megacode TUI session.",
                 ));
                 self.set_status_notice("Local shell unavailable in remote mode");
                 return;
@@ -491,7 +491,7 @@ impl App {
             // daemon-side `skill_manage reload_all` can update a different process.
             // On a slash miss, synchronously refresh from the active session working
             // directory before reporting Unknown skill so project-local skills such
-            // as .alphacode/skills/optimization work immediately after reload/build.
+            // as .megacode/skills/optimization work immediately after reload/build.
             if skill.is_none() {
                 self.refresh_skills_snapshot();
                 skill = self.current_skills_snapshot().get(&skill_name).cloned();
@@ -525,7 +525,7 @@ impl App {
                             skill_name, install
                         ),
                         None => format!(
-                            "Skill /{} is endorsed but not installed (source: {}). Install it into ~/.alphacode/skills/{}/SKILL.md.",
+                            "Skill /{} is endorsed but not installed (source: {}). Install it into ~/.megacode/skills/{}/SKILL.md.",
                             skill_name, endorsed.source, skill_name
                         ),
                     });

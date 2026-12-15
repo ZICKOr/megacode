@@ -8,7 +8,7 @@ pub(in crate::megacode_tui::tui::app) fn consume_paste_trailing_enter() -> bool 
 pub(in crate::megacode_tui::tui::app) fn handle_paste(app: &mut App, text: String) {
     if app.transcript_search_is_open() {
         paste_guard::note_paste();
-        let query = crate::alphacode_tui_render::single_line_text(&text.replace("\r\n", "\n"));
+        let query = crate::megacode_tui_render::single_line_text(&text.replace("\r\n", "\n"));
         app.insert_transcript_search_text(&query);
         return;
     }
@@ -560,7 +560,7 @@ pub(super) fn csi_run_length(bytes: &[u8]) -> Option<usize> {
 /// `None` when the run could plausibly be text the user typed.
 ///
 /// Requires at least one parameter byte and one of the final bytes emitted by
-/// the reporting modes alphacode enables, so `array[0]` and `[TODO]` are left alone
+/// the reporting modes megacode enables, so `array[0]` and `[TODO]` are left alone
 /// while `[<65;50;24M` and `[200~` are recognized.
 ///
 /// Exception: bare focus reports `[I` (focus-in) and `[O` (focus-out) carry
@@ -688,7 +688,7 @@ pub(in crate::megacode_tui::tui::app) fn handle_text_input(app: &mut App, text: 
 
     let onboarding_suggestions = matches!(
         app.onboarding_phase(),
-        Some(crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase::Suggestions)
+        Some(crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase::Suggestions)
     );
     if app.input.is_empty() && !app.is_processing && onboarding_suggestions {
         let mut chars = text.chars();

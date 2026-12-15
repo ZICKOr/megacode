@@ -3,7 +3,7 @@
 //! Retry loops can submit a fresh request before emitting output. After output
 //! reaches the consumer, the turn must recover from its conversation checkpoint.
 
-use crate::alphacode_message_types::StreamEvent;
+use crate::megacode_message_types::StreamEvent;
 use anyhow::Result;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -157,7 +157,7 @@ mod tests {
     fn status_events_are_not_replay_visible() {
         assert!(!stream_event_is_replay_visible(
             &StreamEvent::ConnectionPhase {
-                phase: crate::alphacode_message_types::ConnectionPhase::Connecting,
+                phase: crate::megacode_message_types::ConnectionPhase::Connecting,
             }
         ));
         assert!(!stream_event_is_replay_visible(&StreamEvent::TokenUsage {
@@ -183,7 +183,7 @@ mod tests {
 
         attempt_tx
             .send(Ok(StreamEvent::ConnectionPhase {
-                phase: crate::alphacode_message_types::ConnectionPhase::Connecting,
+                phase: crate::megacode_message_types::ConnectionPhase::Connecting,
             }))
             .await
             .unwrap();
@@ -217,7 +217,7 @@ mod tests {
         let (attempt_tx, guard) = track_attempt_output(outer_tx);
         attempt_tx
             .send(Ok(StreamEvent::ConnectionPhase {
-                phase: crate::alphacode_message_types::ConnectionPhase::Connecting,
+                phase: crate::megacode_message_types::ConnectionPhase::Connecting,
             }))
             .await
             .unwrap();

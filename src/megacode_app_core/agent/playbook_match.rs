@@ -66,9 +66,9 @@ pub enum PlaybookAction {
 pub enum PlaybookSource {
     /// Learned from self_improve task records.
     Learned,
-    /// Shipped with alphacode.
+    /// Shipped with megacode.
     Bundled,
-    /// User-defined in .alphacode/playbooks/.
+    /// User-defined in .megacode/playbooks/.
     UserDefined,
 }
 
@@ -213,8 +213,8 @@ fn load_playbooks(working_dir: &Path) -> Vec<Playbook> {
     // Bundled playbooks (common patterns)
     playbooks.extend(bundled_playbooks());
 
-    // User-defined playbooks from .alphacode/playbooks/
-    let playbook_dir = working_dir.join(".alphacode").join("playbooks");
+    // User-defined playbooks from .megacode/playbooks/
+    let playbook_dir = working_dir.join(".megacode").join("playbooks");
     if let Ok(entries) = std::fs::read_dir(&playbook_dir) {
         for entry in entries.flatten() {
             if let Some(playbook) = load_playbook_file(&entry.path()) {

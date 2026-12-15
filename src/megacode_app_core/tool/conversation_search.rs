@@ -3,9 +3,9 @@
 //! Conversation search tool - RAG for compacted conversation history
 
 use super::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::compaction::CompactionManager;
-use crate::alphacode_app_core::message::{Message, Role};
-use crate::alphacode_app_core::session::Session;
+use crate::megacode_app_core::compaction::CompactionManager;
+use crate::megacode_app_core::message::{Message, Role};
+use crate::megacode_app_core::session::Session;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -320,7 +320,7 @@ fn message_to_text(msg: &Message) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_app_core::compaction::CompactionManager;
+    use crate::megacode_app_core::compaction::CompactionManager;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn create_test_tool() -> ConversationSearchTool {
@@ -337,11 +337,11 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let base = std::env::temp_dir().join(format!("alphacode-test-{}", nonce));
+        let base = std::env::temp_dir().join(format!("megacode-test-{}", nonce));
         let _ = std::fs::create_dir_all(base.join("sessions"));
 
-        let previous_home = std::env::var("ALPHACODE_HOME").ok();
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", &base);
+        let previous_home = std::env::var("MEGACODE_HOME").ok();
+        crate::megacode_core::env::set_var("MEGACODE_HOME", &base);
 
         let session_id = format!("test-session-{}", nonce);
         let mut session = Session::create_with_id(session_id.clone(), None, None);
@@ -365,9 +365,9 @@ mod tests {
 
     fn restore_env(base: std::path::PathBuf, previous_home: Option<String>) {
         if let Some(prev) = previous_home {
-            crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev);
+            crate::megacode_core::env::set_var("MEGACODE_HOME", prev);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+            crate::megacode_core::env::remove_var("MEGACODE_HOME");
         }
         let _ = std::fs::remove_dir_all(base);
     }

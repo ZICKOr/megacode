@@ -28,7 +28,7 @@ pub(crate) fn stream_response_header_timeout() -> Duration {
 
 /// Fallback for streams that stop emitting events without reporting a transport error.
 pub(crate) fn stream_event_watchdog_timeout() -> Duration {
-    crate::alphacode_base::provider::max_stream_idle_timeout()
+    crate::megacode_base::provider::max_stream_idle_timeout()
         .max(stream_response_header_timeout())
         .saturating_add(Duration::from_secs(30))
 }
@@ -327,7 +327,7 @@ mod tests {
         .await
         .unwrap()
         .unwrap_err();
-        assert!(crate::alphacode_provider_core::retry_after::requires_manual_retry(&error));
+        assert!(crate::megacode_provider_core::retry_after::requires_manual_retry(&error));
         let listener = server.join().unwrap();
         listener.set_nonblocking(true).unwrap();
         assert_eq!(
@@ -446,7 +446,7 @@ mod tests {
         assert!(!is_transient_transport_error("invalid x-api-key"));
     }
 
-    /// Real transport-error shapes harvested from ~/.alphacode/logs.
+    /// Real transport-error shapes harvested from ~/.megacode/logs.
     #[test]
     fn real_world_transport_errors_are_transient() {
         let real_errors = [

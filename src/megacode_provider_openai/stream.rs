@@ -1,7 +1,7 @@
 use super::websocket_health::{
     contains_ascii_case_insensitive, is_structured_response_event, is_websocket_fallback_notice,
 };
-use crate::alphacode_message_types::{StreamEvent, sanitize_tool_id};
+use crate::megacode_message_types::{StreamEvent, sanitize_tool_id};
 use anyhow::Result;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use bytes::Bytes;
@@ -22,9 +22,9 @@ fn truncated_stream_payload_context(data: &str) -> String {
     // Avoid allocating a full `replace()` copy for the common case (no newline).
     let trimmed = data.trim();
     if trimmed.contains('\n') {
-        crate::alphacode_core::util::truncate_str(&trimmed.replace("\n", "\\n"), 240).to_string()
+        crate::megacode_core::util::truncate_str(&trimmed.replace("\n", "\\n"), 240).to_string()
     } else {
-        crate::alphacode_core::util::truncate_str(trimmed, 240).to_string()
+        crate::megacode_core::util::truncate_str(trimmed, 240).to_string()
     }
 }
 
@@ -178,7 +178,7 @@ fn stream_text_or_recovered_tool_call(
 
     if let Some((prefix, tool_name, arguments, suffix)) = parse_text_wrapped_tool_call(text) {
         let total = RECOVERED_TEXT_WRAPPED_TOOL_CALLS.fetch_add(1, Ordering::Relaxed) + 1;
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "[openai] Recovered text-wrapped tool call for '{}' (total={})",
             tool_name, total
         ));
@@ -311,7 +311,7 @@ fn normalize_openai_tool_arguments(raw_arguments: String) -> String {
     let trimmed = raw_arguments.trim();
     if trimmed.is_empty() || trimmed == "null" {
         let total = NORMALIZED_NULL_TOOL_ARGUMENTS.fetch_add(1, Ordering::Relaxed) + 1;
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "[openai] Normalized empty/null tool arguments to empty object (total={})",
             total
         ));
@@ -373,7 +373,7 @@ pub fn parse_openai_response_event(
     }
 
     if is_websocket_fallback_notice(data) {
-        crate::alphacode_logging::warn(&format!("OpenAI stream transport notice: {}", data.trim()));
+        crate::megacode_logging::warn(&format!("OpenAI stream transport notice: {}", data.trim()));
         return None;
     }
 
@@ -397,7 +397,7 @@ pub fn parse_openai_response_event(
             if let Some(err_event) = error_event_from_unshaped_payload(data) {
                 return Some(err_event);
             }
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "OpenAI SSE JSON parse failed: {} payload={}",
                 error,
                 truncated_stream_payload_context(data)
@@ -540,7 +540,7 @@ pub fn parse_openai_response_event(
             return pending.pop_front();
         }
         "response.failed" | "response.error" | "error" => {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "OpenAI stream error event (type={}): response={:?}, error={:?}",
                 event.kind, event.response, event.error
             ));
@@ -729,12 +729,12 @@ fn handle_openai_image_generation_item(
     let image_bytes = match BASE64_STANDARD.decode(result_b64) {
         Ok(bytes) => bytes,
         Err(err) => {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "OpenAI image_generation_call returned invalid base64: {}",
                 err
             ));
             return Some(StreamEvent::TextDelta(
-                "\n[Generated image received, but Alphacode could not decode it.]\n".to_string(),
+                "\n[Generated image received, but Megacode could not decode it.]\n".to_string(),
             ));
         }
     };
@@ -765,15 +765,15 @@ fn handle_openai_image_generation_item(
         .unwrap_or_default();
     let dir = std::env::current_dir()
         .unwrap_or_else(|_| std::env::temp_dir())
-        .join(".alphacode")
+        .join(".megacode")
         .join("generated-images");
     if let Err(err) = std::fs::create_dir_all(&dir) {
-        crate::alphacode_logging::warn(&format!(
+        crate::megacode_logging::warn(&format!(
             "Failed to create OpenAI generated image directory: {}",
             err
         ));
         return Some(StreamEvent::TextDelta(format!(
-            "\n[Generated image received ({} bytes), but Alphacode could not save it.]\n",
+            "\n[Generated image received ({} bytes), but Megacode could not save it.]\n",
             image_bytes.len()
         )));
     }
@@ -781,9 +781,9 @@ fn handle_openai_image_generation_item(
     let filename = format!("{}-{}.{}", timestamp_ms, safe_id, extension);
     let path = dir.join(filename);
     if let Err(err) = std::fs::write(&path, image_bytes) {
-        crate::alphacode_logging::warn(&format!("Failed to save OpenAI generated image: {}", err));
+        crate::megacode_logging::warn(&format!("Failed to save OpenAI generated image: {}", err));
         return Some(StreamEvent::TextDelta(
-            "\n[Generated image received, but Alphacode could not save it.]\n".to_string(),
+            "\n[Generated image received, but Megacode could not save it.]\n".to_string(),
         ));
     }
 
@@ -816,7 +816,7 @@ fn handle_openai_image_generation_item(
     }) {
         Some(path) => Some(path.display().to_string()),
         None => {
-            crate::alphacode_logging::warn("Failed to save OpenAI generated image metadata");
+            crate::megacode_logging::warn("Failed to save OpenAI generated image metadata");
             None
         }
     };
@@ -849,7 +849,7 @@ pub struct OpenAIResponsesStream {
     buffer_scan: usize,
     /// Carries incomplete multi-byte UTF-8 sequences across chunk boundaries
     /// so split CJK characters are not dropped (#609).
-    utf8: crate::alphacode_core::util::Utf8StreamDecoder,
+    utf8: crate::megacode_core::util::Utf8StreamDecoder,
     pending: VecDeque<StreamEvent>,
     saw_text_delta: bool,
     streaming_tool_calls: HashMap<String, StreamingToolCallState>,
@@ -863,7 +863,7 @@ impl OpenAIResponsesStream {
             buffer: String::new(),
             buffer_start: 0,
             buffer_scan: 0,
-            utf8: crate::alphacode_core::util::Utf8StreamDecoder::new(),
+            utf8: crate::megacode_core::util::Utf8StreamDecoder::new(),
             pending: VecDeque::new(),
             saw_text_delta: false,
             streaming_tool_calls: HashMap::new(),
@@ -876,7 +876,7 @@ impl OpenAIResponsesStream {
             return Some(event);
         }
 
-        while let Some((end, next)) = crate::alphacode_core::util::sse_frame_end(
+        while let Some((end, next)) = crate::megacode_core::util::sse_frame_end(
             &self.buffer,
             self.buffer_start,
             &mut self.buffer_scan,
@@ -886,11 +886,11 @@ impl OpenAIResponsesStream {
             self.buffer_scan = next;
             let mut data_lines = frame
                 .lines()
-                .filter_map(crate::alphacode_core::util::sse_data_line);
+                .filter_map(crate::megacode_core::util::sse_data_line);
             let Some(first) = data_lines.next() else {
                 if frame.lines().any(|line| line.starts_with(':')) {
                     return Some(StreamEvent::ConnectionPhase {
-                        phase: crate::alphacode_message_types::ConnectionPhase::Streaming,
+                        phase: crate::megacode_message_types::ConnectionPhase::Streaming,
                     });
                 }
                 continue;
@@ -975,7 +975,7 @@ impl Stream for OpenAIResponsesStream {
                     // buffer without bound, since `parse_next_event` only
                     // drains complete frames.
                     if let Err(err) =
-                        crate::alphacode_provider_core::ensure_sse_incomplete_within_cap(
+                        crate::megacode_provider_core::ensure_sse_incomplete_within_cap(
                             stream.buffer.len() - stream.buffer_start,
                         )
                     {
@@ -1135,7 +1135,7 @@ mod tests {
         // so nothing is ever consumed from the reassembly buffer.
         use futures::StreamExt;
         let payload =
-            vec![b'x'; crate::alphacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
+            vec![b'x'; crate::megacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
         let mut stream =
             OpenAIResponsesStream::new(futures::stream::iter([Ok(Bytes::from(payload))]));
         let err = futures::executor::block_on(stream.next())

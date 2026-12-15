@@ -122,12 +122,12 @@ fn restored_closed_session_with_pending_user_message_during_reload_should_count_
 -> Result<()> {
     let _guard = crate::storage::lock_test_env();
     let runtime = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
-    crate::alphacode_app_core::server::write_reload_state(
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
+    crate::megacode_app_core::server::write_reload_state(
         "reload-pending-user",
         "test-hash",
-        crate::alphacode_app_core::server::ReloadPhase::Starting,
+        crate::megacode_app_core::server::ReloadPhase::Starting,
         Some("session_test_reload".to_string()),
     );
 
@@ -150,11 +150,11 @@ fn restored_closed_session_with_pending_user_message_during_reload_should_count_
         &agent,
     );
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 
     assert!(
@@ -169,12 +169,12 @@ fn restored_closed_session_with_pending_user_message_during_socket_ready_handoff
 -> Result<()> {
     let _guard = crate::storage::lock_test_env();
     let runtime = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
-    crate::alphacode_app_core::server::write_reload_state(
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
+    crate::megacode_app_core::server::write_reload_state(
         "reload-pending-user-ready",
         "test-hash",
-        crate::alphacode_app_core::server::ReloadPhase::SocketReady,
+        crate::megacode_app_core::server::ReloadPhase::SocketReady,
         Some("session_test_reload".to_string()),
     );
 
@@ -197,11 +197,11 @@ fn restored_closed_session_with_pending_user_message_during_socket_ready_handoff
         &agent,
     );
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 
     assert!(
@@ -215,9 +215,9 @@ fn restored_closed_session_with_pending_user_message_during_socket_ready_handoff
 fn restored_closed_session_with_pending_user_message_without_reload_marker_is_not_interrupted() {
     let _guard = crate::storage::lock_test_env();
     let runtime = tempfile::TempDir::new().expect("runtime dir");
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", runtime.path());
-    crate::alphacode_app_core::server::clear_reload_marker();
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", runtime.path());
+    crate::megacode_app_core::server::clear_reload_marker();
 
     let agent = test_agent(vec![crate::session::StoredMessage {
         id: "msg_pending_normal_close".to_string(),
@@ -239,9 +239,9 @@ fn restored_closed_session_with_pending_user_message_without_reload_marker_is_no
     );
 
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
 
     assert!(!interrupted);
@@ -273,21 +273,21 @@ fn restored_closed_session_without_reload_marker_is_not_interrupted() {
 fn mark_remote_reload_started_writes_starting_marker() -> Result<()> {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
     mark_remote_reload_started("reload-test");
 
-    let state = crate::alphacode_app_core::server::recent_reload_state(std::time::Duration::from_secs(5))
+    let state = crate::megacode_app_core::server::recent_reload_state(std::time::Duration::from_secs(5))
         .ok_or_else(|| anyhow!("reload state should exist"))?;
     assert_eq!(state.request_id, "reload-test");
-    assert_eq!(state.phase, crate::alphacode_app_core::server::ReloadPhase::Starting);
+    assert_eq!(state.phase, crate::megacode_app_core::server::ReloadPhase::Starting);
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
     Ok(())
 }
@@ -296,12 +296,12 @@ fn mark_remote_reload_started_writes_starting_marker() -> Result<()> {
 fn handle_reload_queues_signal_for_canary_session() -> Result<()> {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
 
     let rt = tokio::runtime::Runtime::new().map_err(|e| anyhow!(e))?;
     rt.block_on(async {
-        let mut rx = crate::alphacode_app_core::server::subscribe_reload_signal_for_tests();
+        let mut rx = crate::megacode_app_core::server::subscribe_reload_signal_for_tests();
         let provider: Arc<dyn Provider> = Arc::new(MockProvider);
         let registry = Registry::new(provider.clone()).await;
         let mut agent = build_test_agent(provider, registry, Vec::new());
@@ -391,19 +391,19 @@ fn handle_reload_queues_signal_for_canary_session() -> Result<()> {
             Some("session_test_reload")
         );
         assert!(signal.prefer_selfdev_binary);
-        assert_eq!(signal.hash, crate::alphacode_build_meta::git_hash());
+        assert_eq!(signal.hash, crate::megacode_build_meta::git_hash());
 
-        let state = crate::alphacode_app_core::server::recent_reload_state(std::time::Duration::from_secs(5))
+        let state = crate::megacode_app_core::server::recent_reload_state(std::time::Duration::from_secs(5))
             .ok_or_else(|| anyhow!("reload state should exist"))?;
-        assert_eq!(state.phase, crate::alphacode_app_core::server::ReloadPhase::Starting);
+        assert_eq!(state.phase, crate::megacode_app_core::server::ReloadPhase::Starting);
         Ok::<_, anyhow::Error>(())
     })?;
 
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
     Ok(())
 }
@@ -412,9 +412,9 @@ fn handle_reload_queues_signal_for_canary_session() -> Result<()> {
 async fn handle_reload_does_not_wait_for_busy_agent_lock() -> Result<()> {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().map_err(|e| anyhow!(e))?;
-    let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
-    let mut rx = crate::alphacode_app_core::server::subscribe_reload_signal_for_tests();
+    let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
+    let mut rx = crate::megacode_app_core::server::subscribe_reload_signal_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(MockProvider);
     let registry = Registry::new(provider.clone()).await;
@@ -465,11 +465,11 @@ async fn handle_reload_does_not_wait_for_busy_agent_lock() -> Result<()> {
     );
 
     drop(busy_agent_lock);
-    crate::alphacode_app_core::server::clear_reload_marker();
+    crate::megacode_app_core::server::clear_reload_marker();
     if let Some(prev_runtime) = prev_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
     }
     Ok(())
 }

@@ -1,9 +1,9 @@
-use crate::alphacode_tui::bus::{
+use crate::megacode_tui::bus::{
     BackgroundTaskCompleted, BackgroundTaskProgress, BackgroundTaskProgressEvent,
     BackgroundTaskProgressKind, BackgroundTaskProgressSource, BackgroundTaskStatus, BusEvent,
     ClientMaintenanceAction, InputShellCompleted, SessionUpdateStatus, UpdateStatus,
 };
-use crate::alphacode_tui::tui::TuiState;
+use crate::megacode_tui::tui::TuiState;
 use ratatui::backend::Backend;
 use ratatui::layout::Rect;
 use std::cell::RefCell;
@@ -12,7 +12,7 @@ use std::sync::{Arc as StdArc, Mutex as StdMutex};
 use std::time::Instant;
 
 fn cleanup_background_task_files(task_id: &str) {
-    let task_dir = std::env::temp_dir().join("alphacode-bg-tasks");
+    let task_dir = std::env::temp_dir().join("megacode-bg-tasks");
     let _ = std::fs::remove_file(task_dir.join(format!("{}.status.json", task_id)));
     let _ = std::fs::remove_file(task_dir.join(format!("{}.output", task_id)));
 }
@@ -46,11 +46,11 @@ struct OpenRouterSpecCaptureProvider {
 impl Provider for MockProvider {
     async fn complete(
         &self,
-        _messages: &[crate::alphacode_message_types::Message],
-        _tools: &[crate::alphacode_message_types::ToolDefinition],
+        _messages: &[crate::megacode_message_types::Message],
+        _tools: &[crate::megacode_message_types::ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> Result<crate::alphacode_provider_core::EventStream> {
+    ) -> Result<crate::megacode_provider_core::EventStream> {
         unimplemented!("Mock provider")
     }
 
@@ -67,11 +67,11 @@ impl Provider for MockProvider {
 impl Provider for NamedMockProvider {
     async fn complete(
         &self,
-        _messages: &[crate::alphacode_message_types::Message],
-        _tools: &[crate::alphacode_message_types::ToolDefinition],
+        _messages: &[crate::megacode_message_types::Message],
+        _tools: &[crate::megacode_message_types::ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> Result<crate::alphacode_provider_core::EventStream> {
+    ) -> Result<crate::megacode_provider_core::EventStream> {
         unimplemented!("NamedMockProvider")
     }
 
@@ -92,11 +92,11 @@ impl Provider for NamedMockProvider {
 impl Provider for RefreshSummaryProvider {
     async fn complete(
         &self,
-        _messages: &[crate::alphacode_message_types::Message],
-        _tools: &[crate::alphacode_message_types::ToolDefinition],
+        _messages: &[crate::megacode_message_types::Message],
+        _tools: &[crate::megacode_message_types::ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> Result<crate::alphacode_provider_core::EventStream> {
+    ) -> Result<crate::megacode_provider_core::EventStream> {
         unimplemented!("RefreshSummaryProvider")
     }
 
@@ -117,11 +117,11 @@ impl Provider for RefreshSummaryProvider {
 impl Provider for OpenRouterSpecCaptureProvider {
     async fn complete(
         &self,
-        _messages: &[crate::alphacode_message_types::Message],
-        _tools: &[crate::alphacode_message_types::ToolDefinition],
+        _messages: &[crate::megacode_message_types::Message],
+        _tools: &[crate::megacode_message_types::ToolDefinition],
         _system: &str,
         _resume_session_id: Option<&str>,
-    ) -> Result<crate::alphacode_provider_core::EventStream> {
+    ) -> Result<crate::megacode_provider_core::EventStream> {
         unimplemented!("OpenRouterSpecCaptureProvider")
     }
 
@@ -175,7 +175,7 @@ impl Provider for OpenRouterSpecCaptureProvider {
 }
 
 pub(crate) fn create_test_app() -> App {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
     // `clear_test_render_state_for_tests` wipes process-global render state
     // (flicker history, layout snapshots, copy targets) and internally takes
@@ -184,7 +184,7 @@ pub(crate) fn create_test_app() -> App {
     // reentrant, so tests that hold the lock and then build an app (e.g. the
     // pinned-todo-band render test) would self-deadlock, which hung the CI
     // TUI test step at its 35-minute job timeout.
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(MockProvider);
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -195,9 +195,9 @@ pub(crate) fn create_test_app() -> App {
 }
 
 fn create_named_provider_test_app(name: &'static str, model: &'static str) -> App {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(NamedMockProvider { name, model });
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -220,9 +220,9 @@ fn wait_for_model_picker_load(app: &mut App) {
 }
 
 fn create_refresh_summary_test_app(summary: crate::provider::ModelCatalogRefreshSummary) -> App {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let provider: Arc<dyn Provider> = Arc::new(RefreshSummaryProvider { summary });
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -233,9 +233,9 @@ fn create_refresh_summary_test_app(summary: crate::provider::ModelCatalogRefresh
 }
 
 fn create_openrouter_spec_capture_test_app() -> (App, StdArc<StdMutex<Vec<String>>>) {
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     clear_persisted_test_ui_state();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
     let set_model_calls = StdArc::new(StdMutex::new(Vec::new()));
     let provider: Arc<dyn Provider> = Arc::new(OpenRouterSpecCaptureProvider {
@@ -332,16 +332,16 @@ fn test_side_panel_snapshot(page_id: &str, title: &str) -> crate::side_panel::Si
     }
 }
 
-/// Point `ALPHACODE_HOME` at a per-process scratch directory if nothing set one.
+/// Point `MEGACODE_HOME` at a per-process scratch directory if nothing set one.
 ///
 /// This runs from `create_test_app`, so roughly 570 tests call it, and it
 /// mutates a process-global that Rust's parallel test threads all share. Tests
-/// that scope their own `ALPHACODE_HOME` restore it by *removing* the variable, so
+/// that scope their own `MEGACODE_HOME` restore it by *removing* the variable, so
 /// without serialization this function would observe the gap and repoint
-/// `ALPHACODE_HOME` at the shared scratch home while that test was still running.
-/// That is the race behind alphacode-tui's intermittent failures in unrelated
+/// `MEGACODE_HOME` at the shared scratch home while that test was still running.
+/// That is the race behind megacode-tui's intermittent failures in unrelated
 /// ambient, header, and model-picker tests, which all read files under
-/// `ALPHACODE_HOME` mid-assertion.
+/// `MEGACODE_HOME` mid-assertion.
 ///
 /// Taking the same lock those tests use makes the check-then-set atomic with
 /// respect to them. The lock is released on return, which is correct: it only
@@ -351,14 +351,14 @@ fn test_side_panel_snapshot(page_id: &str, title: &str) -> crate::side_panel::Si
 /// order: `create_test_app` takes env-then-render, but several hundred render
 /// tests hold the render-state lock for their whole body and only then build an
 /// app, so they reach this helper already holding it. Waiting here inverts the
-/// order against a `with_temp_alphacode_home` test that holds the env lock and
+/// order against a `with_temp_megacode_home` test that holds the env lock and
 /// is itself waiting for the render lock, and the pair deadlocks (this hung
 /// CI's TUI test step at the job timeout). Instead the lock is polled for a
 /// bounded window: the owner is a few instructions from its release - and while
-/// it holds the lock at all, `ALPHACODE_HOME` is normally still its own scoped
+/// it holds the lock at all, `MEGACODE_HOME` is normally still its own scoped
 /// temp dir, which the first check above already handles.
-fn ensure_test_alphacode_home_if_unset() {
-    if std::env::var_os("ALPHACODE_HOME").is_some() {
+fn ensure_test_megacode_home_if_unset() {
+    if std::env::var_os("MEGACODE_HOME").is_some() {
         return;
     }
 
@@ -377,30 +377,30 @@ fn ensure_test_alphacode_home_if_unset() {
         return;
     }
 
-    let path = crate::storage::shared_test_alphacode_home();
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", path);
+    let path = crate::storage::shared_test_megacode_home();
+    crate::megacode_core::env::set_var("MEGACODE_HOME", path);
 }
 
 fn clear_persisted_test_ui_state() {
-    if let Ok(home) = crate::storage::alphacode_dir() {
+    if let Ok(home) = crate::storage::megacode_dir() {
         let ambient_dir = home.join("ambient");
         let _ = std::fs::remove_file(ambient_dir.join("queue.json"));
         let _ = std::fs::remove_file(ambient_dir.join("state.json"));
         let _ = std::fs::remove_file(ambient_dir.join("directives.json"));
         let _ = std::fs::remove_file(ambient_dir.join("visible_cycle.json"));
     }
-    crate::alphacode_tui::tui::app::helpers::clear_ambient_info_cache_for_tests();
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_tui::tui::app::helpers::clear_ambient_info_cache_for_tests();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 }
 
-fn with_temp_alphacode_home<T>(f: impl FnOnce() -> T) -> T {
+fn with_temp_megacode_home<T>(f: impl FnOnce() -> T) -> T {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
-    crate::alphacode_base::auth::claude::set_active_account_override(None);
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
+    crate::megacode_base::auth::claude::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
     // The config cache is keyed by content, not by home, so a config written
     // under the previous home would otherwise be read inside this one.
     crate::config::invalidate_config_cache();
@@ -408,21 +408,21 @@ fn with_temp_alphacode_home<T>(f: impl FnOnce() -> T) -> T {
 
     let result = f();
 
-    crate::alphacode_base::auth::claude::set_active_account_override(None);
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
-    crate::alphacode_tui::tui::app::helpers::clear_ambient_info_cache_for_tests();
+    crate::megacode_base::auth::claude::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_tui::tui::app::helpers::clear_ambient_info_cache_for_tests();
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
         // Fall back to the shared scratch home rather than unsetting the
-        // variable. `ALPHACODE_HOME` unset resolves to the real `~/.alphacode`,
+        // variable. `MEGACODE_HOME` unset resolves to the real `~/.megacode`,
         // so any window where it is missing sends the next test that builds an
         // app to the developer's own directory - where the models, auth and
         // session state it just configured do not exist.
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_HOME",
-            crate::storage::shared_test_alphacode_home(),
+        crate::megacode_core::env::set_var(
+            "MEGACODE_HOME",
+            crate::storage::shared_test_megacode_home(),
         );
     }
     // Drop any config loaded from the temp home so it cannot leak into the next
@@ -431,7 +431,7 @@ fn with_temp_alphacode_home<T>(f: impl FnOnce() -> T) -> T {
     result
 }
 
-/// Run `f` in a hermetic `ALPHACODE_HOME` with reasoning display pinned to
+/// Run `f` in a hermetic `MEGACODE_HOME` with reasoning display pinned to
 /// `current`.
 ///
 /// The reasoning-region tests assert live-then-anchored ("current") behaviour, but
@@ -441,7 +441,7 @@ fn with_temp_alphacode_home<T>(f: impl FnOnce() -> T) -> T {
 /// explicitly so the tests exercise the behaviour they document instead of
 /// silently following a config default they do not control.
 fn with_reasoning_current_home<T>(f: impl FnOnce() -> T) -> T {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         crate::config::Config::set_reasoning_display(crate::config::ReasoningDisplayMode::Current)
             .expect("pin reasoning display to current for the test config");
         crate::config::invalidate_config_cache();
@@ -449,12 +449,12 @@ fn with_reasoning_current_home<T>(f: impl FnOnce() -> T) -> T {
     })
 }
 
-fn create_alphacode_repo_fixture() -> tempfile::TempDir {
+fn create_megacode_repo_fixture() -> tempfile::TempDir {
     let temp = tempfile::TempDir::new().expect("temp repo");
     std::fs::create_dir_all(temp.path().join(".git")).expect("git dir");
     std::fs::write(
         temp.path().join("Cargo.toml"),
-        "[package]\nname = \"alphacode\"\nversion = \"0.1.0\"\n",
+        "[package]\nname = \"megacode\"\nversion = \"0.1.0\"\n",
     )
     .expect("cargo toml");
     temp
@@ -501,7 +501,7 @@ fn create_real_git_repo_fixture() -> tempfile::TempDir {
 
 #[test]
 fn test_handle_turn_error_failover_prompt_manual_mode_shows_system_notice() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         write_test_config("[provider]\ncross_provider_failover = \"manual\"\n");
         let mut app = create_test_app();
         let prompt = crate::provider::ProviderFailoverPrompt {
@@ -530,7 +530,7 @@ fn test_handle_turn_error_failover_prompt_manual_mode_shows_system_notice() {
 
 #[test]
 fn test_handle_turn_error_failover_prompt_countdown_can_switch_and_retry() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         write_test_config("[provider]\ncross_provider_failover = \"countdown\"\n");
         let (mut app, active_provider) = create_switchable_test_app("claude");
         let prompt = crate::provider::ProviderFailoverPrompt {
@@ -571,7 +571,7 @@ fn test_handle_turn_error_failover_prompt_countdown_can_switch_and_retry() {
 /// default was a hardcoded `true` that ignored config entirely.
 #[test]
 fn auto_poke_config_sets_the_session_default_and_poke_on_still_overrides() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut cfg = crate::config::Config::load();
         cfg.features.auto_poke = false;
         cfg.save().expect("save auto_poke = false");
@@ -594,7 +594,7 @@ fn auto_poke_config_sets_the_session_default_and_poke_on_still_overrides() {
 
 #[test]
 fn auto_poke_honors_existing_opt_in_config() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut cfg = crate::config::Config::load();
         cfg.features.auto_poke = true;
         cfg.save().expect("save auto_poke = true");

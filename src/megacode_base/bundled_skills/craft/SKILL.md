@@ -39,7 +39,7 @@ original and the remaining differences are named, not guessed away.
 
 This skill is a distillation of the Craft Anything method (see *Attribution*
 at the end). It governs how the work is done; the coding itself uses
-AlphaCode's ordinary tools and the companion skills named under *Composition*.
+MegaCode's ordinary tools and the companion skills named under *Composition*.
 
 ## When this applies
 
@@ -266,6 +266,6 @@ from **Craft Anything** by the **ArtCraft Team** (storytold):
 <https://github.com/storytold/craft-anything>. Craft Anything is Copyright
 (c) 2026 ArtCraft Team and the Craft Anything contributors, licensed under
 the MIT License or the Apache License, Version 2.0, at your option. This
-skill's text is an original distillation written for AlphaCode, not a copy
+skill's text is an original distillation written for MegaCode, not a copy
 of the project's documentation. The ArtCraft name and logos are trademarks
 of the ArtCraft Team and are not used here.

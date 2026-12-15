@@ -1,5 +1,5 @@
-pub use crate::alphacode_core::util::*;
-pub use crate::alphacode_provider_core::http_error_body;
+pub use crate::megacode_core::util::*;
+pub use crate::megacode_provider_core::http_error_body;
 
 /// Format an anyhow error including its full cause chain.
 ///

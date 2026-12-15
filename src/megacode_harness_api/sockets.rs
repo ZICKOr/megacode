@@ -1,20 +1,20 @@
 //! Socket path resolution shared by every harness API client and the bridge.
 //!
 //! This lives in the API crate on purpose. It used to be duplicated in the
-//! bridge and in `alphacode-desktop2`, and the two copies disagreed: the bridge
+//! bridge and in `megacode-desktop2`, and the two copies disagreed: the bridge
 //! resolved `$XDG_RUNTIME_DIR` while the desktop always looked in
-//! `~/.alphacode`. The result was a desktop app that could never connect even
+//! `~/.megacode`. The result was a desktop app that could never connect even
 //! with a healthy bridge running. One definition, used by both sides, makes
 //! that class of bug impossible.
 //!
-//! The rules match `alphacode-storage::runtime_dir` so the API socket always lands
+//! The rules match `megacode-storage::runtime_dir` so the API socket always lands
 //! beside the daemon socket it bridges to.
 
 use std::path::PathBuf;
 
 /// Runtime directory holding the daemon and API sockets.
 pub fn runtime_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("ALPHACODE_RUNTIME_DIR") {
+    if let Ok(dir) = std::env::var("MEGACODE_RUNTIME_DIR") {
         return PathBuf::from(dir);
     }
     if let Ok(dir) = std::env::var("XDG_RUNTIME_DIR") {
@@ -30,10 +30,10 @@ pub fn runtime_dir() -> PathBuf {
 }
 
 fn fallback_runtime_dir() -> PathBuf {
-    std::env::temp_dir().join(format!("alphacode-{}", runtime_user_discriminator()))
+    std::env::temp_dir().join(format!("megacode-{}", runtime_user_discriminator()))
 }
 
-/// Mirror of `alphacode_storage::ensure_private_runtime_dir`: the fallback
+/// Mirror of `megacode_storage::ensure_private_runtime_dir`: the fallback
 /// dir lives under a shared temp dir, so create it 0700 atomically (mode on
 /// the creating syscall, not a later chmod) and tighten a pre-existing dir.
 /// This module stays dependency-light, so failures are reported on stderr
@@ -48,7 +48,7 @@ fn ensure_private_runtime_dir(path: &std::path::Path) {
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => {
                 eprintln!(
-                    "alphacode: failed to create runtime dir {}: {error}",
+                    "megacode: failed to create runtime dir {}: {error}",
                     path.display()
                 );
                 return;
@@ -56,7 +56,7 @@ fn ensure_private_runtime_dir(path: &std::path::Path) {
         }
         if let Err(error) = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)) {
             eprintln!(
-                "alphacode: failed to restrict runtime dir {} to owner-only: {error}",
+                "megacode: failed to restrict runtime dir {} to owner-only: {error}",
                 path.display()
             );
         }
@@ -65,7 +65,7 @@ fn ensure_private_runtime_dir(path: &std::path::Path) {
     {
         if let Err(error) = std::fs::create_dir_all(path) {
             eprintln!(
-                "alphacode: failed to create runtime dir {}: {error}",
+                "megacode: failed to create runtime dir {}: {error}",
                 path.display()
             );
         }
@@ -90,9 +90,9 @@ fn runtime_user_discriminator() -> String {
     // two service logons) must not resolve the same fallback dir — otherwise
     // a pipe name collision would route one session's API traffic to the
     // other session's daemon. `SESSIONNAME` distinguishes console/RDP/RDS
-    // sessions; `ALPHACODE_SESSION_TAG` covers exotic service hosts.
+    // sessions; `MEGACODE_SESSION_TAG` covers exotic service hosts.
     let session = std::env::var("SESSIONNAME")
-        .or_else(|_| std::env::var("ALPHACODE_SESSION_TAG"))
+        .or_else(|_| std::env::var("MEGACODE_SESSION_TAG"))
         .ok();
     let user = std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
@@ -122,21 +122,21 @@ fn sanitize(raw: String) -> String {
     }
 }
 
-/// Path of the versioned harness API socket. `ALPHACODE_API_SOCKET` overrides it.
+/// Path of the versioned harness API socket. `MEGACODE_API_SOCKET` overrides it.
 pub fn api_socket_path() -> PathBuf {
-    if let Ok(custom) = std::env::var("ALPHACODE_API_SOCKET") {
+    if let Ok(custom) = std::env::var("MEGACODE_API_SOCKET") {
         return PathBuf::from(custom);
     }
-    runtime_dir().join("alphacode-api.sock")
+    runtime_dir().join("megacode-api.sock")
 }
 
 /// Path of the internal daemon socket the bridge translates onto.
-/// `ALPHACODE_SOCKET` overrides it.
+/// `MEGACODE_SOCKET` overrides it.
 pub fn legacy_socket_path() -> PathBuf {
-    if let Ok(custom) = std::env::var("ALPHACODE_SOCKET") {
+    if let Ok(custom) = std::env::var("MEGACODE_SOCKET") {
         return PathBuf::from(custom);
     }
-    runtime_dir().join("alphacode.sock")
+    runtime_dir().join("megacode.sock")
 }
 
 #[cfg(test)]
@@ -150,19 +150,16 @@ mod tests {
     fn the_api_socket_sits_beside_the_daemon_socket() {
         // Guard against env-dependent divergence by comparing parents rather
         // than absolute paths, since either may be overridden in a session.
-        let api = runtime_dir().join("alphacode-api.sock");
-        let legacy = runtime_dir().join("alphacode.sock");
+        let api = runtime_dir().join("megacode-api.sock");
+        let legacy = runtime_dir().join("megacode.sock");
         assert_eq!(api.parent(), legacy.parent());
     }
 
     #[test]
     fn socket_names_are_stable() {
         assert_eq!(
-            runtime_dir()
-                .join("alphacode-api.sock")
-                .file_name()
-                .unwrap(),
-            "alphacode-api.sock"
+            runtime_dir().join("megacode-api.sock").file_name().unwrap(),
+            "megacode-api.sock"
         );
     }
 
@@ -171,7 +168,7 @@ mod tests {
     fn fallback_runtime_dir_is_created_owner_only() {
         use std::os::unix::fs::PermissionsExt;
         let base = tempfile::tempdir().unwrap();
-        let dir = base.path().join("alphacode-test-runtime");
+        let dir = base.path().join("megacode-test-runtime");
         ensure_private_runtime_dir(&dir);
         let mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o700);
@@ -191,7 +188,7 @@ mod tests {
     #[test]
     #[cfg(not(unix))]
     fn windows_discriminator_includes_session_name() {
-        // Keep in sync with `alphacode_storage::runtime_user_discriminator`:
+        // Keep in sync with `megacode_storage::runtime_user_discriminator`:
         // console + RDP sessions of the same user must resolve different dirs.
         let user = || Some("tlbbe".to_string());
         assert_eq!(

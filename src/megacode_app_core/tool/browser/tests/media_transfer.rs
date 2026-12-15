@@ -6,7 +6,7 @@ use super::*;
 /// "uploadFile requires file or files".
 #[tokio::test]
 async fn upload_sends_inline_base64_files() {
-    let dir = std::env::temp_dir().join(format!("alphacode-upload-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("megacode-upload-test-{}", std::process::id()));
     tokio::fs::create_dir_all(&dir).await.expect("temp dir");
     let path = dir.join("payload.json");
     tokio::fs::write(&path, br#"{"a":1}"#)
@@ -39,7 +39,7 @@ async fn upload_sends_inline_base64_files() {
 async fn upload_reports_a_missing_file_clearly() {
     let input = browser_input(json!({
         "action": "upload",
-        "path": "/definitely/not/here/alphacode-missing.bin",
+        "path": "/definitely/not/here/megacode-missing.bin",
     }));
     let error = upload_params(&input)
         .await

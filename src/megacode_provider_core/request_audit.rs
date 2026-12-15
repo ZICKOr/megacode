@@ -140,7 +140,7 @@ fn write_dispatch(event: impl FnOnce() -> Option<Dispatch>) {
     }
     static FILE: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
     let file = FILE.get_or_init(|| {
-        let directory = std::env::var_os("ALPHACODE_PROVIDER_AUDIT_DIR")?;
+        let directory = std::env::var_os("MEGACODE_PROVIDER_AUDIT_DIR")?;
         if directory.is_empty() {
             return None;
         }

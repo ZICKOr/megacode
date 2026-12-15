@@ -196,6 +196,7 @@ megacode
 ## Configuration & Attribution
 
 - **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables. Never commit `*.env` or `verified-free-models.json`.
+- **OAuth Callback**: OpenAI (Codex OAuth) listens on `http://localhost:1455/auth/callback` during `/login` (see [OAUTH.md](OAUTH.md)).
 - **Author**: **ZieDev2026** — [https://github.com/ZICKOr](https://github.com/ZICKOr)
 - **Repository**: [https://github.com/ZICKOr/megacode](https://github.com/ZICKOr/megacode)
 - **License**: [MIT](LICENSE)

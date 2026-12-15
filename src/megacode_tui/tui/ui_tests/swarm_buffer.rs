@@ -9,8 +9,8 @@
 //! that nothing is written outside the target area even with wide glyphs.
 
 use super::*;
-use crate::alphacode_tui::protocol::SwarmMemberStatus;
-use crate::alphacode_tui::tui::ui::clear_flicker_frame_history_for_tests;
+use crate::megacode_tui::protocol::SwarmMemberStatus;
+use crate::megacode_tui::tui::ui::clear_flicker_frame_history_for_tests;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
@@ -79,7 +79,7 @@ fn fact_test_state(input: String, scheduled: bool) -> TestState {
         input,
         provider_name: Some("openai".to_string()),
         provider_model: Some("gpt-5.6-sol".to_string()),
-        working_dir: Some(format!("{home}/alphacode")),
+        working_dir: Some(format!("{home}/megacode")),
         info_widget_data,
         suppress_info_widgets: true,
         display_messages: vec![DisplayMessage::assistant("last transcript line")],
@@ -98,7 +98,7 @@ fn fact_stack_rows(rows: &[String]) -> [usize; 4] {
     [
         row_containing(rows, "OpenAI · OAuth"),
         row_containing(rows, "GPT-5.6 Sol high"),
-        row_containing(rows, "~/alphacode"),
+        row_containing(rows, "~/megacode"),
         row_containing(rows, "74k/256k"),
     ]
 }
@@ -121,22 +121,22 @@ fn right_fact_stack_uses_transcript_status_notification_and_input_rows_in_order(
     let backend = TestBackend::new(120, 18);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("fact stack frame");
 
     let rows = buffer_rows(&terminal);
-    if std::env::var("ALPHACODE_DEBUG_DUMP").is_ok() {
+    if std::env::var("MEGACODE_DEBUG_DUMP").is_ok() {
         eprintln!("ROWS:\n{}", rows.join("\n"));
-        let l = crate::alphacode_tui::tui::ui::last_layout_snapshot();
+        let l = crate::megacode_tui::tui::ui::last_layout_snapshot();
         eprintln!("LAYOUT: {l:?}");
     }
     let [oauth_y, model_y, dir_y, context_y] = assert_fact_stack_is_contiguous(&rows);
     assert!(oauth_y < model_y && model_y < dir_y && dir_y < context_y);
     assert!(rows[context_y].contains("▰▰▱▱▱▱ 29%"));
 
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input = layout.input_area.expect("input area");
-    let status = crate::alphacode_tui::tui::ui::last_status_area().expect("status area");
+    let status = crate::megacode_tui::tui::ui::last_status_area().expect("status area");
 
     // The stack is one contiguous block anchored as low as it can sit without
     // covering occupied cells. It does *not* have to start on the composer row:
@@ -188,15 +188,15 @@ fn right_fact_stack_shows_the_free_route_name_once() {
     let backend = TestBackend::new(120, 18);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("fact stack frame");
 
     let rows = buffer_rows(&terminal);
     // The claim is about the fact stack, so count only rows at or below the
     // transcript: the header's identity line legitimately names the model
-    // and provider as well ("◆ AlphaCode · Free · Alphax Free"), and it is
+    // and provider as well ("◆ MegaCode · Free · Alphax Free"), and it is
     // not a fact-stack row.
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let below_header = &rows[layout.messages_area.y as usize..];
     let free_rows: Vec<&String> = below_header
         .iter()
@@ -224,12 +224,12 @@ fn right_fact_stack_uses_neutral_gray_except_for_context_usage() {
     // This test asserts exact RGB values on the rendered buffer; pin truecolor
     // so it is not quantized to the 256-color palette on hosts without
     // COLORTERM=truecolor (mirrors palette_topology.rs).
-    crate::alphacode_tui_style::color::pin_truecolor_for_tests();
+    crate::megacode_tui_style::color::pin_truecolor_for_tests();
     let state = fact_test_state(String::new(), true);
     let backend = TestBackend::new(120, 18);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("neutral fact colors frame");
 
     let rows = buffer_rows(&terminal);
@@ -237,8 +237,8 @@ fn right_fact_stack_uses_neutral_gray_except_for_context_usage() {
     // The fact stack renders through the theme's muted-text role rather than a
     // hardcoded grey, so presets and light mode recolor it with the rest of the
     // chrome. Assert the role, not a literal RGB.
-    let neutral = crate::alphacode_tui_style::theme::muted_text_color();
-    for needle in ["OpenAI · OAuth", "GPT-5.6 Sol high", "~/alphacode"] {
+    let neutral = crate::megacode_tui_style::theme::muted_text_color();
+    for needle in ["OpenAI · OAuth", "GPT-5.6 Sol high", "~/megacode"] {
         let y = row_containing(&rows, needle);
         let byte_x = rows[y].find(needle).expect("fact text start");
         let x = UnicodeWidthStr::width(&rows[y][..byte_x]) as u16;
@@ -266,19 +266,19 @@ fn right_fact_stack_shifts_up_when_scheduled_notification_row_is_absent() {
     let backend = TestBackend::new(120, 18);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("fact stack frame without notification");
 
     let rows = buffer_rows(&terminal);
-    if std::env::var("ALPHACODE_DEBUG_DUMP").is_ok() {
+    if std::env::var("MEGACODE_DEBUG_DUMP").is_ok() {
         eprintln!("ROWS2:\n{}", rows.join("\n"));
-        let l = crate::alphacode_tui::tui::ui::last_layout_snapshot();
+        let l = crate::megacode_tui::tui::ui::last_layout_snapshot();
         eprintln!("LAYOUT2: {l:?}");
     }
     let [oauth_y, model_y, _dir_y, context_y] = assert_fact_stack_is_contiguous(&rows);
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input = layout.input_area.expect("input area");
-    let status = crate::alphacode_tui::tui::ui::last_status_area().expect("status area");
+    let status = crate::megacode_tui::tui::ui::last_status_area().expect("status area");
 
     // Without the notification row the block loses a row it could have used, so
     // it climbs one further. It is still anchored as low as it fits and still
@@ -310,15 +310,15 @@ fn right_fact_stack_leaves_fully_used_input_rows_untouched_and_moves_up() {
     let backend = TestBackend::new(120, 22);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("fact stack frame with full input");
 
     let rows = buffer_rows(&terminal);
-    let layout = crate::alphacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
+    let layout = crate::megacode_tui::tui::ui::last_layout_snapshot().expect("layout snapshot");
     let input_area = layout.input_area.expect("input area");
     let input_rows = &rows[input_area.y as usize..input_area.bottom() as usize];
     assert!(input_rows.iter().all(|row| !row.contains("74k/256k")));
-    assert!(input_rows.iter().all(|row| !row.contains("~/alphacode")));
+    assert!(input_rows.iter().all(|row| !row.contains("~/megacode")));
     assert!(input_rows.iter().all(|row| !row.contains("OAuth")));
     assert!(
         input_rows
@@ -340,7 +340,7 @@ fn right_fact_stack_survives_narrow_widths_without_overwriting_content() {
         let backend = TestBackend::new(width, 16);
         let mut terminal = Terminal::new(backend).expect("test terminal");
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
             .unwrap_or_else(|error| panic!("fact stack failed at width {width}: {error}"));
         let rows = buffer_rows(&terminal);
         assert!(rows.iter().any(|row| row.contains("typed text")));
@@ -357,7 +357,7 @@ fn right_fact_stack_hides_as_a_unit_when_streaming_chrome_cannot_fit_it() {
     let backend = TestBackend::new(120, 18);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("streaming fact stack frame");
 
     let rows = buffer_rows(&terminal);
@@ -378,7 +378,7 @@ fn swarm_strip_full_draw_writes_chips_row_above_status_line() {
     clear_flicker_frame_history_for_tests();
     // Placement state is process-global; a dock placed by another test would
     // make the strip stand down. Clear it so this frame is self-contained.
-    crate::alphacode_tui::tui::info_widget::clear_widget_placements_for_tests();
+    crate::megacode_tui::tui::info_widget::clear_widget_placements_for_tests();
     let state = TestState {
         display_messages: vec![DisplayMessage::assistant("hello from the coordinator")],
         messages_version: 1,
@@ -392,11 +392,11 @@ fn swarm_strip_full_draw_writes_chips_row_above_status_line() {
     let backend = TestBackend::new(80, 24);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     terminal
-        .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+        .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
         .expect("full draw with inline swarm strip should not panic");
 
     let status_area =
-        crate::alphacode_tui::tui::ui::last_status_area().expect("status area recorded");
+        crate::megacode_tui::tui::ui::last_status_area().expect("status area recorded");
     assert!(status_area.y > 0, "status line should not be the top row");
     let rows = buffer_rows(&terminal);
     // Vertical strip (default layout): one agent per row directly above the
@@ -425,7 +425,7 @@ fn swarm_strip_full_draw_writes_chips_row_above_status_line() {
 #[test]
 fn swarm_strip_full_draw_survives_narrow_width_sweep() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::info_widget::clear_widget_placements_for_tests();
+    crate::megacode_tui::tui::info_widget::clear_widget_placements_for_tests();
     let state = TestState {
         display_messages: vec![DisplayMessage::assistant("narrow sweep")],
         messages_version: 1,
@@ -443,7 +443,7 @@ fn swarm_strip_full_draw_survives_narrow_width_sweep() {
             let backend = TestBackend::new(width, height);
             let mut terminal = Terminal::new(backend).expect("test terminal");
             terminal
-                .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+                .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
                 .unwrap_or_else(|e| {
                     panic!("swarm strip draw failed at {width}x{height}: {e}");
                 });
@@ -454,7 +454,7 @@ fn swarm_strip_full_draw_survives_narrow_width_sweep() {
 #[test]
 fn swarm_strip_full_draw_handles_wide_glyph_member_names() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::info_widget::clear_widget_placements_for_tests();
+    crate::megacode_tui::tui::info_widget::clear_widget_placements_for_tests();
     let mut coordinator = strip_member("s0", "調整役エージェント", "running");
     coordinator.role = Some("coordinator".to_string());
     let mut streaming = strip_member("s1", "深度搜索智能体", "running");
@@ -481,7 +481,7 @@ fn swarm_strip_full_draw_handles_wide_glyph_member_names() {
             let backend = TestBackend::new(width, 16);
             let mut terminal = Terminal::new(backend).expect("test terminal");
             terminal
-                .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+                .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
                 .unwrap_or_else(|e| {
                     panic!("wide-glyph strip draw failed at width {width} focused={focused}: {e}");
                 });
@@ -499,7 +499,7 @@ fn swarm_strip_paragraph_never_writes_outside_target_area() {
         strip_member("s2", "reviewer-with-a-long-name", "completed"),
     ];
     let gallery_lines =
-        crate::alphacode_tui::tui::info_widget::swarm_gallery::render_swarm_strip_lines(
+        crate::megacode_tui::tui::info_widget::swarm_gallery::render_swarm_strip_lines(
             &members, 0, true, "ctrl+t", 3, 80, 16,
         );
     assert!(!gallery_lines.is_empty(), "expected focused strip lines");
@@ -559,13 +559,13 @@ fn notification_full_draw_survives_overwide_swarm_plan_notice() {
         let backend = TestBackend::new(width, height);
         let mut terminal = Terminal::new(backend).expect("test terminal");
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
             .unwrap_or_else(|e| {
                 panic!("over-wide notification draw failed at {width}x{height}: {e}");
             });
 
         let status_area =
-            crate::alphacode_tui::tui::ui::last_status_area().expect("status area recorded");
+            crate::megacode_tui::tui::ui::last_status_area().expect("status area recorded");
         let rows = buffer_rows(&terminal);
         let notification_row = &rows[(status_area.y + 1) as usize];
         assert!(
@@ -587,28 +587,28 @@ fn notification_full_draw_survives_overwide_swarm_plan_notice() {
 #[test]
 fn swarm_strip_stands_down_through_dock_blinks() {
     let _lock = viewport_snapshot_test_lock();
-    use crate::alphacode_tui::tui::info_widget::{
+    use crate::megacode_tui::tui::info_widget::{
         WidgetKind, calculate_placements, swarm_strip_stands_down_for_dock,
     };
-    crate::alphacode_tui::tui::info_widget::reset_widget_state_for_tests();
+    crate::megacode_tui::tui::info_widget::reset_widget_state_for_tests();
 
     let mut coordinator = strip_member("s0", "researcher", "running");
     coordinator.role = Some("coordinator".to_string());
-    let data = crate::alphacode_tui::tui::info_widget::InfoWidgetData {
-        swarm_info: Some(crate::alphacode_tui::tui::info_widget::SwarmInfo {
+    let data = crate::megacode_tui::tui::info_widget::InfoWidgetData {
+        swarm_info: Some(crate::megacode_tui::tui::info_widget::SwarmInfo {
             managed_members: vec![coordinator, strip_member("s1", "reviewer", "completed")],
             ..Default::default()
         }),
         ..Default::default()
     };
     let messages_area = Rect::new(0, 0, 120, 26);
-    let wide_margins = crate::alphacode_tui::tui::info_widget::Margins {
+    let wide_margins = crate::megacode_tui::tui::info_widget::Margins {
         right_widths: vec![44; 26],
         ..Default::default()
     };
     // Zero free margin: the dock cannot render this frame (a wide line is
     // covering its slot), so it hides in place behind its anchor.
-    let covered_margins = crate::alphacode_tui::tui::info_widget::Margins {
+    let covered_margins = crate::megacode_tui::tui::info_widget::Margins {
         right_widths: vec![0; 26],
         ..Default::default()
     };
@@ -647,10 +647,10 @@ fn swarm_strip_stands_down_through_dock_blinks() {
         let backend = TestBackend::new(120, 30);
         let mut terminal = Terminal::new(backend).expect("test terminal");
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &state))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &state))
             .expect("draw with engaged dock should not panic");
         let status_area =
-            crate::alphacode_tui::tui::ui::last_status_area().expect("status area recorded");
+            crate::megacode_tui::tui::ui::last_status_area().expect("status area recorded");
         let rows = buffer_rows(&terminal);
         let above_status = rows[..status_area.y as usize]
             .iter()
@@ -668,7 +668,7 @@ fn swarm_strip_stands_down_through_dock_blinks() {
     // Re-engage (the integration draw above cleared state via its own empty
     // widget pass), then blink the dock hidden-in-place: anchor retained,
     // nothing placed. The strip must NOT pop back for the blink.
-    crate::alphacode_tui::tui::info_widget::clear_widget_placements_for_tests();
+    crate::megacode_tui::tui::info_widget::clear_widget_placements_for_tests();
     calculate_placements(messages_area, &wide_margins, &data);
     let blink = calculate_placements(messages_area, &covered_margins, &data);
     assert!(
@@ -691,7 +691,7 @@ fn swarm_strip_stands_down_through_dock_blinks() {
     );
 
     // A real teardown (widget pass skipped entirely) releases the stand-down.
-    crate::alphacode_tui::tui::info_widget::note_widget_pass_skipped();
+    crate::megacode_tui::tui::info_widget::note_widget_pass_skipped();
     assert!(
         !swarm_strip_stands_down_for_dock(),
         "strip should be free to return once the dock is genuinely gone"
@@ -705,12 +705,12 @@ fn swarm_strip_stands_down_through_dock_blinks() {
 #[test]
 fn swarm_dock_widget_full_render_writes_agent_rows_in_margin() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::info_widget::reset_widget_state_for_tests();
+    crate::megacode_tui::tui::info_widget::reset_widget_state_for_tests();
     let mut coordinator = strip_member("s0", "researcher", "running");
     coordinator.role = Some("coordinator".to_string());
     coordinator.output_tail = Some("tracing the refresh path".to_string());
-    let data = crate::alphacode_tui::tui::info_widget::InfoWidgetData {
-        swarm_info: Some(crate::alphacode_tui::tui::info_widget::SwarmInfo {
+    let data = crate::megacode_tui::tui::info_widget::InfoWidgetData {
+        swarm_info: Some(crate::megacode_tui::tui::info_widget::SwarmInfo {
             managed_members: vec![coordinator, strip_member("s1", "reviewer", "completed")],
             plan_progress: Some((3, 2, 7)),
             ..Default::default()
@@ -721,7 +721,7 @@ fn swarm_dock_widget_full_render_writes_agent_rows_in_margin() {
     let backend = TestBackend::new(120, 30);
     let mut terminal = Terminal::new(backend).expect("test terminal");
     let messages_area = Rect::new(0, 0, 120, 26);
-    let margins = crate::alphacode_tui::tui::info_widget::Margins {
+    let margins = crate::megacode_tui::tui::info_widget::Margins {
         right_widths: vec![44; 26],
         left_widths: Vec::new(),
         centered: false,
@@ -730,16 +730,16 @@ fn swarm_dock_widget_full_render_writes_agent_rows_in_margin() {
     let mut dock_rect: Option<Rect> = None;
     terminal
         .draw(|frame| {
-            let placements = crate::alphacode_tui::tui::info_widget::calculate_placements(
+            let placements = crate::megacode_tui::tui::info_widget::calculate_placements(
                 messages_area,
                 &margins,
                 &data,
             );
             dock_rect = placements
                 .iter()
-                .find(|p| p.kind == crate::alphacode_tui::tui::info_widget::WidgetKind::SwarmStatus)
+                .find(|p| p.kind == crate::megacode_tui::tui::info_widget::WidgetKind::SwarmStatus)
                 .map(|p| p.rect);
-            crate::alphacode_tui::tui::info_widget::render_all(frame, &placements, &data);
+            crate::megacode_tui::tui::info_widget::render_all(frame, &placements, &data);
         })
         .expect("dock widget render should not panic");
 
@@ -780,7 +780,7 @@ fn swarm_dock_widget_full_render_writes_agent_rows_in_margin() {
 #[test]
 fn draw_notification_clips_overwide_notice_at_area_width() {
     let _lock = viewport_snapshot_test_lock();
-    crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+    crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
     let notice: String = "Swarm plan v3 · 12/24 tasks · gate blocked · ".repeat(8);
     let state = TestState {
         status_notice: Some(notice),

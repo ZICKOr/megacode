@@ -1,8 +1,8 @@
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::session::{Session, SessionStatus};
-use crate::alphacode_app_core::storage;
-use crate::alphacode_app_core::tool::Registry;
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::session::{Session, SessionStatus};
+use crate::megacode_app_core::storage;
+use crate::megacode_app_core::tool::Registry;
 use anyhow::{Context, Result};
 use chrono::{Duration as ChronoDuration, Utc};
 use serde_json::{Value, json};
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use crate::alphacode_overnight_core::{
+pub use crate::megacode_overnight_core::{
     GitSnapshot, OVERNIGHT_VERSION, OvernightCommand, OvernightDuration, OvernightEvent,
     OvernightManifest, OvernightPreflight, OvernightProgressCard, OvernightRunStatus,
     OvernightTaskCard, OvernightTaskCardAfter, OvernightTaskCardBefore, OvernightTaskCardSummary,
@@ -747,7 +747,7 @@ pub fn gather_git_snapshot(working_dir: Option<&Path>) -> GitSnapshot {
 }
 
 fn run_git(dir: &Path, args: &[&str]) -> std::result::Result<String, String> {
-    let output = crate::alphacode_base::platform::helper_command("git")
+    let output = crate::megacode_base::platform::helper_command("git")
         .args(args)
         .current_dir(dir)
         .output()
@@ -760,7 +760,7 @@ fn run_git(dir: &Path, args: &[&str]) -> std::result::Result<String, String> {
 }
 
 pub fn overnight_root_dir() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("overnight"))
+    Ok(storage::megacode_dir()?.join("overnight"))
 }
 
 pub fn runs_dir() -> Result<PathBuf> {

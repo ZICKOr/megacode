@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-pub use crate::alphacode_task_types::{
+pub use crate::megacode_task_types::{
     TodoGoal, TodoGoalChange, TodoGoalField, TodoItem, TodoPlan, TodoPlanChange, TodoPlanField,
 };
 
@@ -398,7 +398,7 @@ pub fn spike_completed_todos(todos: &[TodoItem]) -> Vec<&TodoItem> {
 
 /// Build the synthetic auto-poke continuation prompt sent when the model
 /// stops with incomplete todos. Kept here so every producer (TUI auto-poke,
-/// `alphacode run` auto-poke) and the transcript renderer agree on the exact text.
+/// `megacode run` auto-poke) and the transcript renderer agree on the exact text.
 pub fn build_auto_poke_message(incomplete_count: usize) -> String {
     format!(
         "You have {} incomplete todo{}. Continue working, or update the todo tool.",
@@ -820,7 +820,7 @@ pub(crate) fn validate_session_id(session_id: &str) -> Result<()> {
 
 fn session_json_path(session_id: &str, suffix: &str) -> Result<PathBuf> {
     validate_session_id(session_id)?;
-    let base = storage::alphacode_dir()?;
+    let base = storage::megacode_dir()?;
     let directory = base.join("todos");
     match std::fs::symlink_metadata(&directory) {
         Ok(metadata) => {
@@ -1137,7 +1137,7 @@ pub fn clear_session_todos_checked(session_id: &str) -> Result<()> {
 /// surfaced rather than silently ignored; prefer the checked API in new code.
 pub fn clear_session_todos(session_id: &str) {
     if let Err(error) = clear_session_todos_checked(session_id) {
-        eprintln!("AlphaCode: {error:#}");
+        eprintln!("MegaCode: {error:#}");
     }
 }
 
@@ -1420,9 +1420,9 @@ mod tests {
     #[test]
     fn gate_observations_round_trip_and_clear() {
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
 
         let session = "gate-observation-round-trip";
         assert!(
@@ -1445,8 +1445,8 @@ mod tests {
         clear_gate_observations(session).expect("clear again");
 
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 
@@ -1496,9 +1496,9 @@ mod tests {
     #[test]
     fn session_state_copy_clear_and_restore_round_trip() {
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
 
         let source = "lifecycle-source";
         let target = "lifecycle-target";
@@ -1538,8 +1538,8 @@ mod tests {
         assert!(!todos_exist(source).expect("todos file check after empty restore"));
 
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 
@@ -1548,9 +1548,9 @@ mod tests {
     #[test]
     fn gate_observation_log_is_capped() {
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
 
         let session = "gate-observation-cap";
         let batch: Vec<GateObservation> = (0..MAX_GATE_OBSERVATIONS + 50)
@@ -1563,8 +1563,8 @@ mod tests {
         );
 
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 
@@ -1953,9 +1953,9 @@ mod tests {
     #[test]
     fn plan_intent_fields_round_trip_through_storage() {
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
 
         let plan = TodoPlan {
             user_intention: Some("Preserve why the user requested the work".to_string()),
@@ -1974,8 +1974,8 @@ mod tests {
         assert_eq!(loaded, plan);
 
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 
@@ -2150,9 +2150,9 @@ mod tests {
     fn symlinked_todo_file_is_not_followed() {
         use std::os::unix::fs::symlink;
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
         let target = dir.path().join("protected.txt");
         std::fs::write(&target, b"protected").expect("write target");
         let link = todo_path("link-test").expect("todo path");
@@ -2162,8 +2162,8 @@ mod tests {
         assert!(save_todos("link-test", &[]).is_err());
         assert_eq!(std::fs::read(&target).unwrap(), b"protected");
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 
@@ -2188,9 +2188,9 @@ mod tests {
     #[test]
     fn concurrent_gate_observation_appends_do_not_lose_updates_in_process() {
         let _guard = crate::storage::lock_test_env();
-        let previous_home = std::env::var_os("ALPHACODE_HOME");
+        let previous_home = std::env::var_os("MEGACODE_HOME");
         let dir = tempfile::TempDir::new().expect("tempdir");
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", dir.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", dir.path());
 
         std::thread::scope(|scope| {
             for index in 0..8 {
@@ -2214,8 +2214,8 @@ mod tests {
         );
 
         match previous_home {
-            Some(value) => crate::alphacode_core::env::set_var("ALPHACODE_HOME", value),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_HOME"),
+            Some(value) => crate::megacode_core::env::set_var("MEGACODE_HOME", value),
+            None => crate::megacode_core::env::remove_var("MEGACODE_HOME"),
         }
     }
 

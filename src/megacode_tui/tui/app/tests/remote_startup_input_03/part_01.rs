@@ -286,7 +286,7 @@ fn test_typed_absolute_image_path_promotes_before_slash_routing() {
     std::fs::write(&image, b"png bytes").unwrap();
     app.set_input_for_test(image.display().to_string());
 
-    assert!(crate::alphacode_tui::tui::app::input::promote_dropped_images(&mut app));
+    assert!(crate::megacode_tui::tui::app::input::promote_dropped_images(&mut app));
     assert_eq!(app.input(), "[image 1]");
     assert_eq!(app.pending_images.len(), 1);
     assert_eq!(app.pending_images[0].0, "image/png");
@@ -300,12 +300,12 @@ fn test_incremental_terminal_drop_promotes_immediately_when_path_completes() {
     std::fs::write(&image, b"png bytes").unwrap();
 
     for ch in image.display().to_string().chars() {
-        crate::alphacode_tui::tui::app::input::handle_text_input(&mut app, &ch.to_string());
+        crate::megacode_tui::tui::app::input::handle_text_input(&mut app, &ch.to_string());
     }
     // Image-path promotion no longer runs per-keystroke; it happens on
     // Enter/submit before command/skill routing. Trigger it explicitly here
     // to assert the path-completes promotion still works.
-    crate::alphacode_tui::tui::app::input::promote_dropped_images(&mut app);
+    crate::megacode_tui::tui::app::input::promote_dropped_images(&mut app);
 
     assert_eq!(app.input(), "[image 1]");
     assert_eq!(app.pending_images.len(), 1);
@@ -416,10 +416,10 @@ fn test_multiple_pastes() {
 
 #[test]
 fn test_restore_session_adds_reload_message() {
-    use crate::alphacode_tui::session::Session;
+    use crate::megacode_tui::session::Session;
 
     let mut app = create_test_app();
-    // Session persistence resolves through the process-wide ALPHACODE_HOME.
+    // Session persistence resolves through the process-wide MEGACODE_HOME.
     // Keep the save/restore pair isolated from tests that temporarily redirect it.
     // Acquire this after app construction because the app constructor takes the
     // render-state lock; holding the environment lock first inverts test lock order.
@@ -468,10 +468,10 @@ fn test_restore_session_adds_reload_message() {
 
 #[test]
 fn test_restore_session_with_selfdev_reload_tool_result_queues_continuation() {
-    use crate::alphacode_tui::session::Session;
+    use crate::megacode_tui::session::Session;
 
     let mut app = create_test_app();
-    // Keep save/restore on the same ALPHACODE_HOME when parallel tests redirect it.
+    // Keep save/restore on the same MEGACODE_HOME when parallel tests redirect it.
     // App construction takes the render lock, so acquire the environment lock afterward.
     let _env_lock = crate::storage::lock_test_env();
 
@@ -526,7 +526,7 @@ fn test_recover_session_without_tools_preserves_debug_and_canary_flags() {
     app.session.is_debug = true;
     app.session.is_canary = true;
     app.session.testing_build = Some("self-dev".to_string());
-    app.session.working_dir = Some("/tmp/alphacode-test".to_string());
+    app.session.working_dir = Some("/tmp/megacode-test".to_string());
     let old_session_id = app.session.id.clone();
 
     app.recover_session_without_tools();
@@ -541,7 +541,7 @@ fn test_recover_session_without_tools_preserves_debug_and_canary_flags() {
     assert_eq!(app.session.testing_build.as_deref(), Some("self-dev"));
     assert_eq!(
         app.session.working_dir.as_deref(),
-        Some("/tmp/alphacode-test")
+        Some("/tmp/megacode-test")
     );
 
     let _ = std::fs::remove_file(crate::session::session_path(&app.session.id).unwrap());
@@ -648,7 +648,7 @@ fn test_background_update_ready_waits_for_turn_to_finish() {
     assert!(!app.should_quit);
 
     app.is_processing = false;
-    crate::alphacode_tui::tui::app::local::handle_tick(&mut app);
+    crate::megacode_tui::tui::app::local::handle_tick(&mut app);
 
     assert_eq!(app.reload_requested.as_deref(), Some(session_id.as_str()));
     assert!(app.should_quit);
@@ -708,7 +708,12 @@ fn test_startup_update_checking_stays_quiet_until_update_work_starts() {
         .display_messages()
         .last()
         .expect("expected update display message");
-    assert!(message.content.contains("Status: downloading v1.2.3"));
+    let current = crate::megacode_build_meta::version();
+    assert!(
+        message
+            .content
+            .contains(&format!("Status: downloading {} → v1.2.3", current))
+    );
     assert!(
         message.content.contains("50%"),
         "download card should show progress: {}",
@@ -716,7 +721,7 @@ fn test_startup_update_checking_stays_quiet_until_update_work_starts() {
     );
     assert!(message.content.contains("reload in place"));
     let notice = app.status_notice().expect("expected download notice");
-    assert!(notice.starts_with("Updating to v1.2.3..."));
+    assert!(notice.starts_with(&format!("Updating {} → v1.2.3...", current)));
     assert!(
         notice.contains("50%"),
         "notice should show progress: {notice}"
@@ -730,11 +735,15 @@ fn test_startup_update_checking_stays_quiet_until_update_work_starts() {
         .display_messages()
         .last()
         .expect("expected update display message");
-    assert!(message.content.contains("Status: updated to v1.2.3"));
+    assert!(
+        message
+            .content
+            .contains(&format!("Status: updated {} → v1.2.3", current))
+    );
     assert!(message.content.contains("Restarting now."));
     assert_eq!(
         app.status_notice(),
-        Some("Updated to v1.2.3; restarting...".to_string())
+        Some(format!("Updated {} → v1.2.3; restarting...", current))
     );
 }
 
@@ -895,12 +904,12 @@ fn test_startup_update_error_replaces_checking_card() {
 fn test_selfdev_command_spawns_session_in_test_mode() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    let prev_test = std::env::var_os("ALPHACODE_TEST_SESSION");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
-    crate::alphacode_core::env::set_var("ALPHACODE_TEST_SESSION", "1");
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    let prev_test = std::env::var_os("MEGACODE_TEST_SESSION");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
+    crate::megacode_core::env::set_var("MEGACODE_TEST_SESSION", "1");
 
-    let repo = create_alphacode_repo_fixture();
+    let repo = create_megacode_repo_fixture();
     let mut app = create_test_app();
     app.session.working_dir = Some(repo.path().display().to_string());
 
@@ -915,7 +924,7 @@ fn test_selfdev_command_spawns_session_in_test_mode() {
     );
     assert_eq!(app.status_notice(), Some("Self-dev".to_string()));
 
-    let sessions_dir = crate::storage::alphacode_dir().unwrap().join("sessions");
+    let sessions_dir = crate::storage::megacode_dir().unwrap().join("sessions");
     let entries: Vec<_> = std::fs::read_dir(&sessions_dir)
         .expect("sessions dir")
         .flatten()
@@ -926,24 +935,24 @@ fn test_selfdev_command_spawns_session_in_test_mode() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
     if let Some(prev_test) = prev_test {
-        crate::alphacode_core::env::set_var("ALPHACODE_TEST_SESSION", prev_test);
+        crate::megacode_core::env::set_var("MEGACODE_TEST_SESSION", prev_test);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_TEST_SESSION");
+        crate::megacode_core::env::remove_var("MEGACODE_TEST_SESSION");
     }
 }
 
 #[test]
 fn test_save_and_restore_reload_state_preserves_queued_messages() {
-    // Reload state is written to and read back from disk under `ALPHACODE_HOME`,
+    // Reload state is written to and read back from disk under `MEGACODE_HOME`,
     // so save-then-restore has to be atomic against tests that scope their own
     // home; otherwise the save and the restore land in different directories and
     // the restored app comes back empty.
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-reload-{}", std::process::id());
 
@@ -971,7 +980,7 @@ fn test_save_and_restore_reload_state_preserves_queued_messages() {
 
 #[test]
 fn test_new_for_remote_restored_queued_messages_stay_queued_until_remote_idle() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-remote-queued-restore-{}", std::process::id());
 
@@ -995,7 +1004,7 @@ fn test_new_for_remote_restored_queued_messages_stay_queued_until_remote_idle() 
 
 #[test]
 fn test_save_and_restore_startup_submission_preserves_pending_images() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_startup_prompt";
         App::save_startup_submission_for_session(
             session_id,
@@ -1015,7 +1024,7 @@ fn test_save_and_restore_startup_submission_preserves_pending_images() {
 
 #[test]
 fn test_save_and_restore_reload_state_preserves_interleave_and_pending_retry() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-reload-pending-{}", std::process::id());
 
@@ -1073,7 +1082,7 @@ fn test_save_and_restore_reload_state_preserves_interleave_and_pending_retry() {
 
 #[test]
 fn test_save_and_restore_reload_state_promotes_inflight_prompt_to_startup_submission() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-reload-inflight-prompt-{}", std::process::id());
 
@@ -1107,7 +1116,7 @@ fn test_save_and_restore_reload_state_promotes_inflight_prompt_to_startup_submis
 
 #[test]
 fn test_save_and_restore_reload_state_preserves_observe_mode() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-reload-observe-{}", std::process::id());
 
@@ -1129,7 +1138,7 @@ fn test_save_and_restore_reload_state_preserves_observe_mode() {
 
 #[test]
 fn test_save_and_restore_reload_state_preserves_split_view_mode() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-reload-splitview-{}", std::process::id());
 
@@ -1144,7 +1153,7 @@ fn test_save_and_restore_reload_state_preserves_split_view_mode() {
 
 #[test]
 fn test_new_for_remote_restores_observe_mode_from_reload_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-remote-observe-{}", std::process::id());
 
@@ -1166,7 +1175,7 @@ fn test_new_for_remote_restores_observe_mode_from_reload_state() {
 
 #[test]
 fn test_new_for_remote_restores_split_view_from_reload_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = "test-remote-splitview";
 
@@ -1186,10 +1195,10 @@ fn test_new_for_remote_restores_split_view_from_reload_state() {
 
 #[test]
 fn test_restore_reload_state_supports_legacy_input_format() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = format!("test-reload-legacy-{}", std::process::id());
-        let alphacode_dir = crate::storage::alphacode_dir().unwrap();
-        let path = alphacode_dir.join(format!("client-input-{}", session_id));
+        let megacode_dir = crate::storage::megacode_dir().unwrap();
+        let path = megacode_dir.join(format!("client-input-{}", session_id));
         std::fs::write(&path, "2\nhello").unwrap();
 
         let restored =
@@ -1202,7 +1211,7 @@ fn test_restore_reload_state_supports_legacy_input_format() {
 
 #[test]
 fn test_new_for_remote_requeues_restored_pending_soft_interrupts() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = "test-remote-restore";
 
@@ -1224,7 +1233,7 @@ fn test_new_for_remote_requeues_restored_pending_soft_interrupts() {
 
 #[test]
 fn test_new_for_remote_restored_interleave_triggers_dispatch_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = "test-remote-interleave-dispatch";
 
@@ -1240,7 +1249,7 @@ fn test_new_for_remote_restored_interleave_triggers_dispatch_state() {
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         rt.block_on(remote::process_remote_followups(&mut restored, &mut remote));
         assert_eq!(restored.queued_messages(), &["interrupt after reload"]);
         assert!(!restored.is_processing);

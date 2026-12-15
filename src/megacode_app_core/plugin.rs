@@ -1,6 +1,6 @@
-//! Plugin management for alphacode.
+//! Plugin management for megacode.
 //!
-//! Plugins are directories under `~/.alphacode/plugins/` that follow a
+//! Plugins are directories under `~/.megacode/plugins/` that follow a
 //! standard manifest format (`plugin.json`) and can provide skills,
 //! tools, or other extensions. The plugin system reuses the existing
 //! skill loading infrastructure so plugin skills are automatically
@@ -9,7 +9,7 @@
 //! ## Directory Layout
 //!
 //! ```text
-//! ~/.alphacode/plugins/
+//! ~/.megacode/plugins/
 //!   my-plugin/
 //!     plugin.json          # manifest
 //!     skills/
@@ -51,7 +51,7 @@ pub struct PluginManifest {
     #[serde(default)]
     pub homepage: String,
 
-    /// Minimum alphacode version required (semver range).
+    /// Minimum megacode version required (semver range).
     #[serde(default)]
     pub min_version: String,
 
@@ -93,10 +93,10 @@ pub struct InstallResult {
     pub skills_added: Vec<String>,
 }
 
-/// Get the plugins directory (`~/.alphacode/plugins/`).
+/// Get the plugins directory (`~/.megacode/plugins/`).
 pub fn plugins_dir() -> Result<PathBuf> {
-    let alphacode_dir = crate::storage::alphacode_dir()?;
-    let plugins = alphacode_dir.join("plugins");
+    let megacode_dir = crate::storage::megacode_dir()?;
+    let plugins = megacode_dir.join("plugins");
     fs::create_dir_all(&plugins)
         .with_context(|| format!("Failed to create plugins directory: {}", plugins.display()))?;
     Ok(plugins)
@@ -441,7 +441,7 @@ pub fn remove_plugin(name: &str) -> Result<PluginInfo> {
 /// Format plugin list for display.
 pub fn format_plugin_list(plugins: &[PluginInfo]) -> String {
     if plugins.is_empty() {
-        return "No plugins installed.\n\nInstall plugins with:\n  alphacode plugin install <path>\n  alphacode plugin install --git <url>".to_string();
+        return "No plugins installed.\n\nInstall plugins with:\n  megacode plugin install <path>\n  megacode plugin install --git <url>".to_string();
     }
 
     let mut output = format!("Installed plugins ({}):\n\n", plugins.len());

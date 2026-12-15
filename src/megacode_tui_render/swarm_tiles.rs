@@ -18,7 +18,7 @@
 use ratatui::prelude::*;
 use unicode_width::UnicodeWidthStr;
 
-use crate::alphacode_tui_render::memory_tiles::split_by_display_width;
+use crate::megacode_tui_render::memory_tiles::split_by_display_width;
 
 /// One agent's viewport to render in the gallery.
 #[derive(Clone, Debug)]

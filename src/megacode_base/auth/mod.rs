@@ -43,10 +43,10 @@ use std::path::Path;
 use std::sync::{Mutex, RwLock};
 use std::time::Instant;
 
-/// Cached auth status plus the `ALPHACODE_HOME` it was computed under.
+/// Cached auth status plus the `MEGACODE_HOME` it was computed under.
 ///
-/// Auth probes read credential files relative to `ALPHACODE_HOME`. Tests swap
-/// `ALPHACODE_HOME` to per-test temp dirs, and a status computed under one home
+/// Auth probes read credential files relative to `MEGACODE_HOME`. Tests swap
+/// `MEGACODE_HOME` to per-test temp dirs, and a status computed under one home
 /// must never be served for another (issue #361: parallel provider tests
 /// intermittently observed another test's auth snapshot through this global
 /// cache). In production the home never changes, so the key check is free.
@@ -58,7 +58,7 @@ static AUTH_STATUS_FAST_CACHE: std::sync::LazyLock<RwLock<Option<CachedAuthStatu
     std::sync::LazyLock::new(|| RwLock::new(None));
 
 fn auth_cache_home_key() -> Option<std::ffi::OsString> {
-    std::env::var_os("ALPHACODE_HOME")
+    std::env::var_os("MEGACODE_HOME")
 }
 
 /// Full auth probe cache: 120s is long enough to avoid repeated file I/O
@@ -97,7 +97,7 @@ static AUTH_REFRESH_IN_FLIGHT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 /// Per-process cache for command existence lookups.
-/// CLI tools don't get installed/uninstalled while alphacode is running, so caching
+/// CLI tools don't get installed/uninstalled while megacode is running, so caching
 /// indefinitely per process is correct and avoids repeated PATH scans.
 static COMMAND_EXISTS_CACHE: std::sync::LazyLock<Mutex<HashMap<String, bool>>> =
     std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -112,7 +112,7 @@ pub fn browser_suppressed(cli_no_browser: bool) -> bool {
     suppress_browser(
         cli_no_browser,
         env_truthy("NO_BROWSER"),
-        env_truthy("ALPHACODE_NO_BROWSER"),
+        env_truthy("MEGACODE_NO_BROWSER"),
         running_in_test_harness(),
         interactive_stdin(),
     )
@@ -129,29 +129,29 @@ pub fn browser_suppressed(cli_no_browser: bool) -> bool {
 fn suppress_browser(
     cli_no_browser: bool,
     no_browser_env: bool,
-    alphacode_no_browser_env: bool,
+    megacode_no_browser_env: bool,
     in_test_harness: bool,
     interactive_stdin: bool,
 ) -> bool {
     cli_no_browser
         || no_browser_env
-        || alphacode_no_browser_env
+        || megacode_no_browser_env
         || in_test_harness
         || !interactive_stdin
 }
 
 /// True when the GUI desktop host launched this login process over a managed
-/// bidirectional pipe (`ALPHACODE_GUI_BROWSER_LOGIN=1`).
+/// bidirectional pipe (`MEGACODE_GUI_BROWSER_LOGIN=1`).
 pub fn gui_browser_login_active() -> bool {
-    std::env::var("ALPHACODE_GUI_BROWSER_LOGIN").is_ok_and(|value| value.trim() == "1")
+    std::env::var("MEGACODE_GUI_BROWSER_LOGIN").is_ok_and(|value| value.trim() == "1")
 }
 
 /// True when a human is attached to this process's stdin (either a terminal or
 /// the GUI desktop host's bidirectional sign-in pipe).
 ///
 /// The TUI runs in the attached terminal, so `/login` keeps its browser-open
-/// behavior. An `alphacode login …` spawned by an agent tool or a script has
-/// redirected stdin without `ALPHACODE_GUI_BROWSER_LOGIN=1` and is refused here —
+/// behavior. An `megacode login …` spawned by an agent tool or a script has
+/// redirected stdin without `MEGACODE_GUI_BROWSER_LOGIN=1` and is refused here —
 /// browser windows must never open without an attached human behind them.
 pub fn interactive_stdin() -> bool {
     use std::io::IsTerminal;
@@ -160,17 +160,17 @@ pub fn interactive_stdin() -> bool {
 
 /// True when the current process is a Rust test binary (`cargo test` /
 /// `cargo nextest`). Test binaries always run from `target/**/deps/`, a
-/// location no installed or self-dev alphacode binary ever runs from.
+/// location no installed or self-dev megacode binary ever runs from.
 ///
 /// Used to keep tests from opening real browser windows (OAuth login pages,
 /// files) on the developer's desktop: many login/onboarding flows are
 /// exercised by TUI tests, and without this guard each test run could pop
-/// multiple browser tabs. Set `ALPHACODE_ALLOW_BROWSER_IN_TESTS=1` to opt out
+/// multiple browser tabs. Set `MEGACODE_ALLOW_BROWSER_IN_TESTS=1` to opt out
 /// (e.g. for an intentionally interactive live test).
 pub fn running_in_test_harness() -> bool {
     static IN_TEST_HARNESS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *IN_TEST_HARNESS.get_or_init(|| {
-        if env_truthy("ALPHACODE_ALLOW_BROWSER_IN_TESTS") {
+        if env_truthy("MEGACODE_ALLOW_BROWSER_IN_TESTS") {
             return false;
         }
         std::env::current_exe()
@@ -194,7 +194,7 @@ fn env_truthy(key: &str) -> bool {
 }
 
 fn auth_timing_logging_enabled() -> bool {
-    env_truthy("ALPHACODE_AUTH_TIMING")
+    env_truthy("MEGACODE_AUTH_TIMING")
 }
 
 fn openai_api_key_configured() -> bool {
@@ -220,7 +220,7 @@ fn log_auth_status_snapshot(event: &str, status: &AuthStatus) {
         event,
         "all",
         &[
-            ("alphacode", auth_state_label(status.alphacode)),
+            ("megacode", auth_state_label(status.megacode)),
             ("claude", auth_state_label(status.anthropic.state)),
             ("openai", auth_state_label(status.openai)),
             ("openrouter", auth_state_label(status.openrouter)),
@@ -240,7 +240,7 @@ fn log_auth_status_snapshot(event: &str, status: &AuthStatus) {
 fn auth_readiness_for_provider(
     provider: LoginProviderDescriptor,
     state: AuthState,
-    last_validation: Option<&crate::alphacode_base::auth::validation::ProviderValidationRecord>,
+    last_validation: Option<&crate::megacode_base::auth::validation::ProviderValidationRecord>,
 ) -> AuthReadinessLevel {
     match state {
         AuthState::NotConfigured => AuthReadinessLevel::None,
@@ -361,7 +361,7 @@ impl AuthStatus {
     /// The only blocking case is the very first call in a process with no
     /// cached snapshot at all, which matches the old behavior for frame one.
     /// Tests always take the blocking path: background refreshes racing
-    /// per-test `ALPHACODE_HOME` swaps would poison the shared cache.
+    /// per-test `MEGACODE_HOME` swaps would poison the shared cache.
     pub fn check_fast_nonblocking() -> Self {
         if running_in_test_harness() {
             return Self::check_fast();
@@ -416,7 +416,7 @@ impl AuthStatus {
     /// Returns true if at least one provider has usable credentials.
     pub fn has_any_available(&self) -> bool {
         self.anthropic.state == AuthState::Available
-            || self.alphacode == AuthState::Available
+            || self.megacode == AuthState::Available
             || self.openai == AuthState::Available
             || self.openrouter == AuthState::Available
             || self.azure == AuthState::Available
@@ -432,7 +432,7 @@ impl AuthStatus {
     /// credentials configured. This is the single best line to ask a user to
     /// share when debugging "my model picker is empty / only OpenAI+Anthropic
     /// show / login silently failed" reports: it records, per provider, whether
-    /// alphacode believes credentials are available/expired/missing without leaking
+    /// megacode believes credentials are available/expired/missing without leaking
     /// any token or key material.
     ///
     /// `surface` describes where the snapshot was taken from (for example
@@ -444,7 +444,7 @@ impl AuthStatus {
             vec![
                 ("surface", surface.to_string()),
                 ("any_available", self.has_any_available().to_string()),
-                ("alphacode", self.alphacode.label().to_string()),
+                ("megacode", self.megacode.label().to_string()),
                 ("anthropic", self.anthropic.state.label().to_string()),
                 ("anthropic_oauth", self.anthropic.has_oauth.to_string()),
                 ("anthropic_api", self.anthropic.has_api_key.to_string()),
@@ -466,12 +466,12 @@ impl AuthStatus {
     }
 
     pub fn has_any_untrusted_external_auth() -> bool {
-        crate::alphacode_base::auth::codex::has_unconsented_legacy_credentials()
-            || crate::alphacode_base::auth::claude::has_unconsented_external_auth().is_some()
-            || crate::alphacode_base::auth::external::has_any_unconsented_external_auth()
-            || crate::alphacode_base::auth::gemini::has_unconsented_cli_auth()
-            || crate::alphacode_base::auth::copilot::has_unconsented_external_auth().is_some()
-            || crate::alphacode_base::auth::cursor::has_unconsented_external_auth().is_some()
+        crate::megacode_base::auth::codex::has_unconsented_legacy_credentials()
+            || crate::megacode_base::auth::claude::has_unconsented_external_auth().is_some()
+            || crate::megacode_base::auth::external::has_any_unconsented_external_auth()
+            || crate::megacode_base::auth::gemini::has_unconsented_cli_auth()
+            || crate::megacode_base::auth::copilot::has_unconsented_external_auth().is_some()
+            || crate::megacode_base::auth::cursor::has_unconsented_external_auth().is_some()
     }
 
     pub fn state_for_key(&self, key: LoginProviderAuthStateKey) -> AuthState {
@@ -483,7 +483,7 @@ impl AuthStatus {
                     AuthState::NotConfigured
                 }
             }
-            LoginProviderAuthStateKey::Alphacode => self.alphacode,
+            LoginProviderAuthStateKey::Megacode => self.megacode,
             LoginProviderAuthStateKey::Anthropic => self.anthropic.state,
             LoginProviderAuthStateKey::OpenAi => self.openai,
             LoginProviderAuthStateKey::Azure => self.azure,
@@ -517,7 +517,7 @@ impl AuthStatus {
     /// Invalidate all auth-derived state after credentials actually change.
     pub fn invalidate_cache() {
         Self::invalidate_cached_status();
-        crate::alphacode_base::auth::copilot::invalidate_github_token_cache();
+        crate::megacode_base::auth::copilot::invalidate_github_token_cache();
         crate::provider::pricing::invalidate_auth_pricing_memos();
         crate::memory_rerank::clear_failure_backoff();
         crate::logging::auth_event("auth_status_cache_invalidated", "all", &[]);
@@ -555,8 +555,8 @@ fn build_auth_status_uncached(mode: AuthProbeMode) -> (AuthStatus, Vec<(&'static
     let mut status = AuthStatus::default();
     let mut timings = Vec::new();
 
-    record_auth_probe_step(&mut timings, "alphacode", || {
-        probe_alphacode_status(&mut status)
+    record_auth_probe_step(&mut timings, "megacode", || {
+        probe_megacode_status(&mut status)
     });
     record_auth_probe_step(&mut timings, "anthropic", || {
         probe_anthropic_status(&mut status)
@@ -592,7 +592,7 @@ fn build_auth_status_uncached(mode: AuthProbeMode) -> (AuthStatus, Vec<(&'static
     record_auth_probe_step(&mut timings, "google", || probe_google_status(&mut status));
 
     record_auth_probe_step(&mut timings, "muse", || {
-        if crate::alphacode_muse::login::has_stored_session() {
+        if crate::megacode_muse::login::has_stored_session() {
             status.muse = AuthState::Available;
         }
     });
@@ -623,9 +623,9 @@ fn token_state(result: anyhow::Result<bool>) -> AuthState {
     }
 }
 
-fn probe_alphacode_status(status: &mut AuthStatus) {
+fn probe_megacode_status(status: &mut AuthStatus) {
     if crate::subscription_catalog::has_credentials() {
-        status.alphacode = AuthState::Available;
+        status.megacode = AuthState::Available;
     }
 }
 
@@ -661,9 +661,9 @@ fn probe_openrouter_status(status: &mut AuthStatus) {
 }
 
 fn probe_azure_status(status: &mut AuthStatus) {
-    status.azure_has_api_key = crate::alphacode_base::auth::azure::has_api_key();
-    status.azure_uses_entra = crate::alphacode_base::auth::azure::uses_entra_id();
-    if crate::alphacode_base::auth::azure::has_configuration() {
+    status.azure_has_api_key = crate::megacode_base::auth::azure::has_api_key();
+    status.azure_uses_entra = crate::megacode_base::auth::azure::uses_entra_id();
+    if crate::megacode_base::auth::azure::has_configuration() {
         status.azure = AuthState::Available;
     }
 }
@@ -772,21 +772,21 @@ pub fn logout_login_provider(
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let message = match provider.target {
-        LoginProviderTarget::Alphacode => {
+        LoginProviderTarget::Megacode => {
             crate::subscription_catalog::clear_account_credentials()?;
             for env_key in [
-                crate::subscription_catalog::ALPHACODE_API_BASE_ENV,
-                crate::subscription_catalog::ALPHACODE_ACCOUNT_ID_ENV,
-                crate::subscription_catalog::ALPHACODE_ACCOUNT_EMAIL_ENV,
-                crate::subscription_catalog::ALPHACODE_TIER_ENV,
+                crate::subscription_catalog::MEGACODE_API_BASE_ENV,
+                crate::subscription_catalog::MEGACODE_ACCOUNT_ID_ENV,
+                crate::subscription_catalog::MEGACODE_ACCOUNT_EMAIL_ENV,
+                crate::subscription_catalog::MEGACODE_TIER_ENV,
             ] {
                 let _ = save_env_value_to_env_file(
                     env_key,
-                    crate::subscription_catalog::ALPHACODE_ENV_FILE,
+                    crate::subscription_catalog::MEGACODE_ENV_FILE,
                     None,
                 );
             }
-            "Logged out of AlphaCode.".to_string()
+            "Logged out of MegaCode.".to_string()
         }
         LoginProviderTarget::Claude => {
             if let Some(label) = target_label {
@@ -803,7 +803,7 @@ pub fn logout_login_provider(
         }
         LoginProviderTarget::AgentRouterAnthropic => {
             save_env_value_to_env_file("AGENTROUTER_API_KEY", "agentrouter.env", None)?;
-            crate::alphacode_core::env::remove_var("ANTHROPIC_BASE_URL");
+            crate::megacode_core::env::remove_var("ANTHROPIC_BASE_URL");
             "Logged out of AgentRouter (Anthropic) API key.".to_string()
         }
         LoginProviderTarget::OpenAi => {
@@ -857,7 +857,7 @@ pub fn logout_login_provider(
         LoginProviderTarget::Antigravity => {
             antigravity::clear_tokens()?;
             if antigravity::has_cached_auth() {
-                "Cleared AlphaCode's Antigravity token. An external Antigravity desktop session is still active on this machine.".to_string()
+                "Cleared MegaCode's Antigravity token. An external Antigravity desktop session is still active on this machine.".to_string()
             } else {
                 "Logged out of Antigravity.".to_string()
             }
@@ -875,7 +875,7 @@ pub fn logout_login_provider(
             "Logged out of GitHub Copilot.".to_string()
         }
         LoginProviderTarget::Muse => {
-            crate::alphacode_muse::auth::clear()?;
+            crate::megacode_muse::auth::clear()?;
             "Removed the local Muse.ai session.".to_string()
         }
         LoginProviderTarget::AutoImport => "Auto-import is not a sign-in session.".to_string(),

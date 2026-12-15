@@ -2,7 +2,7 @@ use super::*;
 
 impl App {
     pub(in crate::megacode_tui::tui::app) fn build_debug_snapshot(&self) -> DebugSnapshot {
-        let frame = crate::alphacode_tui::tui::visual_debug::latest_frame();
+        let frame = crate::megacode_tui::tui::visual_debug::latest_frame();
         let recent_messages = self
             .display_messages
             .iter()
@@ -33,7 +33,7 @@ impl App {
                 "diagram_pane_enabled": self.diagram_pane_enabled,
                 "diagram_pane_position": format!("{:?}", self.diagram_pane_position),
                 "diagram_zoom": self.diagram_zoom,
-                "version": crate::alphacode_build_meta::version(),
+                "version": crate::megacode_build_meta::version(),
             }),
             frame,
             recent_messages,
@@ -238,9 +238,9 @@ impl App {
 
     pub(in crate::megacode_tui::tui::app) fn handle_test_script(
         &mut self,
-        script: crate::alphacode_tui::tui::test_harness::TestScript,
+        script: crate::megacode_tui::tui::test_harness::TestScript,
     ) -> String {
-        use crate::alphacode_tui::tui::test_harness::TestStep;
+        use crate::megacode_tui::tui::test_harness::TestStep;
 
         let mut results = Vec::new();
         for step in &script.steps {

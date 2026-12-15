@@ -9,7 +9,7 @@
  * break typing.
  */
 
-export const DRAFT_STORAGE_KEY = 'alphacode:composer-drafts:v1';
+export const DRAFT_STORAGE_KEY = 'megacode:composer-drafts:v1';
 export const MAX_DRAFTS = 50;
 
 export interface DraftStorage {

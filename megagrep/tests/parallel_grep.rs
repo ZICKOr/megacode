@@ -5,9 +5,9 @@
 //! the parallel pass returns the same files, in the same order, with the same
 //! matches and the same counters as the serial implementation it replaced.
 
-use alphagrep::cli::GrepArgs;
-use alphagrep::fsutil::{self, SearchScope};
-use alphagrep::search::{GrepFile, GrepMatch, GrepResult, run_grep};
+use megagrep::cli::GrepArgs;
+use megagrep::fsutil::{self, SearchScope};
+use megagrep::search::{GrepFile, GrepMatch, GrepResult, run_grep};
 use regex::Regex;
 use std::fs;
 use std::path::Path;
@@ -59,7 +59,7 @@ fn serial_grep(root: &Path, args: &GrepArgs) -> GrepResult {
                 matches.push(GrepMatch {
                     line: index + 1,
                     column: found.start() + 1,
-                    text: alphagrep::search::clip_line(line),
+                    text: megagrep::search::clip_line(line),
                 });
             } else {
                 omitted += 1;

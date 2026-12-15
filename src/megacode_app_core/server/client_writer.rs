@@ -1,4 +1,4 @@
-use crate::alphacode_app_core::protocol::{ServerEvent, encode_event};
+use crate::megacode_app_core::protocol::{ServerEvent, encode_event};
 use anyhow::Result;
 use std::sync::Arc;
 use tokio::io::AsyncWriteExt;

@@ -308,7 +308,7 @@ pub(super) fn input_cursor_location(
         line -= 1;
     }
     let segment = &segments[line];
-    let local = crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(
+    let local = crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(
         &segment.text,
         cursor_pos.saturating_sub(segment.start_byte),
     );
@@ -367,10 +367,10 @@ pub(super) fn grapheme_offset_for_clicked_column(
 }
 
 pub(super) fn rendered_segment_display_width(segment: &WrappedInputSegment) -> usize {
-    if !crate::alphacode_render_core::contains_rtl(&segment.text) {
+    if !crate::megacode_render_core::contains_rtl(&segment.text) {
         return segment.display_width;
     }
-    let rendered = crate::alphacode_render_core::prepare_rtl_text(&segment.text);
+    let rendered = crate::megacode_render_core::prepare_rtl_text(&segment.text);
     rendered
         .as_ref()
         .graphemes(true)
@@ -382,14 +382,14 @@ pub(super) fn rendered_input_cursor_col(segment: &WrappedInputSegment, cursor_po
     let local_byte = cursor_pos
         .saturating_sub(segment.start_byte)
         .min(segment.text.len());
-    if !crate::alphacode_render_core::contains_rtl(&segment.text) {
-        let local_grapheme = crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(
+    if !crate::megacode_render_core::contains_rtl(&segment.text) {
+        let local_grapheme = crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(
             &segment.text,
             local_byte,
         );
         return cursor_col_for_segment(segment, segment.start_grapheme + local_grapheme);
     }
-    crate::alphacode_render_core::bidi::visual_cursor_col_for_text(&segment.text, local_byte)
+    crate::megacode_render_core::bidi::visual_cursor_col_for_text(&segment.text, local_byte)
 }
 
 pub(super) fn rendered_input_selection_cols(
@@ -407,12 +407,9 @@ pub(super) fn rendered_input_selection_cols(
         return None;
     }
     let row_start = segment.start_grapheme
-        + crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(
-            &segment.text,
-            local_start,
-        );
+        + crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(&segment.text, local_start);
     let row_end = segment.start_grapheme
-        + crate::alphacode_tui::tui::core::byte_offset_to_grapheme_index(&segment.text, local_end);
+        + crate::megacode_tui::tui::core::byte_offset_to_grapheme_index(&segment.text, local_end);
     if row_start >= row_end {
         return None;
     }
@@ -426,17 +423,17 @@ pub(crate) fn byte_offset_for_rendered_col(
     segment: &WrappedInputSegment,
     target_col: usize,
 ) -> usize {
-    if !crate::alphacode_render_core::contains_rtl(&segment.text) {
+    if !crate::megacode_render_core::contains_rtl(&segment.text) {
         let grapheme_offset =
             grapheme_offset_for_clicked_column(&segment.text, target_col, segment.display_width);
         return segment.start_byte
-            + crate::alphacode_tui::tui::core::grapheme_index_to_byte_offset(
+            + crate::megacode_tui::tui::core::grapheme_index_to_byte_offset(
                 &segment.text,
                 grapheme_offset,
             );
     }
     segment.start_byte
-        + crate::alphacode_render_core::bidi::byte_offset_for_visual_col_in_text(
+        + crate::megacode_render_core::bidi::byte_offset_for_visual_col_in_text(
             &segment.text,
             target_col,
         )
@@ -592,8 +589,8 @@ pub(super) fn input_segment_line(
     // Arabic/RTL shaping so visual order matches logical order.
     let text = || {
         let tabbed = segment.text.replace('\t', "⇥");
-        if crate::alphacode_render_core::contains_rtl(&tabbed) {
-            crate::alphacode_render_core::prepare_rtl_text(&tabbed).into_owned()
+        if crate::megacode_render_core::contains_rtl(&tabbed) {
+            crate::megacode_render_core::prepare_rtl_text(&tabbed).into_owned()
         } else {
             tabbed
         }

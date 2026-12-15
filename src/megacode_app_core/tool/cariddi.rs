@@ -285,10 +285,10 @@ impl Tool for CariddiTool {
                 if stdout.is_empty() {
                     "no output (binary exited non-zero with empty stderr)".to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("cariddi exited with error: {detail}"));
         }
@@ -474,7 +474,7 @@ fn build_args(params: &CariddiInput) -> Result<Vec<String>> {
         params
             .user_agent
             .as_deref()
-            .unwrap_or(crate::alphacode_provider_core::ALPHACODE_USER_AGENT)
+            .unwrap_or(crate::megacode_provider_core::MEGACODE_USER_AGENT)
             .to_string(),
     );
     if let Some(ref proxy) = params.proxy {

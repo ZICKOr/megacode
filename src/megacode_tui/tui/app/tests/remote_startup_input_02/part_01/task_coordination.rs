@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn auto_poke_starts_enabled_by_default() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let app = create_test_app();
         assert!(
             app.auto_poke_incomplete_todos,

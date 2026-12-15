@@ -173,7 +173,7 @@ impl Tool for HttpxTool {
                  either make sure it precedes the Python one on PATH (`where httpx` on \
                  Windows, `which -a httpx` elsewhere) or point GOBIN at the directory \
                  holding it.",
-                crate::alphacode_app_core::bugbounty_install::go_bin_dir()
+                crate::megacode_app_core::bugbounty_install::go_bin_dir()
                     .map(|d| d.display().to_string())
                     .unwrap_or_else(|| "the Go bin directory".to_string())
             ));
@@ -187,10 +187,10 @@ impl Tool for HttpxTool {
                      ProjectDiscovery's httpx)"
                         .to_string()
                 } else {
-                    crate::alphacode_core::util::truncate_str(&stdout, 500).to_string()
+                    crate::megacode_core::util::truncate_str(&stdout, 500).to_string()
                 }
             } else {
-                crate::alphacode_core::util::truncate_str(&stderr, 500).to_string()
+                crate::megacode_core::util::truncate_str(&stderr, 500).to_string()
             };
             return Err(anyhow::anyhow!("httpx exited with error: {detail}"));
         }
@@ -281,7 +281,7 @@ fn build_args(params: &HttpxInput) -> Result<Vec<String>> {
     args.push("-H".to_string());
     args.push(format!(
         "User-Agent: {}",
-        crate::alphacode_provider_core::ALPHACODE_USER_AGENT
+        crate::megacode_provider_core::MEGACODE_USER_AGENT
     ));
 
     if let Some(ref list) = params.list {

@@ -1,14 +1,14 @@
 use super::{MigrationContext, binary_name};
-use crate::alphacode_storage as storage;
+use crate::megacode_storage as storage;
 use anyhow::Result;
 use std::path::PathBuf;
 
 /// Get path to builds directory
 pub fn builds_dir() -> Result<PathBuf> {
     let dir = resolve_builds_dir(
-        std::env::var_os("ALPHACODE_HOME").map(PathBuf::from),
+        std::env::var_os("MEGACODE_HOME").map(PathBuf::from),
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from),
-        storage::alphacode_dir()?,
+        storage::megacode_dir()?,
         cfg!(windows),
     );
     storage::ensure_dir(&dir)?;
@@ -16,23 +16,23 @@ pub fn builds_dir() -> Result<PathBuf> {
 }
 
 fn resolve_builds_dir(
-    alphacode_home: Option<PathBuf>,
+    megacode_home: Option<PathBuf>,
     local_app_data: Option<PathBuf>,
-    default_alphacode_dir: PathBuf,
+    default_megacode_dir: PathBuf,
     is_windows: bool,
 ) -> PathBuf {
-    if let Some(alphacode_home) = alphacode_home {
-        return alphacode_home.join("builds");
+    if let Some(megacode_home) = megacode_home {
+        return megacode_home.join("builds");
     }
 
     if is_windows && let Some(local_app_data) = local_app_data {
         // Keep runtime channel discovery aligned with scripts/install.ps1 and
-        // the supported Windows layout under %LOCALAPPDATA%\alphacode\builds.
-        // Durable user state and logs still live under ~/.alphacode.
-        return local_app_data.join("alphacode").join("builds");
+        // the supported Windows layout under %LOCALAPPDATA%\megacode\builds.
+        // Durable user state and logs still live under ~/.megacode.
+        return local_app_data.join("megacode").join("builds");
     }
 
-    default_alphacode_dir.join("builds")
+    default_megacode_dir.join("builds")
 }
 
 /// Get path to build manifest
@@ -165,12 +165,12 @@ pub fn read_shared_server_version() -> Result<Option<String>> {
 
 /// Get path to build log file
 pub fn build_log_path() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("build.log"))
+    Ok(storage::megacode_dir()?.join("build.log"))
 }
 
 /// Get path to build progress file (for TUI to watch)
 pub fn build_progress_path() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("build-progress"))
+    Ok(storage::megacode_dir()?.join("build-progress"))
 }
 
 /// Write current build progress (for TUI to display)
@@ -250,34 +250,34 @@ mod tests {
         let resolved = resolve_builds_dir(
             None,
             Some(PathBuf::from("/local-app-data")),
-            PathBuf::from("/home/test/.alphacode"),
+            PathBuf::from("/home/test/.megacode"),
             true,
         );
 
-        assert_eq!(resolved, PathBuf::from("/local-app-data/alphacode/builds"));
+        assert_eq!(resolved, PathBuf::from("/local-app-data/megacode/builds"));
     }
 
     #[test]
-    fn alphacode_home_override_wins_on_windows() {
+    fn megacode_home_override_wins_on_windows() {
         let resolved = resolve_builds_dir(
-            Some(PathBuf::from("/isolated-alphacode")),
+            Some(PathBuf::from("/isolated-megacode")),
             Some(PathBuf::from("/local-app-data")),
-            PathBuf::from("/home/test/.alphacode"),
+            PathBuf::from("/home/test/.megacode"),
             true,
         );
 
-        assert_eq!(resolved, PathBuf::from("/isolated-alphacode/builds"));
+        assert_eq!(resolved, PathBuf::from("/isolated-megacode/builds"));
     }
 
     #[test]
-    fn non_windows_builds_stay_under_alphacode_home() {
+    fn non_windows_builds_stay_under_megacode_home() {
         let resolved = resolve_builds_dir(
             None,
             Some(PathBuf::from("/ignored/local-app-data")),
-            PathBuf::from("/home/test/.alphacode"),
+            PathBuf::from("/home/test/.megacode"),
             false,
         );
 
-        assert_eq!(resolved, PathBuf::from("/home/test/.alphacode/builds"));
+        assert_eq!(resolved, PathBuf::from("/home/test/.megacode/builds"));
     }
 }

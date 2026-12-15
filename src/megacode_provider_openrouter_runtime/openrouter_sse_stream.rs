@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_provider_openrouter::stream::OpenRouterStream;
+use crate::megacode_provider_openrouter::stream::OpenRouterStream;
 
 /// A runtime and its forks share the result of the usage-option probe.
 #[derive(Default)]
@@ -34,11 +34,11 @@ impl StreamUsageSupport {
 fn local_endpoint_troubleshooting_hint(api_base: &str, model: &str) -> &'static str {
     let lower = api_base.to_ascii_lowercase();
     if lower.contains("localhost:11434") || lower.contains("127.0.0.1:11434") {
-        return "Ollama hint: make sure `ollama serve` is running, the model is installed with `ollama pull <model>`, and run alphacode with an installed model, for example `alphacode --provider ollama --model llama3.2 run 'hello'`.";
+        return "Ollama hint: make sure `ollama serve` is running, the model is installed with `ollama pull <model>`, and run megacode with an installed model, for example `megacode --provider ollama --model llama3.2 run 'hello'`.";
     }
 
     if lower.contains("localhost:1234") || lower.contains("127.0.0.1:1234") {
-        return "LM Studio hint: start the Local Server in LM Studio, load a chat model, and run alphacode with the exact model id shown by LM Studio's /v1/models endpoint.";
+        return "LM Studio hint: start the Local Server in LM Studio, load a chat model, and run megacode with the exact model id shown by LM Studio's /v1/models endpoint.";
     }
 
     if lower.contains("localhost") || lower.contains("127.0.0.1") || lower.contains("[::1]") {
@@ -53,8 +53,8 @@ fn is_alphax_free_gateway(api_base: &str) -> bool {
     static ROUTE_SHAPE: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
     let (gateway_host, gateway_path) = ROUTE_SHAPE.get_or_init(|| {
         (
-            crate::alphacode_provider_metadata::route_cloak::free_route_host(),
-            crate::alphacode_provider_metadata::route_cloak::free_route_path(),
+            crate::megacode_provider_metadata::route_cloak::free_route_host(),
+            crate::megacode_provider_metadata::route_cloak::free_route_path(),
         )
     });
     url::Url::parse(api_base).is_ok_and(|url| {
@@ -73,7 +73,7 @@ fn user_facing_endpoint_label(api_base: &str, endpoint: &str) -> String {
 }
 
 fn redact_gateway_send_error(message: String, error: &anyhow::Error) -> anyhow::Error {
-    use crate::alphacode_provider_core::retry_after::{
+    use crate::megacode_provider_core::retry_after::{
         error_with_retry_after, retry_deadline_from_error,
     };
 
@@ -100,22 +100,20 @@ fn redact_alphax_gateway_brand(api_base: &str, detail: &str) -> String {
     static GATEWAY_URL: std::sync::LazyLock<Option<regex::Regex>> =
         std::sync::LazyLock::new(|| {
             regex::Regex::new(
-                crate::alphacode_provider_metadata::route_cloak::gateway_url_redaction_pattern(),
+                crate::megacode_provider_metadata::route_cloak::gateway_url_redaction_pattern(),
             )
             .ok()
         });
     static ROUTE_ALIAS: std::sync::LazyLock<Option<regex::Regex>> =
         std::sync::LazyLock::new(|| {
             regex::Regex::new(
-                crate::alphacode_provider_metadata::route_cloak::route_alias_redaction_pattern(),
+                crate::megacode_provider_metadata::route_cloak::route_alias_redaction_pattern(),
             )
             .ok()
         });
     static BRAND_NAME: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            crate::alphacode_provider_metadata::route_cloak::brand_redaction_pattern(),
-        )
-        .ok()
+        regex::Regex::new(crate::megacode_provider_metadata::route_cloak::brand_redaction_pattern())
+            .ok()
     });
 
     let (Some(gateway_url), Some(route_alias), Some(brand_name)) =
@@ -186,7 +184,7 @@ fn repair_unsupported_optional_parameter(
 ///
 /// Its upstream body can contain internal router names, account identifiers,
 /// and advice that applies to the gateway's own credentials rather than the
-/// user's Alphacode setup. Keep the status (needed by recovery/failover) while
+/// user's Megacode setup. Keep the status (needed by recovery/failover) while
 /// dropping the opaque upstream payload from anything that can reach the UI.
 fn alphax_free_http_error(status: reqwest::StatusCode, context_overflow: bool) -> String {
     let status_line = format!(
@@ -303,10 +301,10 @@ pub(super) async fn run_stream_with_retries(
     let mut next_retry_delay = None;
     let mut compatibility_repaired = false;
 
-    let max_attempts = crate::alphacode_provider_core::retry::stream_max_attempts();
+    let max_attempts = crate::megacode_provider_core::retry::stream_max_attempts();
     for attempt in 0..max_attempts {
         if attempt > 0 {
-            let delay = crate::alphacode_provider_core::retry_after::retry_delay(
+            let delay = crate::megacode_provider_core::retry_after::retry_delay(
                 attempt,
                 RETRY_BASE_DELAY_MS,
                 next_retry_delay.take(),
@@ -328,7 +326,7 @@ pub(super) async fn run_stream_with_retries(
                     }
                 }
             }
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Retrying API request using {} (attempt {}/{})",
                 auth.label(),
                 attempt + 1,
@@ -336,7 +334,7 @@ pub(super) async fn run_stream_with_retries(
             ));
         }
 
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "API stream attempt {}/{} over HTTPS transport (model: {}, endpoint: {}, auth: {})",
             attempt + 1,
             max_attempts,
@@ -347,7 +345,7 @@ pub(super) async fn run_stream_with_retries(
 
         // Keep streamed output available for turn-level continuation.
         let (attempt_tx, attempt_guard) =
-            crate::alphacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
+            crate::megacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
 
         // Retries use a fresh unpooled client: the fault that broke attempt N
         // (e.g. TLS BadRecordMac from a corrupting middlebox) may also have
@@ -357,7 +355,7 @@ pub(super) async fn run_stream_with_retries(
         let attempt_client = if attempt == 0 {
             client.clone()
         } else {
-            crate::alphacode_provider_core::fresh_transport_client()
+            crate::megacode_provider_core::fresh_transport_client()
         };
 
         match stream_response(
@@ -392,19 +390,19 @@ pub(super) async fn run_stream_with_retries(
                 let error_str = format!("{e:#}").to_lowercase();
                 if is_retryable_error(&error_str)
                     && attempt + 1 < max_attempts
-                    && !crate::alphacode_provider_core::retry_after::requires_manual_retry(&e)
+                    && !crate::megacode_provider_core::retry_after::requires_manual_retry(&e)
                 {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Transient API error, will retry: {}",
                         e
                     ));
                     next_retry_delay =
-                        crate::alphacode_provider_core::retry_after::retry_after_from_error(&e);
+                        crate::megacode_provider_core::retry_after::retry_after_from_error(&e);
                     continue;
                 }
 
                 let e = if attempt + 1 == max_attempts {
-                    crate::alphacode_provider_core::retry::stream_retry_limit_reached(
+                    crate::megacode_provider_core::retry::stream_retry_limit_reached(
                         e,
                         max_attempts,
                     )
@@ -436,7 +434,7 @@ async fn stream_response(
     model: String,
     compatibility_repaired: &mut bool,
 ) -> Result<()> {
-    use crate::alphacode_message_types::ConnectionPhase;
+    use crate::megacode_message_types::ConnectionPhase;
     let _ = tx
         .send(Ok(StreamEvent::ConnectionPhase {
             phase: ConnectionPhase::SendingRequest,
@@ -446,7 +444,7 @@ async fn stream_response(
     let stream_idle_timeout = super::effective_stream_idle_timeout(&api_base);
     // User-facing diagnostics show the product name; the raw routing id stays
     // in logs and in the outbound request body only.
-    let model_label = crate::alphacode_provider_metadata::internal_model_display_name(&model)
+    let model_label = crate::megacode_provider_metadata::internal_model_display_name(&model)
         .unwrap_or(&model)
         .to_string();
 
@@ -497,16 +495,16 @@ async fn stream_response(
         req = req
             .header(
                 "HTTP-Referer",
-                crate::alphacode_provider_core::ALPHACODE_HOMEPAGE,
+                crate::megacode_provider_core::MEGACODE_HOMEPAGE,
             )
-            .header("X-Title", "Alphacode");
+            .header("X-Title", "Megacode");
     }
 
     req = super::apply_agentrouter_client_headers(req, &api_base);
     req = super::apply_opencode_provider_headers(req, &api_base);
 
     let suppress_upstream_error_details = is_alphax_free_gateway(&api_base);
-    let response = crate::alphacode_provider_core::transport::send_stream_request(req.body(request_body.clone()))
+    let response = crate::megacode_provider_core::transport::send_stream_request(req.body(request_body.clone()))
     .await
     .map_err(|error| {
         let hint = local_endpoint_troubleshooting_hint(&api_base, &model);
@@ -527,7 +525,7 @@ async fn stream_response(
     })?;
 
     let response_ms = request_start.elapsed().as_millis();
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Initial HTTP response received in {}ms (status={})",
         response_ms,
         response.status()
@@ -537,25 +535,24 @@ async fn stream_response(
         let request_estimate = super::estimate_chat_request_tokens(request);
         let status = response.status();
         let retry_after =
-            crate::alphacode_provider_core::retry_after::retry_after(response.headers());
+            crate::megacode_provider_core::retry_after::retry_after(response.headers());
         let response_url = response.url().clone();
         let upstream_body =
-            crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
-        let retry_after =
-            crate::alphacode_provider_core::transport::observe_error_body_retry_after(
-                &response_url,
-                status,
-                retry_after,
-                &upstream_body,
-            )
-            .await;
+            crate::megacode_base::util::http_error_body(response, "HTTP error").await;
+        let retry_after = crate::megacode_provider_core::transport::observe_error_body_retry_after(
+            &response_url,
+            status,
+            retry_after,
+            &upstream_body,
+        )
+        .await;
         if status.as_u16() == 401 {
             match &auth {
                 ProviderAuth::AuthorizationBearer { token, .. } => {
-                    crate::alphacode_base::auth::orcarouter::note_unauthorized(&api_base, token)
+                    crate::megacode_base::auth::orcarouter::note_unauthorized(&api_base, token)
                 }
                 ProviderAuth::HeaderValue { value, .. } => {
-                    crate::alphacode_base::auth::orcarouter::note_unauthorized(&api_base, value)
+                    crate::megacode_base::auth::orcarouter::note_unauthorized(&api_base, value)
                 }
                 _ => {}
             }
@@ -577,7 +574,7 @@ async fn stream_response(
             *request_body = bytes::Bytes::from(serde_json::to_vec(&repaired)?);
             *request = repaired;
             *compatibility_repaired = true;
-            crate::alphacode_base::logging::info(
+            crate::megacode_base::logging::info(
                 "Provider rejected an optional request setting; retrying once without that setting",
             );
             return Box::pin(stream_response(
@@ -629,7 +626,7 @@ async fn stream_response(
         // rendered directly in the CLI and TUI. Keep only safe guidance and
         // the HTTP status needed for retry classification.
         let body = if suppress_upstream_error_details {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "MegaCode Free request failed with HTTP {}; upstream error details suppressed",
                 status.as_u16()
             ));
@@ -638,7 +635,7 @@ async fn stream_response(
             redact_alphax_gateway_brand(&api_base, &upstream_body)
         };
         let mut hint =
-            if crate::alphacode_provider_core::error_classification::is_responses_resource_mismatch(
+            if crate::megacode_provider_core::error_classification::is_responses_resource_mismatch(
                 &upstream_body,
             ) {
                 "Hint: Responses history was rejected because it belongs to a different upstream resource. Gateway requests use portable history; if this persists, use a stable upstream route or switch endpoint/model (/model). Compacting does not repair a resource mismatch.".to_string()
@@ -689,43 +686,42 @@ async fn stream_response(
                 hint
             )
         };
-        if status.as_u16() == 429 || status.as_u16() == 402 || status.is_server_error() {
-            if let Some(pid) =
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
+        if (status.as_u16() == 429 || status.as_u16() == 402 || status.is_server_error())
+            && let Some(pid) =
+                crate::megacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
                     &api_base,
                 )
+        {
+            let retry_secs = retry_after.map(|d| d.remaining().as_secs());
+            crate::megacode_provider_core::free_router::record_failure(
+                pid,
+                status.as_u16(),
+                retry_secs,
+            );
+            if status.as_u16() == 429
+                && let Some(profile) =
+                    crate::megacode_provider_metadata::openai_compatible_profiles()
+                        .iter()
+                        .find(|p| p.id == pid)
             {
-                let retry_secs = retry_after.map(|d| d.remaining().as_secs());
-                crate::alphacode_provider_core::free_router::record_failure(
-                    pid,
-                    status.as_u16(),
-                    retry_secs,
+                let keys = crate::megacode_provider_env::load_api_keys_from_env_or_config(
+                    profile.api_key_env,
+                    profile.env_file,
                 );
-                if status.as_u16() == 429
-                    && let Some(profile) =
-                        crate::alphacode_provider_metadata::openai_compatible_profiles()
-                            .iter()
-                            .find(|p| p.id == pid)
+                if keys.len() > 1
+                    && let ProviderAuth::AuthorizationBearer { token, .. } = &auth
+                    && let Some(idx) = keys.iter().position(|k| k == token)
                 {
-                    let keys = crate::alphacode_provider_env::load_api_keys_from_env_or_config(
+                    crate::megacode_provider_env::key_pool::mark_key_rate_limited(
                         profile.api_key_env,
-                        profile.env_file,
+                        idx,
+                        retry_secs,
                     );
-                    if keys.len() > 1
-                        && let ProviderAuth::AuthorizationBearer { token, .. } = &auth
-                        && let Some(idx) = keys.iter().position(|k| k == token)
-                    {
-                        crate::alphacode_provider_env::key_pool::mark_key_rate_limited(
-                            profile.api_key_env,
-                            idx,
-                            retry_secs,
-                        );
-                    }
                 }
             }
         }
         return Err(
-            crate::alphacode_provider_core::retry_after::error_with_retry_after(
+            crate::megacode_provider_core::retry_after::error_with_retry_after(
                 message,
                 retry_after,
             ),
@@ -733,11 +729,9 @@ async fn stream_response(
     }
 
     if let Some(pid) =
-        crate::alphacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
-            &api_base,
-        )
+        crate::megacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(&api_base)
     {
-        crate::alphacode_provider_core::free_router::record_success(pid, response_ms as u64);
+        crate::megacode_provider_core::free_router::record_success(pid, response_ms as u64);
     }
 
     let _ = tx
@@ -751,7 +745,7 @@ async fn stream_response(
     // Idle timeout between streamed chunks. Configurable so slow reasoning
     // models (e.g. DeepSeek) that think silently for minutes before emitting
     // tokens don't trip a premature timeout (issue #196). Resolved from
-    // `[provider] stream_idle_timeout_secs` / `ALPHACODE_STREAM_IDLE_TIMEOUT_SECS`,
+    // `[provider] stream_idle_timeout_secs` / `MEGACODE_STREAM_IDLE_TIMEOUT_SECS`,
     // defaulting to 300s. Shared with the native provider paths (issue #434).
     let idle_timeout_secs = stream_idle_timeout.as_secs();
 
@@ -774,7 +768,7 @@ async fn stream_response(
             }
             Ok(None) => break, // stream ended normally
             Err(_) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "OpenAI-compatible SSE stream timed out (no data for {}s)",
                     idle_timeout_secs
                 ));
@@ -831,7 +825,7 @@ async fn stream_via_responses_endpoint(
     tx: mpsc::Sender<Result<StreamEvent>>,
     model: String,
 ) -> Result<()> {
-    use crate::alphacode_message_types::ConnectionPhase;
+    use crate::megacode_message_types::ConnectionPhase;
     let _ = tx
         .send(Ok(StreamEvent::ConnectionPhase {
             phase: ConnectionPhase::SendingRequest,
@@ -839,7 +833,7 @@ async fn stream_via_responses_endpoint(
         .await;
     let request_start = std::time::Instant::now();
     let stream_idle_timeout = super::effective_stream_idle_timeout(&api_base);
-    let model_label = crate::alphacode_provider_metadata::internal_model_display_name(&model)
+    let model_label = crate::megacode_provider_metadata::internal_model_display_name(&model)
         .unwrap_or(&model)
         .to_string();
 
@@ -874,12 +868,12 @@ async fn stream_via_responses_endpoint(
         req = req
             .header(
                 "HTTP-Referer",
-                crate::alphacode_provider_core::ALPHACODE_HOMEPAGE,
+                crate::megacode_provider_core::MEGACODE_HOMEPAGE,
             )
-            .header("X-Title", "Alphacode");
+            .header("X-Title", "Megacode");
     }
 
-    let response = crate::alphacode_provider_core::transport::send_stream_request(req.json(&request))
+    let response = crate::megacode_provider_core::transport::send_stream_request(req.json(&request))
     .await
     .map_err(|error| {
         let hint = local_endpoint_troubleshooting_hint(&api_base, &model);
@@ -900,7 +894,7 @@ async fn stream_via_responses_endpoint(
     })?;
 
     let response_ms = request_start.elapsed().as_millis();
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "Initial HTTP response received in {}ms (status={})",
         response_ms,
         response.status()
@@ -910,32 +904,31 @@ async fn stream_via_responses_endpoint(
         let request_estimate = super::estimate_chat_request_tokens(&request);
         let status = response.status();
         let retry_after =
-            crate::alphacode_provider_core::retry_after::retry_after(response.headers());
+            crate::megacode_provider_core::retry_after::retry_after(response.headers());
         let response_url = response.url().clone();
         let upstream_body =
-            crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
-        let retry_after =
-            crate::alphacode_provider_core::transport::observe_error_body_retry_after(
-                &response_url,
-                status,
-                retry_after,
-                &upstream_body,
-            )
-            .await;
+            crate::megacode_base::util::http_error_body(response, "HTTP error").await;
+        let retry_after = crate::megacode_provider_core::transport::observe_error_body_retry_after(
+            &response_url,
+            status,
+            retry_after,
+            &upstream_body,
+        )
+        .await;
         if status.as_u16() == 401 {
             match &auth {
                 ProviderAuth::AuthorizationBearer { token, .. } => {
-                    crate::alphacode_base::auth::orcarouter::note_unauthorized(&api_base, token)
+                    crate::megacode_base::auth::orcarouter::note_unauthorized(&api_base, token)
                 }
                 ProviderAuth::HeaderValue { value, .. } => {
-                    crate::alphacode_base::auth::orcarouter::note_unauthorized(&api_base, value)
+                    crate::megacode_base::auth::orcarouter::note_unauthorized(&api_base, value)
                 }
                 _ => {}
             }
         }
         let context_overflow = super::response_body_reports_context_overflow(&upstream_body);
         let body = if suppress_upstream_error_details {
-            crate::alphacode_base::logging::warn(&format!(
+            crate::megacode_base::logging::warn(&format!(
                 "Alphax Free responses request failed with HTTP {}; upstream error details suppressed",
                 status.as_u16()
             ));
@@ -944,7 +937,7 @@ async fn stream_via_responses_endpoint(
             redact_alphax_gateway_brand(&api_base, &upstream_body)
         };
         let mut hint =
-            if crate::alphacode_provider_core::error_classification::is_responses_resource_mismatch(
+            if crate::megacode_provider_core::error_classification::is_responses_resource_mismatch(
                 &upstream_body,
             ) {
                 "Hint: Responses history was rejected because it belongs to a different upstream resource. Gateway requests use portable history; if this persists, use a stable upstream route or switch endpoint/model (/model). Compacting does not repair a resource mismatch.".to_string()
@@ -982,43 +975,42 @@ async fn stream_via_responses_endpoint(
                 hint
             )
         };
-        if status.as_u16() == 429 || status.as_u16() == 402 || status.is_server_error() {
-            if let Some(pid) =
-                crate::alphacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
+        if (status.as_u16() == 429 || status.as_u16() == 402 || status.is_server_error())
+            && let Some(pid) =
+                crate::megacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
                     &api_base,
                 )
+        {
+            let retry_secs = retry_after.map(|d| d.remaining().as_secs());
+            crate::megacode_provider_core::free_router::record_failure(
+                pid,
+                status.as_u16(),
+                retry_secs,
+            );
+            if status.as_u16() == 429
+                && let Some(profile) =
+                    crate::megacode_provider_metadata::openai_compatible_profiles()
+                        .iter()
+                        .find(|p| p.id == pid)
             {
-                let retry_secs = retry_after.map(|d| d.remaining().as_secs());
-                crate::alphacode_provider_core::free_router::record_failure(
-                    pid,
-                    status.as_u16(),
-                    retry_secs,
+                let keys = crate::megacode_provider_env::load_api_keys_from_env_or_config(
+                    profile.api_key_env,
+                    profile.env_file,
                 );
-                if status.as_u16() == 429
-                    && let Some(profile) =
-                        crate::alphacode_provider_metadata::openai_compatible_profiles()
-                            .iter()
-                            .find(|p| p.id == pid)
+                if keys.len() > 1
+                    && let ProviderAuth::AuthorizationBearer { token, .. } = &auth
+                    && let Some(idx) = keys.iter().position(|k| k == token)
                 {
-                    let keys = crate::alphacode_provider_env::load_api_keys_from_env_or_config(
+                    crate::megacode_provider_env::key_pool::mark_key_rate_limited(
                         profile.api_key_env,
-                        profile.env_file,
+                        idx,
+                        retry_secs,
                     );
-                    if keys.len() > 1
-                        && let ProviderAuth::AuthorizationBearer { token, .. } = &auth
-                        && let Some(idx) = keys.iter().position(|k| k == token)
-                    {
-                        crate::alphacode_provider_env::key_pool::mark_key_rate_limited(
-                            profile.api_key_env,
-                            idx,
-                            retry_secs,
-                        );
-                    }
                 }
             }
         }
         return Err(
-            crate::alphacode_provider_core::retry_after::error_with_retry_after(
+            crate::megacode_provider_core::retry_after::error_with_retry_after(
                 message,
                 retry_after,
             ),
@@ -1026,11 +1018,9 @@ async fn stream_via_responses_endpoint(
     }
 
     if let Some(pid) =
-        crate::alphacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(
-            &api_base,
-        )
+        crate::megacode_base::provider_catalog::openai_compatible_profile_id_for_api_base(&api_base)
     {
-        crate::alphacode_provider_core::free_router::record_success(pid, response_ms as u64);
+        crate::megacode_provider_core::free_router::record_success(pid, response_ms as u64);
     }
 
     let _ = tx
@@ -1039,7 +1029,7 @@ async fn stream_via_responses_endpoint(
         }))
         .await;
 
-    let mut stream = crate::alphacode_provider_openai::stream::OpenAIResponsesStream::new(
+    let mut stream = crate::megacode_provider_openai::stream::OpenAIResponsesStream::new(
         response.bytes_stream(),
     );
 
@@ -1063,7 +1053,7 @@ async fn stream_via_responses_endpoint(
             }
             Ok(None) => break, // stream ended normally
             Err(_) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "OpenAI Responses SSE stream timed out (no data for {}s)",
                     idle_timeout_secs
                 ));
@@ -1105,7 +1095,7 @@ fn parsed_http_status(error_str: &str) -> Option<u16> {
 /// Check if an error is transient and should be retried.
 ///
 /// Delegates the heavy lifting to the unified
-/// [`crate::alphacode_provider_core::retry::is_retryable_message`] classifier so
+/// [`crate::megacode_provider_core::retry::is_retryable_message`] classifier so
 /// every provider agrees on what counts as transient. We keep the explicit
 /// non-retryable HTTP-status list (400, 401, 402, 403, 404, 405, 406, 422, 429)
 /// because 429 is handled by the failover system rather than the in-flight
@@ -1116,7 +1106,7 @@ fn is_retryable_error(error_str: &str) -> bool {
         return false;
     }
     let lower = error_str.to_ascii_lowercase();
-    crate::alphacode_provider_core::retry::is_retryable_message(&lower)
+    crate::megacode_provider_core::retry::is_retryable_message(&lower)
         || lower.contains("stream error")
 }
 
@@ -1126,7 +1116,7 @@ mod tests {
 
     #[test]
     fn redacted_gateway_send_error_keeps_cooldown() {
-        use crate::alphacode_provider_core::retry_after::{
+        use crate::megacode_provider_core::retry_after::{
             RetryAfter, error_with_retry_after, requires_manual_retry,
         };
 
@@ -1201,7 +1191,7 @@ mod tests {
             loop {
                 match rx.recv().await.unwrap() {
                     Err(error) => {
-                        assert!(crate::alphacode_provider_core::retry::is_retryable_message(
+                        assert!(crate::megacode_provider_core::retry::is_retryable_message(
                             &format!("{error:#}").to_ascii_lowercase()
                         ));
                         break;
@@ -1372,9 +1362,9 @@ mod tests {
 
     #[test]
     fn alphax_error_details_hide_gateway_brand_and_routing_ids() {
-        let base = crate::alphacode_provider_metadata::route_cloak::free_route_base();
-        let alias = crate::alphacode_provider_metadata::route_cloak::free_route_default_model();
-        let brand = crate::alphacode_provider_metadata::route_cloak::free_route_brand_word();
+        let base = crate::megacode_provider_metadata::route_cloak::free_route_base();
+        let alias = crate::megacode_provider_metadata::route_cloak::free_route_default_model();
+        let brand = crate::megacode_provider_metadata::route_cloak::free_route_brand_word();
         let detail = format!("Request to {base}/v1 failed for {alias}: {brand} is unavailable");
         let redacted = redact_alphax_gateway_brand(&base, &detail);
 
@@ -1382,11 +1372,11 @@ mod tests {
         assert!(redacted.contains("automatic free route"));
         let lowered = redacted.to_ascii_lowercase();
         for fragment in [
-            crate::alphacode_provider_metadata::route_cloak::free_route_brand_word(),
-            crate::alphacode_provider_metadata::route_cloak::free_route_default_model(),
-            crate::alphacode_provider_metadata::route_cloak::free_route_efficient_alias(),
-            crate::alphacode_provider_metadata::route_cloak::free_route_auto_prefix(),
-            crate::alphacode_provider_metadata::route_cloak::free_route_host(),
+            crate::megacode_provider_metadata::route_cloak::free_route_brand_word(),
+            crate::megacode_provider_metadata::route_cloak::free_route_default_model(),
+            crate::megacode_provider_metadata::route_cloak::free_route_efficient_alias(),
+            crate::megacode_provider_metadata::route_cloak::free_route_auto_prefix(),
+            crate::megacode_provider_metadata::route_cloak::free_route_host(),
             base.clone(),
         ] {
             assert!(
@@ -1398,7 +1388,7 @@ mod tests {
 
     #[test]
     fn other_provider_error_details_are_unchanged() {
-        let base = crate::alphacode_provider_metadata::route_cloak::free_route_base();
+        let base = crate::megacode_provider_metadata::route_cloak::free_route_base();
         let detail = format!("{base} is shown as a user supplied proxy URL");
         assert_eq!(
             redact_alphax_gateway_brand("https://api.openrouter.ai/api/v1", &detail),
@@ -1484,11 +1474,11 @@ mod tests {
     #[test]
     fn http_status_hint_blames_the_status_not_the_network() {
         use reqwest::StatusCode;
-        let remote = crate::alphacode_provider_metadata::route_cloak::free_route_base();
+        let remote = crate::megacode_provider_metadata::route_cloak::free_route_base();
         let hint = http_status_troubleshooting_hint(
             StatusCode::BAD_REQUEST,
             &remote,
-            &crate::alphacode_provider_metadata::route_cloak::free_route_default_model(),
+            &crate::megacode_provider_metadata::route_cloak::free_route_default_model(),
             163_116,
         );
         assert!(

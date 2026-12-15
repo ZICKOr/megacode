@@ -54,14 +54,14 @@ use super::{
     register_session_interrupt_queue, send_swarm_plan_to_session, truncate_detail,
     update_member_status, update_member_status_with_report, update_member_status_with_report_tldr,
 };
-use crate::alphacode_agent_runtime::{InterruptSignal, SoftInterruptSource, StreamError};
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::bus::{Bus, BusEvent};
-use crate::alphacode_app_core::id;
-use crate::alphacode_app_core::protocol::{Request, ServerEvent, decode_request, encode_event};
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::tool::Registry;
-use crate::alphacode_app_core::transport::Stream;
+use crate::megacode_agent_runtime::{InterruptSignal, SoftInterruptSource, StreamError};
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::bus::{Bus, BusEvent};
+use crate::megacode_app_core::id;
+use crate::megacode_app_core::protocol::{Request, ServerEvent, decode_request, encode_event};
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::tool::Registry;
+use crate::megacode_app_core::transport::Stream;
 use anyhow::Result;
 use futures::FutureExt;
 use std::collections::{HashMap, HashSet};
@@ -302,8 +302,8 @@ fn reject_if_agent_busy_for_request(
 
 fn server_reload_starting() -> bool {
     matches!(
-        crate::alphacode_app_core::server::recent_reload_state(RELOAD_STARTING_GUARD_MAX_AGE),
-        Some(state) if state.phase == crate::alphacode_app_core::server::ReloadPhase::Starting
+        crate::megacode_app_core::server::recent_reload_state(RELOAD_STARTING_GUARD_MAX_AGE),
+        Some(state) if state.phase == crate::megacode_app_core::server::ReloadPhase::Starting
     )
 }
 

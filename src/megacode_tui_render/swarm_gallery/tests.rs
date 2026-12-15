@@ -393,7 +393,7 @@ fn chat_card_is_stable_while_live_card_shows_details() {
                     progress: None,
                 },
                 GalleryToolIntent {
-                    tool_name: "alphagrep".into(),
+                    tool_name: "megagrep".into(),
                     intent: "Locate refresh implementation".into(),
                     status: "completed".into(),
                     progress: None,

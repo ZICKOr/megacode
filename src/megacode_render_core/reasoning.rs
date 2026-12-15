@@ -2,9 +2,9 @@
 //!
 //! Pure string helpers shared by the server/streaming path and the TUI renderer
 //! so the wrapping/escaping rules stay in lockstep with the renderer that
-//! consumes them. These live in `alphacode-render-core` (a backend-neutral, pure
-//! crate) rather than in `alphacode-tui-markdown` so the foundation/streaming layer
-//! can format reasoning lines without depending on any `alphacode-tui-*` crate.
+//! consumes them. These live in `megacode-render-core` (a backend-neutral, pure
+//! crate) rather than in `megacode-tui-markdown` so the foundation/streaming layer
+//! can format reasoning lines without depending on any `megacode-tui-*` crate.
 
 /// Invisible separator placed just inside both ends of an emphasis run so the
 /// flanking `*` are always adjacent to non-whitespace (see
@@ -81,10 +81,10 @@ pub fn reasoning_partial_markup(line: &str) -> String {
 /// re-rendered from history in `current` reasoning-display mode (so reloaded /
 /// resumed sessions match the live collapse instead of replaying every line).
 ///
-/// Lives here (a backend-neutral, pure crate) rather than in `alphacode-tui-markdown`
+/// Lives here (a backend-neutral, pure crate) rather than in `megacode-tui-markdown`
 /// so the foundation/streaming layer can format the summary without depending on
-/// any `alphacode-tui-*` crate. Re-exported from `alphacode-tui-markdown` for the
-/// existing `crate::alphacode_tui_markdown::reasoning_summary_line_markup` path.
+/// any `megacode-tui-*` crate. Re-exported from `megacode-tui-markdown` for the
+/// existing `crate::megacode_tui_markdown::reasoning_summary_line_markup` path.
 pub fn reasoning_summary_line_markup(line_count: usize) -> String {
     let label = match line_count {
         0 | 1 => "▸ thought".to_string(),

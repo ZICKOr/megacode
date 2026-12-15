@@ -60,7 +60,7 @@ pub enum ApproxTokenSeverity {
     Danger,
 }
 
-/// Estimate token count using alphacode's existing chars-per-token heuristic.
+/// Estimate token count using megacode's existing chars-per-token heuristic.
 pub fn estimate_tokens(s: &str) -> usize {
     s.len() / APPROX_CHARS_PER_TOKEN
 }

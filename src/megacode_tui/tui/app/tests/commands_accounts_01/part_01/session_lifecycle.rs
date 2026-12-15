@@ -6,8 +6,8 @@ fn session_picker_resume_action_keeps_overlay_open() {
     let mut app = create_test_app();
     app.session_picker_mode = SessionPickerMode::CatchUp;
     app.session_picker_overlay = Some(RefCell::new(
-        crate::alphacode_tui::tui::session_picker::SessionPicker::new(vec![
-            crate::alphacode_tui::tui::session_picker::SessionInfo {
+        crate::megacode_tui::tui::session_picker::SessionPicker::new(vec![
+            crate::megacode_tui::tui::session_picker::SessionInfo {
                 id: "session_keep_open".to_string(),
                 parent_id: None,
                 short_name: "keep-open".to_string(),
@@ -34,9 +34,9 @@ fn session_picker_resume_action_keeps_overlay_open() {
                 search_index: "keep-open keep open".to_string(),
                 server_name: None,
                 server_icon: None,
-                source: crate::alphacode_tui::tui::session_picker::SessionSource::Alphacode,
+                source: crate::megacode_tui::tui::session_picker::SessionSource::Megacode,
                 resume_target:
-                    crate::alphacode_tui::tui::session_picker::ResumeTarget::AlphacodeSession {
+                    crate::megacode_tui::tui::session_picker::ResumeTarget::MegacodeSession {
                         session_id: "session_keep_open".to_string(),
                     },
                 external_path: None,
@@ -58,8 +58,8 @@ fn session_picker_enter_queues_current_terminal_resume_and_closes_overlay() {
     let mut app = create_test_app();
     app.session_picker_mode = SessionPickerMode::Resume;
     app.session_picker_overlay = Some(RefCell::new(
-        crate::alphacode_tui::tui::session_picker::SessionPicker::new(vec![
-            crate::alphacode_tui::tui::session_picker::SessionInfo {
+        crate::megacode_tui::tui::session_picker::SessionPicker::new(vec![
+            crate::megacode_tui::tui::session_picker::SessionInfo {
                 id: "session_here_123".to_string(),
                 parent_id: None,
                 short_name: "here".to_string(),
@@ -86,9 +86,9 @@ fn session_picker_enter_queues_current_terminal_resume_and_closes_overlay() {
                 search_index: "here".to_string(),
                 server_name: None,
                 server_icon: None,
-                source: crate::alphacode_tui::tui::session_picker::SessionSource::Alphacode,
+                source: crate::megacode_tui::tui::session_picker::SessionSource::Megacode,
                 resume_target:
-                    crate::alphacode_tui::tui::session_picker::ResumeTarget::AlphacodeSession {
+                    crate::megacode_tui::tui::session_picker::ResumeTarget::MegacodeSession {
                         session_id: "session_here_123".to_string(),
                     },
                 external_path: None,
@@ -173,7 +173,7 @@ fn slash_active_opens_active_sessions_picker_locally() {
 
 #[test]
 fn session_picker_preview_wheel_uses_shared_scroll_momentum() {
-    use crate::alphacode_tui::tui::session_picker::{PreviewMessage, SessionInfo, SessionSource};
+    use crate::megacode_tui::tui::session_picker::{PreviewMessage, SessionInfo, SessionSource};
     // Build a session whose preview overflows a small pane so it can scroll.
     let mut messages = Vec::new();
     for i in 0..40 {
@@ -219,14 +219,14 @@ fn session_picker_preview_wheel_uses_shared_scroll_momentum() {
         search_index: "scroll".to_string(),
         server_name: None,
         server_icon: None,
-        source: SessionSource::Alphacode,
-        resume_target: crate::alphacode_tui::tui::session_picker::ResumeTarget::AlphacodeSession {
+        source: SessionSource::Megacode,
+        resume_target: crate::megacode_tui::tui::session_picker::ResumeTarget::MegacodeSession {
             session_id: "session_scroll".to_string(),
         },
         external_path: None,
     };
 
-    let mut picker = crate::alphacode_tui::tui::session_picker::SessionPicker::new(vec![session]);
+    let mut picker = crate::megacode_tui::tui::session_picker::SessionPicker::new(vec![session]);
     // Render once so the preview pane area + max scroll are populated, and the
     // auto-scroll-to-bottom completes (so a wheel up has room to move). Wheel
     // routing is coordinate-based, so pane focus does not matter here.
@@ -254,7 +254,7 @@ fn session_picker_preview_wheel_uses_shared_scroll_momentum() {
     // A wheel up over the preview pane (right ~60% of width) routes through the
     // shared mouse-scroll momentum (enqueue + drain) instead of an instant jump,
     // and actually moves the preview offset.
-    let scroll_only = app.handle_mouse_event(crate::alphacode_tui::tui::mouse_event(
+    let scroll_only = app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
         crossterm::event::MouseEventKind::ScrollUp,
         90,
         10,
@@ -328,14 +328,14 @@ fn test_help_topic_shows_remote_release_command_details() {
 
 #[test]
 fn test_catchup_next_queues_resume_for_attention_session() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.remote_session_id = Some(app.session.id.clone());
 
         // Reproduce a picker list cached before another session finishes.
-        crate::alphacode_tui::tui::session_picker::invalidate_session_list_cache();
-        crate::alphacode_tui::tui::session_picker::load_sessions().expect("warm session list");
+        crate::megacode_tui::tui::session_picker::invalidate_session_list_cache();
+        crate::megacode_tui::tui::session_picker::load_sessions().expect("warm session list");
 
         let mut target = Session::create(None, Some("catchup target".to_string()));
         target.add_message(
@@ -378,7 +378,7 @@ fn test_catchup_next_queues_resume_for_attention_session() {
 
 #[test]
 fn test_maybe_show_catchup_after_history_adds_brief_page_and_marks_seen() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.side_panel = test_side_panel_snapshot("plan", "Plan");
 
@@ -435,8 +435,8 @@ fn test_maybe_show_catchup_after_history_adds_brief_page_and_marks_seen() {
 fn test_save_command_bookmarks_session_with_memory_enabled() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.memory_enabled = true;
@@ -460,9 +460,9 @@ fn test_save_command_bookmarks_session_with_memory_enabled() {
     assert!(msg.content.contains("quick-label"));
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -470,8 +470,8 @@ fn test_save_command_bookmarks_session_with_memory_enabled() {
 fn test_btw_command_forks_session_with_question() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.input = "/btw what did we decide about config?".to_string();
@@ -499,9 +499,9 @@ fn test_btw_command_forks_session_with_question() {
     assert!(restored.pending_images.is_empty());
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -509,8 +509,8 @@ fn test_btw_command_forks_session_with_question() {
 fn test_fork_command_with_prompt_forks_session() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.input = "/fork try the other approach".to_string();
@@ -532,9 +532,9 @@ fn test_fork_command_with_prompt_forks_session() {
     assert!(restored.submit_on_restore);
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -542,8 +542,8 @@ fn test_fork_command_with_prompt_forks_session() {
 fn test_fork_command_without_prompt_forks_idle_session() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
     let mut app = create_test_app();
     app.input = "/fork".to_string();
@@ -565,9 +565,9 @@ fn test_fork_command_without_prompt_forks_idle_session() {
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -588,7 +588,7 @@ fn test_git_command_works_in_remote_mode_with_accessible_working_directory() {
     assert!(msg.content.contains("tracked.txt"));
     assert!(
         !msg.content
-            .contains("currently only available in a local alphacode TUI session")
+            .contains("currently only available in a local megacode TUI session")
     );
 }
 

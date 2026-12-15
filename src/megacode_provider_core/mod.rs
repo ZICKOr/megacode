@@ -89,7 +89,7 @@ pub use selection::{
     provider_label,
 };
 
-use crate::alphacode_message_types::{
+use crate::megacode_message_types::{
     ContentBlock, Message, Role, StreamEvent, ToolDefinition, messages_with_dynamic_system_context,
 };
 use anyhow::Result;
@@ -437,13 +437,13 @@ pub trait Provider: Send + Sync {
         String::new()
     }
 
-    /// Returns true if alphacode should use its own compaction for this provider.
+    /// Returns true if megacode should use its own compaction for this provider.
     fn supports_compaction(&self) -> bool {
         false
     }
 
-    /// Returns true if alphacode should proactively run its own summary-based compaction.
-    fn uses_alphacode_compaction(&self) -> bool {
+    /// Returns true if megacode should proactively run its own summary-based compaction.
+    fn uses_megacode_compaction(&self) -> bool {
         self.supports_compaction()
     }
 
@@ -579,7 +579,7 @@ pub enum CredentialMode {
 }
 
 impl CredentialMode {
-    /// Resolve the runtime-env pin (ALPHACODE_*_AUTH / route aliases) for a
+    /// Resolve the runtime-env pin (MEGACODE_*_AUTH / route aliases) for a
     /// dual-auth provider through the canonical auth_mode vocabulary.
     pub fn from_runtime_env(provider: DualAuthProvider) -> Self {
         match runtime_env_pinned_mode(provider) {
@@ -609,7 +609,7 @@ impl CredentialMode {
 /// Channel for sending provider-native tool results back to a provider bridge.
 pub type NativeToolResultSender = tokio::sync::mpsc::Sender<NativeToolResult>;
 
-/// Native tool result to send back to provider bridges that delegate tool execution to alphacode.
+/// Native tool result to send back to provider bridges that delegate tool execution to megacode.
 #[derive(Debug, Clone, Serialize)]
 pub struct NativeToolResult {
     #[serde(rename = "type")]
@@ -719,7 +719,7 @@ impl ModelRoute {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum RuntimeKey {
-    AlphacodeSubscription,
+    MegacodeSubscription,
     ClaudeOAuth,
     AnthropicApiKey,
     OpenAIOAuth,
@@ -747,7 +747,7 @@ pub enum RuntimeKey {
 impl RuntimeKey {
     pub fn from_api_method(api_method: &ModelRouteApiMethod, _provider_label: &str) -> Self {
         match api_method {
-            ModelRouteApiMethod::AlphacodeSubscription => Self::AlphacodeSubscription,
+            ModelRouteApiMethod::MegacodeSubscription => Self::MegacodeSubscription,
             ModelRouteApiMethod::ClaudeOAuth => Self::ClaudeOAuth,
             ModelRouteApiMethod::AnthropicApiKey => Self::AnthropicApiKey,
             ModelRouteApiMethod::OpenAIOAuth => Self::OpenAIOAuth,
@@ -770,7 +770,7 @@ impl RuntimeKey {
 
     pub fn stable_id(&self) -> String {
         match self {
-            Self::AlphacodeSubscription => "alphacode-subscription".to_string(),
+            Self::MegacodeSubscription => "megacode-subscription".to_string(),
             Self::ClaudeOAuth => "claude-oauth".to_string(),
             Self::AnthropicApiKey => "anthropic-api-key".to_string(),
             Self::OpenAIOAuth => "openai-oauth".to_string(),
@@ -833,7 +833,7 @@ impl RouteSelection {
     pub fn routed_model_spec(&self) -> String {
         let model = self.model.trim();
         match &self.runtime_key {
-            RuntimeKey::AlphacodeSubscription => model.to_string(),
+            RuntimeKey::MegacodeSubscription => model.to_string(),
             RuntimeKey::ClaudeOAuth => format!("claude-oauth:{model}"),
             RuntimeKey::AnthropicApiKey => format!("claude-api:{model}"),
             RuntimeKey::OpenAIOAuth => format!("openai-oauth:{model}"),
@@ -870,11 +870,11 @@ impl RouteSelection {
 
 /// OpenRouter catalog id for a bare model: claude models gain an `anthropic/`
 /// prefix, OpenAI models an `openai/` prefix, already-qualified ids pass
-/// through. Mirrors `crate::alphacode_base::provider::openrouter_catalog_model_id` but
+/// through. Mirrors `crate::megacode_base::provider::openrouter_catalog_model_id` but
 /// lives here so [`RouteSelection::routed_model_spec`] has no upward dep.
 fn openrouter_catalog_model_id(model: &str) -> String {
     let trimmed = model.trim();
-    match crate::alphacode_provider_core::models::provider_for_model(trimmed) {
+    match crate::megacode_provider_core::models::provider_for_model(trimmed) {
         Some("claude") => format!("anthropic/{trimmed}"),
         Some("openai") => format!("openai/{trimmed}"),
         _ => trimmed.to_string(),
@@ -888,7 +888,7 @@ fn openrouter_catalog_model_id(model: &str) -> String {
 /// module boundaries instead of scattering string comparisons everywhere.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModelRouteApiMethod {
-    AlphacodeSubscription,
+    MegacodeSubscription,
     ClaudeOAuth,
     AnthropicApiKey,
     OpenAIOAuth,
@@ -907,8 +907,8 @@ pub enum ModelRouteApiMethod {
 
 impl ModelRouteApiMethod {
     /// The route-vocabulary api_method for a canonical dual-auth route.
-    pub fn from_auth_route(route: crate::alphacode_provider_core::auth_mode::AuthRoute) -> Self {
-        use crate::alphacode_provider_core::auth_mode::{AuthMode, DualAuthProvider};
+    pub fn from_auth_route(route: crate::megacode_provider_core::auth_mode::AuthRoute) -> Self {
+        use crate::megacode_provider_core::auth_mode::{AuthMode, DualAuthProvider};
         match (route.provider, route.mode) {
             (DualAuthProvider::Anthropic, AuthMode::Oauth) => Self::ClaudeOAuth,
             (DualAuthProvider::Anthropic, AuthMode::ApiKey) => Self::AnthropicApiKey,
@@ -923,11 +923,11 @@ impl ModelRouteApiMethod {
         // Dual-auth (Anthropic/OpenAI OAuth-vs-API) tokens share one canonical
         // alias table so the route vocabulary never drifts from the runtime/CLI
         // vocabularies. Anything else falls through to the route-only methods.
-        if let Some(route) = crate::alphacode_provider_core::auth_mode::AuthRoute::parse(&lower) {
+        if let Some(route) = crate::megacode_provider_core::auth_mode::AuthRoute::parse(&lower) {
             return Self::from_auth_route(route);
         }
         match lower.as_str() {
-            "alphacode-subscription" => Self::AlphacodeSubscription,
+            "megacode-subscription" => Self::MegacodeSubscription,
             "openrouter" => Self::OpenRouter,
             "openai-compatible" => Self::OpenAiCompatible { profile_id: None },
             "copilot" => Self::Copilot,
@@ -994,7 +994,7 @@ impl ModelRouteApiMethod {
 
     pub fn display_label(&self) -> String {
         match self {
-            Self::AlphacodeSubscription => "subscription".to_string(),
+            Self::MegacodeSubscription => "subscription".to_string(),
             Self::ClaudeOAuth | Self::OpenAIOAuth | Self::CodeAssistOAuth => "oauth".to_string(),
             Self::AnthropicApiKey | Self::OpenAIApiKey => "api key".to_string(),
             // A named direct endpoint keeps its own label when it also has a
@@ -1386,12 +1386,12 @@ impl RouteCheapnessEstimate {
 
 #[path = "wire_transport.rs"]
 mod wire_transport;
-pub use wire_transport::ALPHACODE_HOMEPAGE;
-pub use wire_transport::ALPHACODE_USER_AGENT;
 pub use wire_transport::MAX_ERROR_BODY_BYTES;
 pub use wire_transport::MAX_MALFORMED_SSE_EVENTS;
 pub use wire_transport::MAX_RESPONSE_BODY_BYTES;
 pub use wire_transport::MAX_SSE_INCOMPLETE_BUFFER_BYTES;
+pub use wire_transport::MEGACODE_HOMEPAGE;
+pub use wire_transport::MEGACODE_USER_AGENT;
 pub use wire_transport::append_sse_chunk;
 pub use wire_transport::ensure_sse_incomplete_within_cap;
 pub use wire_transport::fresh_transport_client;
@@ -1399,4 +1399,4 @@ pub use wire_transport::http_error_body;
 pub use wire_transport::read_body_capped;
 pub use wire_transport::read_body_capped_text;
 pub use wire_transport::shared_http_client;
-pub use wire_transport::with_alphacode_brand;
+pub use wire_transport::with_megacode_brand;

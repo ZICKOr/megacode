@@ -5,16 +5,16 @@
 
 use super::{App, DisplayMessage};
 
-use crate::alphacode_base::auth::github as github_auth;
-use crate::alphacode_config_types::FreeRoutingStrategy;
-use crate::alphacode_provider_core::free_custom::{
+use crate::config::Config;
+use crate::megacode_base::auth::github as github_auth;
+use crate::megacode_config_types::FreeRoutingStrategy;
+use crate::megacode_provider_core::free_custom::{
     remove_custom_free_provider, save_custom_free_provider,
 };
-use crate::alphacode_provider_core::free_router::format_status_report;
-use crate::alphacode_provider_env::save_api_keys_to_env_file;
-use crate::alphacode_provider_metadata::{free_tier_provider_by_id, free_tier_providers};
-use crate::alphacode_token_saver::{spill, telemetry};
-use crate::config::Config;
+use crate::megacode_provider_core::free_router::format_status_report;
+use crate::megacode_provider_env::save_api_keys_to_env_file;
+use crate::megacode_provider_metadata::{free_tier_provider_by_id, free_tier_providers};
+use crate::megacode_token_saver::{spill, telemetry};
 
 const FREE_USAGE: &str = "Usage:\n  \
     /free                          Show free-tier providers & router status\n  \
@@ -463,7 +463,7 @@ pub(super) fn handle_mcp_command(app: &mut App, trimmed: &str) -> bool {
         return false;
     };
 
-    let mcp_path = match crate::storage::alphacode_dir() {
+    let mcp_path = match crate::storage::megacode_dir() {
         Ok(dir) => dir.join("mcp.json"),
         Err(err) => {
             app.push_display_message(DisplayMessage::error(format!(

@@ -1,11 +1,11 @@
-use crate::alphacode_tui::message::ToolCall;
+use crate::megacode_tui::message::ToolCall;
 
 use super::{dim_color, rgb, tool_color, truncate_line_preserving_suffix_to_width};
 use ratatui::prelude::*;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-pub(super) use crate::alphacode_tui_tool_display::concise_tool_error_summary;
-pub(crate) use crate::alphacode_tui_tool_display::{
+pub(super) use crate::megacode_tui_tool_display::concise_tool_error_summary;
+pub(crate) use crate::megacode_tui_tool_display::{
     canonical_tool_name, is_edit_tool_name, resolve_display_tool_name, tool_output_looks_failed,
 };
 
@@ -156,7 +156,7 @@ fn summarize_patch_files(files: &[String], lines: usize) -> String {
     format!("{names}{suffix} ({lines} lines)")
 }
 
-fn parse_alphagrep_smart_subject_relation(
+fn parse_megagrep_smart_subject_relation(
     input: &serde_json::Value,
 ) -> (Option<&str>, Option<&str>) {
     let mut subject = None;
@@ -497,7 +497,7 @@ fn browser_summary(tool: &ToolCall, max_width: Option<usize>) -> String {
         .and_then(|v| v.as_str())
         .map(str::trim)
         .unwrap_or("browser");
-    let action = crate::alphacode_app_core::tool::normalize_browser_action(requested_action);
+    let action = crate::megacode_app_core::tool::normalize_browser_action(requested_action);
 
     let summary = match action {
         "open" | "new_tab" => {
@@ -883,7 +883,7 @@ pub(crate) fn tool_display_label(tool: &ToolCall) -> String {
     match skill_name_for_tool(tool) {
         Some(name) => format!(
             "{label} ({})",
-            crate::alphacode_tui_render::single_line_text(name)
+            crate::megacode_tui_render::single_line_text(name)
         ),
         None => label.to_string(),
     }
@@ -909,7 +909,7 @@ pub(super) fn skill_result_summary(tool: &ToolCall, failed: bool) -> String {
             .map(|reference| {
                 format!(
                     "read {}",
-                    crate::alphacode_tui_render::single_line_text(reference)
+                    crate::megacode_tui_render::single_line_text(reference)
                 )
             })
             .unwrap_or_else(|| "read".to_string()),
@@ -925,7 +925,7 @@ pub(crate) fn get_tool_activity_detail(tool: &ToolCall) -> String {
         format!(
             "{} {}",
             get_tool_summary(tool),
-            crate::alphacode_tui_render::single_line_text(name)
+            crate::megacode_tui_render::single_line_text(name)
         )
     } else {
         get_tool_summary(tool)
@@ -1104,8 +1104,8 @@ pub(super) fn get_tool_summary_with_budget(
                 format!("'{}'", truncate_regex_display(pattern, budget))
             }
         }
-        "alphagrep" => {
-            // alphagrep defaults to grep mode when `mode` is omitted. Mirror the
+        "megagrep" => {
+            // megagrep defaults to grep mode when `mode` is omitted. Mirror the
             // tool schema here so batch sub-call rows still show the useful
             // query/path summary instead of the unhelpful bare `grep` label.
             let mode = tool
@@ -1134,7 +1134,7 @@ pub(super) fn get_tool_summary_with_budget(
                     }
                 }
                 "smart" => {
-                    let (subject, relation) = parse_alphagrep_smart_subject_relation(&tool.input);
+                    let (subject, relation) = parse_megagrep_smart_subject_relation(&tool.input);
 
                     match (subject, relation) {
                         (Some(subject), Some(relation)) => format!(

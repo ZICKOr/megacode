@@ -1,7 +1,7 @@
 use super::misc_ui::BilledUsageSnapshot;
 use super::*;
-use crate::alphacode_tui::message::ToolDefinition;
-use crate::alphacode_tui::tui::terminal_events::is_plain_text_key;
+use crate::megacode_tui::message::ToolDefinition;
+use crate::megacode_tui::tui::terminal_events::is_plain_text_key;
 use crossterm::event::KeyEvent;
 
 impl App {
@@ -74,7 +74,7 @@ impl App {
         renderer.draw_full(self, terminal)?;
         let mut bus_receiver = bus_receiver;
         let mut redraw =
-            super::run_shell::redraw_timer(crate::alphacode_tui::tui::redraw_interval(self));
+            super::run_shell::redraw_timer(crate::megacode_tui::tui::redraw_interval(self));
         let mut wait = std::pin::pin!(wait);
         loop {
             tokio::select! {
@@ -157,7 +157,7 @@ impl App {
         mut bus_receiver: Option<&mut tokio::sync::broadcast::Receiver<crate::bus::BusEvent>>,
     ) -> Result<()> {
         let eager_stream_redraw = !crate::perf::tui_policy().enable_decorative_animations;
-        let mut redraw_period = crate::alphacode_tui::tui::redraw_interval(self);
+        let mut redraw_period = crate::megacode_tui::tui::redraw_interval(self);
         let mut redraw_interval = super::run_shell::redraw_timer(redraw_period);
         let mut status_spinner_interval = super::run_shell::status_spinner_interval();
         let mut status_spinner_renderer = super::run_shell::StatusSpinnerRenderer::default();
@@ -175,7 +175,7 @@ impl App {
             // missing progress beats mean a real hang, not an idle client.
             let _turn_work = crate::logging::watchdog::begin_work("turn.request");
             crate::logging::watchdog::set_detail("provider request");
-            let desired_redraw = crate::alphacode_tui::tui::redraw_interval(self);
+            let desired_redraw = crate::megacode_tui::tui::redraw_interval(self);
             if desired_redraw != redraw_period {
                 redraw_period = desired_redraw;
                 redraw_interval = super::run_shell::redraw_timer(redraw_period);
@@ -351,15 +351,15 @@ impl App {
                             Ok(stream) => break stream,
                             Err(err) => {
                                 let error = format!("{err:#}");
-                                let busy_retry_budget = if crate::alphacode_provider_core::retry::embedded_http_status(&error) == Some(429) {
-                                    crate::alphacode_provider_core::retry::stream_rate_limit_retry_budget(&self.provider.display_name())
+                                let busy_retry_budget = if crate::megacode_provider_core::retry::embedded_http_status(&error) == Some(429) {
+                                    crate::megacode_provider_core::retry::stream_rate_limit_retry_budget(&self.provider.display_name())
                                 } else { 1 };
                                 if !self.provider.handles_tools_internally()
                                     && provider_busy_retries < busy_retry_budget
-                                    && crate::alphacode_app_core::agent::is_provider_busy_error(&error)
+                                    && crate::megacode_app_core::agent::is_provider_busy_error(&error)
                                     && let Some(wait) = App::provider_busy_backoff(
                                         provider_busy_retries,
-                                        crate::alphacode_provider_core::retry_after::retry_after_seconds_from_text(&error),
+                                        crate::megacode_provider_core::retry_after::retry_after_seconds_from_text(&error),
                                     )
                                 {
                                     provider_busy_retries += 1;
@@ -396,7 +396,7 @@ impl App {
             };
 
             let provider_manages_tools = self.provider.handles_tools_internally();
-            let mut stream = crate::alphacode_provider_core::turn_stream::guard_stream(
+            let mut stream = crate::megacode_provider_core::turn_stream::guard_stream(
                 stream,
                 provider_manages_tools,
             );
@@ -445,7 +445,7 @@ impl App {
                     self.set_status_notice("Generation stopped: repeated output detected");
                     break 'turn_loop;
                 }
-                let desired_redraw = crate::alphacode_tui::tui::redraw_interval(self);
+                let desired_redraw = crate::megacode_tui::tui::redraw_interval(self);
                 if desired_redraw != redraw_period {
                     redraw_period = desired_redraw;
                     redraw_interval = super::run_shell::redraw_timer(redraw_period);
@@ -712,7 +712,7 @@ impl App {
                                         {
                                             ops.iter()
                                                 .filter_map(|op| match op {
-                                                    crate::alphacode_tui::tui::stream_buffer::StreamOp::Text(chunk) => {
+                                                    crate::megacode_tui::tui::stream_buffer::StreamOp::Text(chunk) => {
                                                         Some(chunk.clone())
                                                     }
                                                     _ => None,
@@ -723,7 +723,7 @@ impl App {
                                         };
                                         if self.apply_stream_ops(ops) {
                                             for chunk in revealed {
-                                                self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::TextDelta {
+                                                self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::TextDelta {
                                                     text: chunk
                                                 });
                                             }
@@ -741,7 +741,7 @@ impl App {
                                         // tool execution is excluded below at ToolUseEnd.
                                         self.resume_streaming_tps();
                                         self.clear_active_experimental_feature_notice();
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ToolStart {
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ToolStart {
                                             id: id.clone(),
                                             name: name.clone(),
                                         });
@@ -755,7 +755,7 @@ impl App {
                                         self.status = ProcessingStatus::RunningTool(name.clone());
                                         if matches!(name.as_str(), "memory") {
                                             crate::memory::set_state(
-                                                crate::alphacode_tui::tui::info_widget::MemoryState::Embedding,
+                                                crate::megacode_tui::tui::info_widget::MemoryState::Embedding,
                                             );
                                         }
                                         self.streaming_tool_calls.push(ToolCall {
@@ -775,7 +775,7 @@ impl App {
                                     }
                                     StreamEvent::ToolInputDelta(delta) => {
                                         self.note_streaming_tps_bytes(delta.len());
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ToolInput {
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ToolInput {
                                             delta: delta.clone()
                                         });
                                         current_tool_input.push_str(&delta);
@@ -804,7 +804,7 @@ impl App {
                                                 streaming_tool.input = tool.input.clone();
                                                 streaming_tool.intent = tool.intent.clone();
                                             }
-                                            self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ToolExec {
+                                            self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ToolExec {
                                                 id: tool.id.clone(),
                                                 name: tool.name.clone(),
                                             });
@@ -874,7 +874,7 @@ impl App {
                                                 self.check_context_warning(context_tokens);
                                             }
                                         }
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::TokenUsage {
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::TokenUsage {
                                             input_tokens: self.streaming.streaming_input_tokens,
                                             output_tokens: self.streaming.streaming_output_tokens,
                                             cache_read_input_tokens: self.streaming.streaming_cache_read_tokens,
@@ -972,8 +972,8 @@ impl App {
                                             && self.streaming.streaming_text.is_empty()
                                             && !saw_message_end;
                                         let busy_retry_budget =
-                                            if crate::alphacode_provider_core::retry::embedded_http_status(&message) == Some(429) {
-                                                crate::alphacode_provider_core::retry::stream_rate_limit_retry_budget(
+                                            if crate::megacode_provider_core::retry::embedded_http_status(&message) == Some(429) {
+                                                crate::megacode_provider_core::retry::stream_rate_limit_retry_budget(
                                                     &self.provider.display_name(),
                                                 )
                                             } else {
@@ -988,7 +988,7 @@ impl App {
                                                 Some(seconds) => format!("{message}\n\"retry_after_seconds\":{seconds}"),
                                                 None => message.clone(),
                                             };
-                                            if let Some(delay) = crate::alphacode_app_core::agent::provider_error_continuation_delay(
+                                            if let Some(delay) = crate::megacode_app_core::agent::provider_error_continuation_delay(
                                                 &error, &self.provider.display_name(), &mut provider_busy_retries,
                                             ) {
                                                 self.prepare_partial_response_resume(provider_busy_retries, delay)?;
@@ -1004,11 +1004,11 @@ impl App {
                                         if no_partial_output
                                             && provider_busy_retries < busy_retry_budget
                                             && !provider_manages_tools
-                                            && crate::alphacode_app_core::agent::is_provider_busy_error(&message)
+                                            && crate::megacode_app_core::agent::is_provider_busy_error(&message)
                                             && let Some(wait) = App::provider_busy_backoff(
                                                 provider_busy_retries,
                                                 retry_after_secs.into_iter().chain(
-                                                    crate::alphacode_provider_core::retry_after::retry_after_seconds_from_text(&message)
+                                                    crate::megacode_provider_core::retry_after::retry_after_seconds_from_text(&message)
                                                 ).max(),
                                             )
                                         {
@@ -1061,7 +1061,7 @@ impl App {
                                         self.thinking_prefix_emitted = false;
                                         // Always show Thinking in status bar
                                         self.status = ProcessingStatus::Thinking(start);
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ThinkingStart);
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ThinkingStart);
                                         if eager_stream_redraw {
                                             status_spinner_renderer.draw_full(self, terminal)?;
                                         }
@@ -1109,7 +1109,7 @@ impl App {
                                         self.pause_streaming_tps(true);
                                         self.thinking_start = None;
                                         self.thinking_buffer.clear();
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ThinkingEnd);
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ThinkingEnd);
                                     }
                                     StreamEvent::ThinkingDone { duration_secs: _ } => {
                                         if config().display.reasoning_enabled() {
@@ -1175,7 +1175,7 @@ impl App {
                                             .map(|tc| tc.name.clone())
                                             .unwrap_or_default();
 
-                                        self.broadcast_debug(crate::alphacode_tui::tui::backend::DebugEvent::ToolDone {
+                                        self.broadcast_debug(crate::megacode_tui::tui::backend::DebugEvent::ToolDone {
                                             id: tool_use_id.clone(),
                                             name: tool_name.clone(),
                                             output: content.clone(),
@@ -1308,7 +1308,7 @@ impl App {
                                         &text_content, &reasoning_content, &provider_name,
                                         store_reasoning_content,
                                     )?;
-                                    if let Some(delay) = crate::alphacode_app_core::agent::provider_error_continuation_delay(
+                                    if let Some(delay) = crate::megacode_app_core::agent::provider_error_continuation_delay(
                                         &format!("{e:#}"), &self.provider.display_name(), &mut provider_busy_retries,
                                     ) {
                                         self.prepare_partial_response_resume(provider_busy_retries, delay)?;

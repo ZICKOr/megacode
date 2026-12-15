@@ -171,7 +171,7 @@ impl UsageOverlay {
         overlay
     }
 
-    pub fn from_progress(progress: &crate::alphacode_usage_types::ProviderUsageProgress) -> Self {
+    pub fn from_progress(progress: &crate::megacode_usage_types::ProviderUsageProgress) -> Self {
         Self::from_provider_reports(
             &progress.results,
             !progress.done,
@@ -182,7 +182,7 @@ impl UsageOverlay {
     }
 
     pub fn from_provider_reports(
-        reports: &[crate::alphacode_usage_types::ProviderUsage],
+        reports: &[crate::megacode_usage_types::ProviderUsage],
         refreshing: bool,
         completed: usize,
         total: usize,
@@ -735,7 +735,7 @@ fn metric_span(label: &'static str, value: usize, color: Color) -> Span<'static>
     )
 }
 
-fn provider_item(report: &crate::alphacode_usage_types::ProviderUsage) -> UsageOverlayItem {
+fn provider_item(report: &crate::megacode_usage_types::ProviderUsage) -> UsageOverlayItem {
     let status = provider_status(report);
     let subtitle = provider_subtitle(report);
     let item = UsageOverlayItem::new(
@@ -761,7 +761,7 @@ fn provider_item(report: &crate::alphacode_usage_types::ProviderUsage) -> UsageO
     }
 }
 
-fn provider_status(report: &crate::alphacode_usage_types::ProviderUsage) -> UsageOverlayStatus {
+fn provider_status(report: &crate::megacode_usage_types::ProviderUsage) -> UsageOverlayStatus {
     if report.error.is_some() {
         return UsageOverlayStatus::Error;
     }
@@ -784,7 +784,7 @@ fn provider_status(report: &crate::alphacode_usage_types::ProviderUsage) -> Usag
     }
 }
 
-fn provider_subtitle(report: &crate::alphacode_usage_types::ProviderUsage) -> String {
+fn provider_subtitle(report: &crate::megacode_usage_types::ProviderUsage) -> String {
     if let Some(error) = &report.error {
         return truncate_with_ellipsis(error, 72);
     }
@@ -867,7 +867,7 @@ pub fn format_usage_bar(percent: f32, width: usize) -> String {
     format!("{} {:.0}%", bar, percent)
 }
 
-fn provider_detail_lines(report: &crate::alphacode_usage_types::ProviderUsage) -> Vec<String> {
+fn provider_detail_lines(report: &crate::megacode_usage_types::ProviderUsage) -> Vec<String> {
     let mut lines = Vec::new();
     lines.push("## Status".to_string());
     if let Some(error) = &report.error {
@@ -989,15 +989,15 @@ mod tests {
 
     #[test]
     fn provider_items_carry_peak_utilization_percent() {
-        let report = crate::alphacode_usage_types::ProviderUsage {
+        let report = crate::megacode_usage_types::ProviderUsage {
             provider_name: "Claude".to_string(),
             limits: vec![
-                crate::alphacode_usage_types::UsageLimit {
+                crate::megacode_usage_types::UsageLimit {
                     name: "5h".to_string(),
                     usage_percent: 34.0,
                     resets_at: None,
                 },
-                crate::alphacode_usage_types::UsageLimit {
+                crate::megacode_usage_types::UsageLimit {
                     name: "7d".to_string(),
                     usage_percent: 82.0,
                     resets_at: None,
@@ -1016,7 +1016,7 @@ mod tests {
 
     #[test]
     fn hard_limit_reports_full_meter() {
-        let report = crate::alphacode_usage_types::ProviderUsage {
+        let report = crate::megacode_usage_types::ProviderUsage {
             provider_name: "OpenAI".to_string(),
             limits: Vec::new(),
             extra_info: Vec::new(),
@@ -1052,9 +1052,9 @@ mod tests {
     #[test]
     fn provider_reports_build_searchable_overlay_items() {
         let overlay = UsageOverlay::from_provider_reports(
-            &[crate::alphacode_usage_types::ProviderUsage {
+            &[crate::megacode_usage_types::ProviderUsage {
                 provider_name: "Claude".to_string(),
-                limits: vec![crate::alphacode_usage_types::UsageLimit {
+                limits: vec![crate::megacode_usage_types::UsageLimit {
                     name: "5h".to_string(),
                     usage_percent: 92.0,
                     resets_at: Some("2020-01-01T00:00:00Z".to_string()),

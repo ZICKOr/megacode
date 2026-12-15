@@ -114,7 +114,7 @@ fn kitty_viewport_unique_id(hash: u64) -> u32 {
     loop {
         let sequence = NEXT_KITTY_IMAGE_ID.fetch_add(1, Ordering::Relaxed) & 0x00FF_FFFF;
         if sequence != 0 {
-            // Reserve the 0x4Axxxxxx namespace ('J') for alphacode's custom virtual
+            // Reserve the 0x4Axxxxxx namespace ('J') for megacode's custom virtual
             // placements so these ids do not collide with ratatui-image's Kitty
             // protocol states in the same terminal process.
             return 0x4A00_0000 | sequence;
@@ -1546,7 +1546,7 @@ pub(super) fn clear_image_area(area: Rect, buf: &mut Buffer) {
     if let Ok(mut dbg) = MERMAID_DEBUG.lock() {
         dbg.stats.clear_operations += 1;
     }
-    crate::alphacode_tui_workspace::color_support::clear_buf(clamped, buf);
+    crate::megacode_tui_workspace::color_support::clear_buf(clamped, buf);
 }
 
 /// Invalidate last render state for a hash (call when content changes)

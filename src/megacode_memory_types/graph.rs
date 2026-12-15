@@ -6,7 +6,7 @@
 //! - Various edge types (HasTag, RelatesTo, Supersedes, etc.)
 //! - BFS cascade retrieval through the graph
 
-use crate::alphacode_memory_types::{MemoryEntry, MemoryStore};
+use crate::megacode_memory_types::{MemoryEntry, MemoryStore};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;

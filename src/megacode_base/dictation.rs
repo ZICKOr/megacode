@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 use tokio::time::{Duration, timeout};
 
-const CLIENT_TITLE_PREFIXES: &[&str] = &["alphacode:d:", "alphacode:c:"];
+const CLIENT_TITLE_PREFIXES: &[&str] = &["megacode:d:", "megacode:c:"];
 
 #[derive(Debug, Clone)]
 pub struct DictationRun {
@@ -18,7 +18,7 @@ pub async fn run_configured() -> Result<DictationRun> {
     let command = cfg.command.trim();
     if command.is_empty() {
         anyhow::bail!(
-            "Dictation is not configured. Set `[dictation].command` in `~/.alphacode/config.toml`."
+            "Dictation is not configured. Set `[dictation].command` in `~/.megacode/config.toml`."
         );
     }
 
@@ -89,8 +89,7 @@ pub fn remember_last_focused_session(session_id: &str) -> Result<()> {
     if let Some(parent) = path.parent() {
         crate::storage::ensure_dir(parent)?;
     }
-    std::fs::write(&path, session_id)
-        .context("failed to persist last focused alphacode session")?;
+    std::fs::write(&path, session_id).context("failed to persist last focused megacode session")?;
 
     if let Ok(mut cache) = last_focused_session_write_cache().lock() {
         *cache = Some(session_id.to_string());
@@ -104,7 +103,7 @@ pub fn last_focused_session() -> Result<Option<String>> {
     let session_id = match std::fs::read_to_string(path) {
         Ok(text) => text.trim().to_string(),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(err) => return Err(err).context("failed to read last focused alphacode session"),
+        Err(err) => return Err(err).context("failed to read last focused megacode session"),
     };
     if session_id.is_empty() {
         return Ok(None);
@@ -132,7 +131,7 @@ pub fn type_text(text: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn focused_alphacode_session() -> Result<Option<String>> {
+pub fn focused_megacode_session() -> Result<Option<String>> {
     let Some(window) = focused_window_niri()? else {
         return Ok(None);
     };
@@ -216,8 +215,8 @@ fn resolve_session_from_window_title(title: &str) -> Option<String> {
 
 fn extract_session_short_name_from_window_title(title: &str) -> Option<String> {
     let (_, rest) = title
-        .split_once("alphacode/")
-        .or_else(|| title.split_once("alphacode "))?;
+        .split_once("megacode/")
+        .or_else(|| title.split_once("megacode "))?;
     let candidate = rest.split('[').next().unwrap_or(rest).trim();
     let token = candidate.split_whitespace().next_back()?;
     normalize_session_short_name(token)
@@ -369,5 +368,5 @@ fn shell_command(command: &str) -> tokio::process::Command {
 }
 
 fn last_focused_session_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("last_focused_client_session"))
+    Ok(crate::storage::megacode_dir()?.join("last_focused_client_session"))
 }

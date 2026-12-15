@@ -25,7 +25,7 @@ pub(super) fn provider_messages_cache_mode_label(mode: ProviderMessagesCacheMode
 }
 
 pub fn session_path(session_id: &str) -> Result<PathBuf> {
-    let base = storage::alphacode_dir()?;
+    let base = storage::megacode_dir()?;
     Ok(session_path_in_dir(&base, session_id))
 }
 

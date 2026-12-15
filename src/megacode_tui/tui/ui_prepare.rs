@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::ui::{self, WrappedLineMap};
+use crate::megacode_tui::tui::ui::{self, WrappedLineMap};
 
 #[cfg(test)]
 thread_local! {
@@ -127,7 +127,7 @@ fn assistant_aux_data(
     }
 
     let key = AssistantAuxKey {
-        message_hash: crate::alphacode_tui_messages::memoized_stable_cache_hash(msg),
+        message_hash: crate::megacode_tui_messages::memoized_stable_cache_hash(msg),
         content_len: msg.content.len(),
         content_width,
         centered,
@@ -286,7 +286,7 @@ pub(super) fn compute_image_regions(
                 // Mermaid crop regions don't know their rendered width here;
                 // 0 = treat the rows as fully occupied for layout purposes.
                 width: 0,
-                render: crate::alphacode_tui_messages::ImageRegionRender::Crop,
+                render: crate::megacode_tui_messages::ImageRegionRender::Crop,
             });
         } else if let Some((hash, rows, cols)) =
             super::super::mermaid::parse_inline_image_placeholder(line)
@@ -303,7 +303,7 @@ pub(super) fn compute_image_regions(
                 hash,
                 height,
                 width: cols,
-                render: crate::alphacode_tui_messages::ImageRegionRender::Fit,
+                render: crate::megacode_tui_messages::ImageRegionRender::Fit,
             });
         }
     }
@@ -357,7 +357,7 @@ fn assistant_message_copy_targets(
             .collect();
     }
 
-    crate::alphacode_tui::tui::markdown::extract_copy_targets_from_rendered_lines(rendered_lines)
+    crate::megacode_tui::tui::markdown::extract_copy_targets_from_rendered_lines(rendered_lines)
 }
 
 fn tool_message_copy_target(
@@ -665,7 +665,7 @@ fn prepare_active_batch_progress(
                 continue;
             }
             crate::bus::BatchSubcallState::Failed => {
-                ("✗", crate::alphacode_tui_style::theme::error_color())
+                ("✗", crate::megacode_tui_style::theme::error_color())
             }
         };
 
@@ -745,7 +745,7 @@ pub(super) fn prepare_messages_with(
         diagram_mode: app.diagram_mode(),
         centered: app.centered_mode(),
         mermaid_aspect_bucket:
-            crate::alphacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
+            crate::megacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
         is_processing: app.is_processing(),
         streaming_text_len: app.streaming_text().len(),
         streaming_text_hash: super::hash_text_for_cache(app.streaming_text()),
@@ -784,7 +784,7 @@ pub(super) fn prepare_messages_with(
             // still bake in a stale "rendering..." placeholder. Fall through
             // to a rebuild, which re-renders the pending tail.
             let stale = prepared.mermaid_pending_epoch().is_some_and(|stamp| {
-                crate::alphacode_tui::tui::mermaid::deferred_render_epoch() != stamp
+                crate::megacode_tui::tui::mermaid::deferred_render_epoch() != stamp
             });
             if !stale {
                 super::note_full_prep_cache_lookup(cache_lookup_start.elapsed());
@@ -1199,7 +1199,7 @@ fn header_prep_signature(app: &dyn TuiState, width: u16, include_header: bool) -
     // load) means `/login` and account edits repaint the header on the very
     // next frame instead of waiting out the TTL, which is what lets the TTL
     // itself be sized for slow background drift.
-    crate::alphacode_base::auth::auth_status_generation().hash(&mut hasher);
+    crate::megacode_base::auth::auth_status_generation().hash(&mut hasher);
     // The goal badge renders the focused side-panel page title when a goal
     // page is focused; keying on it keeps focus changes instant.
     if let Some(page) = app.side_panel().focused_page() {
@@ -1263,7 +1263,7 @@ fn prepare_body_cached(app: &dyn TuiState, width: u16) -> (Arc<PreparedMessages>
         diagram_mode: app.diagram_mode(),
         centered: app.centered_mode(),
         mermaid_aspect_bucket:
-            crate::alphacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
+            crate::megacode_tui::tui::mermaid::current_preferred_aspect_ratio_bucket(),
         pin_images: app.pin_images(),
         inline_images_visible: app.inline_images_visible(),
         images_signature: app.side_pane_images_signature(),
@@ -1290,7 +1290,7 @@ fn prepare_body_cached(app: &dyn TuiState, width: u16) -> (Arc<PreparedMessages>
         // finished. Fall through to the rebuild path, which truncates the
         // base at the pending message and re-renders the tail.
         let stale = prepared.mermaid_pending_epoch.is_some_and(|stamp| {
-            crate::alphacode_tui::tui::mermaid::deferred_render_epoch() != stamp
+            crate::megacode_tui::tui::mermaid::deferred_render_epoch() != stamp
         });
         if !stale {
             super::note_body_cache_lookup(cache_lookup_start.elapsed());
@@ -1349,7 +1349,7 @@ pub(super) fn build_body_from_base(
     // owns the first pending placeholder so that message and everything after
     // it re-render and pick up the completed diagram.
     if let Some(stamp) = prev.mermaid_pending_epoch
-        && crate::alphacode_tui::tui::mermaid::deferred_render_epoch() != stamp
+        && crate::megacode_tui::tui::mermaid::deferred_render_epoch() != stamp
     {
         match first_mermaid_pending_message(prev.as_ref()) {
             Some(keep) if !prev.message_boundaries.is_empty() => {
@@ -1660,7 +1660,7 @@ fn render_message_into(
                 acc.push_auto(align_if_unset(line, align));
             }
             if let Some(member) = spawned_member_for_tool(msg, &ctx.swarm_members) {
-                for line in crate::alphacode_tui::tui::info_widget::swarm_gallery::render_swarm_chat_card_lines(
+                for line in crate::megacode_tui::tui::info_widget::swarm_gallery::render_swarm_chat_card_lines(
                     std::slice::from_ref(member),
                     width.saturating_sub(1) as usize,
                 ) {
@@ -1866,7 +1866,7 @@ fn render_message_into(
     }
 
     acc.segments.push((
-        crate::alphacode_tui_messages::memoized_stable_cache_hash(msg),
+        crate::megacode_tui_messages::memoized_stable_cache_hash(msg),
         acc.lines.len(),
         acc.raw_plain_lines.len(),
         acc.user_prompt_texts.len(),
@@ -1887,7 +1887,7 @@ pub(super) fn prepare_body_incremental(
 
     // Read before rendering the tail: a background diagram render completing
     // mid-build must leave the stamp already-stale.
-    let mermaid_epoch_before = crate::alphacode_tui::tui::mermaid::deferred_render_epoch();
+    let mermaid_epoch_before = crate::megacode_tui::tui::mermaid::deferred_render_epoch();
     let centered = app.centered_mode();
     markdown::set_center_code_blocks(centered);
 
@@ -2131,7 +2131,7 @@ pub(super) fn matching_prefix_len(base: &PreparedMessages, messages: &[DisplayMe
     let mut k = 0;
     while k < limit
         && base.message_boundaries[k].msg_hash
-            == crate::alphacode_tui_messages::memoized_stable_cache_hash(&messages[k])
+            == crate::megacode_tui_messages::memoized_stable_cache_hash(&messages[k])
     {
         k += 1;
     }
@@ -2148,7 +2148,7 @@ pub(super) fn matching_suffix_len(base: &PreparedMessages, messages: &[DisplayMe
     let mut s = 0;
     while s < limit
         && base.message_boundaries[base_n - 1 - s].msg_hash
-            == crate::alphacode_tui_messages::memoized_stable_cache_hash(&messages[msg_n - 1 - s])
+            == crate::megacode_tui_messages::memoized_stable_cache_hash(&messages[msg_n - 1 - s])
     {
         s += 1;
     }
@@ -2458,7 +2458,7 @@ fn prepare_streaming_cached(
     }
 
     // Read before rendering: see `stamp_mermaid_pending`.
-    let mermaid_epoch_before = crate::alphacode_tui::tui::mermaid::deferred_render_epoch();
+    let mermaid_epoch_before = crate::megacode_tui::tui::mermaid::deferred_render_epoch();
     let centered = app.centered_mode();
     markdown::set_center_code_blocks(centered);
     let display_width = width.saturating_sub(4) as usize;
@@ -2516,7 +2516,7 @@ pub(super) fn prepare_body(
 ) -> PreparedMessages {
     // Read before rendering: a background diagram render completing mid-build
     // must leave the stamp already-stale (see `stamp_mermaid_pending`).
-    let mermaid_epoch_before = crate::alphacode_tui::tui::mermaid::deferred_render_epoch();
+    let mermaid_epoch_before = crate::megacode_tui::tui::mermaid::deferred_render_epoch();
     let centered = app.centered_mode();
     markdown::set_center_code_blocks(centered);
     let display_width = width.saturating_sub(4) as usize;

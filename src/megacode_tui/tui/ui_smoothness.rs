@@ -10,9 +10,9 @@
 //! Always on: the per-frame cost is one row-hash pass over the visible
 //! messages area (tens of microseconds). Reports are served via the client
 //! debug commands `smoothness` and `smoothness:reset`, so live sessions and
-//! offscreen replays (`alphacode replay`) can both be benchmarked.
+//! offscreen replays (`megacode replay`) can both be benchmarked.
 
-use crate::alphacode_tui_core::anchor_stability::{
+use crate::megacode_tui_core::anchor_stability::{
     AnchorFrame, AnchorStabilityRecorder, BLANK_ROW_HASH,
 };
 use ratatui::buffer::Buffer;

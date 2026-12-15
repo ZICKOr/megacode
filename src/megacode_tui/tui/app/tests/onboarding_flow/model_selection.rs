@@ -14,7 +14,7 @@ fn openrouter_key_typed_through_full_key_path_does_not_reopen_picker() {
     // flow to the input buffer and Enter must submit the key.
     use crossterm::event::{KeyCode, KeyModifiers};
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.onboarding_flow = None;
         app.begin_onboarding_flow_at_login();
@@ -58,7 +58,7 @@ fn openrouter_key_typed_through_full_key_path_does_not_reopen_picker() {
         assert!(app.input.is_empty(), "input buffer should clear after submit");
 
         // Crucially: the key must actually be *persisted*, not just "not loop".
-        // It is written to $ALPHACODE_HOME/config/alphacode/openrouter.env and exported
+        // It is written to $MEGACODE_HOME/config/megacode/openrouter.env and exported
         // to OPENROUTER_API_KEY so the provider can authenticate.
         let env_file = crate::storage::app_config_dir().unwrap().join("openrouter.env");
         let contents = std::fs::read_to_string(&env_file)
@@ -161,8 +161,8 @@ fn model_validation_ignores_stale_session_result() {
 
 #[test]
 fn local_post_import_validation_waits_for_model_activation() {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation;
-    with_temp_alphacode_home(|| {
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPendingValidation;
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = false;
         app.auth_catalog_refresh_pending = true;
@@ -185,14 +185,14 @@ fn local_post_import_validation_waits_for_model_activation() {
 
 #[test]
 fn import_continue_reaches_ready_quality_first_openai_model() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // This test reads the process-global bus, so it has to be serialized
         // against the tests that publish to it.
         let _bus_guard = crate::bus::Bus::test_bus_lock();
-        let legacy_auth = crate::alphacode_base::auth::codex::legacy_auth_file_path().expect("legacy auth path");
+        let legacy_auth = crate::megacode_base::auth::codex::legacy_auth_file_path().expect("legacy auth path");
         std::fs::create_dir_all(legacy_auth.parent().expect("legacy auth parent"))
             .expect("create legacy auth dir");
         std::fs::write(
@@ -200,25 +200,25 @@ fn import_continue_reaches_ready_quality_first_openai_model() {
             r#"{"OPENAI_API_KEY":"sk-onboarding-test"}"#,
         )
         .expect("seed importable Codex key");
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         // App construction performs synchronous runtime-backed setup, so build
         // it before entering the async test runtime to avoid nested `block_on`.
         let mut app = quality_first_openai_test_app();
 
         // Constructing the app activates a provider, which stamps
-        // ALPHACODE_INITIAL_PROVIDER_EXPLICIT — i.e. "the initial provider was
+        // MEGACODE_INITIAL_PROVIDER_EXPLICIT — i.e. "the initial provider was
         // chosen explicitly". That is the exact opposite of the state this test
         // asserts about: it is the first-run path where the user has chosen
         // nothing and onboarding should pick the globally strongest model. Clear
         // it *after* construction (construction re-stamps it) and restore it
         // afterwards so the next test does not inherit it.
-        let previous_explicit = std::env::var_os("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
-        crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT");
+        let previous_explicit = std::env::var_os("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
+        crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT");
         let _restore_explicit = ExplicitEnvVarRestore::new(previous_explicit);
 
         // The other half of the same precondition, and the half that actually
-        // broke. A fresh `ALPHACODE_HOME` has no `config.toml`, so
+        // broke. A fresh `MEGACODE_HOME` has no `config.toml`, so
         // `Config::load()` falls back to `ProviderConfig::default` — which
         // *ships* `default_model`/`default_provider` — and any `save()` in the
         // flow writes that fallback out in full. The file then literally
@@ -291,8 +291,8 @@ fn import_continue_reaches_ready_quality_first_openai_model() {
             );
             // Every input this decision reads is process-global, and provider activation
             // writes two of them from *production* code
-            // (`alphacode_base::provider::activation`), which no test lock
-            // covers. `with_temp_alphacode_home` serializes `ALPHACODE_HOME`
+            // (`megacode_base::provider::activation`), which no test lock
+            // covers. `with_temp_megacode_home` serializes `MEGACODE_HOME`
             // but not these, so a concurrent test that activates a provider can
             // move one of them mid-assertion. Name all of them so a failure says
             // which moved instead of leaving it to be bisected.
@@ -302,15 +302,15 @@ fn import_continue_reaches_ready_quality_first_openai_model() {
                 crate::config::Config::path().unwrap_or_default(),
             )
             .unwrap_or_default();
-            let runtime_flag = std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT").ok();
-            let model_env = std::env::var("ALPHACODE_MODEL").ok();
-            let provider_env = std::env::var("ALPHACODE_PROVIDER").ok();
+            let runtime_flag = std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT").ok();
+            let model_env = std::env::var("MEGACODE_MODEL").ok();
+            let provider_env = std::env::var("MEGACODE_PROVIDER").ok();
             assert!(
                 app.onboarding_should_prefer_strongest_model(),
                 "first-run import without explicit defaults should use global ranking \
                  (config_has_explicit_defaults={explicit_defaults_on_disk}, \
-                 ALPHACODE_INITIAL_PROVIDER_EXPLICIT={runtime_flag:?}, \
-                 ALPHACODE_MODEL={model_env:?}, ALPHACODE_PROVIDER={provider_env:?}, \
+                 MEGACODE_INITIAL_PROVIDER_EXPLICIT={runtime_flag:?}, \
+                 MEGACODE_MODEL={model_env:?}, MEGACODE_PROVIDER={provider_env:?}, \
                  config_on_disk={explicit_defaults_raw:?})"
             );
 
@@ -340,7 +340,7 @@ fn import_continue_reaches_ready_quality_first_openai_model() {
             .await
             .expect("strongest model activation event");
 
-            assert_eq!(model, crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL);
+            assert_eq!(model, crate::megacode_provider_core::DEFAULT_OPENAI_MODEL);
             assert_eq!(provider_key.as_deref(), Some("openai-api"));
         });
     });

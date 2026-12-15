@@ -9,7 +9,7 @@ fn remote_selection_deletes_grapheme_and_undo_restores_it() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.is_remote = true;
     app.input = "ab👩‍💻".to_string();
     app.cursor_pos = app.input.len();

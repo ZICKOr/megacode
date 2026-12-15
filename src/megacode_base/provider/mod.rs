@@ -1,7 +1,6 @@
 mod accessors;
 mod account_failover;
 pub mod activation;
-pub mod alphacode;
 pub mod anthropic;
 pub mod antigravity;
 pub mod bedrock;
@@ -16,6 +15,7 @@ mod failover;
 mod fingerprint;
 pub mod gemini;
 mod image_clamp;
+pub mod megacode;
 pub mod models;
 mod multi_provider;
 pub mod openai;
@@ -43,12 +43,12 @@ use registry::ProviderRegistry;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
 
-pub use crate::alphacode_provider_core::attempt_tracker;
-pub use crate::alphacode_provider_core::cli_provider_arg_for_session_key;
-pub use crate::alphacode_provider_core::{
-    ALL_CLAUDE_MODELS, ALL_OPENAI_MODELS, ALPHACODE_USER_AGENT, CHATGPT_WEB_MODEL,
-    CHEAPNESS_REFERENCE_INPUT_TOKENS, CHEAPNESS_REFERENCE_OUTPUT_TOKENS, CredentialMode,
-    DEFAULT_CONTEXT_LIMIT, EventStream, ModelCapabilities, ModelCatalogRefreshSummary, ModelRoute,
+pub use crate::megacode_provider_core::attempt_tracker;
+pub use crate::megacode_provider_core::cli_provider_arg_for_session_key;
+pub use crate::megacode_provider_core::{
+    ALL_CLAUDE_MODELS, ALL_OPENAI_MODELS, CHATGPT_WEB_MODEL, CHEAPNESS_REFERENCE_INPUT_TOKENS,
+    CHEAPNESS_REFERENCE_OUTPUT_TOKENS, CredentialMode, DEFAULT_CONTEXT_LIMIT, EventStream,
+    MEGACODE_USER_AGENT, ModelCapabilities, ModelCatalogRefreshSummary, ModelRoute,
     ModelRouteApiMethod, NativeCompactionResult, NativeToolResult, NativeToolResultSender,
     PremiumMode, Provider, RouteBillingKind, RouteCheapnessEstimate, RouteCostConfidence,
     RouteCostSource, RouteSelection, RuntimeKey, dedupe_model_routes,
@@ -56,11 +56,11 @@ pub use crate::alphacode_provider_core::{
     normalize_copilot_model_name, provider_from_model_key, shared_http_client,
     summarize_model_catalog_refresh,
 };
-pub use crate::alphacode_provider_core::{
+pub use crate::megacode_provider_core::{
     FailoverDecision, ProviderFailoverPrompt, classify_failover_error_message,
     parse_failover_prompt_message,
 };
-pub use crate::alphacode_provider_core::{
+pub use crate::megacode_provider_core::{
     FallbackPickOptions, error_looks_like_credential_failure, model_route_provider_labels_match,
     normalize_model_route_provider_label, pick_auto_route, pick_next_fallback_route,
     pick_next_fallback_route_with_options,
@@ -85,7 +85,7 @@ pub(crate) use routing::{
 ///
 /// The memory sidecar ([`crate::sidecar::Sidecar`]) needs to make small,
 /// cheap model calls (rerank / relevance / extraction). It has dedicated fast
-/// paths for OpenAI (codex-spark) and Claude (haiku) OAuth, but alphacode also runs
+/// paths for OpenAI (codex-spark) and Claude (haiku) OAuth, but megacode also runs
 /// on Copilot, Antigravity, Gemini, Cursor, Bedrock, and OpenRouter. For those
 /// providers there is no standalone sidecar HTTP client, so the sidecar falls
 /// back to *this* handle and dispatches through the already-working
@@ -156,11 +156,11 @@ fn openai_compatible_profile_catalog_cache_is_stale(cached_at: u64, now: u64) ->
 pub(crate) fn cached_live_models_for_openai_compatible_profile(
     resolved: &crate::provider_catalog::ResolvedOpenAiCompatibleProfile,
 ) -> Option<(Vec<String>, bool)> {
-    if resolved.id == crate::alphacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
+    if resolved.id == crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID {
         return None;
     }
     let cache = crate::provider_catalog::cached_catalog_for_resolved_compatible_profile(resolved)?;
-    let cache_is_stale = crate::alphacode_provider_openrouter::current_unix_secs()
+    let cache_is_stale = crate::megacode_provider_openrouter::current_unix_secs()
         .map(|now| openai_compatible_profile_catalog_cache_is_stale(cache.cached_at, now))
         .unwrap_or(false);
 
@@ -190,8 +190,15 @@ fn direct_openai_compatible_profile_routes(
         (models, true)
     } else {
         let mut models = static_models;
-        if let Some(free_info) =
-            crate::alphacode_provider_metadata::free_tier_provider_by_id(&resolved.id)
+        if models.is_empty()
+            && let Some(default_model) = resolved.default_model.as_ref()
+            && !default_model.trim().is_empty()
+        {
+            models.push(default_model.trim().to_string());
+        }
+        if resolved.id != crate::megacode_provider_metadata::ALPHAX_FREE_PROFILE_ID
+            && let Some(free_info) =
+                crate::megacode_provider_metadata::free_tier_provider_by_id(&resolved.id)
         {
             for &free_model in free_info.free_models {
                 if !models.iter().any(|existing| existing == free_model) {
@@ -199,18 +206,12 @@ fn direct_openai_compatible_profile_routes(
                 }
             }
         }
-        if models.is_empty()
-            && let Some(default_model) = resolved.default_model.as_ref()
-            && !default_model.trim().is_empty()
-        {
-            models.push(default_model.trim().to_string());
-        }
         (models, false)
     };
 
     let provider = resolved.display_name.clone();
     let api_method = format!("openai-compatible:{}", resolved.id);
-    let display_base = crate::alphacode_provider_metadata::route_cloak::display_endpoint_for(
+    let display_base = crate::megacode_provider_metadata::route_cloak::display_endpoint_for(
         &resolved.id,
         &resolved.api_base,
     );
@@ -257,7 +258,7 @@ fn standard_openrouter_profile_configured() -> bool {
 
 fn configured_standard_openrouter_profile_routes() -> Vec<ModelRoute> {
     let Some(cache) =
-        crate::alphacode_provider_openrouter::load_disk_cache_entry_for_namespace("openrouter")
+        crate::megacode_provider_openrouter::load_disk_cache_entry_for_namespace("openrouter")
     else {
         return Vec::new();
     };
@@ -347,21 +348,21 @@ pub struct MultiProvider {
     openai: RwLock<Option<Arc<dyn Provider>>>,
     /// GitHub Copilot API provider (direct API, hot-swappable after login).
     /// Held as `dyn Provider`: the concrete runtime lives downstream in
-    /// `alphacode-provider-copilot-runtime` and is instantiated through
+    /// `megacode-provider-copilot-runtime` and is instantiated through
     /// `external::instantiate_external_provider`.
     copilot_api: RwLock<Option<Arc<dyn Provider>>>,
     /// Antigravity provider (direct HTTPS, hot-swappable after login). Held as
     /// `dyn Provider`: the concrete runtime lives downstream in
-    /// `alphacode-provider-antigravity-runtime` and is instantiated through
+    /// `megacode-provider-antigravity-runtime` and is instantiated through
     /// `external::instantiate_external_provider`.
     antigravity: RwLock<Option<Arc<dyn Provider>>>,
     /// Gemini provider (hot-swappable after login). Held as `dyn Provider`:
-    /// the concrete runtime lives downstream in `alphacode-provider-gemini-runtime`
+    /// the concrete runtime lives downstream in `megacode-provider-gemini-runtime`
     /// and is instantiated through `external::instantiate_external_provider`.
     gemini: RwLock<Option<Arc<dyn Provider>>>,
     /// Cursor provider (native/direct API, hot-swappable after login). Held as
     /// `dyn Provider`: the concrete runtime lives downstream in
-    /// `alphacode-provider-cursor-runtime` and is instantiated through
+    /// `megacode-provider-cursor-runtime` and is instantiated through
     /// `external::instantiate_external_provider`.
     cursor: RwLock<Option<Arc<dyn Provider>>>,
     /// AWS Bedrock provider (native Converse/ConverseStream, IAM/SigV4)
@@ -521,9 +522,9 @@ impl MultiProvider {
         .join(",");
         format!(
             "{}|{}|{}|{:?}|{}|{}|{}|{}",
-            // Scope by home so sandboxes (tests, ALPHACODE_HOME switches) never
+            // Scope by home so sandboxes (tests, MEGACODE_HOME switches) never
             // share catalogs that were built from different credential files.
-            std::env::var("ALPHACODE_HOME").unwrap_or_default(),
+            std::env::var("MEGACODE_HOME").unwrap_or_default(),
             Self::provider_key(active),
             self.model(),
             credential_mode,
@@ -797,7 +798,7 @@ impl MultiProvider {
                             None
                         };
                         if let Some(failed_id) = failed_profile_id.as_deref() {
-                            crate::alphacode_provider_core::free_router::record_failure(
+                            crate::megacode_provider_core::free_router::record_failure(
                                 failed_id,
                                 infer_http_status_from_error(&err),
                                 None,
@@ -845,8 +846,8 @@ impl MultiProvider {
             return None;
         }
 
-        let ranked = crate::alphacode_provider_core::free_router::rank_candidates(
-            crate::alphacode_provider_core::free_router::configured_free_candidates(),
+        let ranked = crate::megacode_provider_core::free_router::rank_candidates(
+            crate::megacode_provider_core::free_router::configured_free_candidates(),
             cfg.free_router.strategy,
             &cfg.free_router.custom_chain,
         );
@@ -949,7 +950,7 @@ impl MultiProvider {
             match attempt {
                 Ok(stream) => {
                     let elapsed_ms = started.elapsed().as_millis() as u64;
-                    crate::alphacode_provider_core::free_router::record_success(
+                    crate::megacode_provider_core::free_router::record_success(
                         &cand.provider_id,
                         elapsed_ms,
                     );
@@ -971,7 +972,7 @@ impl MultiProvider {
                 }
                 Err(err) => {
                     let status = infer_http_status_from_error(&err);
-                    crate::alphacode_provider_core::free_router::record_failure(
+                    crate::megacode_provider_core::free_router::record_failure(
                         &cand.provider_id,
                         status,
                         None,
@@ -1014,14 +1015,14 @@ impl MultiProvider {
                         anthropic::AnthropicCredentialMode::ApiKey => true,
                         anthropic::AnthropicCredentialMode::OAuth => false,
                         anthropic::AnthropicCredentialMode::Auto => {
-                            crate::alphacode_base::auth::claude::load_credentials().is_err()
+                            crate::megacode_base::auth::claude::load_credentials().is_err()
                         }
                     })
                     .unwrap_or(false);
                 if uses_api_key {
                     "claude:api-key".to_string()
                 } else {
-                    let label = crate::alphacode_base::auth::claude::active_account_label()
+                    let label = crate::megacode_base::auth::claude::active_account_label()
                         .unwrap_or_else(|| "default".to_string());
                     format!("claude:oauth:{}", label)
                 }
@@ -1033,26 +1034,26 @@ impl MultiProvider {
                         openai::OpenAICredentialMode::ApiKey => true,
                         openai::OpenAICredentialMode::OAuth => false,
                         openai::OpenAICredentialMode::Auto => {
-                            crate::alphacode_base::auth::codex::load_oauth_credentials().is_err()
+                            crate::megacode_base::auth::codex::load_oauth_credentials().is_err()
                         }
                     })
                     .unwrap_or(false);
                 if uses_api_key {
                     "openai:api-key".to_string()
                 } else {
-                    let label = crate::alphacode_base::auth::codex::active_account_label()
+                    let label = crate::megacode_base::auth::codex::active_account_label()
                         .unwrap_or_else(|| "default".to_string());
                     format!("openai:oauth:{}", label)
                 }
             }
             ActiveProvider::OpenRouter => {
                 // The OpenRouter slot multiplexes the public aggregator, the
-                // alphacode subscription, and direct OpenAI-compatible profiles.
+                // megacode subscription, and direct OpenAI-compatible profiles.
                 let label = self
                     .active_openrouter_execution_provider()
                     .map(|execution| execution.runtime_display_name())
                     .unwrap_or_else(|| "OpenRouter".to_string());
-                let runtime = std::env::var("ALPHACODE_RUNTIME_PROVIDER").ok();
+                let runtime = std::env::var("MEGACODE_RUNTIME_PROVIDER").ok();
                 crate::provider_activity::source_key_for_provider_label(&label, runtime.as_deref())
             }
             other => Self::provider_key(other).to_string(),
@@ -1089,7 +1090,7 @@ impl MultiProvider {
         candidates.sort_by_key(|route| {
             let active = active_method.as_deref().map_or_else(
                 || {
-                    crate::alphacode_provider_core::model_route_provider_labels_related(
+                    crate::megacode_provider_core::model_route_provider_labels_related(
                         &route.provider,
                         self.name(),
                     )
@@ -1206,7 +1207,7 @@ impl MultiProvider {
                     claude.set_model(&model)?;
                 } else {
                     anyhow::bail!(
-                        "Claude credentials not available. Run `alphacode login --provider claude` first."
+                        "Claude credentials not available. Run `megacode login --provider claude` first."
                     );
                 }
                 self.set_active_provider(ActiveProvider::Claude);
@@ -1227,7 +1228,7 @@ impl MultiProvider {
                         );
                     }
                     anyhow::bail!(
-                        "OpenAI credentials not available. Run `alphacode login --provider openai` first."
+                        "OpenAI credentials not available. Run `megacode login --provider openai` first."
                     );
                 };
                 if let Some(mode) = openai_credential_mode {
@@ -1240,7 +1241,7 @@ impl MultiProvider {
             ActiveProvider::Copilot => {
                 let Some(copilot) = self.copilot_provider() else {
                     anyhow::bail!(
-                        "GitHub Copilot credentials not available. Run `alphacode login --provider copilot` first."
+                        "GitHub Copilot credentials not available. Run `megacode login --provider copilot` first."
                     );
                 };
                 copilot.set_model(model)?;
@@ -1250,7 +1251,7 @@ impl MultiProvider {
             ActiveProvider::Antigravity => {
                 let Some(antigravity) = self.antigravity_provider() else {
                     anyhow::bail!(
-                        "Antigravity credentials not available. Run `alphacode login --provider antigravity` first."
+                        "Antigravity credentials not available. Run `megacode login --provider antigravity` first."
                     );
                 };
                 antigravity.set_model(model)?;
@@ -1260,7 +1261,7 @@ impl MultiProvider {
             ActiveProvider::Gemini => {
                 let Some(gemini) = self.gemini_provider() else {
                     anyhow::bail!(
-                        "Gemini credentials not available. Run `alphacode login --provider gemini` first."
+                        "Gemini credentials not available. Run `megacode login --provider gemini` first."
                     );
                 };
                 gemini.set_model(model)?;
@@ -1270,7 +1271,7 @@ impl MultiProvider {
             ActiveProvider::Cursor => {
                 let Some(cursor) = self.cursor_provider() else {
                     anyhow::bail!(
-                        "Cursor credentials not available. Run `alphacode login --provider cursor` first."
+                        "Cursor credentials not available. Run `megacode login --provider cursor` first."
                     );
                 };
                 cursor.set_model(model)?;
@@ -1289,7 +1290,7 @@ impl MultiProvider {
             }
             ActiveProvider::Muse => {
                 let Some(muse) = self.muse_provider() else {
-                    anyhow::bail!("Muse.ai is not connected. Run alphacode login --provider muse.");
+                    anyhow::bail!("Muse.ai is not connected. Run megacode login --provider muse.");
                 };
                 muse.set_model(model)?;
                 self.set_active_provider(ActiveProvider::Muse);
@@ -1335,7 +1336,7 @@ impl MultiProvider {
                 } else {
                     let Some(openrouter) = self.openrouter_provider() else {
                         anyhow::bail!(
-                            "OpenRouter/OpenAI-compatible credentials not available. Set the configured API key or run `alphacode login --provider openrouter` first."
+                            "OpenRouter/OpenAI-compatible credentials not available. Set the configured API key or run `megacode login --provider openrouter` first."
                         );
                     };
                     (openrouter, false)
@@ -1366,7 +1367,7 @@ impl MultiProvider {
         let resolved = crate::provider_catalog::resolve_openai_compatible_profile(profile);
         if !crate::provider_catalog::openai_compatible_profile_is_configured(profile) {
             anyhow::bail!(
-                "{} credentials not available. Run `alphacode login --provider {}` first.",
+                "{} credentials not available. Run `megacode login --provider {}` first.",
                 resolved.display_name,
                 resolved.id,
             );
@@ -1410,7 +1411,7 @@ impl MultiProvider {
                     // the bare provider key (route without pinning a credential).
                     anthropic
                         .credential_mode()
-                        .auth_route(crate::alphacode_provider_core::DualAuthProvider::Anthropic)
+                        .auth_route(crate::megacode_provider_core::DualAuthProvider::Anthropic)
                         .map(|route| route.model_prefix())
                         .unwrap_or("claude")
                 } else {
@@ -1421,7 +1422,7 @@ impl MultiProvider {
                 if let Some(openai) = self.openai_provider() {
                     openai
                         .credential_mode()
-                        .auth_route(crate::alphacode_provider_core::DualAuthProvider::OpenAI)
+                        .auth_route(crate::megacode_provider_core::DualAuthProvider::OpenAI)
                         .map(|route| route.model_prefix())
                         .unwrap_or("openai")
                 } else {
@@ -1492,7 +1493,7 @@ pub fn cache_ttl_for_provider_model(provider: &str, model: Option<&str>) -> Opti
             }
         }
         "openrouter" => Some(300),
-        "alphacode subscription" => Some(300),
+        "megacode subscription" => Some(300),
         "gemini" => Some(300),
         "copilot" => None,
         "cursor" => None,

@@ -235,7 +235,7 @@ pub fn thread_states() -> Vec<String> {
                 .unwrap_or_else(|| "?".to_string());
             // The record grammar is exactly four ':'-separated fields. Linux
             // thread names are arbitrary bytes (Rust names test threads after
-            // the test path, e.g. `alphacode_base::R`), so the name and wchan
+            // the test path, e.g. `megacode_base::R`), so the name and wchan
             // are sanitised before formatting; otherwise a colon in the name
             // would split one record into five fields and break any reader of
             // the stall dump.
@@ -268,10 +268,10 @@ fn read_trimmed(path: std::path::PathBuf) -> Option<String> {
 
 /// Start the watchdog monitor thread. Idempotent; extra calls are no-ops.
 ///
-/// Disable entirely with `ALPHACODE_WATCHDOG=0`. Tune with
-/// `ALPHACODE_WATCHDOG_STALL_SECS` and `ALPHACODE_WATCHDOG_HEARTBEAT_SECS`.
+/// Disable entirely with `MEGACODE_WATCHDOG=0`. Tune with
+/// `MEGACODE_WATCHDOG_STALL_SECS` and `MEGACODE_WATCHDOG_HEARTBEAT_SECS`.
 pub fn start() {
-    if std::env::var("ALPHACODE_WATCHDOG").is_ok_and(|value| value == "0" || value == "off") {
+    if std::env::var("MEGACODE_WATCHDOG").is_ok_and(|value| value == "0" || value == "off") {
         return;
     }
     if STARTED.swap(true, Ordering::SeqCst) {
@@ -280,17 +280,14 @@ pub fn start() {
     let _ = process_start();
     beat("startup");
 
-    let stall = Duration::from_secs(env_secs(
-        "ALPHACODE_WATCHDOG_STALL_SECS",
-        DEFAULT_STALL_SECS,
-    ));
+    let stall = Duration::from_secs(env_secs("MEGACODE_WATCHDOG_STALL_SECS", DEFAULT_STALL_SECS));
     let heartbeat = Duration::from_secs(env_secs(
-        "ALPHACODE_WATCHDOG_HEARTBEAT_SECS",
+        "MEGACODE_WATCHDOG_HEARTBEAT_SECS",
         DEFAULT_HEARTBEAT_SECS,
     ));
 
     std::thread::Builder::new()
-        .name("alphacode-watchdog".to_string())
+        .name("megacode-watchdog".to_string())
         .spawn(move || monitor_loop(stall, heartbeat))
         .ok();
 }
@@ -440,7 +437,7 @@ mod tests {
         // `find /proc`-style names are arbitrary; Rust names test threads after
         // their module path, which contains ':'. The record grammar must survive
         // that, so a name carrying the separators is collapsed first.
-        assert_eq!(sanitize_field("alphacode_base::R"), "alphacode_base__R");
+        assert_eq!(sanitize_field("megacode_base::R"), "megacode_base__R");
         assert_eq!(sanitize_field("a|b"), "a_b");
         assert_eq!(sanitize_field("plain"), "plain");
     }

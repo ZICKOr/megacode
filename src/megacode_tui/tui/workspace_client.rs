@@ -1,5 +1,5 @@
-use crate::alphacode_tui::session::{Session, SessionStatus};
-use crate::alphacode_tui::tui::workspace_map::{
+use crate::megacode_tui::session::{Session, SessionStatus};
+use crate::megacode_tui::tui::workspace_map::{
     VisibleWorkspaceRow, WorkspaceMapModel, WorkspaceSessionTile, WorkspaceSessionVisualState,
 };
 
@@ -13,7 +13,7 @@ pub enum WorkspaceSplitTarget {
 /// Per-client workspace navigation state.
 ///
 /// Previously stored in a process-global `Mutex<Option<...>>`; now owned by
-/// [`crate::alphacode_tui::tui::app::App`] so each client instance carries its own workspace
+/// [`crate::megacode_tui::tui::app::App`] so each client instance carries its own workspace
 /// map instead of sharing one across the process.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct WorkspaceClientState {

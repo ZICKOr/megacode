@@ -1,6 +1,6 @@
-//! alphagrep: code search and retrieval for coding agents.
+//! megagrep: code search and retrieval for coding agents.
 //!
-//! alphagrep is the search engine behind alphacode's `alphagrep` tool. It offers
+//! megagrep is the search engine behind MegaCode's code-search tool. It offers
 //! four modes:
 //!
 //! * **grep** ([`search`]) — literal or regex content search with glob and file

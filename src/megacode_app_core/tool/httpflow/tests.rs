@@ -219,7 +219,7 @@ async fn actor_comparison_rejects_unestablished_and_cross_origin_controls() {
 #[tokio::test]
 async fn actor_comparison_checks_missing_control_scope_before_sending() {
     let session = "comparison-scope-fixture";
-    let policy = crate::alphacode_security_core::scope_gate::ScopePolicy::from_lists(
+    let policy = crate::megacode_security_core::scope_gate::ScopePolicy::from_lists(
         &["https://fixture.example/allowed".to_string()],
         &[],
         true,

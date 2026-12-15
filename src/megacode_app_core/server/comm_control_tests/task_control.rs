@@ -290,7 +290,7 @@ async fn task_control_resume_busy_agent_rejects_without_mutating_plan() {
     )])));
     let mut assigned = plan_item("busy-task", "running", "high", &[]);
     assigned.assigned_to = Some(worker.to_string());
-    let prior_progress = crate::alphacode_app_core::server::SwarmTaskProgress {
+    let prior_progress = crate::megacode_app_core::server::SwarmTaskProgress {
         assigned_session_id: Some(worker.to_string()),
         assignment_summary: Some("original assignment".to_string()),
         assigned_at_unix_ms: Some(1_000),
@@ -299,7 +299,7 @@ async fn task_control_resume_busy_agent_rejects_without_mutating_plan() {
         heartbeat_count: Some(7),
         checkpoint_count: Some(2),
         checkpoint_summary: Some("halfway".to_string()),
-        ..crate::alphacode_app_core::server::SwarmTaskProgress::default()
+        ..crate::megacode_app_core::server::SwarmTaskProgress::default()
     };
     let swarm_plans = Arc::new(RwLock::new(HashMap::from([(
         swarm_id.to_string(),
@@ -393,7 +393,7 @@ async fn requeue_existing_assignment_preserves_prior_progress_history() {
             participants: HashSet::from([requester.to_string(), worker.to_string()]),
             task_progress: HashMap::from([(
                 "requeue-me".to_string(),
-                crate::alphacode_app_core::server::SwarmTaskProgress {
+                crate::megacode_app_core::server::SwarmTaskProgress {
                     assigned_session_id: Some(worker.to_string()),
                     assignment_summary: Some("original assignment".to_string()),
                     assigned_at_unix_ms: Some(1_000),

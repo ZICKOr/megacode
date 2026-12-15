@@ -7,7 +7,7 @@ use std::path::PathBuf;
 /// mode. Defined here (a low-level crate) so cross-cutting consumers (telemetry,
 /// process title, server tester spawning) can reference it without depending on
 /// the `cli` subsystem.
-pub const CLIENT_SELFDEV_ENV: &str = "ALPHACODE_CLIENT_SELFDEV_MODE";
+pub const CLIENT_SELFDEV_ENV: &str = "MEGACODE_CLIENT_SELFDEV_MODE";
 
 /// Returns true if the current process was launched in self-dev client mode
 /// (i.e. `CLIENT_SELFDEV_ENV` is set). Defined in this low-level crate so any
@@ -41,7 +41,7 @@ impl SelfDevBuildTarget {
     pub fn parse(value: Option<&str>) -> Result<Self> {
         match value.unwrap_or("auto").trim().to_ascii_lowercase().as_str() {
             "" | "auto" => Ok(Self::Auto),
-            "tui" | "alphacode" => Ok(Self::Tui),
+            "tui" | "megacode" => Ok(Self::Tui),
             "all" | "both" => Ok(Self::All),
             other => anyhow::bail!(
                 "invalid selfdev build target `{}`; expected auto, tui, or all",

@@ -1,6 +1,6 @@
-//! Logging infrastructure for alphacode
+//! Logging infrastructure for megacode
 //!
-//! Logs to ~/.alphacode/logs/ with automatic rotation
+//! Logs to ~/.megacode/logs/ with automatic rotation
 //!
 //! Supports thread-local context for server, session, provider, and model info.
 
@@ -128,7 +128,7 @@ fn lock_log_state() -> std::sync::MutexGuard<'static, LogState> {
 /// Presence is sufficient; even a non-Unicode value should enable tracing.
 #[inline]
 pub fn trace_enabled() -> bool {
-    std::env::var_os("ALPHACODE_TRACE").is_some()
+    std::env::var_os("MEGACODE_TRACE").is_some()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -335,7 +335,7 @@ const FLUSH_INTERVAL: Duration = Duration::from_millis(250);
 const FLUSH_BUFFER_BYTES: usize = 64 * 1024;
 
 fn log_dir() -> Option<PathBuf> {
-    crate::alphacode_storage::logs_dir().ok()
+    crate::megacode_storage::logs_dir().ok()
 }
 
 /// Pass a free-form log message through the secret-redaction engine
@@ -353,9 +353,9 @@ fn log_dir() -> Option<PathBuf> {
 /// heuristic, so git SHAs and request ids survive (see
 /// `secret_management::redaction`).
 fn redact_log_message(message: &str) -> Cow<'_, str> {
-    let engine = crate::alphacode_app_core::secret_management::global_redaction_engine();
+    let engine = crate::megacode_app_core::secret_management::global_redaction_engine();
     if engine.likely_contains_secrets(message) {
-        Cow::Owned(crate::alphacode_app_core::secret_management::redact_for_logs(message).redacted)
+        Cow::Owned(crate::megacode_app_core::secret_management::redact_for_logs(message).redacted)
     } else {
         Cow::Borrowed(message)
     }
@@ -364,11 +364,11 @@ fn redact_log_message(message: &str) -> Cow<'_, str> {
 impl Logger {
     fn new() -> Option<Self> {
         let log_dir = log_dir()?;
-        crate::alphacode_storage::ensure_dir(&log_dir).ok()?;
+        crate::megacode_storage::ensure_dir(&log_dir).ok()?;
 
         // Use date-based log file
         let date = Local::now().format("%Y-%m-%d");
-        let path = log_dir.join(format!("alphacode-{}.log", date));
+        let path = log_dir.join(format!("megacode-{}.log", date));
 
         let file = OpenOptions::new()
             .create(true)
@@ -397,7 +397,7 @@ impl Logger {
         let message = redact_log_message(message);
         let line = format!("[{}] [{}] {}{}\n", timestamp, level, prefix, message);
         if let Err(err) = self.file.write_all(line.as_bytes()) {
-            eprintln!("alphacode logger write failed: {err}");
+            eprintln!("megacode logger write failed: {err}");
             return;
         }
         // Flush when the interval elapsed. The check is a cheap `Instant`
@@ -411,7 +411,7 @@ impl Logger {
     /// Write buffered lines to disk.
     fn flush(&mut self) {
         if let Err(err) = self.file.flush() {
-            eprintln!("alphacode logger flush failed: {err}");
+            eprintln!("megacode logger flush failed: {err}");
             return;
         }
         self.last_flush = Instant::now();
@@ -437,14 +437,14 @@ pub fn init() {
 
     // Prune stale daily log files once per process, off the startup path so
     // disk I/O never blocks launch. cleanup_old_logs is scoped to our own
-    // `alphacode-*.log` files, so it is safe to run unconditionally.
+    // `megacode-*.log` files, so it is safe to run unconditionally.
     // Detect silent hangs in long sessions: without this a freeze leaves the
     // log simply stopping, with no phase or thread-state evidence.
     watchdog::start();
 
     if !CLEANUP_STARTED.swap(true, Ordering::SeqCst) {
         std::thread::Builder::new()
-            .name("alphacode-log-cleanup".to_string())
+            .name("megacode-log-cleanup".to_string())
             .spawn(cleanup_old_logs)
             .ok();
     }
@@ -474,7 +474,7 @@ fn spawn_flush_thread() {
     static FLUSH_THREAD_STARTED: AtomicBool = AtomicBool::new(false);
     if !FLUSH_THREAD_STARTED.swap(true, Ordering::SeqCst) {
         std::thread::Builder::new()
-            .name("alphacode-log-flush".to_string())
+            .name("megacode-log-flush".to_string())
             .spawn(|| {
                 loop {
                     std::thread::sleep(FLUSH_INTERVAL);
@@ -585,7 +585,7 @@ pub fn truncate_for_log(value: &str, max_chars: usize) -> String {
     format!("{}… [{} chars total]", truncated, value.chars().count())
 }
 
-/// Log a debug message (only if ALPHACODE_TRACE is set)
+/// Log a debug message (only if MEGACODE_TRACE is set)
 pub fn debug(message: &str) {
     if trace_enabled() {
         let prefix = log_prefix();
@@ -752,7 +752,7 @@ where
 
 fn structured_json_enabled() -> bool {
     matches!(
-        std::env::var("ALPHACODE_LOG_JSON").as_deref(),
+        std::env::var("MEGACODE_LOG_JSON").as_deref(),
         Ok("1" | "true" | "TRUE" | "yes" | "YES")
     )
 }
@@ -849,10 +849,10 @@ pub fn current_session() -> Option<String> {
 pub fn log_path() -> Option<PathBuf> {
     let log_dir = log_dir()?;
     let date = Local::now().format("%Y-%m-%d");
-    Some(log_dir.join(format!("alphacode-{}.log", date)))
+    Some(log_dir.join(format!("megacode-{}.log", date)))
 }
 
-/// Remove daily `alphacode-*.log` / `alphacode-desktop-*.log` files older than 7 days.
+/// Remove daily `megacode-*.log` / `megacode-desktop-*.log` files older than 7 days.
 ///
 /// Scoped deliberately to the date-stamped log files this logger produces. The
 /// log directory also holds non-log data (e.g. `memory/`, `memory-events-*.jsonl`)
@@ -874,10 +874,10 @@ fn cleanup_old_logs_in(log_dir: &std::path::Path, now: chrono::DateTime<Local>) 
         // Only consider our own date-stamped log files.
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        let is_alphacode_log = (name.starts_with("alphacode-")
-            || name.starts_with("alphacode-desktop-"))
+        let is_megacode_log = (name.starts_with("megacode-")
+            || name.starts_with("megacode-desktop-"))
             && name.ends_with(".log");
-        if !is_alphacode_log {
+        if !is_megacode_log {
             continue;
         }
 
@@ -889,7 +889,7 @@ fn cleanup_old_logs_in(log_dir: &std::path::Path, now: chrono::DateTime<Local>) 
             if modified < cutoff
                 && let Err(err) = fs::remove_file(entry.path())
             {
-                eprintln!("alphacode logger cleanup failed: {err}");
+                eprintln!("megacode logger cleanup failed: {err}");
             }
         }
     }
@@ -899,7 +899,7 @@ fn truncate(s: &str, max_len: usize) -> String {
     if s.len() > max_len {
         format!(
             "{}...",
-            crate::alphacode_core::util::truncate_str(s, max_len)
+            crate::megacode_core::util::truncate_str(s, max_len)
         )
     } else {
         s.to_string()
@@ -1115,11 +1115,11 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_removes_only_old_alphacode_logs() {
+    fn cleanup_removes_only_old_megacode_logs() {
         use std::time::{Duration, SystemTime};
 
         let dir = std::env::temp_dir().join(format!(
-            "alphacode-log-cleanup-test-{}-{}",
+            "megacode-log-cleanup-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
@@ -1141,10 +1141,10 @@ mod tests {
         };
 
         // Old log files that SHOULD be deleted.
-        let old_log = write("alphacode-2000-01-01.log", true);
-        let old_desktop = write("alphacode-desktop-2000-01-01.log", true);
+        let old_log = write("megacode-2000-01-01.log", true);
+        let old_desktop = write("megacode-desktop-2000-01-01.log", true);
         // Recent log file that SHOULD survive.
-        let new_log = write("alphacode-2099-01-01.log", false);
+        let new_log = write("megacode-2099-01-01.log", false);
         // Non-log data that SHOULD survive even though it is old.
         let old_memory = write("memory-events-2000-01-01.jsonl", true);
         let old_other = write("notes-2000-01-01.txt", true);
@@ -1154,9 +1154,9 @@ mod tests {
 
         cleanup_old_logs_in(&dir, Local::now());
 
-        assert!(!old_log.exists(), "old alphacode log should be deleted");
+        assert!(!old_log.exists(), "old megacode log should be deleted");
         assert!(!old_desktop.exists(), "old desktop log should be deleted");
-        assert!(new_log.exists(), "recent alphacode log must survive");
+        assert!(new_log.exists(), "recent megacode log must survive");
         assert!(old_memory.exists(), "memory-events jsonl must survive");
         assert!(old_other.exists(), "unrelated files must survive");
         assert!(subdir.is_dir(), "subdirectories must survive");

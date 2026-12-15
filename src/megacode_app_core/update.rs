@@ -1,11 +1,11 @@
-use crate::alphacode_app_core::build;
-use crate::alphacode_app_core::storage;
-pub use crate::alphacode_update_core::{
+use crate::megacode_app_core::build;
+use crate::megacode_app_core::storage;
+pub use crate::megacode_update_core::{
     AutoUpdateGate, AutoUpdateSkipReason, DownloadProgress, GIT_PULL_DIVERGED_SUMMARY, GitHubAsset,
     GitHubRelease, PreparedUpdate, UpdateCheckResult, UpdateEstimate, auto_update_skip_reason,
     format_download_progress_bar, summarize_update_error, summary_is_divergence,
 };
-use crate::alphacode_update_core::{
+use crate::megacode_update_core::{
     BACKGROUND_UPDATE_THRESHOLD, estimate_release_update_duration, estimate_source_update_duration,
     format_duration_estimate, get_asset_name, is_archive_name, summarize_git_pull_failure,
     update_estimate, verify_asset_checksum_text, version_is_newer,
@@ -32,7 +32,7 @@ const GITHUB_REPO: &str = "ZICKOr/megacode";
 /// Every automatic check costs one or two unauthenticated `api.github.com`
 /// requests, which share a 60 req/hour per-IP bucket with everything else on
 /// the machine (and everything behind the same NAT). A 60s gap meant a user
-/// who opens alphacode a few dozen times an hour exhausted the bucket and then saw
+/// who opens megacode a few dozen times an hour exhausted the bucket and then saw
 /// spurious 403s. Half an hour is far below any realistic release cadence and
 /// keeps automatic checks to at most a couple of requests per hour.
 const UPDATE_CHECK_INTERVAL: Duration = Duration::from_secs(30 * 60);
@@ -93,19 +93,19 @@ fn unicode_display_width(s: &str) -> usize {
 }
 
 pub fn is_release_build() -> bool {
-    crate::alphacode_build_meta::is_release_build()
+    crate::megacode_build_meta::is_release_build()
 }
 
 fn current_update_semver() -> &'static str {
-    crate::alphacode_build_meta::update_semver()
+    crate::megacode_build_meta::update_semver()
 }
 
 fn source_build_root() -> Result<PathBuf> {
-    Ok(storage::alphacode_dir()?.join("builds").join("source"))
+    Ok(storage::megacode_dir()?.join("builds").join("source"))
 }
 
 fn source_build_repo_dir() -> Result<PathBuf> {
-    Ok(source_build_root()?.join("alphacode"))
+    Ok(source_build_root()?.join("megacode"))
 }
 
 /// The process-level half of the automatic-update gate, read from the live
@@ -117,7 +117,7 @@ fn source_build_repo_dir() -> Result<PathBuf> {
 /// question it always has — "is this process allowed to auto-update at all?".
 pub fn auto_update_process_gate() -> AutoUpdateGate {
     AutoUpdateGate {
-        disabled_by_env: std::env::var("ALPHACODE_NO_AUTO_UPDATE").is_ok(),
+        disabled_by_env: std::env::var("MEGACODE_NO_AUTO_UPDATE").is_ok(),
         release_build: is_release_build(),
         running_inside_checkout: std::env::current_exe()
             .map(|exe| is_inside_git_repo(&exe))
@@ -144,7 +144,7 @@ pub fn auto_update_skip_reason_now(throttled: bool) -> Option<AutoUpdateSkipReas
 }
 
 pub fn run_git_pull_ff_only(repo_dir: &Path, quiet: bool) -> Result<()> {
-    let mut cmd = crate::alphacode_base::platform::helper_command("git");
+    let mut cmd = crate::megacode_base::platform::helper_command("git");
     cmd.arg("pull").arg("--ff-only");
     if quiet {
         cmd.arg("-q");
@@ -192,8 +192,8 @@ pub fn fetch_latest_release_blocking() -> Result<GitHubRelease> {
 
     let client = reqwest::blocking::Client::builder()
         .timeout(UPDATE_CHECK_TIMEOUT)
-        .user_agent(crate::alphacode_provider_core::with_alphacode_brand(
-            "Alphacode updater",
+        .user_agent(crate::megacode_provider_core::with_megacode_brand(
+            "Megacode updater",
         ))
         .build()?;
 
@@ -260,7 +260,7 @@ fn github_api_request(
     // shared unauthenticated 60 req/h per-IP bucket, which other tools on the
     // same machine or NAT can exhaust and cause spurious 403s on update
     // checks. Falls back to unauthenticated when no token is available.
-    if let Some(token) = crate::alphacode_base::github::github_public_api_token() {
+    if let Some(token) = crate::megacode_base::github::github_public_api_token() {
         request.bearer_auth(token)
     } else {
         request
@@ -271,8 +271,8 @@ fn latest_main_sha_blocking() -> Result<String> {
     let url = format!("https://api.github.com/repos/{}/commits/main", GITHUB_REPO);
     let client = reqwest::blocking::Client::builder()
         .timeout(UPDATE_CHECK_TIMEOUT)
-        .user_agent(crate::alphacode_provider_core::with_alphacode_brand(
-            "Alphacode updater",
+        .user_agent(crate::megacode_provider_core::with_megacode_brand(
+            "Megacode updater",
         ))
         .build()?;
 
@@ -430,7 +430,7 @@ fn synthetic_main_release(latest_sha: &str) -> GitHubRelease {
 }
 
 fn install_main_source_update_blocking(latest_sha: &str) -> Result<PathBuf> {
-    use crate::alphacode_app_core::bus::{
+    use crate::megacode_app_core::bus::{
         Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus,
     };
     let action = ClientMaintenanceAction::Update;
@@ -475,7 +475,7 @@ fn install_main_source_update_blocking(latest_sha: &str) -> Result<PathBuf> {
 }
 
 fn prepare_stable_update_blocking() -> Result<PreparedUpdate> {
-    let current_version = crate::alphacode_build_meta::version();
+    let current_version = crate::megacode_build_meta::version();
     let current_update_version = current_update_semver();
     let release = fetch_latest_release_blocking()?;
     let release_version = release.tag_name.trim_start_matches('v');
@@ -519,11 +519,11 @@ fn prepare_stable_update_blocking() -> Result<PreparedUpdate> {
 }
 
 fn prepare_main_update_blocking() -> Result<PreparedUpdate> {
-    let current_hash = crate::alphacode_build_meta::git_hash();
+    let current_hash = crate::megacode_build_meta::git_hash();
     if current_hash.is_empty() || current_hash == "unknown" {
         crate::logging::info("Main channel: no git hash in binary, skipping update check");
         return Ok(PreparedUpdate::None {
-            current: crate::alphacode_build_meta::version().to_string(),
+            current: crate::megacode_build_meta::version().to_string(),
         });
     }
 
@@ -596,6 +596,46 @@ pub fn prepare_update_blocking() -> Result<PreparedUpdate> {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BlockingUpdateOutcome {
+    UpToDate { current: String },
+    Updated { from: String, to: String },
+}
+
+impl BlockingUpdateOutcome {
+    pub fn message(&self) -> String {
+        match self {
+            Self::UpToDate { current } => format!("Already up to date ({current})"),
+            Self::Updated { from, to } => {
+                format!("Updated {from} → {to}. Restart MegaCode to use the new version.")
+            }
+        }
+    }
+}
+
+/// Check for and install an update synchronously, returning a user-facing outcome.
+pub fn run_update_blocking() -> Result<BlockingUpdateOutcome> {
+    match prepare_update_blocking()? {
+        PreparedUpdate::None { current } => Ok(BlockingUpdateOutcome::UpToDate { current }),
+        PreparedUpdate::Stable { release, .. } => {
+            let from = crate::megacode_build_meta::version().to_string();
+            download_and_install_blocking_with_progress(&release, |_| {})?;
+            Ok(BlockingUpdateOutcome::Updated {
+                from,
+                to: release.tag_name,
+            })
+        }
+        PreparedUpdate::MainSource { latest_sha, .. } => {
+            let from = crate::megacode_build_meta::version().to_string();
+            install_main_source_update_blocking(&latest_sha)?;
+            Ok(BlockingUpdateOutcome::Updated {
+                from,
+                to: format!("main-{latest_sha}"),
+            })
+        }
+    }
+}
+
 /// Log the full error and return a single short line for the UI.
 ///
 /// Update failures come from many layers and are often multi-line, so the
@@ -607,7 +647,7 @@ fn short_update_error(context: &str, error: &anyhow::Error) -> String {
 
 pub fn spawn_background_session_update(session_id: String) {
     std::thread::spawn(move || {
-        use crate::alphacode_app_core::bus::{
+        use crate::megacode_app_core::bus::{
             Bus, BusEvent, ClientMaintenanceAction, SessionUpdateStatus,
         };
 
@@ -623,6 +663,7 @@ pub fn spawn_background_session_update(session_id: String) {
                 });
             }
             Ok(PreparedUpdate::Stable { release, estimate }) => {
+                let current = crate::megacode_build_meta::version();
                 publish(SessionUpdateStatus::Status {
                     session_id: session_id.clone(),
                     action,
@@ -632,13 +673,14 @@ pub fn spawn_background_session_update(session_id: String) {
                     session_id: session_id.clone(),
                     action,
                     message: format!(
-                        "Downloading {} (estimated {})...",
+                        "Downloading {} → {} (estimated {})...",
+                        current,
                         release.tag_name,
                         format_duration_estimate(estimate.duration)
                     ),
                 });
                 let progress_session_id = session_id.clone();
-                let progress_version = release.tag_name.clone();
+                let progress_version = format!("{} → {}", current, release.tag_name);
                 match download_and_install_blocking_with_progress(&release, |progress| {
                     publish(SessionUpdateStatus::Status {
                         session_id: progress_session_id.clone(),
@@ -671,7 +713,7 @@ pub fn spawn_background_session_update(session_id: String) {
                     action,
                     message: format!(
                         "Update {} → main-{} ({})\n\n{}\n\nBuilding in the background. This may take a few minutes on the first run.",
-                        crate::alphacode_build_meta::version(),
+                        crate::megacode_build_meta::version(),
                         latest_sha,
                         format_duration_estimate(estimate.duration),
                         estimate.summary
@@ -737,7 +779,7 @@ fn check_for_stable_update_blocking() -> Result<Option<GitHubRelease>> {
 ///   - Tries to build from source if cargo is available
 ///   - Falls back to latest GitHub Release if not
 fn check_for_main_update_blocking() -> Result<Option<GitHubRelease>> {
-    let current_hash = crate::alphacode_build_meta::git_hash();
+    let current_hash = crate::megacode_build_meta::git_hash();
     if current_hash.is_empty() || current_hash == "unknown" {
         crate::logging::info("Main channel: no git hash in binary, skipping update check");
         return Ok(None);
@@ -803,7 +845,7 @@ fn check_for_main_update_blocking() -> Result<Option<GitHubRelease>> {
 
 /// Check if cargo is available on the system
 fn has_cargo() -> bool {
-    crate::alphacode_base::platform::helper_command("cargo")
+    crate::megacode_base::platform::helper_command("cargo")
         .arg("--version")
         .output()
         .map(|o| o.status.success())
@@ -830,19 +872,19 @@ impl SourceBuildPhase {
     }
 }
 
-/// Build alphacode from source by cloning/pulling the repo and running cargo build.
+/// Build megacode from source by cloning/pulling the repo and running cargo build.
 /// Calls `on_phase` at each major step so the UI can show progress.
 fn build_from_source_with_progress(mut on_phase: impl FnMut(SourceBuildPhase)) -> Result<PathBuf> {
     let started = Instant::now();
     let build_dir = source_build_root()?;
     fs::create_dir_all(&build_dir)?;
 
-    let repo_dir = build_dir.join("alphacode");
+    let repo_dir = build_dir.join("megacode");
 
     if repo_dir.join(".git").exists() {
         on_phase(SourceBuildPhase::Pulling);
         crate::logging::info("Main channel: pulling latest from main...");
-        let output = crate::alphacode_base::platform::helper_command("git")
+        let output = crate::megacode_base::platform::helper_command("git")
             .args(["pull", "--ff-only", "origin", "main"])
             .current_dir(&repo_dir)
             .output()
@@ -851,7 +893,7 @@ fn build_from_source_with_progress(mut on_phase: impl FnMut(SourceBuildPhase)) -
         if !output.status.success() {
             let summary = summarize_git_pull_failure(&output.stderr);
             crate::logging::warn(&format!("{}, trying reset", summary));
-            let output = crate::alphacode_base::platform::helper_command("git")
+            let output = crate::megacode_base::platform::helper_command("git")
                 .args(["fetch", "origin", "main"])
                 .current_dir(&repo_dir)
                 .output()
@@ -862,7 +904,7 @@ fn build_from_source_with_progress(mut on_phase: impl FnMut(SourceBuildPhase)) -
                     String::from_utf8_lossy(&output.stderr)
                 );
             }
-            let output = crate::alphacode_base::platform::helper_command("git")
+            let output = crate::megacode_base::platform::helper_command("git")
                 .args(["reset", "--hard", "origin/main"])
                 .current_dir(&repo_dir)
                 .output()
@@ -878,15 +920,9 @@ fn build_from_source_with_progress(mut on_phase: impl FnMut(SourceBuildPhase)) -
         on_phase(SourceBuildPhase::Cloning);
         crate::logging::info("Main channel: cloning repository...");
         let clone_url = format!("https://github.com/{}.git", GITHUB_REPO);
-        let output = crate::alphacode_base::platform::helper_command("git")
+        let output = crate::megacode_base::platform::helper_command("git")
             .args([
-                "clone",
-                "--depth",
-                "1",
-                "--branch",
-                "main",
-                &clone_url,
-                "alphacode",
+                "clone", "--depth", "1", "--branch", "main", &clone_url, "megacode",
             ])
             .current_dir(&build_dir)
             .output()
@@ -902,10 +938,10 @@ fn build_from_source_with_progress(mut on_phase: impl FnMut(SourceBuildPhase)) -
 
     on_phase(SourceBuildPhase::Building);
     crate::logging::info("Main channel: building with cargo...");
-    let output = crate::alphacode_base::platform::helper_command("cargo")
+    let output = crate::megacode_base::platform::helper_command("cargo")
         .args(["build", "--release"])
         .current_dir(&repo_dir)
-        .env("ALPHACODE_RELEASE_BUILD", "1")
+        .env("MEGACODE_RELEASE_BUILD", "1")
         .output()
         .context("Failed to run cargo build")?;
 
@@ -1225,7 +1261,7 @@ pub fn download_and_install_blocking_with_progress(
     let download_url = asset.browser_download_url.clone();
 
     let temp_dir = std::env::temp_dir();
-    let temp_path = temp_dir.join(format!("alphacode-update-{}", std::process::id()));
+    let temp_path = temp_dir.join(format!("megacode-update-{}", std::process::id()));
 
     // The `timeout` here applies per request. Since each retry below is a
     // separate request, this acts as a *per-attempt* budget rather than a cap
@@ -1236,8 +1272,8 @@ pub fn download_and_install_blocking_with_progress(
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(DOWNLOAD_CONNECT_TIMEOUT)
         .timeout(DOWNLOAD_ATTEMPT_TIMEOUT)
-        .user_agent(crate::alphacode_provider_core::with_alphacode_brand(
-            "Alphacode updater",
+        .user_agent(crate::megacode_provider_core::with_megacode_brand(
+            "Megacode updater",
         ))
         .build()?;
 
@@ -1291,14 +1327,14 @@ pub fn download_and_install_blocking_with_progress(
             }
             let name = entry.file_name();
             let name_string = name.to_string_lossy();
-            if name_string.starts_with("alphacode") && !name_string.ends_with(".bin") {
+            if name_string.starts_with("megacode") && !name_string.ends_with(".bin") {
                 extracted_binary = Some(entry.path());
                 break;
             }
         }
         let Some(extracted_binary) = extracted_binary else {
             anyhow::bail!(
-                "Could not find alphacode binary inside {} archive",
+                "Could not find megacode binary inside {} archive",
                 if asset.name.ends_with(".tar.gz") {
                     "tar.gz"
                 } else {
@@ -1384,7 +1420,7 @@ pub fn download_and_install_blocking_with_progress(
 }
 
 pub fn check_and_maybe_update(auto_install: bool) -> UpdateCheckResult {
-    use crate::alphacode_app_core::bus::{Bus, BusEvent, UpdateStatus};
+    use crate::megacode_app_core::bus::{Bus, BusEvent, UpdateStatus};
 
     let metadata = UpdateMetadata::load().unwrap_or_default();
     let throttled = !metadata.should_check();
@@ -1401,7 +1437,7 @@ pub fn check_and_maybe_update(auto_install: bool) -> UpdateCheckResult {
 
     match check_for_update_blocking() {
         Ok(Some(release)) => {
-            let current = crate::alphacode_build_meta::version().to_string();
+            let current = crate::megacode_build_meta::version().to_string();
             let latest = release.tag_name.clone();
 
             Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::Available {
@@ -1452,7 +1488,7 @@ pub fn check_and_maybe_update(auto_install: bool) -> UpdateCheckResult {
             // them when reading a session log after the fact.
             crate::logging::info(&format!(
                 "update: check completed, already on the latest release ({})",
-                crate::alphacode_build_meta::version()
+                crate::megacode_build_meta::version()
             ));
             repair_stale_shared_server_after_no_update();
             Bus::global().publish(BusEvent::UpdateStatus(UpdateStatus::UpToDate));

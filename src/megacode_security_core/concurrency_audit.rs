@@ -219,7 +219,7 @@ pub struct LockSymmetryCandidate {
 ///   pattern the scanner can't verify.
 ///
 /// Never present scanner output as a confirmed vulnerability; pair every
-/// candidate with reproduction ([`crate::alphacode_security_core::repro_harness`])
+/// candidate with reproduction ([`crate::megacode_security_core::repro_harness`])
 /// before claiming impact.
 pub fn scan_go_lock_symmetry(source: &str) -> Vec<LockSymmetryCandidate> {
     let mut candidates = Vec::new();

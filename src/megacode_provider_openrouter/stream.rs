@@ -1,4 +1,4 @@
-use crate::alphacode_message_types::StreamEvent;
+use crate::megacode_message_types::StreamEvent;
 use anyhow::Result;
 use bytes::Bytes;
 use futures::Stream;
@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context as TaskContext, Poll};
 use std::time::Instant;
 
-use crate::alphacode_provider_openrouter::{PinSource, ProviderPin};
+use crate::megacode_provider_openrouter::{PinSource, ProviderPin};
 
 /// Pop the next complete SSE event off the front of `buffer`.
 ///
@@ -18,7 +18,7 @@ use crate::alphacode_provider_openrouter::{PinSource, ProviderPin};
 /// Advance a cursor instead of moving the remaining network chunk per event.
 /// A chunk containing N events is consumed without quadratic suffix copies.
 fn take_sse_event(buffer: &mut String, start: &mut usize, scan: &mut usize) -> Option<String> {
-    let (end, next) = crate::alphacode_core::util::sse_frame_end(buffer, *start, scan)?;
+    let (end, next) = crate::megacode_core::util::sse_frame_end(buffer, *start, scan)?;
     let event = buffer[*start..end].to_string();
     *start = next;
     *scan = *start;
@@ -37,7 +37,7 @@ pub struct OpenRouterStream {
     buffer_scan: usize,
     /// Carries incomplete multi-byte UTF-8 sequences across chunk boundaries
     /// so split CJK characters are not dropped (#609).
-    utf8: crate::alphacode_core::util::Utf8StreamDecoder,
+    utf8: crate::megacode_core::util::Utf8StreamDecoder,
     /// A JSON object the upstream proxy split across two SSE events, held back
     /// so it can be joined with the next event's payload (#609).
     partial_json: Option<String>,
@@ -69,7 +69,7 @@ impl OpenRouterStream {
             buffer: String::new(),
             buffer_start: 0,
             buffer_scan: 0,
-            utf8: crate::alphacode_core::util::Utf8StreamDecoder::new(),
+            utf8: crate::megacode_core::util::Utf8StreamDecoder::new(),
             partial_json: None,
             pending: VecDeque::new(),
             tool_call_accumulators: std::collections::BTreeMap::new(),
@@ -144,7 +144,7 @@ impl OpenRouterStream {
 
     fn push_completed_tool_call(&mut self, tc: ToolCallAccumulator) {
         if tc.id.trim().is_empty() {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "OpenRouter SSE dropped incomplete tool call for model {}: missing id (name={} args_len={})",
                 self.model,
                 tc.name,
@@ -154,7 +154,7 @@ impl OpenRouterStream {
         }
 
         if tc.name.trim().is_empty() {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "OpenRouter SSE dropped incomplete tool call for model {}: missing name (id={} args_len={})",
                 self.model,
                 tc.id,
@@ -241,7 +241,7 @@ impl OpenRouterStream {
             let mut saw_done = false;
             for line in event_str.lines() {
                 if let Some(d) =
-                    crate::alphacode_core::util::sse_data_line(line.trim_end_matches('\r'))
+                    crate::megacode_core::util::sse_data_line(line.trim_end_matches('\r'))
                 {
                     if d.trim() == "[DONE]" {
                         saw_done = true;
@@ -290,8 +290,7 @@ impl OpenRouterStream {
                     // object across two events, so a whole chunk of deltas was
                     // being discarded here (#609). Try to recover the individual
                     // objects before giving up.
-                    if let Some(split) = crate::alphacode_core::util::split_concatenated_json(data)
-                    {
+                    if let Some(split) = crate::megacode_core::util::split_concatenated_json(data) {
                         let mut requeued = String::new();
                         for object in &split.objects {
                             requeued.push_str("data: ");
@@ -312,7 +311,7 @@ impl OpenRouterStream {
                             continue;
                         }
                     }
-                    crate::alphacode_logging::warn(&format!(
+                    crate::megacode_logging::warn(&format!(
                         "OpenRouter SSE JSON parse failed at line {}, column {}",
                         error.line(),
                         error.column()
@@ -494,7 +493,7 @@ impl Stream for OpenRouterStream {
                     // buffer without bound, since `parse_next_event` only
                     // drains complete frames.
                     if let Err(err) =
-                        crate::alphacode_provider_core::ensure_sse_incomplete_within_cap(
+                        crate::megacode_provider_core::ensure_sse_incomplete_within_cap(
                             stream.buffer.len() - stream.buffer_start,
                         )
                     {
@@ -584,7 +583,7 @@ mod tests {
         // Audit W-01: bytes arrive but no SSE frame delimiter ever does,
         // so nothing is ever consumed from the reassembly buffer.
         let payload =
-            vec![b'x'; crate::alphacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
+            vec![b'x'; crate::megacode_provider_core::MAX_SSE_INCOMPLETE_BUFFER_BYTES + 1];
         let mut stream = OpenRouterStream::new(
             futures::stream::iter([Ok(Bytes::from(payload))]),
             "test-model".into(),

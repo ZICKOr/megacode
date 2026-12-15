@@ -2,7 +2,7 @@
 //! needed for desktop control.
 
 use super::osa;
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use serde_json::json;
 use std::process::Command;
@@ -17,7 +17,7 @@ fn accessibility_ok() -> bool {
 }
 
 fn screen_recording_ok() -> bool {
-    let tmp = std::env::temp_dir().join(format!("alphacode_setup_{}.png", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("megacode_setup_{}.png", std::process::id()));
     let ok = Command::new("/usr/sbin/screencapture")
         .arg("-x")
         .arg(&tmp)
@@ -74,7 +74,7 @@ pub fn setup() -> Result<ToolOutput> {
     ));
 
     // Trigger the Screen Recording prompt by attempting a capture (already done
-    // in screen_recording_ok). For Accessibility, prompt + pre-add alphacode by
+    // in screen_recording_ok). For Accessibility, prompt + pre-add megacode by
     // opening the pane; the trust prompt itself is shown by the host process the
     // first time it calls an AX API.
     if !ax0 {
@@ -83,7 +83,7 @@ pub fn setup() -> Result<ToolOutput> {
             .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
             .status();
         log.push(
-            "Opened Privacy & Security > Accessibility. Add and enable your terminal/alphacode there."
+            "Opened Privacy & Security > Accessibility. Add and enable your terminal/megacode there."
                 .into(),
         );
     }
@@ -92,7 +92,7 @@ pub fn setup() -> Result<ToolOutput> {
             .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
             .status();
         log.push(
-            "Opened Privacy & Security > Screen Recording. Add and enable your terminal/alphacode there."
+            "Opened Privacy & Security > Screen Recording. Add and enable your terminal/megacode there."
                 .into(),
         );
     }

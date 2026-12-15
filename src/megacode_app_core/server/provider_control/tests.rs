@@ -1,6 +1,6 @@
 use super::*;
-use crate::alphacode_app_core::message::{Message, ToolDefinition};
-use crate::alphacode_app_core::provider::EventStream;
+use crate::megacode_app_core::message::{Message, ToolDefinition};
+use crate::megacode_app_core::provider::EventStream;
 use async_trait::async_trait;
 use std::sync::Mutex as StdMutex;
 use tokio::time::{Duration, timeout};
@@ -13,8 +13,8 @@ struct IsolatedRuntimeDir {
 impl IsolatedRuntimeDir {
     fn new() -> Self {
         let temp = tempfile::TempDir::new().expect("runtime dir");
-        let prev_runtime = std::env::var_os("ALPHACODE_RUNTIME_DIR");
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", temp.path());
+        let prev_runtime = std::env::var_os("MEGACODE_RUNTIME_DIR");
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", temp.path());
         Self {
             _prev_runtime: prev_runtime,
             _temp: temp,
@@ -25,9 +25,9 @@ impl IsolatedRuntimeDir {
 impl Drop for IsolatedRuntimeDir {
     fn drop(&mut self) {
         if let Some(prev_runtime) = self._prev_runtime.take() {
-            crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_DIR", prev_runtime);
+            crate::megacode_core::env::set_var("MEGACODE_RUNTIME_DIR", prev_runtime);
         } else {
-            crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_DIR");
+            crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_DIR");
         }
     }
 }

@@ -1,14 +1,14 @@
 //! Human-readable rendering of the keymap snapshot and detected conflicts,
 //! shared by the `/keys` command and the startup conflict hint.
 
-use crate::alphacode_config_types::KeybindingsConfig;
+use crate::megacode_config_types::KeybindingsConfig;
 
 use super::KeymapSnapshot;
 use super::conflicts::{Conflict, detect_conflicts};
 use super::source::KeySource;
 
 /// Render a full diagnostic report: detected terminal, discovered binding
-/// counts, and any conflicts with alphacode's configured bindings.
+/// counts, and any conflicts with megacode's configured bindings.
 pub fn render_report(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> String {
     let mut out = String::new();
     out.push_str("Keymap diagnostics\n");
@@ -46,7 +46,7 @@ pub fn render_report(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> Stri
 
     if term_count == 0 && sys_count == 0 && app_count == 0 {
         out.push_str(
-            "\nNo machine bindings were discovered. alphacode can read Ghostty bindings, macOS\n\
+            "\nNo machine bindings were discovered. megacode can read Ghostty bindings, macOS\n\
              system shortcuts, and a few window managers (OmniWM, AeroSpace, skhd); other\n\
              terminals and tools are not yet inspected, so conflicts there will not be\n\
              detected.\n",
@@ -56,7 +56,7 @@ pub fn render_report(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> Stri
     let conflicts = detect_conflicts(cfg, snapshot);
     out.push('\n');
     if conflicts.is_empty() {
-        out.push_str("No conflicts found between your alphacode keybindings and the machine.\n");
+        out.push_str("No conflicts found between your megacode keybindings and the machine.\n");
     } else {
         out.push_str(&format!(
             "{} potential conflict{} found:\n\n",
@@ -69,8 +69,8 @@ pub fn render_report(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) -> Stri
         }
         out.push_str(
             "These keys may be captured by your terminal, macOS, or another app (window\n\
-             manager, launcher) before alphacode sees them.\n\
-             To fix: rebind the alphacode action in ~/.alphacode/config.toml under [keybindings],\n\
+             manager, launcher) before megacode sees them.\n\
+             To fix: rebind the megacode action in ~/.megacode/config.toml under [keybindings],\n\
              or change the conflicting shortcut in the other app's settings.\n",
         );
     }
@@ -102,11 +102,11 @@ fn render_conflict_block(c: &Conflict) -> String {
         }
     };
     format!(
-        "  ⚠ {key}\n      alphacode: {action} ({field} = \"{raw}\")\n      taken by {interceptor}\n",
-        key = c.alphacode.chord.display(),
-        action = c.alphacode.action,
-        field = c.alphacode.field,
-        raw = c.alphacode.raw,
+        "  ⚠ {key}\n      megacode: {action} ({field} = \"{raw}\")\n      taken by {interceptor}\n",
+        key = c.megacode.chord.display(),
+        action = c.megacode.action,
+        field = c.megacode.field,
+        raw = c.megacode.raw,
         interceptor = interceptor_desc,
     )
 }
@@ -120,7 +120,7 @@ pub fn render_status_line(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) ->
     }
     let keys: Vec<String> = conflicts
         .iter()
-        .map(|c| c.alphacode.chord.display())
+        .map(|c| c.megacode.chord.display())
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -133,8 +133,8 @@ pub fn render_status_line(cfg: &KeybindingsConfig, snapshot: &KeymapSnapshot) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_setup_hints::keymap::KeyChord;
-    use crate::alphacode_setup_hints::keymap::source::DiscoveredBinding;
+    use crate::megacode_setup_hints::keymap::KeyChord;
+    use crate::megacode_setup_hints::keymap::source::DiscoveredBinding;
 
     fn snapshot_with(bindings: Vec<DiscoveredBinding>) -> KeymapSnapshot {
         KeymapSnapshot {

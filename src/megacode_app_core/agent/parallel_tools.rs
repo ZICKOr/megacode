@@ -15,8 +15,8 @@
 //! (Anthropic in particular) are stricter about result ordering matching
 //! call ordering.
 
-use crate::alphacode_message_types::ToolCall;
-use crate::alphacode_tool_core::ToolExecutionClass;
+use crate::megacode_message_types::ToolCall;
+use crate::megacode_tool_core::ToolExecutionClass;
 
 /// Maximum number of read-only tools that may execute concurrently within a
 /// single batch. Bounded fan-out reduces latency on read-heavy turns while
@@ -174,7 +174,7 @@ impl ExecutionPlan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_message_types::ToolCall;
+    use crate::megacode_message_types::ToolCall;
 
     struct DroppedTask(Option<tokio::sync::oneshot::Sender<()>>);
 

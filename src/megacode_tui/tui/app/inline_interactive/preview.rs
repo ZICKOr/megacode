@@ -1,7 +1,7 @@
 use super::helpers::slash_command_preview_filter;
 use super::preview_request::InlinePickerPreviewRequest;
 use super::*;
-use crate::alphacode_tui::tui::PickerKind;
+use crate::megacode_tui::tui::PickerKind;
 use crossterm::event::{KeyCode, KeyModifiers};
 
 impl App {

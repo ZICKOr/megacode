@@ -35,6 +35,7 @@ interface TerminalPaneProps {
 
 const QUICK_COMMANDS = [
   { label: 'git status', cmd: 'git status --short', desc: 'Working tree status' },
+  { label: '/update', cmd: '/update', desc: 'Download and install the latest version' },
   { label: '/doctor', cmd: '/doctor', desc: 'Run real environment & recon diagnostics' },
   { label: '/usage', cmd: '/usage', desc: 'Inspect real token & provider usage' },
   { label: '/diff', cmd: '/diff', desc: 'Inspect uncommitted patches' },

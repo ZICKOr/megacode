@@ -352,7 +352,7 @@ fn sanitize_cache_namespace(raw: &str) -> String {
 }
 
 fn configured_cache_namespace() -> String {
-    let raw = std::env::var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE")
+    let raw = std::env::var("MEGACODE_OPENROUTER_CACHE_NAMESPACE")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -363,7 +363,7 @@ fn configured_cache_namespace() -> String {
 
 fn cache_path_for_namespace(namespace: &str) -> PathBuf {
     let namespace = sanitize_cache_namespace(namespace);
-    if let Ok(path) = std::env::var("ALPHACODE_HOME") {
+    if let Ok(path) = std::env::var("MEGACODE_HOME") {
         return PathBuf::from(path)
             .join("cache")
             .join(format!("{}_models.json", namespace));
@@ -371,7 +371,7 @@ fn cache_path_for_namespace(namespace: &str) -> PathBuf {
 
     dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".alphacode")
+        .join(".megacode")
         .join("cache")
         .join(format!("{}_models.json", namespace))
 }
@@ -594,7 +594,7 @@ fn endpoints_cache_path(model: &str) -> PathBuf {
     let namespace = configured_cache_namespace();
     dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".alphacode")
+        .join(".megacode")
         .join("cache")
         .join(format!("{}_endpoints_{}.json", namespace, safe_name))
 }
@@ -723,7 +723,7 @@ impl ProviderRouting {
 pub fn parse_provider_routing_from_env() -> ProviderRouting {
     let mut routing = ProviderRouting::default();
 
-    if let Ok(providers) = std::env::var("ALPHACODE_OPENROUTER_PROVIDER") {
+    if let Ok(providers) = std::env::var("MEGACODE_OPENROUTER_PROVIDER") {
         let order: Vec<String> = providers
             .split(',')
             .map(|s| s.trim().to_string())
@@ -734,7 +734,7 @@ pub fn parse_provider_routing_from_env() -> ProviderRouting {
         }
     }
 
-    if std::env::var("ALPHACODE_OPENROUTER_NO_FALLBACK").is_ok() {
+    if std::env::var("MEGACODE_OPENROUTER_NO_FALLBACK").is_ok() {
         routing.allow_fallbacks = false;
     }
 

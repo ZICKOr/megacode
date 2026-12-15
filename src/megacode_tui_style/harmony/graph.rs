@@ -23,14 +23,14 @@
 //!
 //! # Where the graph comes from
 //!
-//! Node weights and edges are *measured*, not declared: `alphacode-tui` renders real
+//! Node weights and edges are *measured*, not declared: `megacode-tui` renders real
 //! frames and records which roles occupy neighbouring cells, and the resulting
 //! counts are checked in as [`DEFAULT_TOPOLOGY`]. Declaring adjacency by hand
 //! would encode what someone thinks the UI looks like; measuring it encodes what
 //! it does look like.
 
-use crate::alphacode_tui_style::harmony::Oklab;
-use crate::alphacode_tui_style::palette::{ALL_ROLES, Palette, Role};
+use crate::megacode_tui_style::harmony::Oklab;
+use crate::megacode_tui_style::palette::{ALL_ROLES, Palette, Role};
 
 /// One role's share of the rendered frame, in cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,10 +110,10 @@ impl Topology {
     }
 }
 
-/// The topology measured from alphacode's own rendered frames.
+/// The topology measured from megacode's own rendered frames.
 ///
 /// Regenerate with
-/// `cargo test -p alphacode-tui --lib print_measured_palette_topology -- --ignored --nocapture`
+/// `cargo test -p megacode-tui --lib print_measured_palette_topology -- --ignored --nocapture`
 /// after UI changes that shift how much area each role paints.
 ///
 /// The distribution is the point: `dim` covers 77% of painted cells while every
@@ -147,7 +147,7 @@ pub fn default_topology() -> Topology {
 /// screen area: 1.0 means every colored pixel shares one hue (a monotone wash),
 /// 0.0 means hues are spread evenly around the wheel.
 ///
-/// Area weighting is the entire point. alphacode's default palette measures 0.10
+/// Area weighting is the entire point. megacode's default palette measures 0.10
 /// here while a generated palette that scored *higher* on every existing
 /// criterion measured 0.36, because its high-area roles had collapsed onto one
 /// hue. Unweighted hue analysis cannot see that difference.

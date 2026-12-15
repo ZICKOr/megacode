@@ -1,5 +1,5 @@
-use crate::alphacode_tool_core::{Tool, ToolContext};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::{Tool, ToolContext};
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::{Context, Result, bail};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,7 @@ struct LegacyCronJob {
 fn cron_store_path() -> PathBuf {
     dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".alphacode")
+        .join(".megacode")
         .join("cron_jobs.json")
 }
 
@@ -120,7 +120,7 @@ impl Tool for CronTool {
                         job.id, job.name, job.schedule, status
                     ));
                     if let Some(prompt) = job.extra.get("prompt").and_then(Value::as_str) {
-                        let preview = crate::alphacode_core::util::truncate_str(prompt, 80);
+                        let preview = crate::megacode_core::util::truncate_str(prompt, 80);
                         output.push_str(&format!("  Prompt: {preview}\n"));
                     }
                 }

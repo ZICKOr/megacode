@@ -10,7 +10,7 @@ fn test_remote_auth_error_arms_fallback_offer_with_resend_payload() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_provider_name = Some("OpenAI".to_string());
@@ -70,7 +70,7 @@ fn test_openai_compatible_login_preserves_profile_for_runtime_activation() {
     app.start_login_provider(crate::provider_catalog::ZAI_LOGIN_PROVIDER);
 
     match app.pending_login {
-        Some(crate::alphacode_tui::tui::app::PendingLogin::ApiKeyProfile {
+        Some(crate::megacode_tui::tui::app::PendingLogin::ApiKeyProfile {
             provider,
             openai_compatible_profile: Some(profile),
             ..
@@ -93,7 +93,7 @@ fn test_tui_login_providers_have_real_tui_handlers() {
     // test under `--test-threads=4`. Hold the lock for the whole body, and
     // settle the scratch home first so nothing takes the env lock while the
     // bus lock is held (the established order is env-then-bus).
-    ensure_test_alphacode_home_if_unset();
+    ensure_test_megacode_home_if_unset();
     let _bus_guard = crate::bus::Bus::test_bus_lock();
     let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
     let _guard = runtime.enter();
@@ -136,38 +136,38 @@ fn test_info_widget_remote_openai_billing_follows_resolved_credential() {
     app.token_accounting.total_output_tokens = 3_400;
 
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey);
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+        Some(crate::megacode_provider_core::ResolvedCredential::ApiKey);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey
+        crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey
     );
     let usage = data.usage_info.as_ref().expect("OpenAI API cost info");
     assert_eq!(
         usage.provider,
-        crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+        crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
     );
     assert_eq!(usage.input_tokens, 12_000);
     assert_eq!(usage.output_tokens, 3_400);
 
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::Oauth);
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+        Some(crate::megacode_provider_core::ResolvedCredential::Oauth);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
+        crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
     );
     assert_eq!(
         data.usage_info.as_ref().map(|usage| usage.provider),
-        Some(crate::alphacode_tui::tui::info_widget::UsageProvider::OpenAI)
+        Some(crate::megacode_tui::tui::info_widget::UsageProvider::OpenAI)
     );
 
     app.remote_resolved_credential = None;
     app.session.route_api_method = None;
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::Unknown
+        crate::megacode_tui::tui::info_widget::AuthMethod::Unknown
     );
     assert!(data.usage_info.is_none());
 }
@@ -181,25 +181,25 @@ fn test_info_widget_remote_openai_uses_explicit_route_when_credential_is_missing
     app.remote_resolved_credential = None;
 
     app.session.route_api_method = Some("openai-api-key".to_string());
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey
+        crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIApiKey
     );
     assert_eq!(
         data.usage_info.as_ref().map(|usage| usage.provider),
-        Some(crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased)
+        Some(crate::megacode_tui::tui::info_widget::UsageProvider::CostBased)
     );
 
     app.session.route_api_method = Some("openai-oauth".to_string());
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
+        crate::megacode_tui::tui::info_widget::AuthMethod::OpenAIOAuth
     );
     assert_eq!(
         data.usage_info.as_ref().map(|usage| usage.provider),
-        Some(crate::alphacode_tui::tui::info_widget::UsageProvider::OpenAI)
+        Some(crate::megacode_tui::tui::info_widget::UsageProvider::OpenAI)
     );
 }
 
@@ -213,9 +213,9 @@ fn test_anthropic_api_cost_accounts_for_split_cache_tokens() {
     //   - bill cache-creation (cache-write) tokens, which Anthropic charges at a
     //     premium over the input rate.
     let _guard = crate::storage::lock_test_env();
-    let saved_runtime = std::env::var_os("ALPHACODE_RUNTIME_PROVIDER");
-    crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", "claude-api");
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    let saved_runtime = std::env::var_os("MEGACODE_RUNTIME_PROVIDER");
+    crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", "claude-api");
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     // claude-sonnet-4-6 API pricing: input $3/Mtok, output $15/Mtok,
     // cache-read $0.30/Mtok. Cache-write (1h TTL) is billed at 2x input = $6/Mtok.
@@ -244,21 +244,21 @@ fn test_anthropic_api_cost_accounts_for_split_cache_tokens() {
     );
 
     if let Some(value) = saved_runtime {
-        crate::alphacode_core::env::set_var("ALPHACODE_RUNTIME_PROVIDER", value);
+        crate::megacode_core::env::set_var("MEGACODE_RUNTIME_PROVIDER", value);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_RUNTIME_PROVIDER");
+        crate::megacode_core::env::remove_var("MEGACODE_RUNTIME_PROVIDER");
     }
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 }
 
 #[test]
 fn test_info_widget_local_gemini_shows_oauth_auth_method() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::TempDir::new().expect("create temp dir");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
 
-    let path = crate::alphacode_base::auth::gemini::tokens_path().expect("gemini tokens path");
+    let path = crate::megacode_base::auth::gemini::tokens_path().expect("gemini tokens path");
     crate::storage::write_json_secret(
         &path,
         &serde_json::json!({
@@ -269,25 +269,25 @@ fn test_info_widget_local_gemini_shows_oauth_auth_method() {
         }),
     )
     .expect("write gemini tokens");
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     let app = create_gemini_test_app();
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
 
     assert_eq!(data.provider_name.as_deref(), Some("gemini"));
     assert_eq!(data.model.as_deref(), Some("gemini-2.5-pro"));
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::GeminiOAuth
+        crate::megacode_tui::tui::info_widget::AuthMethod::GeminiOAuth
     );
     assert!(data.usage_info.is_none());
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 }
 
 #[test]
@@ -295,7 +295,7 @@ fn test_credential_failure_breaker_trips_after_consecutive_auth_errors() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     // Auto-poke on with an auto-retryable pending message: this is the
@@ -362,7 +362,7 @@ fn test_credential_failure_breaker_resets_on_turn_success() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     assert!(!app.note_error_for_credential_breaker("401 unauthorized"));

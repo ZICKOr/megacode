@@ -59,7 +59,7 @@ fn soft_full_repaint_re_emits_all_cells_without_backend_clear() {
 
     // The soft repaint invalidates ratatui's previous buffer so the next diff
     // re-emits every cell. No Backend::clear / ED2 escape is issued.
-    crate::alphacode_tui::tui::app::run_shell::invalidate_previous_terminal_buffer(&mut terminal);
+    crate::megacode_tui::tui::app::run_shell::invalidate_previous_terminal_buffer(&mut terminal);
     terminal.draw(render).expect("soft full repaint");
     let repaired = buffer_to_text(&terminal);
     assert_eq!(
@@ -224,7 +224,7 @@ fn fullscreen_clear_does_not_query_cursor_and_repaints() {
         frame.render_widget(ratatui::widgets::Paragraph::new("connection restored"), frame.area());
     };
     terminal.draw(render).expect("initial frame");
-    crate::alphacode_tui::tui::app::run_shell::clear_fullscreen_terminal(&mut terminal)
+    crate::megacode_tui::tui::app::run_shell::clear_fullscreen_terminal(&mut terminal)
         .expect("clear must not query cursor position");
     terminal.draw(render).expect("repaint after clear");
     assert_eq!(terminal.backend().0.buffer().cell((0, 0)).unwrap().symbol(), "c");

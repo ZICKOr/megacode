@@ -4,8 +4,8 @@
 //! "wrapped"-style poster, then rendered to a PNG via resvg/usvg/tiny-skia using
 //! the system font database.
 
-use crate::alphacode_productivity_core::markdown::human;
-use crate::alphacode_productivity_core::model::ProductivityReport;
+use crate::megacode_productivity_core::markdown::human;
+use crate::megacode_productivity_core::model::ProductivityReport;
 use anyhow::{Context, Result};
 use std::sync::{Arc, LazyLock};
 
@@ -137,7 +137,7 @@ pub fn render_svg(r: &ProductivityReport) -> String {
     let pad = 56.0;
 
     // ---- Header ----
-    svg.text(pad, 92.0, "alphacode", 30.0, ACCENT, 800, "start");
+    svg.text(pad, 92.0, "megacode", 30.0, ACCENT, 800, "start");
     svg.text(pad, 92.0 + 0.0, "", 1.0, TEXT, 400, "start");
     svg.text(
         W - pad,
@@ -253,7 +253,7 @@ pub fn render_svg(r: &ProductivityReport) -> String {
         hy + 38.0,
         &format!(
             "peak {} ",
-            crate::alphacode_productivity_core::markdown::hour_label_pub(r.peak_hour)
+            crate::megacode_productivity_core::markdown::hour_label_pub(r.peak_hour)
         ),
         16.0,
         MUTED,
@@ -360,7 +360,7 @@ pub fn render_svg(r: &ProductivityReport) -> String {
     svg.text(
         W - pad,
         H - 30.0,
-        "generated with alphacode  ·  /productivity",
+        "generated with megacode  ·  /productivity",
         16.0,
         ACCENT,
         600,
@@ -434,7 +434,7 @@ fn draw_tool_list(
     x: f32,
     y: f32,
     w: f32,
-    tools: &[crate::alphacode_productivity_core::model::Tally],
+    tools: &[crate::megacode_productivity_core::model::Tally],
 ) {
     let max = tools.first().map(|t| t.count).unwrap_or(1).max(1) as f32;
     let row_h = 34.0;
@@ -459,7 +459,7 @@ fn draw_project_list(
     x: f32,
     y: f32,
     w: f32,
-    projects: &[crate::alphacode_productivity_core::model::Tally],
+    projects: &[crate::megacode_productivity_core::model::Tally],
 ) {
     let row_h = 34.0;
     for (i, p) in projects.iter().take(8).enumerate() {

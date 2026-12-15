@@ -1,7 +1,7 @@
 use super::state_ui_storage::infer_spawned_session_startup_hints;
 use super::*;
-use crate::alphacode_tui::tui::ui::tools_ui;
-use crate::alphacode_tui::tui::{TuiState, backend};
+use crate::megacode_tui::tui::ui::tools_ui;
+use crate::megacode_tui::tui::{TuiState, backend};
 
 impl App {
     pub(super) fn append_live_inline_images(
@@ -142,7 +142,7 @@ impl App {
     /// Reuses `periodic_redraw_required`, which already enumerates the live-activity
     /// conditions, minus the purely decorative idle donut (gated off when unfocused).
     pub(crate) fn unfocused_redraw_warranted(&self) -> bool {
-        crate::alphacode_tui::tui::periodic_redraw_required(self)
+        crate::megacode_tui::tui::periodic_redraw_required(self)
     }
 
     pub fn display_messages(&self) -> &[DisplayMessage] {
@@ -364,8 +364,8 @@ impl App {
         let Ok((terminal_width, terminal_height)) = crossterm::terminal::size() else {
             return;
         };
-        let has_protocol = crate::alphacode_tui::tui::mermaid::protocol_type().is_some();
-        let _ = crate::alphacode_tui::tui::prewarm_focused_side_panel(
+        let has_protocol = crate::megacode_tui::tui::mermaid::protocol_type().is_some();
+        let _ = crate::megacode_tui::tui::prewarm_focused_side_panel(
             &self.side_panel,
             terminal_width,
             terminal_height,
@@ -444,7 +444,7 @@ impl App {
         &self,
         mut rx: tokio::sync::broadcast::Receiver<backend::DebugEvent>,
     ) -> tokio::task::JoinHandle<()> {
-        use crate::alphacode_tui::transport::Listener;
+        use crate::megacode_tui::transport::Listener;
         use tokio::io::AsyncWriteExt;
 
         let socket_path = Self::debug_socket_path();
@@ -524,12 +524,12 @@ impl App {
 
     /// Get the debug socket path
     pub fn debug_socket_path() -> std::path::PathBuf {
-        crate::storage::runtime_dir().join("alphacode-debug.sock")
+        crate::storage::runtime_dir().join("megacode-debug.sock")
     }
 }
 
 /// Build the `/skills` report: currently loaded skills (marking the active one)
-/// plus the curated list of alphacode-endorsed skills (marking which are installed).
+/// plus the curated list of megacode-endorsed skills (marking which are installed).
 fn build_skills_report(app: &App) -> String {
     let mut out = String::new();
 
@@ -555,7 +555,7 @@ fn build_skills_report(app: &App) -> String {
         skills.sort_by(|a, b| a.name.cmp(&b.name));
         if skills.is_empty() {
             out.push_str(
-                "- none loaded\n  Add skills under ~/.alphacode/skills/<name>/SKILL.md or ./.alphacode/skills/<name>/SKILL.md\n",
+                "- none loaded\n  Add skills under ~/.megacode/skills/<name>/SKILL.md or ./.megacode/skills/<name>/SKILL.md\n",
             );
         } else {
             for skill in skills {
@@ -583,7 +583,7 @@ fn build_skills_report(app: &App) -> String {
                 .map(|s| s.name.clone())
                 .collect()
         };
-    out.push_str("\nEndorsed skills (recommended by alphacode)\n");
+    out.push_str("\nEndorsed skills (recommended by megacode)\n");
     // Group by category, preserving first-seen category order.
     let mut category_order: Vec<&str> = Vec::new();
     for endorsed in crate::skill::endorsed_skills() {
@@ -646,13 +646,13 @@ pub(super) fn handle_info_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/version" {
-        let version = crate::alphacode_build_meta::version();
+        let version = crate::megacode_build_meta::version();
         let is_canary = if app.session.is_canary {
             " (canary/self-dev)"
         } else {
             ""
         };
-        let mut content = format!("alphacode client: {}{}", version, is_canary);
+        let mut content = format!("megacode client: {}{}", version, is_canary);
         if app.is_remote {
             content.push_str("\nmode: remote/shared-server");
             let server_label = match (&app.remote_server_icon, &app.remote_server_short_name) {
@@ -744,7 +744,7 @@ pub(super) fn handle_info_command(app: &mut App, trimmed: &str) -> bool {
     }
 
     if trimmed == "/info" {
-        let version = crate::alphacode_build_meta::version();
+        let version = crate::megacode_build_meta::version();
         let terminal_size = crossterm::terminal::size()
             .map(|(w, h)| format!("{}x{}", w, h))
             .unwrap_or_else(|_| "unknown".to_string());
@@ -800,7 +800,7 @@ pub(super) fn handle_info_command(app: &mut App, trimmed: &str) -> bool {
         if let Some(ref provider_id) = app.provider_session_id {
             info.push_str(&format!(
                 "Provider Session: {}...\n",
-                crate::alphacode_core::util::truncate_str(provider_id, 16)
+                crate::megacode_core::util::truncate_str(provider_id, 16)
             ));
         }
 
@@ -892,9 +892,9 @@ pub(super) fn handle_info_command(app: &mut App, trimmed: &str) -> bool {
                     None => "none",
                 };
                 format!(
-                    "- supported: yes\n- mode: {}\n- alphacode-managed: {}\n- active summary: {} ({})\n- compacted messages: {}\n- active messages: {}\n- summary chars: {}\n- estimated tokens: {}\n- effective tokens: {}\n- observed tokens: {}\n- usage: {:.1}%\n- compacting now: {}\n- budget: {}",
+                    "- supported: yes\n- mode: {}\n- megacode-managed: {}\n- active summary: {} ({})\n- compacted messages: {}\n- active messages: {}\n- summary chars: {}\n- estimated tokens: {}\n- effective tokens: {}\n- observed tokens: {}\n- usage: {:.1}%\n- compacting now: {}\n- budget: {}",
                     mode,
-                    if app.provider.uses_alphacode_compaction() {
+                    if app.provider.uses_megacode_compaction() {
                         "yes"
                     } else {
                         "no"

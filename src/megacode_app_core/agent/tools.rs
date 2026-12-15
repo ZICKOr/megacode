@@ -1,5 +1,5 @@
-use crate::alphacode_app_core::message::{ContentBlock, ToolCall};
-use crate::alphacode_app_core::tool::ToolOutput;
+use crate::megacode_app_core::message::{ContentBlock, ToolCall};
+use crate::megacode_app_core::tool::ToolOutput;
 use crate::terminal_println as println;
 
 /// Hard ceiling on a single tool result stored in conversation history.
@@ -76,7 +76,7 @@ pub(super) fn tool_output_side_pane_images(
     tool_name: &str,
     tool_input: &serde_json::Value,
     output: &ToolOutput,
-) -> Vec<crate::alphacode_session_types::RenderedImage> {
+) -> Vec<crate::megacode_session_types::RenderedImage> {
     if output.images.is_empty() {
         return Vec::new();
     }
@@ -89,7 +89,7 @@ pub(super) fn tool_output_side_pane_images(
     output
         .images
         .iter()
-        .map(|img| crate::alphacode_session_types::RenderedImage {
+        .map(|img| crate::megacode_session_types::RenderedImage {
             media_type: img.media_type.clone(),
             data: img.data.clone(),
             label: img
@@ -98,11 +98,11 @@ pub(super) fn tool_output_side_pane_images(
                 .map(|label| label.trim().to_string())
                 .filter(|label| !label.is_empty())
                 .or_else(|| fallback_label.clone()),
-            source: crate::alphacode_session_types::RenderedImageSource::ToolResult {
+            source: crate::megacode_session_types::RenderedImageSource::ToolResult {
                 tool_name: tool_name.to_string(),
             },
             anchor: Some(
-                crate::alphacode_session_types::RenderedImageAnchor::ToolCall {
+                crate::megacode_session_types::RenderedImageAnchor::ToolCall {
                     id: tool_call_id.to_string(),
                 },
             ),

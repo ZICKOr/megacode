@@ -10,7 +10,7 @@ The orchestrator provides automated workflow management for bug bounty assessmen
 ## Usage
 
 ```
-alphacode bugbounty orchestrate TARGET [OPTIONS]
+megacode bugbounty orchestrate TARGET [OPTIONS]
 ```
 
 ## Options

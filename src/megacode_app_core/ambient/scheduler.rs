@@ -2,7 +2,7 @@
 //!
 //! Tracks per-call token usage (user vs ambient), maintains a rolling usage log,
 //! and computes adaptive intervals for ambient cycles based on rate limit headroom.
-use crate::alphacode_app_core::storage;
+use crate::megacode_app_core::storage;
 use chrono::{Duration as ChronoDuration, Utc};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -11,7 +11,7 @@ use std::time::Duration;
 // Usage record types
 // ---------------------------------------------------------------------------
 
-pub use crate::alphacode_ambient_types::{RateLimitInfo, UsageRecord, UsageSource};
+pub use crate::megacode_ambient_types::{RateLimitInfo, UsageRecord, UsageSource};
 
 // ---------------------------------------------------------------------------
 // Usage log — rolling, persisted to disk
@@ -46,7 +46,7 @@ impl UsageLog {
     }
 
     fn default_path() -> PathBuf {
-        storage::alphacode_dir()
+        storage::megacode_dir()
             .unwrap_or_else(|_| std::env::temp_dir())
             .join("ambient")
             .join("usage.json")

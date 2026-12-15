@@ -76,7 +76,7 @@ impl AdaptiveCycle {
             self.state.actions_failed.iter().cloned().collect();
         let candidates = self.actions.affordable(&tried, &failed, max_cost, max_risk);
         let ranked = self.actions.ranked(candidates);
-        let mut best: Option<(&crate::alphacode_security_core::action::Action, f32)> = None;
+        let mut best: Option<(&crate::megacode_security_core::action::Action, f32)> = None;
         for (action, base_value) in ranked {
             let outcome_bonus = self
                 .outcomes
@@ -245,7 +245,7 @@ pub struct AdaptiveSnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::verification_quality::NegativeHypothesis;
+    use crate::megacode_security_core::verification_quality::NegativeHypothesis;
 
     #[test]
     fn full_cycle_observe_select_record() {

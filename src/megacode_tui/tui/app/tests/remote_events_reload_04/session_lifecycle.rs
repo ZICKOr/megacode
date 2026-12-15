@@ -37,7 +37,7 @@ fn test_remote_error_without_retry_recovers_pending_followups() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.rate_limit_pending_message = Some(PendingRemoteMessage {
@@ -104,7 +104,7 @@ fn remote_deterministic_error_stops_auto_poke_on_first_failure() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.auto_poke_incomplete_todos = true;
     let poke = "You have 1 incomplete todo. Continue working, or update the todo tool.";
@@ -146,7 +146,7 @@ fn remote_control_error_leaves_active_turn_running() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
     app.current_message_id = Some(16);
@@ -174,7 +174,7 @@ fn test_remote_fallback_offer_accept_stages_switch_and_resends() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.is_remote = true;
@@ -251,11 +251,11 @@ fn test_remote_fallback_resend_dropped_when_switch_fails() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.is_remote = true;
-    app.pending_fallback_resend = Some(crate::alphacode_tui::tui::app::FallbackResendPayload {
+    app.pending_fallback_resend = Some(crate::megacode_tui::tui::app::FallbackResendPayload {
         content: "hi".to_string(),
         images: vec![],
         is_system: false,
@@ -313,7 +313,7 @@ fn test_schedule_pending_remote_retry_respects_retry_limit() {
 fn test_info_widget_data_includes_connection_type() {
     let mut app = create_test_app();
     app.connection_type = Some("https".to_string());
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(data.connection_type.as_deref(), Some("https"));
 }
 
@@ -321,8 +321,8 @@ fn test_info_widget_data_includes_connection_type() {
 fn test_new_for_remote_uses_startup_stub_without_loading_full_transcript() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_otter_stub_125";
     let mut session = crate::session::Session::create_with_id(
@@ -359,14 +359,14 @@ fn test_new_for_remote_uses_startup_stub_without_loading_full_transcript() {
     assert_eq!(app.session.messages.len(), 0);
     assert_eq!(app.remote_session_id.as_deref(), Some(session_id));
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "gpt-5.4"
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -376,7 +376,7 @@ fn test_remote_tui_state_shows_starting_server_phase_in_header() {
     app.set_server_spawning();
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "starting server…"
     );
 }
@@ -386,11 +386,11 @@ fn test_remote_tui_state_shows_loading_session_phase_in_header() {
     with_neutral_remote_model_hints(|| {
         let mut app = App::new_for_remote(None);
         app.set_remote_startup_phase(
-            crate::alphacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
+            crate::megacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
         );
 
         assert_eq!(
-            crate::alphacode_tui::tui::TuiState::provider_model(&app),
+            crate::megacode_tui::tui::TuiState::provider_model(&app),
             "loading session…"
         );
     });
@@ -401,13 +401,13 @@ fn test_remote_tui_state_shows_startup_elapsed_in_header() {
     with_neutral_remote_model_hints(|| {
         let mut app = App::new_for_remote(None);
         app.set_remote_startup_phase(
-            crate::alphacode_tui::tui::app::RemoteStartupPhase::Connecting,
+            crate::megacode_tui::tui::app::RemoteStartupPhase::Connecting,
         );
         app.remote_startup_phase_started =
             Some(std::time::Instant::now() - std::time::Duration::from_secs(5));
 
         assert_eq!(
-            crate::alphacode_tui::tui::TuiState::provider_model(&app),
+            crate::megacode_tui::tui::TuiState::provider_model(&app),
             "connecting to server… 5s"
         );
     });
@@ -418,20 +418,20 @@ fn test_remote_startup_phase_does_not_require_duplicate_status_notice() {
     with_neutral_remote_model_hints(|| {
         let mut app = App::new_for_remote(None);
         app.set_remote_startup_phase(
-            crate::alphacode_tui::tui::app::RemoteStartupPhase::Connecting,
+            crate::megacode_tui::tui::app::RemoteStartupPhase::Connecting,
         );
 
         assert_eq!(
-            crate::alphacode_tui::tui::TuiState::provider_model(&app),
+            crate::megacode_tui::tui::TuiState::provider_model(&app),
             "connecting to server…"
         );
         assert_eq!(app.status_notice(), None);
 
         app.set_remote_startup_phase(
-            crate::alphacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
+            crate::megacode_tui::tui::app::RemoteStartupPhase::LoadingSession,
         );
         assert_eq!(
-            crate::alphacode_tui::tui::TuiState::provider_model(&app),
+            crate::megacode_tui::tui::TuiState::provider_model(&app),
             "loading session…"
         );
         assert_eq!(app.status_notice(), None);
@@ -442,22 +442,22 @@ fn test_remote_startup_phase_does_not_require_duplicate_status_notice() {
 fn test_remote_tui_state_shows_reconnecting_phase_in_header() {
     let mut app = App::new_for_remote(None);
     app.set_remote_startup_phase(
-        crate::alphacode_tui::tui::app::RemoteStartupPhase::Reconnecting { attempt: 3 },
+        crate::megacode_tui::tui::app::RemoteStartupPhase::Reconnecting { attempt: 3 },
     );
 
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::provider_model(&app),
+        crate::megacode_tui::tui::TuiState::provider_model(&app),
         "reconnecting (3)…"
     );
 }
 
 #[test]
 fn session_widget_version_follows_the_running_build() {
-    use crate::alphacode_tui::tui::TuiState as _;
+    use crate::megacode_tui::tui::TuiState as _;
 
     let mut app = create_test_app();
     app.is_remote = false;
-    let local = crate::alphacode_build_meta::version()
+    let local = crate::megacode_build_meta::version()
         .split_whitespace()
         .next()
         .unwrap();
@@ -485,7 +485,7 @@ fn session_widget_version_follows_the_running_build() {
 
 #[test]
 fn session_widget_uses_custom_title_before_generated_title() {
-    use crate::alphacode_tui::tui::TuiState as _;
+    use crate::megacode_tui::tui::TuiState as _;
 
     let mut app = create_test_app();
     app.session.title = Some("Generated conversation title".to_string());
@@ -502,7 +502,7 @@ fn new_remote_session_id_clears_the_previous_session_title() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.remote_session_id = Some("session_previous_123".to_string());
     app.session.title = Some("Generated conversation title".to_string());
     app.session.custom_title = Some("My active work".to_string());
@@ -535,13 +535,13 @@ fn test_info_widget_remote_opencode_shows_cost_based_usage() {
     app.token_accounting.total_input_tokens = 12_000;
     app.token_accounting.total_output_tokens = 3_400;
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
 
     assert_eq!(data.provider_name.as_deref(), Some("opencode"));
     let usage = data.usage_info.as_ref().expect("opencode usage info");
     assert_eq!(
         usage.provider,
-        crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+        crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
     );
     assert!(usage.available);
     assert_eq!(usage.input_tokens, 12_000);
@@ -561,7 +561,7 @@ fn test_info_widget_free_pool_session_surfaces_ledger_cost() {
     app.token_accounting.total_output_tokens = 2_500;
 
     let (ledger_tokens, ledger_cost) = crate::usage_ledger::alphax_pool_totals();
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     if ledger_tokens == 0 && ledger_cost <= 0.0 {
         // A fresh test environment has an empty pool ledger: no spend yet.
         assert!(data.usage_info.is_none());
@@ -572,7 +572,7 @@ fn test_info_widget_free_pool_session_surfaces_ledger_cost() {
             .expect("pool ledger spend must surface in the session widget");
         assert_eq!(
             usage.provider,
-            crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+            crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
         );
         assert!((usage.total_cost - ledger_cost as f32).abs() < 1e-4);
     }
@@ -590,14 +590,14 @@ fn test_info_widget_remote_anthropic_api_key_shows_cost_based_usage() {
     app.remote_provider_name = Some("Claude".to_string());
     app.remote_provider_model = Some("claude-sonnet-4-20250514".to_string());
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey);
+        Some(crate::megacode_provider_core::ResolvedCredential::ApiKey);
     app.token_accounting.total_input_tokens = 12_000;
     app.token_accounting.total_output_tokens = 3_400;
 
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey
+        crate::megacode_tui::tui::info_widget::AuthMethod::AnthropicApiKey
     );
     let usage = data
         .usage_info
@@ -605,7 +605,7 @@ fn test_info_widget_remote_anthropic_api_key_shows_cost_based_usage() {
         .expect("remote anthropic api-key usage info");
     assert_eq!(
         usage.provider,
-        crate::alphacode_tui::tui::info_widget::UsageProvider::CostBased
+        crate::megacode_tui::tui::info_widget::UsageProvider::CostBased
     );
     assert_eq!(usage.input_tokens, 12_000);
     assert_eq!(usage.output_tokens, 3_400);
@@ -613,15 +613,15 @@ fn test_info_widget_remote_anthropic_api_key_shows_cost_based_usage() {
     // OAuth subscription keeps subscription bars; the server now reports the
     // resolved credential directly, so the widget reflects AnthropicOAuth.
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::Oauth);
-    let data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+        Some(crate::megacode_provider_core::ResolvedCredential::Oauth);
+    let data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         data.auth_method,
-        crate::alphacode_tui::tui::info_widget::AuthMethod::AnthropicOAuth
+        crate::megacode_tui::tui::info_widget::AuthMethod::AnthropicOAuth
     );
     assert_eq!(
         data.usage_info.as_ref().map(|info| info.provider),
-        Some(crate::alphacode_tui::tui::info_widget::UsageProvider::Anthropic)
+        Some(crate::megacode_tui::tui::info_widget::UsageProvider::Anthropic)
     );
 }
 
@@ -634,14 +634,14 @@ fn test_remote_anthropic_api_key_accrues_cost_from_token_usage() {
     // sessions must stay at $0.
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let mut app = create_test_app();
     app.is_remote = true;
     app.remote_provider_name = Some("Claude".to_string());
     app.remote_provider_model = Some("claude-sonnet-4-6".to_string());
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey);
+        Some(crate::megacode_provider_core::ResolvedCredential::ApiKey);
     crate::provider::anthropic::set_cache_ttl_1h(true);
 
     // One completed call with split-accounting cache telemetry.
@@ -673,7 +673,7 @@ fn test_remote_anthropic_api_key_accrues_cost_from_token_usage() {
     oauth_app.remote_provider_name = Some("Claude".to_string());
     oauth_app.remote_provider_model = Some("claude-sonnet-4-6".to_string());
     oauth_app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::Oauth);
+        Some(crate::megacode_provider_core::ResolvedCredential::Oauth);
     oauth_app.handle_server_event(
         crate::protocol::ServerEvent::TokenUsage {
             input: 1_000,
@@ -700,7 +700,7 @@ fn test_resumed_session_seeds_cost_from_history_token_totals() {
     app.remote_provider_name = Some("Claude".to_string());
     app.remote_provider_model = Some("claude-sonnet-4-6".to_string());
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey);
+        Some(crate::megacode_provider_core::ResolvedCredential::ApiKey);
     crate::provider::anthropic::set_cache_ttl_1h(true);
 
     let totals = crate::protocol::TokenUsageTotals {
@@ -735,7 +735,7 @@ fn test_resumed_session_seeds_cost_from_history_token_totals() {
     oauth_app.remote_provider_name = Some("Claude".to_string());
     oauth_app.remote_provider_model = Some("claude-sonnet-4-6".to_string());
     oauth_app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::Oauth);
+        Some(crate::megacode_provider_core::ResolvedCredential::Oauth);
     oauth_app.seed_cost_from_history_totals(&totals);
     assert_eq!(oauth_app.cost.total_cost, 0.0);
 }
@@ -747,14 +747,14 @@ fn test_remote_fast_mode_tier_bills_premium_rates_and_reprices_on_toggle() {
     // fast mode mid-session re-resolves prices instead of reusing stale ones.
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let mut app = create_test_app();
     app.is_remote = true;
     app.remote_provider_name = Some("Claude".to_string());
     app.remote_provider_model = Some("claude-opus-4-6".to_string());
     app.remote_resolved_credential =
-        Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey);
+        Some(crate::megacode_provider_core::ResolvedCredential::ApiKey);
 
     // Each TokenUsage below simulates a separate completed API call, so reset
     // the per-call usage bookkeeping between them (a real session does this at
@@ -830,7 +830,7 @@ fn test_remote_transcript_send_uses_remote_submission_path() {
     let rt = tokio::runtime::Runtime::new().expect("runtime");
 
     rt.block_on(async {
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote::apply_remote_transcript_event(
             &mut app,
             &mut remote,
@@ -883,7 +883,7 @@ fn remote_absolute_path_is_sent_as_a_message() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
     rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
         .expect("path should submit");
@@ -906,7 +906,7 @@ fn test_remote_review_shows_processing_until_split_response() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
         .expect("/review should launch split request");
@@ -950,7 +950,7 @@ fn test_remote_judge_shows_processing_until_split_response() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
         .expect("/judge should launch split request");
@@ -987,7 +987,7 @@ fn test_remote_judge_shows_processing_until_split_response() {
 
 #[test]
 fn test_remote_fork_with_prompt_stages_split_prompt() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.input = "/fork explore plan b".to_string();
@@ -995,7 +995,7 @@ fn test_remote_fork_with_prompt_stages_split_prompt() {
 
         let rt = tokio::runtime::Runtime::new().expect("runtime");
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote.mark_history_loaded();
 
         rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
@@ -1024,7 +1024,7 @@ fn test_remote_fork_with_prompt_stages_split_prompt() {
 
 #[test]
 fn test_remote_btw_stages_question_in_forked_session() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.is_remote = true;
         app.input = "/btw what are we doing?".to_string();
@@ -1032,7 +1032,7 @@ fn test_remote_btw_stages_question_in_forked_session() {
 
         let rt = tokio::runtime::Runtime::new().expect("runtime");
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         remote.mark_history_loaded();
 
         rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
@@ -1065,7 +1065,7 @@ fn test_remote_fork_without_prompt_splits_immediately() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     rt.block_on(app.handle_remote_key(KeyCode::Enter, KeyModifiers::empty(), &mut remote))
@@ -1094,7 +1094,7 @@ fn test_remote_f1_opens_and_closes_help_without_losing_the_draft() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::F(1), KeyModifiers::empty(), &mut remote))
         .expect("F1 should open help in remote mode");
@@ -1125,7 +1125,7 @@ fn test_remote_f1_with_modifiers_does_not_open_help() {
 
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::F(1), KeyModifiers::CONTROL, &mut remote))
         .expect("modified F1 should be handled without error");

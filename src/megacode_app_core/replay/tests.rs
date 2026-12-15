@@ -1,7 +1,7 @@
 use super::*;
-use crate::alphacode_app_core::plan::PlanItem;
-use crate::alphacode_app_core::protocol::SwarmMemberStatus;
-use crate::alphacode_app_core::session::{StoredReplayEvent, StoredReplayEventKind};
+use crate::megacode_app_core::plan::PlanItem;
+use crate::megacode_app_core::protocol::SwarmMemberStatus;
+use crate::megacode_app_core::session::{StoredReplayEvent, StoredReplayEventKind};
 use chrono::{Duration, Utc};
 use std::ffi::OsString;
 
@@ -17,7 +17,7 @@ struct EnvVarGuard {
 impl EnvVarGuard {
     fn set(key: &'static str, value: impl AsRef<std::ffi::OsStr>) -> Self {
         let prev = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, prev }
     }
 }
@@ -25,9 +25,9 @@ impl EnvVarGuard {
 impl Drop for EnvVarGuard {
     fn drop(&mut self) {
         if let Some(prev) = &self.prev {
-            crate::alphacode_core::env::set_var(self.key, prev);
+            crate::megacode_core::env::set_var(self.key, prev);
         } else {
-            crate::alphacode_core::env::remove_var(self.key);
+            crate::megacode_core::env::remove_var(self.key);
         }
     }
 }
@@ -378,10 +378,10 @@ fn test_timeline_to_replay_events_converts_swarm_replay_events() {
 fn test_load_swarm_sessions_discovers_related_sessions() {
     let _env_lock = lock_env();
     let temp_home = tempfile::Builder::new()
-        .prefix("alphacode-replay-swarm-test-")
+        .prefix("megacode-replay-swarm-test-")
         .tempdir()
-        .expect("create temp ALPHACODE_HOME");
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path().as_os_str());
+        .expect("create temp MEGACODE_HOME");
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp_home.path().as_os_str());
 
     let mut seed = Session::create_with_id("session_seed".to_string(), None, None);
     seed.working_dir = Some("/tmp/repo".to_string());

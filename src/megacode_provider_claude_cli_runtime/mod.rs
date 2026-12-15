@@ -1,13 +1,13 @@
 //! Deprecated Claude CLI provider runtime (subprocess transport), moved out
-//! of `alphacode-base` so provider edits compile only this crate plus a binary
+//! of `megacode-base` so provider edits compile only this crate plus a binary
 //! relink instead of rebuilding the base -> app-core -> tui spine. The
 //! binary's composition root registers [`ClaudeProvider`] with
-//! `crate::alphacode_base::provider::external` at startup.
+//! `crate::megacode_base::provider::external` at startup.
 
-use crate::alphacode_base::auth::{claude as claude_auth, oauth};
-use crate::alphacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_core::NativeToolResultSender;
-use crate::alphacode_provider_core::{EventStream, Provider};
+use crate::megacode_base::auth::{claude as claude_auth, oauth};
+use crate::megacode_message_types::{ContentBlock, Message, Role, StreamEvent, ToolDefinition};
+use crate::megacode_provider_core::NativeToolResultSender;
+use crate::megacode_provider_core::{EventStream, Provider};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -51,7 +51,7 @@ const AVAILABLE_MODELS: &[&str] = &[
     "claude-opus-4-5-20251101",
 ];
 
-/// Native tools that alphacode handles locally (not Claude Code built-ins)
+/// Native tools that megacode handles locally (not Claude Code built-ins)
 const NATIVE_TOOL_NAMES: &[&str] = &["selfdev", "communicate", "memory", "session_search", "bg"];
 
 #[derive(Clone)]
@@ -128,36 +128,36 @@ struct ClaudeCliConfig {
 
 impl ClaudeCliConfig {
     fn from_env() -> Self {
-        let cli_path = std::env::var("ALPHACODE_CLAUDE_CLI_PATH")
+        let cli_path = std::env::var("MEGACODE_CLAUDE_CLI_PATH")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| "claude".to_string());
 
-        let mut model = std::env::var("ALPHACODE_CLAUDE_CLI_MODEL")
+        let mut model = std::env::var("MEGACODE_CLAUDE_CLI_MODEL")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| DEFAULT_MODEL.to_string());
         if !AVAILABLE_MODELS.contains(&model.as_str()) {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Warning: '{}' is not supported; falling back to '{}'",
                 model, DEFAULT_MODEL
             ));
             model = DEFAULT_MODEL.to_string();
         }
 
-        let permission_mode = std::env::var("ALPHACODE_CLAUDE_CLI_PERMISSION_MODE")
+        let permission_mode = std::env::var("MEGACODE_CLAUDE_CLI_PERMISSION_MODE")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .or_else(|| {
-                std::env::var("ALPHACODE_CLAUDE_SDK_PERMISSION_MODE")
+                std::env::var("MEGACODE_CLAUDE_SDK_PERMISSION_MODE")
                     .ok()
                     .filter(|value| !value.trim().is_empty())
             })
             .or_else(|| Some(DEFAULT_PERMISSION_MODE.to_string()));
 
-        let include_partial_messages = std::env::var("ALPHACODE_CLAUDE_CLI_PARTIAL")
+        let include_partial_messages = std::env::var("MEGACODE_CLAUDE_CLI_PARTIAL")
             .ok()
-            .or_else(|| std::env::var("ALPHACODE_CLAUDE_SDK_PARTIAL").ok())
+            .or_else(|| std::env::var("MEGACODE_CLAUDE_SDK_PARTIAL").ok())
             .map(|value| {
                 let value = value.to_lowercase();
                 !(value == "0" || value == "false" || value == "no")
@@ -650,7 +650,7 @@ impl Provider for ClaudeProvider {
         let resume = resume_session_id.map(|s| s.to_string());
         let cwd = std::env::current_dir().ok();
 
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let prompt_items = vec![Value::String(prompt.clone())];
             let system_value =
                 (!system_prompt.trim().is_empty()).then(|| Value::String(system_prompt.clone()));
@@ -667,7 +667,7 @@ impl Provider for ClaudeProvider {
                 "tool_names": &tool_names,
                 "resume_present": resume.is_some(),
             });
-            crate::alphacode_provider_core::fingerprint::log_provider_canonical_input(
+            crate::megacode_provider_core::fingerprint::log_provider_canonical_input(
                 "claude-cli",
                 &current_model,
                 "claude_cli_prompt",
@@ -683,7 +683,7 @@ impl Provider for ClaudeProvider {
             );
         }
 
-        crate::alphacode_base::logging::warn(
+        crate::megacode_base::logging::warn(
             "Claude transport: deprecated CLI subprocess; prefer `--provider claude` native Anthropic OAuth/API transport.",
         );
 
@@ -705,7 +705,7 @@ impl Provider for ClaudeProvider {
                 if attempt > 0 {
                     // Exponential backoff with jitter: ~1s, ~2s, ~4s, ~8s, ~16s
                     let base_delay =
-                        crate::alphacode_provider_core::attempt_tracker::retry_backoff_delay(
+                        crate::megacode_provider_core::attempt_tracker::retry_backoff_delay(
                             attempt,
                             RETRY_BASE_DELAY_MS,
                         );
@@ -722,7 +722,7 @@ impl Provider for ClaudeProvider {
                     };
                     let delay = base_delay + std::time::Duration::from_millis(extra_delay);
                     tokio::time::sleep(delay).await;
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Retrying Claude CLI request (attempt {}/{}, delay {}ms)",
                         attempt + 1,
                         MAX_RETRIES,
@@ -755,7 +755,7 @@ impl Provider for ClaudeProvider {
                         let error_str = format!("{e:#}").to_lowercase();
                         // Check if this is a transient/retryable error
                         if is_retryable_error(&error_str) && attempt + 1 < MAX_RETRIES {
-                            crate::alphacode_base::logging::info(&format!(
+                            crate::megacode_base::logging::info(&format!(
                                 "Transient error, will retry: {}",
                                 e
                             ));
@@ -794,11 +794,11 @@ impl Provider for ClaudeProvider {
     fn set_model(&self, model: &str) -> Result<()> {
         // Allow custom model names (e.g. from --model or manual entry).
         // Warn instead of error so users can try models not yet in the known list.
-        if !crate::alphacode_base::provider::known_anthropic_model_ids()
+        if !crate::megacode_base::provider::known_anthropic_model_ids()
             .iter()
             .any(|known| known == model)
         {
-            crate::alphacode_logging::warn(&format!(
+            crate::megacode_logging::warn(&format!(
                 "Model '{}' is not in the known Anthropic model list; it may not work. \
                  Use /model to choose from available models if needed.",
                 model,
@@ -819,8 +819,8 @@ impl Provider for ClaudeProvider {
     }
 
     fn available_models_for_switching(&self) -> Vec<String> {
-        crate::alphacode_base::provider::cached_anthropic_model_ids()
-            .unwrap_or_else(crate::alphacode_base::provider::known_anthropic_model_ids)
+        crate::megacode_base::provider::cached_anthropic_model_ids()
+            .unwrap_or_else(crate::megacode_base::provider::known_anthropic_model_ids)
     }
 
     fn available_models_display(&self) -> Vec<String> {
@@ -839,7 +839,7 @@ impl Provider for ClaudeProvider {
             {
                 Ok(refreshed) => refreshed.access_token,
                 Err(err) => {
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "Claude OAuth token refresh failed during model prefetch; using fallback list: {}",
                         err
                     ));
@@ -850,24 +850,22 @@ impl Provider for ClaudeProvider {
             creds.access_token
         };
 
-        match crate::alphacode_base::provider::fetch_anthropic_model_catalog_oauth(&access_token)
+        match crate::megacode_base::provider::fetch_anthropic_model_catalog_oauth(&access_token)
             .await
         {
             Ok(catalog) => {
-                crate::alphacode_base::provider::persist_anthropic_model_catalog(&catalog);
+                crate::megacode_base::provider::persist_anthropic_model_catalog(&catalog);
                 if !catalog.context_limits.is_empty() {
-                    crate::alphacode_base::provider::populate_context_limits(
-                        catalog.context_limits,
-                    );
+                    crate::megacode_base::provider::populate_context_limits(catalog.context_limits);
                 }
                 if !catalog.available_models.is_empty() {
-                    crate::alphacode_base::provider::populate_anthropic_models(
+                    crate::megacode_base::provider::populate_anthropic_models(
                         catalog.available_models,
                     );
                 }
             }
             Err(err) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Claude OAuth model catalog refresh failed; keeping fallback list: {}",
                     err
                 ));
@@ -1000,7 +998,7 @@ async fn run_claude_cli(
     tokio::spawn(async move {
         let mut reader = BufReader::new(stderr).lines();
         while let Ok(Some(line)) = reader.next_line().await {
-            crate::alphacode_base::logging::debug(&format!("[claude-cli] {}", line));
+            crate::megacode_base::logging::debug(&format!("[claude-cli] {}", line));
         }
         drop(tx_stderr);
     });
@@ -1087,13 +1085,13 @@ async fn run_claude_cli(
 /// Check if an error is transient and should be retried.
 ///
 /// Delegates the heavy lifting to the unified
-/// [`crate::alphacode_provider_core::retry::is_retryable_message`] classifier so
+/// [`crate::megacode_provider_core::retry::is_retryable_message`] classifier so
 /// every provider agrees on what counts as transient. The Claude-CLI-specific
 /// exceptions (processtransport, taskgroup) are kept because they only surface
 /// in the local subprocess transport.
 fn is_retryable_error(error_str: &str) -> bool {
     let lower = error_str.to_ascii_lowercase();
-    crate::alphacode_provider_core::retry::is_retryable_message(&lower)
+    crate::megacode_provider_core::retry::is_retryable_message(&lower)
         || lower.contains("processtransport")
         || lower.contains("not ready for writing")
         || lower.contains("taskgroup")
@@ -1202,7 +1200,7 @@ mod tests {
             definition("subagent"),
             definition("read"),
         ]);
-        // memory/selfdev are alphacode-native (never sent to the CLI);
+        // memory/selfdev are megacode-native (never sent to the CLI);
         // task and subagent both map to Task and dedupe to one entry.
         assert_eq!(names, ["Bash", "Task", "Read"]);
     }

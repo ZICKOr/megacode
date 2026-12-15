@@ -1,4 +1,4 @@
-use crate::alphacode_message_types::{ContentBlock, Message, Role};
+use crate::megacode_message_types::{ContentBlock, Message, Role};
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
@@ -780,7 +780,7 @@ pub fn bounded_tool_input(input: &serde_json::Value) -> String {
     }
     format!(
         "{}... (truncated from {} chars)",
-        crate::alphacode_compaction_core::truncate_str_boundary(&rendered, MAX_INPUT_CHARS),
+        crate::megacode_compaction_core::truncate_str_boundary(&rendered, MAX_INPUT_CHARS),
         rendered.len()
     )
 }

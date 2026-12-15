@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Write};
@@ -10,12 +10,12 @@ pub const DEFAULT_PORT: u16 = 51121;
 const LOOPBACK_HOST: &str = "127.0.0.1";
 const REDIRECT_PATH: &str = "/oauth-callback";
 // Desktop OAuth credentials are intentionally not hardcoded in source; supply
-// them via `ALPHACODE_ANTIGRAVITY_CLIENT_ID` and `ALPHACODE_ANTIGRAVITY_CLIENT_SECRET`.
+// them via `MEGACODE_ANTIGRAVITY_CLIENT_ID` and `MEGACODE_ANTIGRAVITY_CLIENT_SECRET`.
 const ANTIGRAVITY_CLIENT_ID: &str = "";
 const ANTIGRAVITY_CLIENT_SECRET: &str = "";
-const CLIENT_ID_ENV: &str = "ALPHACODE_ANTIGRAVITY_CLIENT_ID";
-const CLIENT_SECRET_ENV: &str = "ALPHACODE_ANTIGRAVITY_CLIENT_SECRET";
-const VERSION_ENV: &str = "ALPHACODE_ANTIGRAVITY_VERSION";
+const CLIENT_ID_ENV: &str = "MEGACODE_ANTIGRAVITY_CLIENT_ID";
+const CLIENT_SECRET_ENV: &str = "MEGACODE_ANTIGRAVITY_CLIENT_SECRET";
+const VERSION_ENV: &str = "MEGACODE_ANTIGRAVITY_VERSION";
 const ANTIGRAVITY_VERSION: &str = "1.18.3";
 const ANTIGRAVITY_SCOPES: &[&str] = &[
     "https://www.googleapis.com/auth/cloud-platform",
@@ -68,17 +68,17 @@ fn metadata_platform() -> &'static str {
 
 fn user_agent() -> String {
     if cfg!(target_os = "windows") {
-        crate::alphacode_provider_core::with_alphacode_brand(&format!(
+        crate::megacode_provider_core::with_megacode_brand(&format!(
             "antigravity/{} windows/amd64",
             antigravity_version()
         ))
     } else if cfg!(target_arch = "aarch64") {
-        crate::alphacode_provider_core::with_alphacode_brand(&format!(
+        crate::megacode_provider_core::with_megacode_brand(&format!(
             "antigravity/{} darwin/arm64",
             antigravity_version()
         ))
     } else {
-        crate::alphacode_provider_core::with_alphacode_brand(&format!(
+        crate::megacode_provider_core::with_megacode_brand(&format!(
             "antigravity/{} darwin/amd64",
             antigravity_version()
         ))
@@ -131,7 +131,7 @@ struct LoadCodeAssistResponse {
 }
 
 pub fn tokens_path() -> Result<std::path::PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join("antigravity_oauth.json"))
+    Ok(crate::storage::megacode_dir()?.join("antigravity_oauth.json"))
 }
 
 pub fn load_tokens() -> Result<AntigravityTokens> {
@@ -145,13 +145,13 @@ pub fn load_tokens() -> Result<AntigravityTokens> {
             crate::storage::harden_secret_file_permissions(&path);
             crate::storage::read_json(&path).map_err(|_| {
                 anyhow::anyhow!(
-                    "No Antigravity tokens found. Run `alphacode login --provider antigravity`."
+                    "No Antigravity tokens found. Run `megacode login --provider antigravity`."
                 )
             })
         });
     }
 
-    if let Some(tokens) = crate::alphacode_base::auth::external::load_antigravity_oauth_tokens() {
+    if let Some(tokens) = crate::megacode_base::auth::external::load_antigravity_oauth_tokens() {
         return Ok(AntigravityTokens {
             access_token: tokens.access_token,
             refresh_token: tokens.refresh_token,
@@ -161,7 +161,7 @@ pub fn load_tokens() -> Result<AntigravityTokens> {
         });
     }
 
-    anyhow::bail!("No Antigravity tokens found. Run `alphacode login --provider antigravity`.");
+    anyhow::bail!("No Antigravity tokens found. Run `megacode login --provider antigravity`.");
 }
 
 pub fn save_tokens(tokens: &AntigravityTokens) -> Result<()> {
@@ -198,7 +198,7 @@ pub async fn load_or_refresh_tokens() -> Result<AntigravityTokens> {
 /// Refresh Antigravity OAuth tokens, serialized via the refresh coordinator
 /// so concurrent callers do not race the token endpoint and the stored file.
 pub async fn refresh_tokens(tokens: &AntigravityTokens) -> Result<AntigravityTokens> {
-    crate::alphacode_base::auth::refresh_coordinator::single_flight(
+    crate::megacode_base::auth::refresh_coordinator::single_flight(
         "antigravity".to_string(),
         || load_tokens().ok(),
         |stored: &AntigravityTokens| !stored.is_expired(),
@@ -215,7 +215,7 @@ pub async fn refresh_tokens(tokens: &AntigravityTokens) -> Result<AntigravityTok
 
 async fn refresh_tokens_uncoordinated(tokens: &AntigravityTokens) -> Result<AntigravityTokens> {
     let result: Result<AntigravityTokens> = async {
-        let token = crate::alphacode_base::auth::google_oauth::refresh_access_token(
+        let token = crate::megacode_base::auth::google_oauth::refresh_access_token(
             "Antigravity",
             &antigravity_client_id(),
             &antigravity_client_secret(),
@@ -246,10 +246,10 @@ async fn refresh_tokens_uncoordinated(tokens: &AntigravityTokens) -> Result<Anti
 
     match &result {
         Ok(_) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_success("antigravity");
+            let _ = crate::megacode_base::auth::refresh_state::record_success("antigravity");
         }
         Err(err) => {
-            let _ = crate::alphacode_base::auth::refresh_state::record_failure(
+            let _ = crate::megacode_base::auth::refresh_state::record_failure(
                 "antigravity",
                 err.to_string(),
             );
@@ -260,9 +260,9 @@ async fn refresh_tokens_uncoordinated(tokens: &AntigravityTokens) -> Result<Anti
 }
 
 pub async fn login(no_browser: bool) -> Result<AntigravityTokens> {
-    let (verifier, challenge) = crate::alphacode_base::auth::oauth::generate_pkce_public();
-    let state = crate::alphacode_base::auth::oauth::generate_state_public();
-    let callback_setup = if crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    let (verifier, challenge) = crate::megacode_base::auth::oauth::generate_pkce_public();
+    let state = crate::megacode_base::auth::oauth::generate_state_public();
+    let callback_setup = if crate::megacode_base::auth::browser_suppressed(no_browser) {
         None
     } else {
         match bind_callback_listener() {
@@ -297,11 +297,11 @@ pub async fn login(no_browser: bool) -> Result<AntigravityTokens> {
                 redirect_uri
             );
             eprintln!(
-                "If the browser lands on a loopback error page instead of returning to alphacode, copy the full URL from the address bar and re-run with `--no-browser` to paste it manually."
+                "If the browser lands on a loopback error page instead of returning to megacode, copy the full URL from the address bar and re-run with `--no-browser` to paste it manually."
             );
             match tokio::time::timeout(
                 std::time::Duration::from_secs(300),
-                crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+                crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                     listener, &state,
                 ),
             )
@@ -338,7 +338,7 @@ async fn manual_login(
     auth_url: &str,
     no_browser: bool,
 ) -> Result<AntigravityTokens> {
-    if !crate::alphacode_base::auth::interactive_stdin() {
+    if !crate::megacode_base::auth::interactive_stdin() {
         anyhow::bail!(
             "Antigravity login needs an interactive terminal for manual callback entry. Re-run in an interactive terminal."
         );
@@ -353,11 +353,11 @@ async fn manual_login(
     ) {
         eprintln!("{qr}\n");
     }
-    if !crate::alphacode_base::auth::browser_suppressed(no_browser) {
+    if !crate::megacode_base::auth::browser_suppressed(no_browser) {
         let _ = open::that(auth_url);
     }
     eprintln!(
-        "After approving access, paste the full callback URL (or query string) here so alphacode can verify the login state.\n"
+        "After approving access, paste the full callback URL (or query string) here so megacode can verify the login state.\n"
     );
     eprintln!(
         "If the browser shows a local callback error, copy the full URL from the address bar before closing the tab.\n"
@@ -381,7 +381,7 @@ pub async fn exchange_callback_input(
 ) -> Result<AntigravityTokens> {
     let code = if let Some(expected_state) = expected_state {
         let (code, callback_state) =
-            crate::alphacode_base::auth::oauth::parse_callback_input_with_state(input)?;
+            crate::megacode_base::auth::oauth::parse_callback_input_with_state(input)?;
         if callback_state != expected_state {
             anyhow::bail!(
                 "OAuth state mismatch. Start Antigravity login again and use the latest callback URL."
@@ -557,9 +557,9 @@ pub fn redirect_uri(port: u16) -> String {
 /// Reserve an available loopback port before opening the browser and return
 /// the exact redirect URI that must be used for both authorization and token
 /// exchange. A fixed port can already belong to another application, which
-/// prevents the automatic callback from reaching Alphacode.
+/// prevents the automatic callback from reaching Megacode.
 pub fn bind_callback_listener() -> Result<(tokio::net::TcpListener, String)> {
-    let listener = crate::alphacode_base::auth::oauth::bind_callback_listener(0)
+    let listener = crate::megacode_base::auth::oauth::bind_callback_listener(0)
         .context("could not bind an Antigravity OAuth callback listener")?;
     let port = listener
         .local_addr()
@@ -622,7 +622,7 @@ mod tests {
     #[test]
     fn build_auth_url_includes_antigravity_scope_and_redirect() {
         let _guard = lock_test_env();
-        crate::alphacode_core::env::set_var(
+        crate::megacode_core::env::set_var(
             CLIENT_ID_ENV,
             "test-antigravity-client-id.apps.googleusercontent.com",
         );
@@ -638,13 +638,13 @@ mod tests {
         assert!(url.contains("state=state"));
         assert!(url.contains("cloud-platform"));
         assert!(url.contains("experimentsandconfigs"));
-        crate::alphacode_core::env::remove_var(CLIENT_ID_ENV);
+        crate::megacode_core::env::remove_var(CLIENT_ID_ENV);
     }
 
     #[test]
     fn build_auth_url_uses_default_client_id_when_env_missing() {
         let _guard = lock_test_env();
-        crate::alphacode_core::env::remove_var(CLIENT_ID_ENV);
+        crate::megacode_core::env::remove_var(CLIENT_ID_ENV);
         let url = build_auth_url(
             "http://127.0.0.1:51121/oauth-callback",
             "challenge",
@@ -660,14 +660,14 @@ mod tests {
     #[test]
     fn blank_env_vars_fall_back_to_built_in_credentials() {
         let _guard = lock_test_env();
-        crate::alphacode_core::env::set_var(CLIENT_ID_ENV, "   ");
-        crate::alphacode_core::env::set_var(CLIENT_SECRET_ENV, "   ");
+        crate::megacode_core::env::set_var(CLIENT_ID_ENV, "   ");
+        crate::megacode_core::env::set_var(CLIENT_SECRET_ENV, "   ");
 
         assert_eq!(antigravity_client_id(), ANTIGRAVITY_CLIENT_ID);
         assert_eq!(antigravity_client_secret(), ANTIGRAVITY_CLIENT_SECRET);
 
-        crate::alphacode_core::env::remove_var(CLIENT_ID_ENV);
-        crate::alphacode_core::env::remove_var(CLIENT_SECRET_ENV);
+        crate::megacode_core::env::remove_var(CLIENT_ID_ENV);
+        crate::megacode_core::env::remove_var(CLIENT_SECRET_ENV);
     }
 
     #[test]

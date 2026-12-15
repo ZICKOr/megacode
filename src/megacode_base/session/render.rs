@@ -1,6 +1,6 @@
 use super::{Session, StoredDisplayRole};
-use crate::alphacode_config_types::ReasoningDisplayMode;
-pub use crate::alphacode_session_types::{
+use crate::megacode_config_types::ReasoningDisplayMode;
+pub use crate::megacode_session_types::{
     RenderedCompactedHistoryInfo, RenderedImage, RenderedImageAnchor, RenderedImageSource,
     RenderedMessage,
 };
@@ -40,7 +40,7 @@ fn format_reasoning_markup(text: &str) -> String {
             // Pre-allocate based on text length (markup typically adds ~10% overhead)
             let mut out = String::with_capacity(text.len() + text.len() / 10 + 1);
             for line in text.split('\n') {
-                out.push_str(&crate::alphacode_render_core::reasoning_line_markup(line));
+                out.push_str(&crate::megacode_render_core::reasoning_line_markup(line));
             }
             // Blank line terminates the reasoning block.
             out.push('\n');
@@ -449,7 +449,7 @@ pub fn render_messages_and_images_with_compacted_history(
             match block {
                 ContentBlock::Text { text: t, .. } => {
                     // The `[Attached image associated with the preceding tool
-                    // result: ...]` block is synthetic metadata alphacode injects so
+                    // result: ...]` block is synthetic metadata megacode injects so
                     // the model can associate a label with the image. It lives in
                     // the same (user) turn as the tool result, so if we rendered
                     // it as message text it would surface as a bogus user prompt
@@ -586,8 +586,8 @@ mod tests {
         role: Role,
         display_role: Option<StoredDisplayRole>,
         text: &str,
-    ) -> crate::alphacode_session_types::StoredMessage {
-        crate::alphacode_session_types::StoredMessage {
+    ) -> crate::megacode_session_types::StoredMessage {
+        crate::megacode_session_types::StoredMessage {
             id: "m1".to_string(),
             role,
             content: vec![ContentBlock::Text {
@@ -621,7 +621,7 @@ mod tests {
 
     #[test]
     fn tool_results_render_even_without_text() {
-        let msg = crate::alphacode_session_types::StoredMessage {
+        let msg = crate::megacode_session_types::StoredMessage {
             id: "m2".to_string(),
             role: Role::User,
             content: vec![ContentBlock::ToolResult {

@@ -40,7 +40,7 @@ pub(crate) async fn auth_test_choice_plan(
     }
 
     Ok(AuthTestChoicePlan::Skip(format!(
-        "Skipped: {} local endpoint reported no models. Re-run `alphacode auth-test --provider {} --model <local-model>` or set a default model first.",
+        "Skipped: {} local endpoint reported no models. Re-run `megacode auth-test --provider {} --model <local-model>` or set a default model first.",
         resolved.display_name,
         choice.as_arg_value()
     )))
@@ -52,7 +52,7 @@ pub(crate) fn tool_smoke_skip_detail_for_choice(
 ) -> Option<String> {
     if matches!(choice, super::provider_init::ProviderChoice::Cursor) {
         return Some(
-            "Skipped: the Cursor native agent transport is text-only in alphacode (it does not expose \
+            "Skipped: the Cursor native agent transport is text-only in megacode (it does not expose \
              tool calls over agent.v1.AgentService/Run). Basic provider smoke still validates chat."
                 .to_string(),
         );
@@ -97,7 +97,7 @@ fn effective_openai_compatible_auth_test_model(
         .filter(|model| !model.is_empty())
         .map(ToString::to_string)
         .or_else(|| {
-            std::env::var("ALPHACODE_OPENROUTER_MODEL")
+            std::env::var("MEGACODE_OPENROUTER_MODEL")
                 .ok()
                 .map(|model| model.trim().to_string())
                 .filter(|model| !model.is_empty())
@@ -145,7 +145,7 @@ async fn discover_openai_compatible_validation_model(
         request = request
             .header(
                 "User-Agent",
-                crate::alphacode_provider_core::with_alphacode_brand("claude-cli/1.0.0"),
+                crate::megacode_provider_core::with_megacode_brand("claude-cli/1.0.0"),
             )
             .header("x-app", "cli");
     }
@@ -308,7 +308,7 @@ async fn run_provider_tool_smoke_for_choice(
         validate_auth_test_tool_smoke_transcript(&agent.messages()[transcript_start..], &output)
             .with_context(|| {
                 format!(
-                    "{} tool-enabled smoke prompt did not complete a valid real Alphacode tool loop",
+                    "{} tool-enabled smoke prompt did not complete a valid real Megacode tool loop",
                     choice.as_arg_value()
                 )
             })?;

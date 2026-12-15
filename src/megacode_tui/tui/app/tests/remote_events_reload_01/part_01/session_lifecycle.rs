@@ -11,7 +11,7 @@ fn test_local_bus_dictation_completion_ignores_other_session() {
     app.dictation_request_id = Some("dictation_123".to_string());
     app.dictation_target_session_id = Some(session_id);
 
-    let handled = crate::alphacode_tui::tui::app::local::handle_bus_event(
+    let handled = crate::megacode_tui::tui::app::local::handle_bus_event(
         &mut app,
         Ok(crate::bus::BusEvent::DictationCompleted {
             dictation_id: "dictation_other".to_string(),
@@ -30,14 +30,14 @@ fn test_local_bus_dictation_completion_ignores_other_session() {
 fn test_remote_bus_dictation_completion_ignores_other_session() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
-    let mut remote = rt.block_on(async { crate::alphacode_tui::tui::backend::RemoteConnection::dummy() });
+    let mut remote = rt.block_on(async { crate::megacode_tui::tui::backend::RemoteConnection::dummy() });
     app.is_remote = true;
     app.remote_session_id = Some("session_remote".to_string());
     app.dictation_in_flight = true;
     app.dictation_request_id = Some("dictation_123".to_string());
     app.dictation_target_session_id = Some("session_remote".to_string());
 
-    rt.block_on(crate::alphacode_tui::tui::app::remote::handle_bus_event(
+    rt.block_on(crate::megacode_tui::tui::app::remote::handle_bus_event(
         &mut app,
         &mut remote,
         Ok(crate::bus::BusEvent::DictationCompleted {
@@ -57,7 +57,7 @@ fn test_handle_server_event_session_close_requested_quits_client() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let redraw = app.handle_server_event(
         crate::protocol::ServerEvent::SessionCloseRequested {
@@ -83,7 +83,7 @@ fn test_handle_server_event_session_renamed_updates_remote_title() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     app.is_remote = true;
     app.remote_session_id = Some("session_remote_rename".to_string());
     app.session.title = Some("Generated title".to_string());
@@ -115,7 +115,7 @@ fn test_handle_server_event_history_clears_connection_type_on_session_change_whe
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_old".to_string());
     app.connection_type = Some("websocket".to_string());
@@ -168,7 +168,7 @@ fn test_handle_server_event_history_preserves_connection_type_for_same_session_w
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_same".to_string());
     app.connection_type = Some("websocket".to_string());
@@ -232,7 +232,7 @@ fn test_handle_server_event_history_session_change_clears_streaming_preview_diag
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_old".to_string());
     // Simulate a mid-stream turn: in-flight streaming text and processing on.
@@ -241,14 +241,14 @@ fn test_handle_server_event_history_session_change_clears_streaming_preview_diag
     // The streaming markdown renderer registered a preview for the in-flight
     // fenced block (markdown_render_full.rs set_streaming_preview_diagram).
     let preview_hash: u64 = 0xDEAD_BEEF_5EAF_0001;
-    crate::alphacode_tui::tui::mermaid::set_streaming_preview_diagram(
+    crate::megacode_tui::tui::mermaid::set_streaming_preview_diagram(
         preview_hash,
         320,
         240,
         Some("stream-preview".to_string()),
     );
     assert!(
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == preview_hash),
         "test setup: streaming preview should be visible before the History event"
@@ -299,7 +299,7 @@ fn test_handle_server_event_history_session_change_clears_streaming_preview_diag
         "session-changing History must drop in-flight streaming text"
     );
     assert!(
-        !crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        !crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == preview_hash),
         "streaming preview diagram leaked across a session-changing History event"
@@ -322,21 +322,21 @@ fn test_handle_server_event_history_same_session_rewind_reapply_clears_streaming
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_rewind_preview".to_string());
     remote.set_session_id("session_rewind_preview".to_string());
     // A stale streaming preview is still registered (e.g. the turn ended via a
     // path that did not clear it, or the rewind raced the end of the stream).
     let preview_hash: u64 = 0xDEAD_BEEF_5EAF_0002;
-    crate::alphacode_tui::tui::mermaid::set_streaming_preview_diagram(
+    crate::megacode_tui::tui::mermaid::set_streaming_preview_diagram(
         preview_hash,
         320,
         240,
         Some("stream-preview".to_string()),
     );
     assert!(
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == preview_hash),
         "test setup: streaming preview should be visible before the History event"
@@ -344,7 +344,7 @@ fn test_handle_server_event_history_same_session_rewind_reapply_clears_streaming
     // The client-side /rewind path arms a pending notice before the server's
     // History redelivery arrives (remote/key_handling.rs).
     app.pending_remote_rewind_notice =
-        Some(crate::alphacode_tui::tui::app::PendingRemoteRewindNotice {
+        Some(crate::megacode_tui::tui::app::PendingRemoteRewindNotice {
             undo: false,
             message_index: Some(1),
             changed_messages: 2,
@@ -412,7 +412,7 @@ fn test_handle_server_event_history_same_session_rewind_reapply_clears_streaming
         "pending rewind notice should be consumed by the History re-apply"
     );
     assert!(
-        !crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        !crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == preview_hash),
         "streaming preview diagram leaked across a same-session rewind History re-apply"
@@ -440,7 +440,7 @@ fn test_handle_server_event_history_same_session_midstream_duplicate_is_dropped_
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_midstream_dup".to_string());
     remote.set_session_id("session_midstream_dup".to_string());
@@ -451,7 +451,7 @@ fn test_handle_server_event_history_same_session_midstream_duplicate_is_dropped_
     app.streaming.streaming_text = "```mermaid\ngraph TD; A-->B\n```".to_string();
     app.is_processing = true;
     let preview_hash: u64 = 0xDEAD_BEEF_5EAF_0003;
-    crate::alphacode_tui::tui::mermaid::set_streaming_preview_diagram(
+    crate::megacode_tui::tui::mermaid::set_streaming_preview_diagram(
         preview_hash,
         320,
         240,
@@ -525,7 +525,7 @@ fn test_handle_server_event_history_same_session_midstream_duplicate_is_dropped_
     // should_apply_history_payload clears the preview deterministically on
     // every iteration, while a parallel wipe is transient.
     let preview_survives = || {
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .iter()
             .any(|d| d.hash == preview_hash)
     };
@@ -534,7 +534,7 @@ fn test_handle_server_event_history_same_session_midstream_duplicate_is_dropped_
         if survived {
             break;
         }
-        crate::alphacode_tui::tui::mermaid::set_streaming_preview_diagram(
+        crate::megacode_tui::tui::mermaid::set_streaming_preview_diagram(
             preview_hash,
             320,
             240,
@@ -595,7 +595,7 @@ fn test_handle_server_event_history_same_session_midstream_duplicate_is_dropped_
         "a dropped duplicate History must not clear in-flight streaming text"
     );
     // Cleanup the global preview slot for other tests.
-    crate::alphacode_tui::tui::mermaid::clear_streaming_preview_diagram();
+    crate::megacode_tui::tui::mermaid::clear_streaming_preview_diagram();
 }
 
 #[test]
@@ -615,7 +615,7 @@ fn test_handle_server_event_history_same_session_rewind_then_late_done_does_not_
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_rewind_done_race".to_string());
     remote.set_session_id("session_rewind_done_race".to_string());
@@ -634,7 +634,7 @@ fn test_handle_server_event_history_same_session_rewind_then_late_done_does_not_
     });
     // The client-side /rewind path arms the pending notice before the server's
     // History redelivery arrives (remote/key_handling.rs).
-    app.pending_remote_rewind_notice = Some(crate::alphacode_tui::tui::app::PendingRemoteRewindNotice {
+    app.pending_remote_rewind_notice = Some(crate::megacode_tui::tui::app::PendingRemoteRewindNotice {
         undo: false,
         message_index: Some(1),
         changed_messages: 2,
@@ -727,7 +727,7 @@ fn test_handle_server_event_history_session_change_clears_pending_interleaves() 
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.remote_session_id = Some("session_old".to_string());
     app.queued_messages.push("queued later".to_string());
@@ -785,21 +785,21 @@ fn test_handle_server_event_history_session_change_clears_pending_interleaves() 
 fn test_handle_post_connect_marker_without_reload_context_does_not_queue_selfdev_continuation() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _enter = rt.enter();
     let backend = ratatui::backend::TestBackend::new(80, 24);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let session_id = "session_marker_only";
-    let alphacode_dir = crate::storage::alphacode_dir().expect("alphacode dir");
+    let megacode_dir = crate::storage::megacode_dir().expect("megacode dir");
     std::fs::write(
-        alphacode_dir.join(format!("client-reload-pending-{}", session_id)),
+        megacode_dir.join(format!("client-reload-pending-{}", session_id)),
         "Reloaded with build test123\n",
     )
     .expect("write client reload marker");
@@ -834,9 +834,9 @@ fn test_handle_post_connect_marker_without_reload_context_does_not_queue_selfdev
     );
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -844,8 +844,8 @@ fn test_handle_post_connect_marker_without_reload_context_does_not_queue_selfdev
 fn test_handle_post_connect_defers_reload_followup_to_server_history_payload() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_hidden_reload_followup";
     crate::tool::selfdev::ReloadContext {
@@ -863,7 +863,7 @@ fn test_handle_post_connect_defers_reload_followup_to_server_history_payload() {
     let _enter = rt.enter();
     let backend = ratatui::backend::TestBackend::new(80, 24);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     let mut state = remote::RemoteRunState {
         reconnect_attempts: 1,
@@ -890,9 +890,9 @@ fn test_handle_post_connect_defers_reload_followup_to_server_history_payload() {
 
     cleanup_reload_context_file(session_id);
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -900,8 +900,8 @@ fn test_handle_post_connect_defers_reload_followup_to_server_history_payload() {
 fn test_handle_post_connect_clears_deferred_dispatch_before_reload_followup() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let session_id = "session_reload_deferred_dispatch";
     crate::tool::selfdev::ReloadContext {
@@ -922,7 +922,7 @@ fn test_handle_post_connect_clears_deferred_dispatch_before_reload_followup() {
     let _enter = rt.enter();
     let backend = ratatui::backend::TestBackend::new(80, 24);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let mut state = remote::RemoteRunState {
@@ -955,9 +955,9 @@ fn test_handle_post_connect_clears_deferred_dispatch_before_reload_followup() {
 
     cleanup_reload_context_file(session_id);
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -967,8 +967,8 @@ fn test_handle_post_connect_requests_client_reload_after_server_reload_even_with
 
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("create temp home");
-    let prev_home = std::env::var_os("ALPHACODE_HOME");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path());
+    let prev_home = std::env::var_os("MEGACODE_HOME");
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path());
 
     let mut app = create_test_app();
     app.client_binary_mtime = Some(SystemTime::now() + Duration::from_secs(3600));
@@ -976,7 +976,7 @@ fn test_handle_post_connect_requests_client_reload_after_server_reload_even_with
     let _enter = rt.enter();
     let backend = ratatui::backend::TestBackend::new(80, 24);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
     app.remote_session_id = Some("session_reload_after_reconnect".to_string());
 
@@ -1004,9 +1004,9 @@ fn test_handle_post_connect_requests_client_reload_after_server_reload_even_with
     assert!(app.should_quit);
 
     if let Some(prev_home) = prev_home {
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", prev_home);
+        crate::megacode_core::env::set_var("MEGACODE_HOME", prev_home);
     } else {
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
 
@@ -1015,12 +1015,12 @@ fn test_remote_done_waits_for_paced_backlog_and_one_live_frame() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.current_message_id = Some(42);
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
-    app.stream_buffer = crate::alphacode_tui_core::StreamBuffer::new();
+    app.stream_buffer = crate::megacode_tui_core::StreamBuffer::new();
     let response = "paced text";
     // The reveal controller measures its step from the previous reveal, and the
     // buffer was created when the app was built. Without this reset the
@@ -1046,7 +1046,7 @@ fn test_remote_done_waits_for_paced_backlog_and_one_live_frame() {
     // leave the live representation visible before Done is replayed.
     for _ in 0..40 {
         std::thread::sleep(Duration::from_millis(20));
-        rt.block_on(crate::alphacode_tui::tui::app::remote::handle_tick(&mut app, &mut remote));
+        rt.block_on(crate::megacode_tui::tui::app::remote::handle_tick(&mut app, &mut remote));
         if app.stream_buffer.is_empty() {
             break;
         }
@@ -1058,7 +1058,7 @@ fn test_remote_done_waits_for_paced_backlog_and_one_live_frame() {
 
     // The following tick replays Done now that the preceding live frame was
     // eligible to render, committing exactly the text that was paced out.
-    rt.block_on(crate::alphacode_tui::tui::app::remote::handle_tick(&mut app, &mut remote));
+    rt.block_on(crate::megacode_tui::tui::app::remote::handle_tick(&mut app, &mut remote));
     assert!(!app.is_processing);
     assert_eq!(app.deferred_stream_done_id, None);
     assert!(app.display_messages.iter().any(|message| {
@@ -1071,7 +1071,7 @@ fn test_handle_server_event_tps_connection_phase_streaming_starts_collection_onl
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::ConnectionPhase {
@@ -1100,13 +1100,13 @@ fn test_connection_phase_elapsed_resets_per_attempt_not_per_turn() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     // Simulate a long-running turn: the whole-turn timer has been ticking for
     // well over the "suspiciously long" yellow threshold.
     app.is_processing = true;
     app.processing_started = Some(Instant::now() - Duration::from_secs(120));
-    assert!(crate::alphacode_tui::tui::TuiState::elapsed(&app).unwrap() > Duration::from_secs(60));
+    assert!(crate::megacode_tui::tui::TuiState::elapsed(&app).unwrap() > Duration::from_secs(60));
 
     // A later round-trip enters the connecting phase. The per-attempt timer
     // must start fresh, so it reads as a brief connect (well under 10s) instead
@@ -1122,7 +1122,7 @@ fn test_connection_phase_elapsed_resets_per_attempt_not_per_turn() {
         app.status,
         ProcessingStatus::Connecting(crate::message::ConnectionPhase::Connecting)
     ));
-    let phase_elapsed = crate::alphacode_tui::tui::TuiState::connection_phase_elapsed(&app)
+    let phase_elapsed = crate::megacode_tui::tui::TuiState::connection_phase_elapsed(&app)
         .expect("connection phase elapsed should be tracked");
     assert!(
         phase_elapsed < Duration::from_secs(5),
@@ -1158,7 +1158,7 @@ fn test_remote_interrupted_defers_queued_followup_dispatch_by_one_cycle() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.is_processing = true;
@@ -1189,7 +1189,7 @@ fn test_remote_interrupted_recovers_pending_interleaves_in_order() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.is_processing = true;
@@ -1244,7 +1244,7 @@ fn test_remote_done_recovers_stranded_soft_interrupt_as_queued_followup() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     app.is_processing = true;
@@ -1284,11 +1284,11 @@ fn test_remote_done_recovers_stranded_soft_interrupt_as_queued_followup() {
 
 #[test]
 fn test_remote_done_auto_pokes_again_when_todos_remain() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         crate::todo::save_todos(
             &app.session.id,
@@ -1328,7 +1328,7 @@ fn test_handle_server_event_side_pane_images_ignores_inactive_session() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_remote = true;
     app.remote_session_id = Some("session_active".to_string());
@@ -1358,7 +1358,7 @@ fn test_pending_startup_notice_survives_history_bootstrap_for_fresh_session() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     // A fresh client has no remote session yet; the startup notice card is
     // pushed before the History bootstrap arrives.

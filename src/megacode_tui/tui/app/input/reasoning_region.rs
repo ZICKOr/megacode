@@ -11,7 +11,7 @@
 //! boundary, and every buffer replacement clears the offsets.
 
 use super::floor_char_boundary;
-use crate::alphacode_tui::tui::app::{App, DisplayMessage};
+use crate::megacode_tui::tui::app::{App, DisplayMessage};
 
 impl App {
     /// Begin a reasoning region. Reasoning renders as dim, italic text (no
@@ -79,7 +79,7 @@ impl App {
         for ch in text.chars() {
             if ch == '\n' {
                 let line = std::mem::take(&mut self.reasoning_pending_line);
-                committed.push_str(&crate::alphacode_tui_markdown::reasoning_line_markup(&line));
+                committed.push_str(&crate::megacode_tui_markdown::reasoning_line_markup(&line));
             } else {
                 self.reasoning_pending_line.push(ch);
             }
@@ -89,7 +89,7 @@ impl App {
         }
         // Re-append the live tail for the in-progress (partial) line.
         let partial =
-            crate::alphacode_tui_markdown::reasoning_partial_markup(&self.reasoning_pending_line);
+            crate::megacode_tui_markdown::reasoning_partial_markup(&self.reasoning_pending_line);
         self.reasoning_partial_len = partial.len();
         self.streaming.push_text(&partial);
         self.refresh_split_view_if_needed();
@@ -110,7 +110,7 @@ impl App {
         let pending = std::mem::take(&mut self.reasoning_pending_line);
         if !pending.is_empty() {
             self.streaming
-                .push_text(&crate::alphacode_tui_markdown::reasoning_line_markup(
+                .push_text(&crate::megacode_tui_markdown::reasoning_line_markup(
                     &pending,
                 ));
         }
@@ -184,13 +184,13 @@ impl App {
             }
         }
         self.turn_reasoning_traces
-            .push(crate::alphacode_tui::tui::app::TurnReasoningTrace {
+            .push(crate::megacode_tui::tui::app::TurnReasoningTrace {
                 display_index: self.display_messages.len(),
                 // Snapshot the transcript height when this trace anchors. The trace
                 // begins life at the viewport tail; once the transcript grows a
                 // full viewport beyond this point the trace is provably off-screen
                 // (while tail-following) and can be GC'd without visible motion.
-                wrapped_lines_at_anchor: crate::alphacode_tui::tui::ui::last_total_wrapped_lines(),
+                wrapped_lines_at_anchor: crate::megacode_tui::tui::ui::last_total_wrapped_lines(),
             });
         self.push_display_message(DisplayMessage::reasoning(block));
         self.refresh_split_view_if_needed();

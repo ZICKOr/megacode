@@ -58,7 +58,7 @@ fn every_theme_adapting_render_loop_also_adapts_the_palette() {
             theme_at < palette_at,
             "{name} runs `adapt_buffer_for_palette` before \
              `adapt_buffer_for_theme`. The palette pass must come second: the \
-             theme flip exists to make alphacode's built-in dark palette usable \
+             theme flip exists to make megacode's built-in dark palette usable \
              on light terminals, and letting it touch a user-configured color \
              turns a deliberately dark red into an unreadable pale one."
         );

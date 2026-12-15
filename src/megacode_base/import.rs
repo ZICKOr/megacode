@@ -1,10 +1,10 @@
-//! Import Claude Code sessions into alphacode
+//! Import Claude Code sessions into megacode
 //!
 //! This module handles discovering, parsing, and converting Claude Code sessions
-//! so they can be resumed within alphacode.
+//! so they can be resumed within megacode.
 
-pub use crate::alphacode_import_core::repo_ranking;
-use crate::alphacode_import_core::{
+pub use crate::megacode_import_core::repo_ranking;
+use crate::megacode_import_core::{
     ClaudeCodeContent, ClaudeCodeContentBlock, ClaudeCodeEntry, ClaudeCodeSessionInfo,
     SessionIndexEntry, SessionsIndex, claude_code_session_info_from_index,
     claude_text_from_content, claude_title_candidate, clean_optional_text, codex_title_candidate,
@@ -13,7 +13,7 @@ use crate::alphacode_import_core::{
     parse_rfc3339_json, parse_rfc3339_string, resolve_claude_session_path, truncate_title,
     truncate_title_text,
 };
-pub use crate::alphacode_import_core::{
+pub use crate::megacode_import_core::{
     cursor_cwd_from_transcript_path, cursor_session_id_from_path,
     extract_external_text_from_json as extract_external_text_from_json_value,
     imported_claude_code_session_id, imported_codex_session_id, imported_cursor_session_id,
@@ -310,7 +310,7 @@ pub fn list_claude_code_sessions_lazy(scan_limit: usize) -> Result<Vec<ClaudeCod
                 .map(|name| name.replace('-', "/"));
             let label = format!(
                 "Claude Code session {}",
-                crate::alphacode_core::util::truncate_str(&session_id, 8)
+                crate::megacode_core::util::truncate_str(&session_id, 8)
             );
             all_sessions.push(ClaudeCodeSessionInfo {
                 session_id: session_id.clone(),
@@ -365,7 +365,7 @@ fn find_session_file(session_id: &str) -> Result<PathBuf> {
     anyhow::bail!("Session {} not found", session_id);
 }
 
-/// Convert Claude Code content blocks to alphacode ContentBlocks
+/// Convert Claude Code content blocks to megacode ContentBlocks
 fn convert_content_blocks(content: &ClaudeCodeContent) -> Vec<ContentBlock> {
     match content {
         ClaudeCodeContent::Empty => vec![],
@@ -425,7 +425,7 @@ fn truncate_import_text(text: String, max_bytes: usize) -> String {
     let prefix_budget = max_bytes.saturating_sub(suffix.len());
     format!(
         "{}{}",
-        crate::alphacode_core::util::truncate_str(&text, prefix_budget),
+        crate::megacode_core::util::truncate_str(&text, prefix_budget),
         suffix
     )
 }
@@ -575,10 +575,10 @@ fn normalize_imported_history(session: &mut Session, apply_limits: bool) -> bool
 }
 
 fn reuse_existing_imported_session(session_id: &str) -> bool {
-    // An imported snapshot becomes a normal alphacode continuation as soon as the
+    // An imported snapshot becomes a normal megacode continuation as soon as the
     // user resumes it. Never rewrite that snapshot merely because the external
     // transcript changed or because an older import contains structured blocks:
-    // doing so can discard alphacode-only turns and journal state. New imports are
+    // doing so can discard megacode-only turns and journal state. New imports are
     // normalized before their first save, while existing imports remain the
     // durable source of truth for subsequent resumes.
     Session::load(session_id).is_ok()
@@ -591,41 +591,41 @@ pub fn import_session(session_id: &str) -> Result<Session> {
 }
 
 pub fn imported_session_id_for_target(
-    target: &crate::alphacode_session_types::ResumeTarget,
+    target: &crate::megacode_session_types::ResumeTarget,
 ) -> Option<String> {
     match target {
-        crate::alphacode_session_types::ResumeTarget::AlphacodeSession { session_id } => {
+        crate::megacode_session_types::ResumeTarget::MegacodeSession { session_id } => {
             Some(session_id.clone())
         }
-        crate::alphacode_session_types::ResumeTarget::ClaudeCodeSession { session_id, .. } => {
+        crate::megacode_session_types::ResumeTarget::ClaudeCodeSession { session_id, .. } => {
             Some(imported_claude_code_session_id(session_id))
         }
-        crate::alphacode_session_types::ResumeTarget::CodexSession { session_id, .. } => {
+        crate::megacode_session_types::ResumeTarget::CodexSession { session_id, .. } => {
             Some(imported_codex_session_id(session_id))
         }
-        crate::alphacode_session_types::ResumeTarget::PiSession { session_path } => {
+        crate::megacode_session_types::ResumeTarget::PiSession { session_path } => {
             Some(imported_pi_session_id(session_path))
         }
-        crate::alphacode_session_types::ResumeTarget::OpenCodeSession { session_id, .. } => {
+        crate::megacode_session_types::ResumeTarget::OpenCodeSession { session_id, .. } => {
             Some(imported_opencode_session_id(session_id))
         }
-        crate::alphacode_session_types::ResumeTarget::CursorSession { session_id, .. } => {
+        crate::megacode_session_types::ResumeTarget::CursorSession { session_id, .. } => {
             Some(imported_cursor_session_id(session_id))
         }
     }
 }
 
-pub fn resolve_resume_target_to_alphacode(
-    target: &crate::alphacode_session_types::ResumeTarget,
-) -> Result<crate::alphacode_session_types::ResumeTarget> {
-    use crate::alphacode_session_types::ResumeTarget;
+pub fn resolve_resume_target_to_megacode(
+    target: &crate::megacode_session_types::ResumeTarget,
+) -> Result<crate::megacode_session_types::ResumeTarget> {
+    use crate::megacode_session_types::ResumeTarget;
 
     let prepare_start = std::time::Instant::now();
     let cache_hit;
     let source_label;
     let session_id = match target {
-        ResumeTarget::AlphacodeSession { session_id } => {
-            return Ok(ResumeTarget::AlphacodeSession {
+        ResumeTarget::MegacodeSession { session_id } => {
+            return Ok(ResumeTarget::MegacodeSession {
                 session_id: session_id.clone(),
             });
         }
@@ -693,7 +693,7 @@ pub fn resolve_resume_target_to_alphacode(
         prepare_start.elapsed().as_millis()
     ));
 
-    Ok(ResumeTarget::AlphacodeSession { session_id })
+    Ok(ResumeTarget::MegacodeSession { session_id })
 }
 
 pub fn import_external_resume_id(resume_id: &str) -> Result<Option<String>> {
@@ -739,7 +739,7 @@ pub fn import_session_from_file(path: &Path, session_id: &str) -> Result<Session
 fn import_session_from_file_with_target(
     path: &Path,
     session_id: &str,
-    alphacode_session_id: String,
+    megacode_session_id: String,
     require_source_identity: bool,
 ) -> Result<Session> {
     let entries = load_claude_code_entries(path)?;
@@ -838,7 +838,7 @@ fn import_session_from_file_with_target(
         }
     }
 
-    let mut session = Session::create_with_id(alphacode_session_id, None, title);
+    let mut session = Session::create_with_id(megacode_session_id, None, title);
     session.provider_session_id = Some(session_id.to_string());
     session.provider_key = Some("claude-code".to_string());
     session.working_dir = working_dir;
@@ -864,25 +864,25 @@ fn remove_prepared_takeover_session(session_id: &str) {
     crate::session_list_cache::invalidate();
 }
 
-/// Explicitly hand a currently-running Claude Code session over to Alphacode.
+/// Explicitly hand a currently-running Claude Code session over to Megacode.
 ///
 /// This is deliberately separate from normal resume. It first imports the
-/// current transcript into a fresh durable Alphacode session, then gracefully stops
+/// current transcript into a fresh durable Megacode session, then gracefully stops
 /// the exact PID guarded by Claude's process-start token. After Claude exits we
 /// refresh the prepared snapshot once to capture any final transcript flush.
-/// A stop failure rolls back the staged Alphacode session and leaves ordinary
+/// A stop failure rolls back the staged Megacode session and leaves ordinary
 /// resume behavior unchanged.
 pub fn take_over_live_claude_session(
-    target: &crate::alphacode_session_types::ResumeTarget,
-) -> Result<crate::alphacode_session_types::ResumeTarget> {
+    target: &crate::megacode_session_types::ResumeTarget,
+) -> Result<crate::megacode_session_types::ResumeTarget> {
     take_over_live_claude_session_with_timeout(target, std::time::Duration::from_secs(10))
 }
 
 fn take_over_live_claude_session_with_timeout(
-    target: &crate::alphacode_session_types::ResumeTarget,
+    target: &crate::megacode_session_types::ResumeTarget,
     stop_timeout: std::time::Duration,
-) -> Result<crate::alphacode_session_types::ResumeTarget> {
-    use crate::alphacode_session_types::ResumeTarget;
+) -> Result<crate::megacode_session_types::ResumeTarget> {
+    use crate::megacode_session_types::ResumeTarget;
 
     let ResumeTarget::ClaudeCodeSession {
         session_id,
@@ -894,7 +894,7 @@ fn take_over_live_claude_session_with_timeout(
 
     let live = crate::claude_live::find_live_claude_session(session_id)?
         .ok_or_else(|| anyhow::anyhow!("Claude Code session {session_id} is no longer live"))?;
-    // Use a normal memorable Alphacode session ID so the handed-off conversation
+    // Use a normal memorable Megacode session ID so the handed-off conversation
     // remains visible and resumable later. Imported-prefixed IDs are hidden from
     // the native session list because their external source row represents them.
     let takeover_id = Session::create(None, None).id;
@@ -923,7 +923,7 @@ fn take_over_live_claude_session_with_timeout(
     if stop_outcome == crate::claude_live::StopLiveClaudeOutcome::ExitUnconfirmed {
         crate::session_list_cache::invalidate();
         anyhow::bail!(
-            "Claude Code process {} was asked to exit, but its exit was not confirmed; prepared Alphacode session {} was preserved and can be resumed",
+            "Claude Code process {} was asked to exit, but its exit was not confirmed; prepared Megacode session {} was preserved and can be resumed",
             live.pid,
             takeover_id
         );
@@ -951,17 +951,17 @@ fn take_over_live_claude_session_with_timeout(
         crate::session_list_cache::invalidate();
         return Err(err).with_context(|| {
             format!(
-                "Claude Code exited, but its final transcript could not be refreshed; prepared Alphacode session {takeover_id} was preserved"
+                "Claude Code exited, but its final transcript could not be refreshed; prepared Megacode session {takeover_id} was preserved"
             )
         });
     }
 
     crate::logging::info(&format!(
-        "Claude takeover complete: source_session={session_id} source_pid={} alphacode_session={takeover_id}",
+        "Claude takeover complete: source_session={session_id} source_pid={} megacode_session={takeover_id}",
         live.pid
     ));
     crate::session_list_cache::invalidate();
-    Ok(ResumeTarget::AlphacodeSession {
+    Ok(ResumeTarget::MegacodeSession {
         session_id: takeover_id,
     })
 }
@@ -995,7 +995,7 @@ fn finalize_imported_session(
     created_at: DateTime<Utc>,
     updated_at: Option<DateTime<Utc>>,
 ) -> Result<Session> {
-    // Never overwrite a alphacode-side continuation with a shorter external
+    // Never overwrite a megacode-side continuation with a shorter external
     // transcript. This protection applies to every importer, not only Claude.
     if crate::session::session_exists(&session.id)
         && let Ok(mut existing) = Session::load(&session.id)
@@ -1434,7 +1434,7 @@ pub fn import_cursor_session_from_path(
         .map(|id| id.to_string())
         .unwrap_or_else(|| cursor_session_id_from_path(session_path));
     let created_at =
-        crate::alphacode_import_core::file_modified_datetime(session_path).unwrap_or_else(Utc::now);
+        crate::megacode_import_core::file_modified_datetime(session_path).unwrap_or_else(Utc::now);
 
     let mut session = Session::create_with_id(imported_cursor_session_id(&session_id), None, None);
     session.provider_session_id = Some(session_id.clone());

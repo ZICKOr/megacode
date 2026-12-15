@@ -1,4 +1,4 @@
-use crate::alphacode_provider_core::request_audit::AuditedSend as _;
+use crate::megacode_provider_core::request_audit::AuditedSend as _;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -66,9 +66,9 @@ impl ExternalCopilotAuthSource {
             Self::HostsJson => COPILOT_HOSTS_AUTH_SOURCE_ID,
             Self::AppsJson => COPILOT_APPS_AUTH_SOURCE_ID,
             Self::OpenCodeAuth => {
-                crate::alphacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID
+                crate::megacode_base::auth::external::OPENCODE_AUTH_JSON_SOURCE_ID
             }
-            Self::PiAuth => crate::alphacode_base::auth::external::PI_AUTH_JSON_SOURCE_ID,
+            Self::PiAuth => crate::megacode_base::auth::external::PI_AUTH_JSON_SOURCE_ID,
         }
     }
 
@@ -88,11 +88,11 @@ impl ExternalCopilotAuthSource {
             Self::HostsJson => legacy_copilot_config_dir().join("hosts.json"),
             Self::AppsJson => legacy_copilot_config_dir().join("apps.json"),
             Self::OpenCodeAuth => {
-                crate::alphacode_base::auth::external::ExternalAuthSource::OpenCode
+                crate::megacode_base::auth::external::ExternalAuthSource::OpenCode
                     .path()
                     .unwrap_or_default()
             }
-            Self::PiAuth => crate::alphacode_base::auth::external::ExternalAuthSource::Pi
+            Self::PiAuth => crate::megacode_base::auth::external::ExternalAuthSource::Pi
                 .path()
                 .unwrap_or_default(),
         }
@@ -100,8 +100,8 @@ impl ExternalCopilotAuthSource {
 }
 
 /// Required headers for Copilot API requests
-pub const EDITOR_VERSION: &str = "alphacode/1.0";
-pub const EDITOR_PLUGIN_VERSION: &str = "alphacode/1.0";
+pub const EDITOR_VERSION: &str = "megacode/1.0";
+pub const EDITOR_PLUGIN_VERSION: &str = "megacode/1.0";
 pub const COPILOT_INTEGRATION_ID: &str = "vscode-chat";
 
 /// Response from GitHub device code endpoint
@@ -156,7 +156,7 @@ impl CopilotApiToken {
 /// 5. ~/.config/github-copilot/hosts.json (legacy Copilot CLI)
 /// 6. ~/.config/github-copilot/apps.json (legacy VS Code)
 /// 7. trusted OpenCode/pi auth.json OAuth entries
-/// 8. optional `gh auth token` fallback when ALPHACODE_COPILOT_ALLOW_GH_AUTH_TOKEN=1
+/// 8. optional `gh auth token` fallback when MEGACODE_COPILOT_ALLOW_GH_AUTH_TOKEN=1
 pub fn load_github_token() -> Result<String> {
     // Env vars first: cheap to read and they must win immediately when the
     // user changes them, so they are never served from (or shadowed by) the
@@ -203,7 +203,7 @@ pub fn load_github_token() -> Result<String> {
         return Ok(token);
     }
 
-    if let Some(token) = crate::alphacode_base::auth::external::load_copilot_oauth_token() {
+    if let Some(token) = crate::megacode_base::auth::external::load_copilot_oauth_token() {
         cache_github_token(&token);
         return Ok(token);
     }
@@ -217,13 +217,13 @@ pub fn load_github_token() -> Result<String> {
 
     anyhow::bail!(
         "GitHub Copilot token not found. \
-         Set COPILOT_GITHUB_TOKEN/GH_TOKEN/GITHUB_TOKEN, run `alphacode login --provider copilot`, \
-         or set ALPHACODE_COPILOT_ALLOW_GH_AUTH_TOKEN=1 to explicitly reuse `gh auth token`."
+         Set COPILOT_GITHUB_TOKEN/GH_TOKEN/GITHUB_TOKEN, run `megacode login --provider copilot`, \
+         or set MEGACODE_COPILOT_ALLOW_GH_AUTH_TOKEN=1 to explicitly reuse `gh auth token`."
     )
 }
 
 fn allow_gh_cli_fallback() -> bool {
-    std::env::var("ALPHACODE_COPILOT_ALLOW_GH_AUTH_TOKEN")
+    std::env::var("MEGACODE_COPILOT_ALLOW_GH_AUTH_TOKEN")
         .ok()
         .map(|value| {
             let value = value.trim();
@@ -259,7 +259,7 @@ pub fn validation_failure_blocks_auto_use() -> bool {
         return false;
     }
 
-    let Some(record) = crate::alphacode_base::auth::validation::get("copilot") else {
+    let Some(record) = crate::megacode_base::auth::validation::get("copilot") else {
         return false;
     };
     if record.success {
@@ -291,7 +291,7 @@ pub fn has_copilot_credentials() -> bool {
 /// This intentionally avoids the `gh auth token` fallback because spawning the
 /// GitHub CLI is too expensive for the fast auth snapshot.
 pub fn has_copilot_credentials_fast() -> bool {
-    use crate::alphacode_base::auth::external::{ExternalAuthSource, source_has_copilot_oauth};
+    use crate::megacode_base::auth::external::{ExternalAuthSource, source_has_copilot_oauth};
 
     for env_key in ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"] {
         if let Ok(token) = std::env::var(env_key)
@@ -350,7 +350,7 @@ pub fn has_copilot_credentials_fast() -> bool {
             &path,
         ) && source_has_copilot_oauth(source)
         {
-            if let Some(token) = crate::alphacode_base::auth::external::load_copilot_oauth_token() {
+            if let Some(token) = crate::megacode_base::auth::external::load_copilot_oauth_token() {
                 cache_github_token(&token);
             }
             return true;
@@ -373,21 +373,21 @@ pub fn preferred_external_auth_source() -> Option<ExternalCopilotAuthSource> {
         ExternalCopilotAuthSource::OpenCodeAuth => {
             let path = source.path();
             path.exists()
-                && !crate::alphacode_base::auth::external::source_allowed(
-                    crate::alphacode_base::auth::external::ExternalAuthSource::OpenCode,
+                && !crate::megacode_base::auth::external::source_allowed(
+                    crate::megacode_base::auth::external::ExternalAuthSource::OpenCode,
                 )
-                && crate::alphacode_base::auth::external::source_has_copilot_oauth(
-                    crate::alphacode_base::auth::external::ExternalAuthSource::OpenCode,
+                && crate::megacode_base::auth::external::source_has_copilot_oauth(
+                    crate::megacode_base::auth::external::ExternalAuthSource::OpenCode,
                 )
         }
         ExternalCopilotAuthSource::PiAuth => {
             let path = source.path();
             path.exists()
-                && !crate::alphacode_base::auth::external::source_allowed(
-                    crate::alphacode_base::auth::external::ExternalAuthSource::Pi,
+                && !crate::megacode_base::auth::external::source_allowed(
+                    crate::megacode_base::auth::external::ExternalAuthSource::Pi,
                 )
-                && crate::alphacode_base::auth::external::source_has_copilot_oauth(
-                    crate::alphacode_base::auth::external::ExternalAuthSource::Pi,
+                && crate::megacode_base::auth::external::source_has_copilot_oauth(
+                    crate::megacode_base::auth::external::ExternalAuthSource::Pi,
                 )
         }
         _ => source.path().exists(),
@@ -398,12 +398,12 @@ pub fn has_unconsented_external_auth() -> Option<ExternalCopilotAuthSource> {
     let source = preferred_external_auth_source()?;
     let allowed = match source {
         ExternalCopilotAuthSource::OpenCodeAuth => {
-            crate::alphacode_base::auth::external::source_allowed(
-                crate::alphacode_base::auth::external::ExternalAuthSource::OpenCode,
+            crate::megacode_base::auth::external::source_allowed(
+                crate::megacode_base::auth::external::ExternalAuthSource::OpenCode,
             )
         }
-        ExternalCopilotAuthSource::PiAuth => crate::alphacode_base::auth::external::source_allowed(
-            crate::alphacode_base::auth::external::ExternalAuthSource::Pi,
+        ExternalCopilotAuthSource::PiAuth => crate::megacode_base::auth::external::source_allowed(
+            crate::megacode_base::auth::external::ExternalAuthSource::Pi,
         ),
         _ => crate::config::Config::external_auth_source_allowed_for_path(
             source.source_id(),
@@ -416,13 +416,13 @@ pub fn has_unconsented_external_auth() -> Option<ExternalCopilotAuthSource> {
 pub fn trust_external_auth_source(source: ExternalCopilotAuthSource) -> Result<()> {
     match source {
         ExternalCopilotAuthSource::OpenCodeAuth => {
-            crate::alphacode_base::auth::external::trust_external_auth_source(
-                crate::alphacode_base::auth::external::ExternalAuthSource::OpenCode,
+            crate::megacode_base::auth::external::trust_external_auth_source(
+                crate::megacode_base::auth::external::ExternalAuthSource::OpenCode,
             )?;
         }
         ExternalCopilotAuthSource::PiAuth => {
-            crate::alphacode_base::auth::external::trust_external_auth_source(
-                crate::alphacode_base::auth::external::ExternalAuthSource::Pi,
+            crate::megacode_base::auth::external::trust_external_auth_source(
+                crate::megacode_base::auth::external::ExternalAuthSource::Pi,
             )?;
         }
         _ => {
@@ -437,7 +437,7 @@ pub fn trust_external_auth_source(source: ExternalCopilotAuthSource) -> Result<(
 }
 
 fn copilot_cli_dir() -> PathBuf {
-    if let Ok(path) = std::env::var("ALPHACODE_HOME") {
+    if let Ok(path) = std::env::var("MEGACODE_HOME") {
         return PathBuf::from(path).join("external").join(".copilot");
     }
 
@@ -446,7 +446,7 @@ fn copilot_cli_dir() -> PathBuf {
 }
 
 fn legacy_copilot_config_dir() -> PathBuf {
-    if let Ok(path) = std::env::var("ALPHACODE_HOME") {
+    if let Ok(path) = std::env::var("MEGACODE_HOME") {
         return PathBuf::from(path)
             .join("external")
             .join(".config")
@@ -561,11 +561,11 @@ fn normalize_candidate_token(token: &str) -> Option<String> {
 }
 
 fn load_token_from_gh_cli() -> Option<String> {
-    if !crate::alphacode_base::auth::command_exists("gh") {
+    if !crate::megacode_base::auth::command_exists("gh") {
         return None;
     }
 
-    let output = crate::alphacode_base::platform::helper_command("gh")
+    let output = crate::megacode_base::platform::helper_command("gh")
         .args(["auth", "token"])
         .output()
         .ok()?;
@@ -697,7 +697,7 @@ pub async fn exchange_github_token(
             .header("Authorization", format!("Token {}", github_token))
             .header(
                 "User-Agent",
-                crate::alphacode_provider_core::with_alphacode_brand(EDITOR_VERSION),
+                crate::megacode_provider_core::with_megacode_brand(EDITOR_VERSION),
             )
             .audited_send()
             .await
@@ -759,7 +759,7 @@ pub async fn verify_copilot_credentials_live(client: &reqwest::Client) -> Result
         Ok(_) => "copilot token exchange ok".to_string(),
         Err(err) => format!("{err}"),
     };
-    let record = crate::alphacode_base::auth::validation::ProviderValidationRecord {
+    let record = crate::megacode_base::auth::validation::ProviderValidationRecord {
         checked_at_ms: chrono::Utc::now().timestamp_millis(),
         success: result.is_ok(),
         provider_smoke_ok: Some(result.is_ok()),
@@ -767,9 +767,9 @@ pub async fn verify_copilot_credentials_live(client: &reqwest::Client) -> Result
         summary,
     };
     // Best-effort: a failure to persist must not change the live result.
-    let _ = crate::alphacode_base::auth::validation::save("copilot", record);
+    let _ = crate::megacode_base::auth::validation::save("copilot", record);
     // Refresh the auth snapshot so readiness surfaces pick up the new record.
-    crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+    crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
     result.map(|_| ())
 }
@@ -886,7 +886,7 @@ pub fn save_github_token(token: &str, username: &str) -> Result<()> {
     crate::storage::write_text_secret(&hosts_path, &json)
         .with_context(|| format!("Failed to write {}", hosts_path.display()))?;
 
-    // A token written by alphacode's own device-login flow should be immediately
+    // A token written by megacode's own device-login flow should be immediately
     // usable in future sessions. Without this, later reads treat the saved
     // hosts.json as an untrusted external auth source and appear to "lose"
     // the Copilot login after restart/new session.
@@ -899,7 +899,7 @@ pub fn save_github_token(token: &str, username: &str) -> Result<()> {
     Ok(())
 }
 
-/// Remove AlphaCode's saved GitHub Copilot token and clear cached GitHub auth.
+/// Remove MegaCode's saved GitHub Copilot token and clear cached GitHub auth.
 pub fn clear_tokens() -> Result<()> {
     let hosts_path = ExternalCopilotAuthSource::HostsJson.path();
     if hosts_path.exists() {
@@ -1037,7 +1037,7 @@ pub async fn fetch_github_username(client: &reqwest::Client, token: &str) -> Res
         .header("Authorization", format!("Bearer {}", token))
         .header(
             "User-Agent",
-            crate::alphacode_provider_core::with_alphacode_brand(EDITOR_VERSION),
+            crate::megacode_provider_core::with_megacode_brand(EDITOR_VERSION),
         )
         .audited_send()
         .await

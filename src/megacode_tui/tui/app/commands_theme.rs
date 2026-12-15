@@ -1,6 +1,6 @@
 //! `/theme`: browse and apply the built-in color presets.
 //!
-//! [`crate::alphacode_tui_style::presets`] holds the palettes; this is the front
+//! [`crate::megacode_tui_style::presets`] holds the palettes; this is the front
 //! end for them. It exists because the alternative — telling a user to hand-write
 //! 39 hex values into `[display.colors]` — is not a theme system anyone will use.
 //!
@@ -10,15 +10,13 @@
 //! two commands are separate: `/theme` picks the base, `/colors` retunes it.
 
 use super::{App, DisplayMessage};
-use crate::alphacode_tui_style::presets::{
-    MOODS, PRESETS, ThemeSeed, mood_preset_id, preset_by_id,
-};
+use crate::megacode_tui_style::presets::{MOODS, PRESETS, ThemeSeed, mood_preset_id, preset_by_id};
 use serde::Serialize;
 
 /// Title attached to the `/theme` listing message so the message renderer can
 /// recognize it and draw truecolor preview swatches instead of plain text.
 /// Defined next to the renderer; imported here so the two never drift.
-use crate::alphacode_tui::tui::ui::THEME_PREVIEW_TITLE;
+use crate::megacode_tui::tui::ui::THEME_PREVIEW_TITLE;
 
 /// Row of the serialized theme listing. Kept small and explicit (rather than
 /// serializing the whole seed) so the renderer contract stays stable.
@@ -235,14 +233,14 @@ fn clear_theme(app: &mut App) {
 /// Write `display.preset`, save, and reinstall the live palette.
 ///
 /// Reload-then-patch-then-save (rather than serializing cached state) so a
-/// concurrent config edit by another alphacode session is not clobbered. This
+/// concurrent config edit by another megacode session is not clobbered. This
 /// mirrors `commands_colors::persist` deliberately: the two commands write
 /// adjacent keys and must not each invent their own save discipline.
 fn persist(preset: &str) -> anyhow::Result<()> {
     let mut config = crate::config::Config::load();
     config.display.preset = preset.to_string();
     config.save()?;
-    crate::alphacode_tui::tui::theme_detect::init_palette();
+    crate::megacode_tui::tui::theme_detect::init_palette();
     Ok(())
 }
 

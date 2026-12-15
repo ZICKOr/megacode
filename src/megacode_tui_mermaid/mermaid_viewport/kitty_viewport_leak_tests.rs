@@ -50,7 +50,7 @@ fn kitty_ids_are_process_unique_and_delete_payload_targets_one_image() {
 
 #[test]
 fn kitty_cache_eviction_queues_terminal_image_deletion() {
-    let _guard = crate::alphacode_tui_mermaid::IMAGE_TEST_LOCK
+    let _guard = crate::megacode_tui_mermaid::IMAGE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let _ = take_kitty_delete_ids();
@@ -101,7 +101,7 @@ fn kitty_cache_eviction_queues_terminal_image_deletion() {
 
 #[test]
 fn kitty_cache_bounds_not_yet_drawn_transmissions_by_bytes() {
-    let _guard = crate::alphacode_tui_mermaid::IMAGE_TEST_LOCK
+    let _guard = crate::megacode_tui_mermaid::IMAGE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let _ = take_kitty_delete_ids();
@@ -141,7 +141,7 @@ fn kitty_cache_bounds_not_yet_drawn_transmissions_by_bytes() {
 
 #[test]
 fn pending_terminal_cleanup_renders_without_changing_visible_cell_text() {
-    let _guard = crate::alphacode_tui_mermaid::IMAGE_TEST_LOCK
+    let _guard = crate::megacode_tui_mermaid::IMAGE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let _ = take_kitty_delete_ids();
@@ -149,7 +149,7 @@ fn pending_terminal_cleanup_renders_without_changing_visible_cell_text() {
     let mut buf = Buffer::empty(Rect::new(0, 0, 1, 1));
     buf.cell_mut((0, 0)).expect("fixture cell").set_symbol("X");
 
-    assert!(crate::alphacode_tui_mermaid::render_pending_terminal_image_cleanup(&mut buf));
+    assert!(crate::megacode_tui_mermaid::render_pending_terminal_image_cleanup(&mut buf));
     let symbol = buf.cell((0, 0)).expect("cleanup cell").symbol();
     assert!(symbol.contains("a=d,d=I,i=42424"));
     assert!(symbol.ends_with('X'), "visible symbol must be preserved");
@@ -172,7 +172,7 @@ fn unchanged_png_transmit_reuses_exact_file_bytes() {
         .unwrap_or("test")
         .replace(':', "_");
     let path = std::env::temp_dir().join(format!(
-        "alphacode-kitty-source-{}-{}.png",
+        "megacode-kitty-source-{}-{}.png",
         std::process::id(),
         thread
     ));
@@ -187,7 +187,7 @@ fn unchanged_png_transmit_reuses_exact_file_bytes() {
 
 #[test]
 fn halfblocks_partial_scroll_reuses_fitted_source_and_identical_slice() {
-    let _guard = crate::alphacode_tui_mermaid::IMAGE_TEST_LOCK
+    let _guard = crate::megacode_tui_mermaid::IMAGE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     const HASH: u64 = 0x4841_4C46_424C_4B53;
@@ -323,7 +323,7 @@ fn row_has_placeholder(buf: &Buffer, y: u16) -> bool {
 /// rows above the image area that stand in for the label/tag line.
 #[test]
 fn placeholders_never_leak_above_image_area() {
-    let _guard = crate::alphacode_tui_mermaid::IMAGE_TEST_LOCK
+    let _guard = crate::megacode_tui_mermaid::IMAGE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let hash = 0xDEAD_BEEF_u64;

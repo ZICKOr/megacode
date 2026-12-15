@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::backend;
+use crate::megacode_tui::tui::backend;
 
 impl App {
     pub(super) fn handle_server_event(

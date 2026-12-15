@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
 /// Marker embedded in the name of a file that was moved out of the way by
-/// [`move_file_aside`]. Also matches the older `.alphacode-launcher-old-*`
+/// [`move_file_aside`]. Also matches the older `.megacode-launcher-old-*`
 /// spelling so [`prune_swapped_asides`] cleans both generations.
-const SWAPPED_ASIDE_MARKER: &str = ".alphacode-old-";
+const SWAPPED_ASIDE_MARKER: &str = ".megacode-old-";
 
 fn operation_stamp() -> String {
     format!(
@@ -21,7 +21,7 @@ fn operation_stamp() -> String {
 ///
 /// Windows keeps a running executable open, so deleting or overwriting it
 /// fails with `ERROR_SHARING_VIOLATION` — surfaced to users as
-/// "Access is denied. (os error 5)" during an update while AlphaCode is still
+/// "Access is denied. (os error 5)" during an update while MegaCode is still
 /// running. The directory entry can be renamed regardless, which is what this
 /// does. Returns the path the old file was moved to, or `None` when there was
 /// nothing to move.
@@ -81,7 +81,7 @@ pub fn prune_swapped_asides(dir: &Path) {
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if !name.contains(SWAPPED_ASIDE_MARKER) && !name.contains(".alphacode-launcher-old-") {
+        if !name.contains(SWAPPED_ASIDE_MARKER) && !name.contains(".megacode-launcher-old-") {
             continue;
         }
         let stale = entry
@@ -149,7 +149,7 @@ pub fn atomic_symlink_swap(src: &Path, dst: &Path, temp: &Path) -> std::io::Resu
                 .unwrap_or_default()
         );
         let old = dst.parent().unwrap_or_else(|| Path::new(".")).join(format!(
-            ".alphacode-launcher-old-{operation_id}{}",
+            ".megacode-launcher-old-{operation_id}{}",
             dst.extension()
                 .map(|extension| format!(".{}", extension.to_string_lossy()))
                 .unwrap_or_default()
@@ -180,7 +180,7 @@ pub fn atomic_symlink_swap(src: &Path, dst: &Path, temp: &Path) -> std::io::Resu
             let _ = std::fs::remove_file(old);
         }
         // Sweep leftovers from interrupted swaps (the launcher directory had
-        // accumulated weeks of `.alphacode-launcher-old-*.exe` files).
+        // accumulated weeks of `.megacode-launcher-old-*.exe` files).
         prune_swapped_asides(dst.parent().unwrap_or_else(|| Path::new(".")));
     }
     Ok(())
@@ -194,8 +194,8 @@ mod tests {
     fn windows_swap_replaces_existing_launcher_via_staged_file() {
         let dir = tempfile::tempdir().expect("temporary directory");
         let src = dir.path().join("source.exe");
-        let dst = dir.path().join("alphacode.exe");
-        let temp = dir.path().join(".alphacode-current");
+        let dst = dir.path().join("megacode.exe");
+        let temp = dir.path().join(".megacode-current");
         std::fs::write(&src, b"new binary").expect("source");
         std::fs::write(&dst, b"old binary").expect("destination");
 
@@ -205,10 +205,7 @@ mod tests {
         assert!(!temp.exists());
         assert!(
             !dir.path()
-                .join(format!(
-                    ".alphacode-launcher-old-{}.exe",
-                    std::process::id()
-                ))
+                .join(format!(".megacode-launcher-old-{}.exe", std::process::id()))
                 .exists()
         );
     }

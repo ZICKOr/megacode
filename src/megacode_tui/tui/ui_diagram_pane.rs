@@ -1,5 +1,5 @@
 use super::{accent_color, clear_area, dim_color, tool_color};
-use crate::alphacode_tui::tui::info_widget;
+use crate::megacode_tui::tui::info_widget;
 use ratatui::{prelude::*, widgets::Paragraph};
 use serde::Serialize;
 use std::cell::RefCell;
@@ -827,14 +827,14 @@ pub(crate) fn draw_pinned_diagram(
     title_parts.push(Span::styled(
         format!(
             " {} side panel",
-            crate::alphacode_tui::tui::keybind::side_panel_toggle_key_label()
+            crate::megacode_tui::tui::keybind::side_panel_toggle_key_label()
         ),
         Style::default().fg(dim_color()),
     ));
 
     let poor_fit = is_diagram_poor_fit(diagram, area, pane_position);
     if poor_fit {
-        let alt_t = crate::alphacode_tui_core::keybind::alt_chord("T");
+        let alt_t = crate::megacode_tui_core::keybind::alt_chord("T");
         let hint = match pane_position {
             crate::config::DiagramPanePosition::Side => format!(" {alt_t} ⇄ top"),
             crate::config::DiagramPanePosition::Top => format!(" {alt_t} ⇄ side"),

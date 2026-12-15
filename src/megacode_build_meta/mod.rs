@@ -1,32 +1,32 @@
-//! Build and runtime version metadata for alphacode.
+//! Build and runtime version metadata for megacode.
 //!
 //! The build script (`build.rs`) computes git- and version-derived values and
 //! emits them via `cargo:rustc-env`. Most binaries use those compile-time values.
 //! A fast local release may wrap an already-built selfdev binary and set
-//! `ALPHACODE_RUNTIME_RELEASE_SEMVER`; the accessor functions below then present the
+//! `MEGACODE_RUNTIME_RELEASE_SEMVER`; the accessor functions below then present the
 //! tagged release identity without recompiling the dependency graph solely to
 //! change version strings.
 
 use std::sync::OnceLock;
 
 /// Compile-time human-readable version string, e.g. `v0.14.6-dev (abc1234)`.
-pub const VERSION: &str = env!("ALPHACODE_VERSION");
+pub const VERSION: &str = env!("MEGACODE_VERSION");
 /// Short git hash of the build commit, e.g. `abc1234` (or `unknown`).
-pub const GIT_HASH: &str = env!("ALPHACODE_GIT_HASH");
+pub const GIT_HASH: &str = env!("MEGACODE_GIT_HASH");
 /// Commit date/time of the build commit (or `unknown`).
-pub const GIT_DATE: &str = env!("ALPHACODE_GIT_DATE");
+pub const GIT_DATE: &str = env!("MEGACODE_GIT_DATE");
 /// `git describe --tags --always` output (may be empty).
-pub const GIT_TAG: &str = env!("ALPHACODE_GIT_TAG");
+pub const GIT_TAG: &str = env!("MEGACODE_GIT_TAG");
 /// Compile-time auto-incrementing build semver (dev) or explicit release semver.
-pub const SEMVER: &str = env!("ALPHACODE_SEMVER");
+pub const SEMVER: &str = env!("MEGACODE_SEMVER");
 /// Compile-time base semver taken from the root `Cargo.toml` package version.
-pub const BASE_SEMVER: &str = env!("ALPHACODE_BASE_SEMVER");
+pub const BASE_SEMVER: &str = env!("MEGACODE_BASE_SEMVER");
 /// Compile-time semver used for update comparisons.
-pub const UPDATE_SEMVER: &str = env!("ALPHACODE_UPDATE_SEMVER");
+pub const UPDATE_SEMVER: &str = env!("MEGACODE_UPDATE_SEMVER");
 /// Encoded changelog (record/unit separated). See build.rs for the format.
-pub const CHANGELOG: &str = env!("ALPHACODE_CHANGELOG");
+pub const CHANGELOG: &str = env!("MEGACODE_CHANGELOG");
 /// Compile-time root crate package version.
-pub const PKG_VERSION: &str = env!("ALPHACODE_PKG_VERSION");
+pub const PKG_VERSION: &str = env!("MEGACODE_PKG_VERSION");
 
 static RUNTIME_RELEASE_SEMVER: OnceLock<Option<String>> = OnceLock::new();
 static RUNTIME_VERSION: OnceLock<Option<String>> = OnceLock::new();
@@ -50,7 +50,7 @@ fn parse_release_semver(value: &str) -> Option<String> {
 pub fn runtime_release_semver() -> Option<&'static str> {
     RUNTIME_RELEASE_SEMVER
         .get_or_init(|| {
-            std::env::var("ALPHACODE_RUNTIME_RELEASE_SEMVER")
+            std::env::var("MEGACODE_RUNTIME_RELEASE_SEMVER")
                 .ok()
                 .and_then(|value| parse_release_semver(&value))
         })
@@ -77,7 +77,7 @@ fn runtime_identity_value(name: &str) -> Option<String> {
 /// Runtime git hash, honoring the fast-release wrapper identity.
 pub fn git_hash() -> &'static str {
     RUNTIME_GIT_HASH
-        .get_or_init(|| runtime_identity_value("ALPHACODE_RUNTIME_RELEASE_GIT_HASH"))
+        .get_or_init(|| runtime_identity_value("MEGACODE_RUNTIME_RELEASE_GIT_HASH"))
         .as_deref()
         .unwrap_or(GIT_HASH)
 }
@@ -85,7 +85,7 @@ pub fn git_hash() -> &'static str {
 /// Runtime git date, honoring the fast-release wrapper identity.
 pub fn git_date() -> &'static str {
     RUNTIME_GIT_DATE
-        .get_or_init(|| runtime_identity_value("ALPHACODE_RUNTIME_RELEASE_GIT_DATE"))
+        .get_or_init(|| runtime_identity_value("MEGACODE_RUNTIME_RELEASE_GIT_DATE"))
         .as_deref()
         .unwrap_or(GIT_DATE)
 }
@@ -93,7 +93,7 @@ pub fn git_date() -> &'static str {
 /// Runtime git tag, honoring the fast-release wrapper identity.
 pub fn git_tag() -> &'static str {
     RUNTIME_GIT_TAG
-        .get_or_init(|| runtime_identity_value("ALPHACODE_RUNTIME_RELEASE_GIT_TAG"))
+        .get_or_init(|| runtime_identity_value("MEGACODE_RUNTIME_RELEASE_GIT_TAG"))
         .as_deref()
         .unwrap_or(GIT_TAG)
 }
@@ -120,7 +120,7 @@ pub fn pkg_version() -> &'static str {
 
 /// Whether this process should behave as a release build.
 pub fn is_release_build() -> bool {
-    option_env!("ALPHACODE_RELEASE_BUILD").is_some() || runtime_release_semver().is_some()
+    option_env!("MEGACODE_RELEASE_BUILD").is_some() || runtime_release_semver().is_some()
 }
 
 #[cfg(test)]

@@ -19,7 +19,7 @@ pub(super) fn apply(
             app.commit_pending_streaming_assistant_message();
             if matches!(name.as_str(), "memory") {
                 crate::memory::set_state(
-                    crate::alphacode_tui::tui::info_widget::MemoryState::Embedding,
+                    crate::megacode_tui::tui::info_widget::MemoryState::Embedding,
                 );
             }
             app.status = ProcessingStatus::RunningTool(name.clone());
@@ -434,17 +434,17 @@ pub(super) fn apply(
                         member.status = "completed".to_string();
                     }
                     if let Some(snapshot) =
-                        crate::alphacode_tui::tui::ui::encode_swarm_agent_snapshot(&member)
+                        crate::megacode_tui::tui::ui::encode_swarm_agent_snapshot(&member)
                     {
                         app.push_display_message(DisplayMessage::swarm(
-                            crate::alphacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE,
+                            crate::megacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE,
                             snapshot.clone(),
                         ));
                         persist_replay_display_message(
                             app,
                             "swarm",
                             Some(
-                                crate::alphacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE
+                                crate::megacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE
                                     .to_string(),
                             ),
                             &snapshot,

@@ -1,14 +1,14 @@
-use crate::alphacode_background_types::{
+use crate::logging;
+use crate::megacode_background_types::{
     BackgroundTaskCompleted, BackgroundTaskProgressEvent, BackgroundTaskStatus,
 };
-use crate::logging;
 use base64::Engine as _;
 use regex::Regex;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::OnceLock;
 
-pub use crate::alphacode_message_types::{
+pub use crate::megacode_message_types::{
     CacheControl, ConnectionPhase, ContentBlock, InputShellResult, Message, Role, StreamEvent,
     TOOL_OUTPUT_MISSING_TEXT, ToolCall, ToolDefinition, cache_relevant_message_hashes,
     cache_relevant_message_value, cache_relevant_messages, ends_with_fresh_user_turn,
@@ -32,7 +32,7 @@ fn compile_static_regex(pattern: &str) -> Option<Regex> {
         Ok(regex) => Some(regex),
         Err(err) => {
             logging::error(&format!("failed to compile static message regex: {err}"));
-            eprintln!("alphacode: failed to compile static regex: {err}");
+            eprintln!("megacode: failed to compile static regex: {err}");
             None
         }
     }
@@ -173,8 +173,8 @@ pub fn redact_secrets(text: &str) -> String {
 
     // Also redact custom API key variable names configured at runtime.
     for source in [
-        "ALPHACODE_OPENROUTER_API_KEY_NAME",
-        "ALPHACODE_OPENAI_COMPAT_API_KEY_NAME",
+        "MEGACODE_OPENROUTER_API_KEY_NAME",
+        "MEGACODE_OPENAI_COMPAT_API_KEY_NAME",
     ] {
         let Some(key_name) = std::env::var(source)
             .ok()
@@ -319,7 +319,7 @@ pub fn generated_image_visual_context_blocks(
     ));
     let (media_type, data_b64) = generated_image_payload(path, output_format)?;
     let mut reminder = format!(
-        "<system-reminder>\nA provider-native image generation call created `{}`. Alphacode attached the image pixels as visual context for future turns because the active provider supports image input and the file is under the safe {} MB limit.\nFormat: {}",
+        "<system-reminder>\nA provider-native image generation call created `{}`. Megacode attached the image pixels as visual context for future turns because the active provider supports image input and the file is under the safe {} MB limit.\nFormat: {}",
         path,
         GENERATED_IMAGE_MAX_AUTO_VISION_BYTES / 1024 / 1024,
         output_format,
@@ -352,17 +352,17 @@ pub fn generated_image_rendered_image(
     id: &str,
     path: &str,
     output_format: &str,
-) -> Option<crate::alphacode_session_types::RenderedImage> {
+) -> Option<crate::megacode_session_types::RenderedImage> {
     let (media_type, data) = generated_image_payload(path, output_format)?;
-    Some(crate::alphacode_session_types::RenderedImage {
+    Some(crate::megacode_session_types::RenderedImage {
         media_type,
         data,
         label: Some(path.to_string()),
-        source: crate::alphacode_session_types::RenderedImageSource::ToolResult {
+        source: crate::megacode_session_types::RenderedImageSource::ToolResult {
             tool_name: GENERATED_IMAGE_TOOL_NAME.to_string(),
         },
         anchor: Some(
-            crate::alphacode_session_types::RenderedImageAnchor::ToolCall { id: id.to_string() },
+            crate::megacode_session_types::RenderedImageAnchor::ToolCall { id: id.to_string() },
         ),
     })
 }

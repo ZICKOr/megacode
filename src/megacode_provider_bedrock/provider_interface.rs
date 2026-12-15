@@ -26,7 +26,7 @@ impl Provider for BedrockProvider {
         } else {
             Some(vec![SystemContentBlock::Text(system.to_string())])
         };
-        if crate::alphacode_provider_core::fingerprint::fingerprint_enabled() {
+        if crate::megacode_provider_core::fingerprint::fingerprint_enabled() {
             let message_items = serde_json::to_value(messages)
                 .ok()
                 .and_then(|value| value.as_array().cloned())
@@ -47,7 +47,7 @@ impl Provider for BedrockProvider {
                 "supports_vision": info.supports_vision,
                 "inference_config_present": inference_config.is_some(),
             });
-            crate::alphacode_provider_core::log_provider_canonical_input(
+            crate::megacode_provider_core::log_provider_canonical_input(
                 "bedrock",
                 &model,
                 "bedrock_converse_logical",
@@ -371,7 +371,7 @@ impl Provider for BedrockProvider {
         true
     }
 
-    fn uses_alphacode_compaction(&self) -> bool {
+    fn uses_megacode_compaction(&self) -> bool {
         true
     }
 

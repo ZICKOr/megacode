@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_app_core::bus::BackgroundTaskStatus;
+use crate::megacode_app_core::bus::BackgroundTaskStatus;
 use std::ffi::OsStr;
 
 struct EnvVarGuard {
@@ -10,13 +10,13 @@ struct EnvVarGuard {
 impl EnvVarGuard {
     fn set(key: &'static str, value: impl AsRef<OsStr>) -> Self {
         let original = std::env::var_os(key);
-        crate::alphacode_core::env::set_var(key, value);
+        crate::megacode_core::env::set_var(key, value);
         Self { key, original }
     }
 
     fn remove(key: &'static str) -> Self {
         let original = std::env::var_os(key);
-        crate::alphacode_core::env::remove_var(key);
+        crate::megacode_core::env::remove_var(key);
         Self { key, original }
     }
 }
@@ -24,8 +24,8 @@ impl EnvVarGuard {
 impl Drop for EnvVarGuard {
     fn drop(&mut self) {
         match &self.original {
-            Some(value) => crate::alphacode_core::env::set_var(self.key, value),
-            None => crate::alphacode_core::env::remove_var(self.key),
+            Some(value) => crate::megacode_core::env::set_var(self.key, value),
+            None => crate::megacode_core::env::remove_var(self.key),
         }
     }
 }
@@ -47,7 +47,7 @@ fn create_repo_fixture() -> tempfile::TempDir {
     std::fs::create_dir_all(temp.path().join(".git")).expect("git dir");
     std::fs::write(
         temp.path().join("Cargo.toml"),
-        "[package]\nname = \"alphacode\"\nversion = \"0.1.0\"\n",
+        "[package]\nname = \"megacode\"\nversion = \"0.1.0\"\n",
     )
     .expect("cargo toml");
     temp
@@ -72,7 +72,7 @@ fn request_fixture(
     state: BuildRequestState,
     requested_at: String,
 ) -> BuildRequest {
-    let source = test_source_state(std::path::Path::new("/tmp/alphacode"));
+    let source = test_source_state(std::path::Path::new("/tmp/megacode"));
     BuildRequest {
         request_id: request_id.to_string(),
         background_task_id: None,
@@ -80,10 +80,10 @@ fn request_fixture(
         session_short_name: None,
         session_title: None,
         reason: request_id.to_string(),
-        repo_dir: "/tmp/alphacode".to_string(),
+        repo_dir: "/tmp/megacode".to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "cargo test -p alphacode-base".to_string(),
+        command: "cargo test -p megacode-base".to_string(),
         requested_at,
         started_at: None,
         completed_at: None,
@@ -105,8 +105,8 @@ fn request_fixture(
 #[test]
 fn build_lock_is_removed_on_drop_and_can_be_reacquired() {
     let _env_lock = crate::storage::lock_test_env();
-    let temp = tempfile::tempdir().expect("temp alphacode home");
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path());
+    let temp = tempfile::tempdir().expect("temp megacode home");
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
     let scope = format!("lock-drop-{}", std::process::id());
     let path = SelfDevTool::build_lock_path(&scope).expect("lock path");
 
@@ -129,9 +129,9 @@ fn terminal_request_history_is_archived_without_touching_active_requests() {
     // One shared env lock only: `lock_test_env` is a plain non-reentrant mutex,
     // so taking a second env guard here would self-deadlock (issue #593).
     let _storage_guard = crate::storage::lock_test_env();
-    let temp = tempfile::tempdir().expect("temp alphacode home");
-    let _home = EnvVarGuard::set("ALPHACODE_HOME", temp.path());
-    let _limit = EnvVarGuard::set("ALPHACODE_SELFDEV_REQUEST_HISTORY_LIMIT", "2");
+    let temp = tempfile::tempdir().expect("temp megacode home");
+    let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
+    let _limit = EnvVarGuard::set("MEGACODE_SELFDEV_REQUEST_HISTORY_LIMIT", "2");
 
     let base = Utc::now() - chrono::Duration::minutes(10);
     for index in 0..4 {
@@ -171,14 +171,14 @@ fn terminal_request_history_is_archived_without_touching_active_requests() {
 #[test]
 fn optimized_test_shell_command_routes_compile_subcommands_only() {
     let shell = SelfDevTool::optimized_test_shell_command(
-        "cargo test -p alphacode-base && cargo fmt --all -- --check",
+        "cargo test -p megacode-base && cargo fmt --all -- --check",
     );
 
     assert!(shell.contains("test|check|build|clippy|bench"));
-    assert!(shell.contains("ALPHACODE_DEV_CARGO_SCRIPT"));
-    assert!(shell.contains("ALPHACODE_IN_DEV_CARGO=1"));
+    assert!(shell.contains("MEGACODE_DEV_CARGO_SCRIPT"));
+    assert!(shell.contains("MEGACODE_IN_DEV_CARGO=1"));
     assert!(shell.contains("*) command cargo \"$@\" ;;"));
-    assert!(shell.ends_with("cargo test -p alphacode-base && cargo fmt --all -- --check"));
+    assert!(shell.ends_with("cargo test -p megacode-base && cargo fmt --all -- --check"));
 }
 
 #[cfg(unix)]
@@ -191,7 +191,7 @@ fn optimized_test_shell_command_executes_raw_cargo_test_through_wrapper() {
     let capture = temp.path().join("args.txt");
     std::fs::write(
         &wrapper,
-        "#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$ALPHACODE_TEST_CAPTURE\"\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$MEGACODE_TEST_CAPTURE\"\n",
     )
     .expect("write wrapper");
     let mut permissions = std::fs::metadata(&wrapper)
@@ -205,9 +205,9 @@ fn optimized_test_shell_command_executes_raw_cargo_test_through_wrapper() {
             "-lc",
             &SelfDevTool::optimized_test_shell_command("cargo test -p demo --lib"),
         ])
-        .env("ALPHACODE_DEV_CARGO_SCRIPT", &wrapper)
-        .env("ALPHACODE_TEST_CAPTURE", &capture)
-        .env_remove("ALPHACODE_IN_DEV_CARGO")
+        .env("MEGACODE_DEV_CARGO_SCRIPT", &wrapper)
+        .env("MEGACODE_TEST_CAPTURE", &capture)
+        .env_remove("MEGACODE_IN_DEV_CARGO")
         .status()
         .expect("run optimized shell command");
 
@@ -283,7 +283,7 @@ fn test_reload_context_path_rejects_traversal_and_reserved_ids() {
 fn test_reload_context_save_and_load_for_session_uses_session_scoped_file() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let ctx = ReloadContext {
         task_context: Some("Testing scoped reload context".to_string()),
@@ -372,29 +372,29 @@ fn test_recovery_directive_returns_none_when_no_reload_recovery_needed() {
 #[test]
 fn reload_timeout_secs_defaults_to_15() {
     let _storage_guard = crate::storage::lock_test_env();
-    let _guard = EnvVarGuard::remove("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS");
+    let _guard = EnvVarGuard::remove("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS");
     assert_eq!(SelfDevTool::reload_timeout_secs(), 15);
 }
 
 #[test]
 fn reload_timeout_secs_honors_valid_env_override() {
     let _storage_guard = crate::storage::lock_test_env();
-    let _guard = EnvVarGuard::set("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "27");
+    let _guard = EnvVarGuard::set("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "27");
     assert_eq!(SelfDevTool::reload_timeout_secs(), 27);
 }
 
 #[test]
 fn reload_timeout_secs_ignores_empty_invalid_and_zero_values() {
     let _storage_guard = crate::storage::lock_test_env();
-    let _guard = EnvVarGuard::set("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "   ");
+    let _guard = EnvVarGuard::set("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "   ");
     assert_eq!(SelfDevTool::reload_timeout_secs(), 15);
     drop(_guard);
 
-    let _guard = EnvVarGuard::set("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "abc");
+    let _guard = EnvVarGuard::set("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "abc");
     assert_eq!(SelfDevTool::reload_timeout_secs(), 15);
     drop(_guard);
 
-    let _guard = EnvVarGuard::set("ALPHACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "0");
+    let _guard = EnvVarGuard::set("MEGACODE_SELFDEV_RELOAD_TIMEOUT_SECS", "0");
     assert_eq!(SelfDevTool::reload_timeout_secs(), 15);
 }
 
@@ -492,8 +492,8 @@ fn non_selfdev_schema_only_exposes_onramp_actions() {
 async fn test_action_queues_command_in_test_mode() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let tool = SelfDevTool::new();
@@ -505,7 +505,7 @@ async fn test_action_queues_command_in_test_mode() {
         .execute(
             json!({
                 "action": "test",
-                "command": "cargo test -p alphacode selfdev_build_command",
+                "command": "cargo test -p megacode selfdev_build_command",
                 "reason": "verify selfdev test queue"
             }),
             ctx,
@@ -517,7 +517,7 @@ async fn test_action_queues_command_in_test_mode() {
     assert!(
         output
             .output
-            .contains("cargo test -p alphacode selfdev_build_command")
+            .contains("cargo test -p megacode selfdev_build_command")
     );
 }
 
@@ -530,7 +530,7 @@ async fn do_reload_returns_after_ack_in_direct_mode() {
     });
 
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    server::acknowledge_reload_signal(&crate::alphacode_app_core::server::ReloadSignal {
+    server::acknowledge_reload_signal(&crate::megacode_app_core::server::ReloadSignal {
         hash: "direct-hash".to_string(),
         triggering_session: None,
         prefer_selfdev_binary: true,
@@ -538,7 +538,7 @@ async fn do_reload_returns_after_ack_in_direct_mode() {
     });
 
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    server::acknowledge_reload_signal(&crate::alphacode_app_core::server::ReloadSignal {
+    server::acknowledge_reload_signal(&crate::megacode_app_core::server::ReloadSignal {
         hash: "direct-hash".to_string(),
         triggering_session: None,
         prefer_selfdev_binary: true,
@@ -555,7 +555,7 @@ async fn do_reload_returns_after_ack_in_direct_mode() {
 #[test]
 fn reload_repo_resolver_uses_working_dir_when_primary_detection_fails() {
     let repo = create_repo_fixture();
-    let nested = repo.path().join("crates").join("alphacode-build-support");
+    let nested = repo.path().join("crates").join("megacode-build-support");
     std::fs::create_dir_all(&nested).expect("nested dir");
 
     let resolved = reload::resolve_selfdev_reload_repo_dir_from(None, Some(&nested));
@@ -566,8 +566,8 @@ fn reload_repo_resolver_uses_working_dir_when_primary_detection_fails() {
 async fn enter_creates_selfdev_session_in_test_mode() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut parent = session::Session::create(None, Some("Origin Session".to_string()));
@@ -596,7 +596,7 @@ async fn enter_creates_selfdev_session_in_test_mode() {
     let ctx = create_test_context(&parent.id, Some(repo.path().to_path_buf()));
     let output = tool
         .execute(
-            json!({"action": "enter", "prompt": "Work on alphacode itself"}),
+            json!({"action": "enter", "prompt": "Work on megacode itself"}),
             ctx,
         )
         .await
@@ -642,8 +642,8 @@ async fn enter_creates_selfdev_session_in_test_mode() {
 async fn enter_falls_back_to_fresh_session_when_parent_missing() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let tool = SelfDevTool::new();
@@ -672,9 +672,9 @@ async fn enter_falls_back_to_fresh_session_when_parent_missing() {
 async fn reload_in_non_selfdev_session_is_upgrade_in_place() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
     // Test mode short-circuits the actual server reload signal.
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
 
     let mut session = session::Session::create(None, Some("Normal Session".to_string()));
     session.save().expect("save session");
@@ -700,7 +700,7 @@ async fn reload_in_non_selfdev_session_is_upgrade_in_place() {
 async fn socket_actions_require_selfdev_session() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Normal Session".to_string()));
     session.save().expect("save session");
@@ -726,7 +726,7 @@ async fn socket_actions_require_selfdev_session() {
 async fn find_config_reports_key_paths() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Normal Session".to_string()));
     session.save().expect("save session");
@@ -749,9 +749,9 @@ async fn find_config_reports_key_paths() {
 async fn setup_reports_dependency_checks() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
     // Test mode avoids attempting a real git clone when no repo is detected.
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut session = session::Session::create(None, Some("Normal Session".to_string()));
@@ -780,8 +780,8 @@ async fn setup_reports_dependency_checks() {
 async fn build_requires_reason() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let tool = SelfDevTool::new();
@@ -798,8 +798,8 @@ async fn build_requires_reason() {
 async fn build_queues_background_tasks_and_reports_queue_status() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut session_one = session::Session::create(None, Some("First build session".to_string()));
@@ -873,8 +873,8 @@ async fn build_queues_background_tasks_and_reports_queue_status() {
 async fn build_reload_waits_for_build_then_reloads() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut session = session::Session::create(None, Some("Build+reload session".to_string()));
@@ -932,8 +932,8 @@ async fn build_reload_waits_for_build_then_reloads() {
 async fn build_dedupes_identical_reason_and_version_with_attached_watcher() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut session_one = session::Session::create(None, Some("Build A".to_string()));
@@ -992,8 +992,8 @@ async fn build_dedupes_identical_reason_and_version_with_attached_watcher() {
 async fn cancel_build_marks_request_cancelled_and_removes_it_from_queue() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut session_one = session::Session::create(None, Some("Build A".to_string()));
@@ -1055,14 +1055,14 @@ async fn cancel_build_marks_request_cancelled_and_removes_it_from_queue() {
 fn status_output_prunes_stale_pending_requests() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Stale Build".to_string()));
     session.short_name = Some("ghost".to_string());
     session.save().expect("save session");
 
     let stale_status_path = temp_home.path().join("missing-selfdev.status.json");
-    let source = test_source_state(std::path::Path::new("/tmp/alphacode"));
+    let source = test_source_state(std::path::Path::new("/tmp/megacode"));
     let request = BuildRequest {
         request_id: "stale-request".to_string(),
         background_task_id: Some("missing-task".to_string()),
@@ -1070,10 +1070,10 @@ fn status_output_prunes_stale_pending_requests() {
         session_short_name: session.short_name.clone(),
         session_title: Some("Stale Build".to_string()),
         reason: "stale reason".to_string(),
-        repo_dir: "/tmp/alphacode".to_string(),
+        repo_dir: "/tmp/megacode".to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode"
+        command: "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode"
             .to_string(),
         // Outside the bootstrap grace window: a request with a missing status
         // file is only pruned once it is old enough that the queue handler
@@ -1125,12 +1125,12 @@ fn freshly_queued_request_survives_reconcile_before_task_metadata_exists() {
     // killing the build instantly with "Queued build request disappeared".
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Fresh Build".to_string()));
     session.save().expect("save session");
 
-    let source = test_source_state(std::path::Path::new("/tmp/alphacode"));
+    let source = test_source_state(std::path::Path::new("/tmp/megacode"));
     let request = BuildRequest {
         request_id: "fresh-request".to_string(),
         // No background task metadata yet: mid-bootstrap.
@@ -1139,10 +1139,10 @@ fn freshly_queued_request_survives_reconcile_before_task_metadata_exists() {
         session_short_name: session.short_name.clone(),
         session_title: Some("Fresh Build".to_string()),
         reason: "fresh reason".to_string(),
-        repo_dir: "/tmp/alphacode".to_string(),
+        repo_dir: "/tmp/megacode".to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode"
+        command: "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode"
             .to_string(),
         requested_at: Utc::now().to_rfc3339(),
         started_at: None,
@@ -1182,8 +1182,8 @@ fn freshly_queued_request_survives_reconcile_before_task_metadata_exists() {
 async fn build_ignores_stale_pending_requests_when_computing_queue_position() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
-    let _test_guard = EnvVarGuard::set("ALPHACODE_TEST_SESSION", "1");
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
+    let _test_guard = EnvVarGuard::set("MEGACODE_TEST_SESSION", "1");
     let repo = create_repo_fixture();
 
     let mut stale_session = session::Session::create(None, Some("Stale Build".to_string()));
@@ -1227,7 +1227,7 @@ async fn build_ignores_stale_pending_requests_when_computing_queue_position() {
         repo_dir: repo.path().display().to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode"
+        command: "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode"
             .to_string(),
         // Backdated beyond the 30s bootstrap grace so reconciliation treats the
         // dead-task request as genuinely stale (a fresh timestamp would keep it
@@ -1285,7 +1285,7 @@ async fn build_ignores_stale_pending_requests_when_computing_queue_position() {
 fn reconcile_pending_state_maps_superseded_background_status() {
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Superseded Build".to_string()));
     session.short_name = Some("alpha".to_string());
@@ -1317,7 +1317,7 @@ fn reconcile_pending_state_maps_superseded_background_status() {
     )
     .expect("write superseded status file");
 
-    let source = test_source_state(std::path::Path::new("/tmp/alphacode"));
+    let source = test_source_state(std::path::Path::new("/tmp/megacode"));
     let request = BuildRequest {
         request_id: "superseded-request".to_string(),
         background_task_id: Some("superseded-task".to_string()),
@@ -1325,10 +1325,10 @@ fn reconcile_pending_state_maps_superseded_background_status() {
         session_short_name: session.short_name.clone(),
         session_title: Some("Superseded Build".to_string()),
         reason: "superseded reason".to_string(),
-        repo_dir: "/tmp/alphacode".to_string(),
+        repo_dir: "/tmp/megacode".to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode"
+        command: "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode"
             .to_string(),
         requested_at: Utc::now().to_rfc3339(),
         started_at: Some(Utc::now().to_rfc3339()),
@@ -1376,7 +1376,7 @@ fn reconcile_keeps_running_request_not_yet_registered_in_live_task_map() {
     // bootstrap grace window a Running-but-unregistered task must survive.
     let _storage_guard = crate::storage::lock_test_env();
     let temp_home = tempfile::TempDir::new().expect("temp home");
-    let _home_guard = EnvVarGuard::set("ALPHACODE_HOME", temp_home.path());
+    let _home_guard = EnvVarGuard::set("MEGACODE_HOME", temp_home.path());
 
     let mut session = session::Session::create(None, Some("Racing Build".to_string()));
     session.save().expect("save session");
@@ -1407,7 +1407,7 @@ fn reconcile_keeps_running_request_not_yet_registered_in_live_task_map() {
     )
     .expect("write running status file");
 
-    let source = test_source_state(std::path::Path::new("/tmp/alphacode"));
+    let source = test_source_state(std::path::Path::new("/tmp/megacode"));
     let request = BuildRequest {
         request_id: "racing-request".to_string(),
         background_task_id: Some("racing-task-not-in-live-map".to_string()),
@@ -1415,10 +1415,10 @@ fn reconcile_keeps_running_request_not_yet_registered_in_live_task_map() {
         session_short_name: session.short_name.clone(),
         session_title: Some("Racing Build".to_string()),
         reason: "racing reason".to_string(),
-        repo_dir: "/tmp/alphacode".to_string(),
+        repo_dir: "/tmp/megacode".to_string(),
         repo_scope: source.repo_scope.clone(),
         worktree_scope: source.worktree_scope.clone(),
-        command: "scripts/dev_cargo.sh build --profile selfdev -p alphacode --bin alphacode"
+        command: "scripts/dev_cargo.sh build --profile selfdev -p megacode --bin megacode"
             .to_string(),
         requested_at: Utc::now().to_rfc3339(),
         started_at: None,

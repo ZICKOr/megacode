@@ -1,6 +1,6 @@
 //! Lightweight, language-agnostic structure extraction.
 //!
-//! alphagrep deliberately avoids parser dependencies. Instead it recognises the
+//! megagrep deliberately avoids parser dependencies. Instead it recognises the
 //! declaration shapes that dominate real source files with anchored regular
 //! expressions and then measures each declaration's body with a brace or
 //! indentation scan. The result is a best-effort outline: cheap to compute,
@@ -157,7 +157,7 @@ pub fn extract_structure(text: &str, path: &Path) -> Vec<StructureItem> {
 }
 
 /// Normalize a label so rendered item and region headers stay parseable by the
-/// alphacode session harness, which splits headers on ` @ `.
+/// megacode session harness, which splits headers on ` @ `.
 pub fn safe_label(raw: &str) -> String {
     let mut out = String::new();
     let mut pending_space = false;

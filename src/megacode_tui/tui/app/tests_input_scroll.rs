@@ -187,7 +187,7 @@ fn test_disconnected_key_handler_runs_reload_locally() {
 
 #[test]
 fn test_disconnected_key_handler_runs_debug_command_locally() {
-    crate::alphacode_tui::tui::visual_debug::disable();
+    crate::megacode_tui::tui::visual_debug::disable();
 
     let mut app = create_test_app();
     app.input = "/debug-visual off".to_string();
@@ -241,7 +241,7 @@ fn test_remote_scroll_cmd_j_k_fallback() {
     let (mut app, mut terminal) = create_scroll_test_app(100, 30, 1, 20);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     // Seed max scroll estimates before key handling.
     render_and_snap(&app, &mut terminal);
@@ -265,7 +265,7 @@ fn test_remote_shift_enter_inserts_newline() {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
     let mut app = create_test_app();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('h'), KeyModifiers::empty(), &mut remote))
         .unwrap();
@@ -284,7 +284,7 @@ fn test_remote_ctrl_backspace_csi_u_char_fallback_deletes_word() {
     let _guard = rt.enter();
     let mut app = create_test_app();
     app.set_input_for_test("hello world again");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('\u{8}'), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
@@ -299,7 +299,7 @@ fn test_remote_ctrl_h_does_not_insert_text() {
     let _guard = rt.enter();
     let mut app = create_test_app();
     app.set_input_for_test("hello");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('h'), KeyModifiers::CONTROL, &mut remote))
         .unwrap();
@@ -314,7 +314,7 @@ fn test_remote_ctrl_enter_does_not_queue_while_processing() {
     let _guard = rt.enter();
     let mut app = create_test_app();
     app.is_processing = true;
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('h'), KeyModifiers::empty(), &mut remote))
         .unwrap();
@@ -334,7 +334,7 @@ fn test_remote_cmd_enter_does_not_queue_while_processing() {
     let _guard = rt.enter();
     let mut app = create_test_app();
     app.is_processing = true;
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     rt.block_on(app.handle_remote_key(KeyCode::Char('h'), KeyModifiers::empty(), &mut remote))
         .unwrap();

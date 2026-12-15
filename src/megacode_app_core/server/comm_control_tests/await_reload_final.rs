@@ -3,7 +3,7 @@ async fn await_members_returns_persisted_final_response_after_reload_retry() {
     let (_env, _runtime_dir) = RuntimeEnvGuard::new();
     let swarm_id = "swarm-d";
     let requester = "req";
-    let key = crate::alphacode_app_core::server::await_members_state::request_key(
+    let key = crate::megacode_app_core::server::await_members_state::request_key(
         requester,
         swarm_id,
         &[],
@@ -14,8 +14,8 @@ async fn await_members_returns_persisted_final_response_after_reload_retry() {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64;
-    crate::alphacode_app_core::server::await_members_state::save_state(
-        &crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersState {
+    crate::megacode_app_core::server::await_members_state::save_state(
+        &crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersState {
             key,
             session_id: requester.to_string(),
             swarm_id: swarm_id.to_string(),
@@ -29,7 +29,7 @@ async fn await_members_returns_persisted_final_response_after_reload_retry() {
             notify: false,
             wake: false,
             final_response: Some(
-                crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersResult {
+                crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersResult {
                     completed: true,
                     members: vec![crate::protocol::AwaitedMemberStatus {
                         session_id: "peer-1".to_string(),
@@ -101,7 +101,7 @@ async fn await_members_ignores_persisted_final_when_requested_member_is_queued_a
     let peer = "peer-1";
     let target_status = vec!["completed".to_string()];
     let requested_ids = vec![peer.to_string()];
-    let key = crate::alphacode_app_core::server::await_members_state::request_key(
+    let key = crate::megacode_app_core::server::await_members_state::request_key(
         requester,
         swarm_id,
         &requested_ids,
@@ -112,8 +112,8 @@ async fn await_members_ignores_persisted_final_when_requested_member_is_queued_a
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64;
-    crate::alphacode_app_core::server::await_members_state::save_state(
-        &crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersState {
+    crate::megacode_app_core::server::await_members_state::save_state(
+        &crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersState {
             key,
             session_id: requester.to_string(),
             swarm_id: swarm_id.to_string(),
@@ -127,7 +127,7 @@ async fn await_members_ignores_persisted_final_when_requested_member_is_queued_a
             notify: false,
             wake: false,
             final_response: Some(
-                crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersResult {
+                crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersResult {
                     completed: true,
                     members: vec![crate::protocol::AwaitedMemberStatus {
                         session_id: peer.to_string(),

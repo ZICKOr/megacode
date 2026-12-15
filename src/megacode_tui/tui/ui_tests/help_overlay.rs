@@ -9,7 +9,7 @@
 //! command syntax appears once.
 
 use super::*;
-use crate::alphacode_tui::tui::ui::overlays;
+use crate::megacode_tui::tui::ui::overlays;
 
 /// Render the help overlay tall enough that nothing scrolls off, and return
 /// one string per content row with the block borders stripped.
@@ -174,7 +174,7 @@ fn help_review_text(buffer: &ratatui::buffer::Buffer) -> String {
 
 /// Optional visual-QA artifacts use the exact cells exercised by assertions.
 fn save_help_review_buffer(name: &str, buffer: &ratatui::buffer::Buffer) {
-    let Some(directory) = std::env::var_os("ALPHACODE_TUI_REVIEW_DIR") else {
+    let Some(directory) = std::env::var_os("MEGACODE_TUI_REVIEW_DIR") else {
         return;
     };
     let directory = std::path::PathBuf::from(directory);

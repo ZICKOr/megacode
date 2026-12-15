@@ -8,10 +8,10 @@
 //! engine op, then lower the result back. This keeps a single source of truth and
 //! reuses the existing persistence/broadcast/scheduler machinery.
 
-use crate::alphacode_plan::dag::{
+use crate::megacode_plan::dag::{
     HandoffArtifact, Mode, NodeKind, NodeOrigin, NodeStatus, TaskGraph, TaskNode,
 };
-use crate::alphacode_plan::{NodeMeta, PlanItem, VersionedPlan};
+use crate::megacode_plan::{NodeMeta, PlanItem, VersionedPlan};
 
 /// Parse a mode string ("deep"/"light"); unknown values fall back to light.
 pub fn parse_mode(mode: &str) -> Mode {
@@ -112,7 +112,7 @@ pub fn to_task_graph(plan: &VersionedPlan) -> TaskGraph {
             expanded: meta.expanded,
             is_gate: meta.is_gate,
             planner: meta.planner.clone(),
-            priority: crate::alphacode_plan::priority_rank(&item.priority),
+            priority: crate::megacode_plan::priority_rank(&item.priority),
             output: artifact,
             origin: parse_origin(meta.origin.as_deref()),
         });
@@ -198,7 +198,7 @@ pub fn upstream_context(plan: &VersionedPlan, task_id: &str) -> Option<String> {
         let Some(dep) = plan.items.iter().find(|i| &i.id == dep_id) else {
             continue;
         };
-        if !crate::alphacode_plan::is_completed_status(&dep.status) {
+        if !crate::megacode_plan::is_completed_status(&dep.status) {
             continue;
         }
         let Some(meta) = plan.node_meta.get(dep_id) else {
@@ -301,7 +301,7 @@ pub fn growth_stats(plan: &VersionedPlan) -> GrowthStats {
 pub fn low_confidence_completed_ids(plan: &VersionedPlan) -> Vec<String> {
     plan.items
         .iter()
-        .filter(|item| crate::alphacode_plan::is_completed_status(&item.status))
+        .filter(|item| crate::megacode_plan::is_completed_status(&item.status))
         .filter(|item| {
             let Some(meta) = plan.node_meta.get(&item.id) else {
                 return false;
@@ -313,7 +313,7 @@ pub fn low_confidence_completed_ids(plan: &VersionedPlan) -> Vec<String> {
                 .as_deref()
                 .and_then(|json| serde_json::from_str::<HandoffArtifact>(json).ok())
                 .and_then(|artifact| artifact.confidence_level())
-                == Some(crate::alphacode_plan::dag::ConfidenceLevel::Low)
+                == Some(crate::megacode_plan::dag::ConfidenceLevel::Low)
         })
         .map(|item| item.id.clone())
         .collect()
@@ -322,7 +322,7 @@ pub fn low_confidence_completed_ids(plan: &VersionedPlan) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_plan::dag::{NodeSpec, complete_node, dispatch, expand_node, seed};
+    use crate::megacode_plan::dag::{NodeSpec, complete_node, dispatch, expand_node, seed};
 
     fn plan_item(id: &str, status: &str) -> PlanItem {
         PlanItem {

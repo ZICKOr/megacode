@@ -84,21 +84,21 @@ use self::swarm_persistence::{
     swarm_operation_lock,
 };
 use self::util::get_shared_mcp_pool;
-use crate::alphacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
-use crate::alphacode_app_core::agent::Agent;
-use crate::alphacode_app_core::ambient_runner::AmbientRunnerHandle;
-use crate::alphacode_app_core::bus::{Bus, BusEvent};
-use crate::alphacode_app_core::protocol::{NotificationType, ServerEvent};
-use crate::alphacode_app_core::provider::Provider;
-use crate::alphacode_app_core::runtime_memory_log::{
+use crate::megacode_agent_runtime::{InterruptSignal, SoftInterruptSource};
+use crate::megacode_app_core::agent::Agent;
+use crate::megacode_app_core::ambient_runner::AmbientRunnerHandle;
+use crate::megacode_app_core::bus::{Bus, BusEvent};
+use crate::megacode_app_core::protocol::{NotificationType, ServerEvent};
+use crate::megacode_app_core::provider::Provider;
+use crate::megacode_app_core::runtime_memory_log::{
     RuntimeMemoryLogController, RuntimeMemoryLogSampling, RuntimeMemoryLogTrigger,
     ServerRuntimeMemoryBackground, ServerRuntimeMemoryClients, ServerRuntimeMemoryEmbeddings,
     ServerRuntimeMemorySample, ServerRuntimeMemoryServer, ServerRuntimeMemorySessions,
     ServerRuntimeMemoryTopSession,
 };
-use crate::alphacode_app_core::tool::selfdev::ReloadContext;
-use crate::alphacode_app_core::transport::Listener;
-use crate::alphacode_swarm_core::{
+use crate::megacode_app_core::tool::selfdev::ReloadContext;
+use crate::megacode_app_core::transport::Listener;
+use crate::megacode_swarm_core::{
     append_swarm_completion_report_instructions, format_structured_completion_report,
     summarize_plan_items, truncate_detail,
 };
@@ -191,8 +191,8 @@ async fn flush_sessions_for_shutdown(
     ));
 }
 
-const SERVER_NAME_ENV: &str = "ALPHACODE_SERVER_NAME";
-const SERVER_DISPLAY_NAME_ENV: &str = "ALPHACODE_SERVER_DISPLAY_NAME";
+const SERVER_NAME_ENV: &str = "MEGACODE_SERVER_NAME";
+const SERVER_DISPLAY_NAME_ENV: &str = "MEGACODE_SERVER_DISPLAY_NAME";
 const MAX_CONFIGURED_SERVER_NAME_LEN: usize = 64;
 const SWARM_TERMINAL_MEMBER_GC_BATCH_SIZE: usize = 64;
 
@@ -651,7 +651,7 @@ use self::state::{
     remove_session_interrupt_queue, rename_background_tool_signal, rename_session_interrupt_queue,
     session_event_fanout_sender, unregister_session_event_sender,
 };
-pub use crate::alphacode_app_core::plan::{SwarmTaskProgress, VersionedPlan};
+pub use crate::megacode_app_core::plan::{SwarmTaskProgress, VersionedPlan};
 
 pub use self::await_members_state::pending_await_members_for_session;
 use self::reload_state::reconcile_reload_marker_for_pid;
@@ -768,7 +768,7 @@ impl Server {
     }
 
     pub fn new_with_name(provider: Arc<dyn Provider>, server_name: Option<String>) -> Self {
-        use crate::alphacode_app_core::id::{new_id, new_memorable_server_id, server_icon};
+        use crate::megacode_app_core::id::{new_id, new_memorable_server_id, server_icon};
 
         // Register the live provider so background helpers (the memory sidecar)
         // can make cheap model calls on whatever provider the user is running.
@@ -791,10 +791,10 @@ impl Server {
             id,
             name,
             icon,
-            git_hash: crate::alphacode_build_meta::git_hash().to_string(),
-            version: crate::alphacode_build_meta::version().to_string(),
+            git_hash: crate::megacode_build_meta::git_hash().to_string(),
+            version: crate::megacode_build_meta::version().to_string(),
         };
-        crate::alphacode_base::process_title::set_server_title(&identity.name);
+        crate::megacode_base::process_title::set_server_title(&identity.name);
 
         // Initialize the background runner even when ambient mode is disabled so
         // session-targeted scheduled tasks still have a live delivery loop.
@@ -1424,7 +1424,7 @@ impl Server {
         let stale_swarm_coordinators = Arc::clone(&self.swarm_state.coordinators);
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(
-                crate::alphacode_app_core::server::swarm::swarm_task_sweep_interval(),
+                crate::megacode_app_core::server::swarm::swarm_task_sweep_interval(),
             );
             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
@@ -1917,7 +1917,7 @@ impl Server {
         let registry_identity = self.identity.display_name();
         tokio::spawn(async move {
             let hash_path = format!("{}.hash", registry_info.socket.display());
-            let _ = std::fs::write(&hash_path, crate::alphacode_build_meta::git_hash());
+            let _ = std::fs::write(&hash_path, crate::megacode_build_meta::git_hash());
 
             let mut registry = crate::registry::ServerRegistry::load()
                 .await
@@ -1957,7 +1957,7 @@ impl Server {
         if !inhibitor.is_available() {
             // Disabled via the legacy env escape hatch, or unsupported platform.
             crate::logging::info(
-                "power_inhibit: unavailable (unsupported platform or ALPHACODE_DISABLE_POWER_INHIBIT set); not monitoring",
+                "power_inhibit: unavailable (unsupported platform or MEGACODE_DISABLE_POWER_INHIBIT set); not monitoring",
             );
             return;
         }
@@ -2322,7 +2322,7 @@ impl Server {
 
     /// Start the server (both main and debug sockets)
     pub async fn run(&self) -> Result<()> {
-        // Ensure socket directory exists (for named sockets like /run/user/1000/alphacode/)
+        // Ensure socket directory exists (for named sockets like /run/user/1000/megacode/)
         if let Some(parent) = self.socket_path.parent() {
             std::fs::create_dir_all(parent)?;
         }

@@ -10,7 +10,7 @@ pub(super) fn run_telemetry_command(subcmd: &super::super::args::TelemetryComman
 }
 
 pub(super) fn run_telemetry_status(json: bool) -> Result<()> {
-    use crate::alphacode_telemetry_core::{
+    use crate::megacode_telemetry_core::{
         content_sharing_enabled, is_enabled as telemetry_is_enabled, opt_out_forced_by_env,
     };
     if json {
@@ -44,14 +44,14 @@ pub(super) fn run_telemetry_status(json: bool) -> Result<()> {
         if opt_out_forced_by_env() {
             // Review-28: name the variables `opt_out_forced_by_env`
             // actually checks; the old label cited a variable nothing reads.
-            println!("  forced off via env : ALPHACODE_NO_TELEMETRY / DO_NOT_TRACK");
+            println!("  forced off via env : MEGACODE_NO_TELEMETRY / DO_NOT_TRACK");
         }
     }
     Ok(())
 }
 
 pub(super) fn run_telemetry_set(enabled: bool) -> Result<()> {
-    let _ = crate::alphacode_telemetry_core::set_usage_telemetry_enabled(enabled);
+    let _ = crate::megacode_telemetry_core::set_usage_telemetry_enabled(enabled);
     if enabled {
         println!("Usage telemetry enabled.");
     } else {

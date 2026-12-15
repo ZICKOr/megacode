@@ -16,11 +16,11 @@ impl App {
 
         let skills = self.current_skills_snapshot();
         let (skill_prompt, evidence) =
-            crate::alphacode_app_core::agent::prompting::routed_skill_context(
+            crate::megacode_app_core::agent::prompting::routed_skill_context(
                 &skills,
                 &self.session,
                 self.active_skill.as_deref(),
-                crate::alphacode_app_core::agent::prompting::observed_node_stack(
+                crate::megacode_app_core::agent::prompting::observed_node_stack(
                     &self.session.messages,
                 ),
             );

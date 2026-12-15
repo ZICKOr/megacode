@@ -1,12 +1,12 @@
-//! Debug socket tool - send commands to the alphacode debug socket
+//! Debug socket tool - send commands to the megacode debug socket
 //!
 //! This tool provides direct access to the debug socket API, allowing the agent
 //! to control visual debugging, spawn test instances, and inspect agent state.
 
-use crate::alphacode_app_core::protocol::{Request, ServerEvent};
-use crate::alphacode_app_core::server;
-use crate::alphacode_app_core::tool::{Tool, ToolContext, ToolOutput};
-use crate::alphacode_app_core::transport::Stream;
+use crate::megacode_app_core::protocol::{Request, ServerEvent};
+use crate::megacode_app_core::server;
+use crate::megacode_app_core::tool::{Tool, ToolContext, ToolOutput};
+use crate::megacode_app_core::transport::Stream;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;

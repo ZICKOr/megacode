@@ -5,7 +5,7 @@ impl SkillRegistry {
     /// Import a user-selected file of any name into the normal skill layout.
     /// Resources keep their relative paths; installation never executes them.
     pub fn install_file(source: &Path) -> Result<Skill> {
-        let root = crate::storage::alphacode_dir()?.join("skills");
+        let root = crate::storage::megacode_dir()?.join("skills");
         Self::install_file_into(source, &root, false)
     }
 
@@ -84,7 +84,7 @@ impl SkillRegistry {
         if trimmed.is_empty() {
             bail!("Provide a skill path, GitHub URL, or owner/repo");
         }
-        let root = crate::storage::alphacode_dir()?.join("skills");
+        let root = crate::storage::megacode_dir()?.join("skills");
         let local = Path::new(trimmed);
         if local.exists() {
             if local.is_file() {
@@ -175,11 +175,11 @@ impl SkillRegistry {
         Ok(installed)
     }
 
-    /// Remove an installed skill directory from `~/.alphacode/skills/<name>`.
+    /// Remove an installed skill directory from `~/.megacode/skills/<name>`.
     pub fn remove_installed(name: &str) -> Result<PathBuf> {
         let trimmed = name.trim();
         validate_install_name(trimmed)?;
-        let root = crate::storage::alphacode_dir()?.join("skills");
+        let root = crate::storage::megacode_dir()?.join("skills");
         let slug = trimmed.split_whitespace().collect::<Vec<_>>().join("-");
         let target = root.join(&slug);
         let meta = std::fs::symlink_metadata(&target).with_context(|| {
@@ -346,10 +346,9 @@ mod tests {
         let mut registry = SkillRegistry::default();
         registry.load_from_dir(&root).unwrap();
         assert!(registry.get("custom-hunt").is_some());
-        assert_eq!(
+        assert!(
             SkillRegistry::install_file_into(&source.join("my hunting notes.txt"), &root, false)
-                .is_err(),
-            true
+                .is_err()
         );
     }
 

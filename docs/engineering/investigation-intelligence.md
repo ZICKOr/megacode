@@ -2,7 +2,7 @@
 
 ## Audit and preservation
 
-The root Cargo package exposes modules through src/lib.rs; alphagrep is a workspace member. Provider implementations, transport, agent turn execution, tool registration, native recon bridges, bundled skills, TUI input/rendering, and storage remain in place. This audit traces the security execution and persistence paths; it is not a claim that every source line has been reviewed.
+The root Cargo package exposes modules through src/lib.rs; megagrep is a workspace member. Provider implementations, transport, agent turn execution, tool registration, native recon bridges, bundled skills, TUI input/rendering, and storage remain in place. This audit traces the security execution and persistence paths; it is not a claim that every source line has been reviewed.
 
 | Existing component | Decision | Reason |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ The hunt stop decision now returns `coverage_incomplete` for unresolved investig
 
 ## Verification record (2026-11-13)
 
-Builds use the VS 2022 MSVC environment and `CARGO_TARGET_DIR=C:\Users\or0to\AppData\Local\Temp\alphacode-target` outside OneDrive.
+Builds use the VS 2022 MSVC environment and `CARGO_TARGET_DIR=C:\Users\or0to\AppData\Local\Temp\megacode-target` outside OneDrive.
 
 - `cargo fmt --all -- --check`: passed.
 - `cargo check --workspace`: passed.

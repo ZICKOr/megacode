@@ -1,7 +1,7 @@
 use super::{App, DisplayMessage, ProcessingStatus, RunResult};
-use crate::alphacode_tui::replay::{PaneReplayInput, ReplayEvent, TimelineEvent};
-use crate::alphacode_tui::tui::backend::{RemoteEventState, ReplayRemoteState};
-use crate::alphacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
+use crate::megacode_tui::replay::{PaneReplayInput, ReplayEvent, TimelineEvent};
+use crate::megacode_tui::tui::backend::{RemoteEventState, ReplayRemoteState};
+use crate::megacode_tui::tui::terminal_events::TerminalEventStream as EventStream;
 use anyhow::Result;
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -35,7 +35,7 @@ pub(super) async fn run_replay(
             redraw_interval = interval(redraw_period);
         }
 
-        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))?;
+        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))?;
 
         if app.should_quit {
             break;
@@ -124,13 +124,13 @@ pub(super) async fn run_swarm_replay(
     loop {
         terminal.draw(|frame| {
             draw_swarm_replay_frame(frame, &mut panes, sim_time_ms);
-            crate::alphacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
+            crate::megacode_tui_style::adapt_buffer_for_theme(frame.buffer_mut());
             // Mirror `ui::draw`: the palette pass was missing, so a user's
             // `[display.colors]` overrides never reached the replay even
             // though they applied everywhere else. Must follow the theme flip
             // and is a no-op when no override is configured.
-            crate::alphacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
-            crate::alphacode_tui::tui::ui::adapt_buffer_for_emoji_preference(frame.buffer_mut());
+            crate::megacode_tui_style::palette::adapt_buffer_for_palette(frame.buffer_mut());
+            crate::megacode_tui::tui::ui::adapt_buffer_for_emoji_preference(frame.buffer_mut());
         })?;
 
         if should_quit {
@@ -324,7 +324,7 @@ impl SwarmReplayPane {
     fn render_buffer(&self, width: u16, height: u16) -> Result<Buffer> {
         let backend = TestBackend::new(width.max(1), height.max(1));
         let mut terminal = Terminal::new(backend)?;
-        terminal.draw(|frame| crate::alphacode_tui::tui::render_frame(frame, &self.app))?;
+        terminal.draw(|frame| crate::megacode_tui::tui::render_frame(frame, &self.app))?;
         Ok(terminal.backend().buffer().clone())
     }
 }
@@ -342,7 +342,7 @@ fn schedule_replay_events(timeline: &[TimelineEvent]) -> Vec<(f64, ReplayEvent)>
 
 fn draw_swarm_replay_frame(frame: &mut Frame<'_>, panes: &mut [SwarmReplayPane], sim_time_ms: f64) {
     let area = frame.area().intersection(*frame.buffer_mut().area());
-    crate::alphacode_tui::tui::color_support::clear_buf(area, frame.buffer_mut());
+    crate::megacode_tui::tui::color_support::clear_buf(area, frame.buffer_mut());
     if panes.is_empty() || area.width == 0 || area.height == 0 {
         return;
     }
@@ -488,7 +488,7 @@ pub(super) fn update_replay_elapsed_override(app: &mut App, sim_time_ms: f64) {
 #[cfg(test)]
 mod tests {
     use super::schedule_replay_events;
-    use crate::alphacode_tui::replay::{ReplayEvent, TimelineEvent, TimelineEventKind};
+    use crate::megacode_tui::replay::{ReplayEvent, TimelineEvent, TimelineEventKind};
 
     #[test]
     fn schedule_replay_events_accumulates_relative_delays() {

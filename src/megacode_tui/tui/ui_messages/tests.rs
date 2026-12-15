@@ -25,8 +25,8 @@ fn leading_spaces(text: &str) -> usize {
 /// binary free to observe the mutated `TERM` mid-run - which is exactly how
 /// `render_system_message_uses_scheduled_task_card` came to assert the kitty
 /// title in a full parallel suite while passing in isolation.
-fn system_glyph_env_lock() -> crate::alphacode_base::storage::TestEnvGuard {
-    crate::alphacode_base::storage::lock_test_env()
+fn system_glyph_env_lock() -> crate::megacode_base::storage::TestEnvGuard {
+    crate::megacode_base::storage::lock_test_env()
 }
 
 fn gmail_draft_message(content: &str, input: serde_json::Value) -> DisplayMessage {

@@ -1,21 +1,21 @@
 use crate::provider_catalog;
 
-pub const ALPHACODE_API_KEY_ENV: &str = "ALPHACODE_API_KEY";
-pub const ALPHACODE_API_BASE_ENV: &str = "ALPHACODE_API_BASE";
-pub const ALPHACODE_ACCOUNT_ID_ENV: &str = "ALPHACODE_ACCOUNT_ID";
-pub const ALPHACODE_ACCOUNT_EMAIL_ENV: &str = "ALPHACODE_ACCOUNT_EMAIL";
-pub const ALPHACODE_TIER_ENV: &str = "ALPHACODE_TIER";
-pub const ALPHACODE_ENV_FILE: &str = "alphacode-subscription.env";
-pub const ALPHACODE_CACHE_NAMESPACE: &str = "alphacode-subscription";
-pub const ALPHACODE_SUBSCRIPTION_ACTIVE_ENV: &str = "ALPHACODE_SUBSCRIPTION_ACTIVE";
-pub const DEFAULT_ALPHACODE_API_BASE: &str = "https://api.alphacode.sh/v1";
-pub const ALPHACODE_PRICING_URL: &str = "https://alphacode.sh/pricing";
-pub const ALPHACODE_ACCOUNT_URL: &str = "https://alphacode.sh/account";
-pub const ALPHACODE_PROVIDER_DISPLAY_NAME: &str = "MegaCode Subscription";
-pub const ALPHACODE_ROUTE_API_METHOD: &str = "alphacode-subscription";
+pub const MEGACODE_API_KEY_ENV: &str = "MEGACODE_API_KEY";
+pub const MEGACODE_API_BASE_ENV: &str = "MEGACODE_API_BASE";
+pub const MEGACODE_ACCOUNT_ID_ENV: &str = "MEGACODE_ACCOUNT_ID";
+pub const MEGACODE_ACCOUNT_EMAIL_ENV: &str = "MEGACODE_ACCOUNT_EMAIL";
+pub const MEGACODE_TIER_ENV: &str = "MEGACODE_TIER";
+pub const MEGACODE_ENV_FILE: &str = "megacode-subscription.env";
+pub const MEGACODE_CACHE_NAMESPACE: &str = "megacode-subscription";
+pub const MEGACODE_SUBSCRIPTION_ACTIVE_ENV: &str = "MEGACODE_SUBSCRIPTION_ACTIVE";
+pub const DEFAULT_MEGACODE_API_BASE: &str = "https://api.megacode.sh/v1";
+pub const MEGACODE_PRICING_URL: &str = "https://megacode.sh/pricing";
+pub const MEGACODE_ACCOUNT_URL: &str = "https://megacode.sh/account";
+pub const MEGACODE_PROVIDER_DISPLAY_NAME: &str = "MegaCode Subscription";
+pub const MEGACODE_ROUTE_API_METHOD: &str = "megacode-subscription";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum AlphacodeTier {
+pub enum MegacodeTier {
     Plus,
     Pro,
     Max,
@@ -23,13 +23,13 @@ pub enum AlphacodeTier {
     Flagship,
 }
 
-impl AlphacodeTier {
-    pub const ALL: &'static [AlphacodeTier] = &[
-        AlphacodeTier::Plus,
-        AlphacodeTier::Pro,
-        AlphacodeTier::Max,
-        AlphacodeTier::Ultra,
-        AlphacodeTier::Flagship,
+impl MegacodeTier {
+    pub const ALL: &'static [MegacodeTier] = &[
+        MegacodeTier::Plus,
+        MegacodeTier::Pro,
+        MegacodeTier::Max,
+        MegacodeTier::Ultra,
+        MegacodeTier::Flagship,
     ];
 
     pub fn retail_price_usd(self) -> u32 {
@@ -86,14 +86,14 @@ impl AlphacodeTier {
     }
 
     /// Whether an account on this tier may use a model gated at `required`.
-    pub fn allows(self, required: AlphacodeTier) -> bool {
+    pub fn allows(self, required: MegacodeTier) -> bool {
         self >= required
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpstreamRoutingPolicy {
-    /// Routing is decided server-side by the alphacode router (model -> provider +
+    /// Routing is decided server-side by the megacode router (model -> provider +
     /// org key). The client does not pick upstreams; this is the only policy for
     /// the managed subscription.
     ServerManaged,
@@ -107,7 +107,7 @@ pub struct CuratedModel {
     pub default_enabled: bool,
     pub routing_policy: UpstreamRoutingPolicy,
     /// Minimum subscription tier that may use this model.
-    pub min_tier: AlphacodeTier,
+    pub min_tier: MegacodeTier,
     pub note: &'static str,
 }
 
@@ -118,7 +118,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["claude-opus-4-8", "opus-4-8", "opus 4.8", "claude opus 4.8"],
         default_enabled: true,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Frontier model; routed server-side to Anthropic by the MegaCode router.",
     },
     CuratedModel {
@@ -132,7 +132,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         ],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Frontier model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -141,7 +141,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["gpt-5.5", "gpt-5-5", "gpt 5.5"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Frontier model; routed server-side to OpenAI by the MegaCode router.",
     },
     CuratedModel {
@@ -150,7 +150,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["claude-fable-5", "fable-5", "fable 5", "claude fable 5"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Ultra,
+        min_tier: MegacodeTier::Ultra,
         note: "Ultra-tier model; routed server-side to Anthropic by the MegaCode router.",
     },
     CuratedModel {
@@ -159,7 +159,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["gpt-5.6-sol", "gpt 5.6 sol", "sol"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Frontier model; routed server-side to OpenAI by the MegaCode router.",
     },
     CuratedModel {
@@ -168,7 +168,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["qwen3-coder-next", "qwen 3 coder next", "qwen3 coder next"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Open-weight coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -181,7 +181,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         ],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Open-weight coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -190,7 +190,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["deepseek-v3.2", "deepseek v3.2", "deepseek 3.2"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Open-weight reasoning and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -199,7 +199,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["nova-2-lite", "nova 2 lite", "amazon nova 2 lite"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Recent efficient multimodal model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -208,7 +208,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["minimax-m2.5", "minimax m2.5", "minimax m2 5"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Recent reasoning and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -217,7 +217,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["mistral-large-3", "mistral large 3"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -226,7 +226,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["kimi-k2.5", "kimi k2.5", "kimi k2 5"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Recent reasoning and agentic model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -235,7 +235,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["kimi-k2-thinking", "kimi k2 thinking"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Reasoning-focused model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -248,7 +248,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         ],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -257,7 +257,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["gpt-oss-120b", "gpt oss 120b", "openai gpt oss 120b"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Large open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -266,7 +266,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["gpt-oss-20b", "gpt oss 20b", "openai gpt oss 20b"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Efficient open-weight reasoning model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -275,7 +275,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["qwen3-next-80b", "qwen3 next 80b", "qwen 3 next 80b a3b"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Open-weight general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -284,7 +284,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["glm-5", "glm 5", "zai glm 5"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Recent general and coding model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
     CuratedModel {
@@ -293,7 +293,7 @@ pub const CURATED_MODELS: &[CuratedModel] = &[
         aliases: &["glm-4.7-flash", "glm 4.7 flash", "zai glm 4.7 flash"],
         default_enabled: false,
         routing_policy: UpstreamRoutingPolicy::ServerManaged,
-        min_tier: AlphacodeTier::Plus,
+        min_tier: MegacodeTier::Plus,
         note: "Efficient recent general model; routed server-side to Amazon Bedrock by the MegaCode router.",
     },
 ];
@@ -313,7 +313,7 @@ pub fn default_model() -> &'static CuratedModel {
 /// routing suffix, the `[1m]` long-context suffix, and lowercases.
 fn normalize_model_key(model: &str) -> String {
     let base = model.trim().split('@').next().unwrap_or("").trim();
-    crate::alphacode_provider_core::model_id::canonical(base)
+    crate::megacode_provider_core::model_id::canonical(base)
 }
 
 pub fn find_curated_model(model: &str) -> Option<&'static CuratedModel> {
@@ -338,25 +338,25 @@ pub fn is_curated_model(model: &str) -> bool {
 /// The effective subscription tier for gating decisions.
 ///
 /// `/v1/me` is the source of truth; the last-known tier is persisted to
-/// `alphacode-subscription.env` (`ALPHACODE_TIER`). Unknown/absent tier behaves like
+/// `megacode-subscription.env` (`MEGACODE_TIER`). Unknown/absent tier behaves like
 /// Plus for backward compatibility.
-pub fn effective_tier() -> AlphacodeTier {
-    cached_tier().unwrap_or(AlphacodeTier::Plus)
+pub fn effective_tier() -> MegacodeTier {
+    cached_tier().unwrap_or(MegacodeTier::Plus)
 }
 
 /// The last tier reported by the backend, if any was persisted.
-pub fn cached_tier() -> Option<AlphacodeTier> {
-    provider_catalog::load_env_value_from_env_or_config(ALPHACODE_TIER_ENV, ALPHACODE_ENV_FILE)
+pub fn cached_tier() -> Option<MegacodeTier> {
+    provider_catalog::load_env_value_from_env_or_config(MEGACODE_TIER_ENV, MEGACODE_ENV_FILE)
         .as_deref()
-        .and_then(AlphacodeTier::parse)
+        .and_then(MegacodeTier::parse)
 }
 
 /// Persist the last-known tier reported by the backend (`None` clears it).
-pub fn store_cached_tier(tier: Option<AlphacodeTier>) -> anyhow::Result<()> {
+pub fn store_cached_tier(tier: Option<MegacodeTier>) -> anyhow::Result<()> {
     provider_catalog::save_env_value_to_env_file(
-        ALPHACODE_TIER_ENV,
-        ALPHACODE_ENV_FILE,
-        tier.map(AlphacodeTier::as_str),
+        MEGACODE_TIER_ENV,
+        MEGACODE_ENV_FILE,
+        tier.map(MegacodeTier::as_str),
     )
 }
 
@@ -371,24 +371,24 @@ pub fn is_model_allowed_for_current_tier(model: &str) -> bool {
 pub fn routing_policy_detail(model: &CuratedModel) -> String {
     match model.routing_policy {
         UpstreamRoutingPolicy::ServerManaged => {
-            "alphacode subscription routing · managed server-side".to_string()
+            "megacode subscription routing · managed server-side".to_string()
         }
     }
 }
 
 pub fn configured_api_key() -> Option<String> {
-    provider_catalog::load_env_value_from_env_or_config(ALPHACODE_API_KEY_ENV, ALPHACODE_ENV_FILE)
+    provider_catalog::load_env_value_from_env_or_config(MEGACODE_API_KEY_ENV, MEGACODE_ENV_FILE)
 }
 
 pub fn configured_api_base() -> Option<String> {
-    provider_catalog::load_env_value_from_env_or_config(ALPHACODE_API_BASE_ENV, ALPHACODE_ENV_FILE)
+    provider_catalog::load_env_value_from_env_or_config(MEGACODE_API_BASE_ENV, MEGACODE_ENV_FILE)
 }
 
 pub fn has_credentials() -> bool {
     configured_api_key().is_some()
 }
 
-/// Persist an account API key and its non-secret account metadata in alphacode's
+/// Persist an account API key and its non-secret account metadata in megacode's
 /// owner-only subscription file.
 pub fn persist_account_credentials(
     api_key: &str,
@@ -398,16 +398,16 @@ pub fn persist_account_credentials(
 ) -> anyhow::Result<()> {
     let api_key = api_key.trim();
     if api_key.is_empty() {
-        anyhow::bail!("refusing to persist an empty alphacode account API key");
+        anyhow::bail!("refusing to persist an empty megacode account API key");
     }
 
     for (key, value) in [
-        (ALPHACODE_API_KEY_ENV, Some(api_key)),
-        (ALPHACODE_ACCOUNT_ID_ENV, nonempty(account_id)),
-        (ALPHACODE_ACCOUNT_EMAIL_ENV, nonempty(email)),
-        (ALPHACODE_TIER_ENV, nonempty(tier)),
+        (MEGACODE_API_KEY_ENV, Some(api_key)),
+        (MEGACODE_ACCOUNT_ID_ENV, nonempty(account_id)),
+        (MEGACODE_ACCOUNT_EMAIL_ENV, nonempty(email)),
+        (MEGACODE_TIER_ENV, nonempty(tier)),
     ] {
-        provider_catalog::save_env_value_to_env_file(key, ALPHACODE_ENV_FILE, value)?;
+        provider_catalog::save_env_value_to_env_file(key, MEGACODE_ENV_FILE, value)?;
     }
     ensure_account_credential_permissions()
 }
@@ -417,12 +417,12 @@ pub fn persist_account_credentials(
 /// configuration, not an authorization credential.
 pub fn clear_account_credentials() -> anyhow::Result<()> {
     for key in [
-        ALPHACODE_API_KEY_ENV,
-        ALPHACODE_ACCOUNT_ID_ENV,
-        ALPHACODE_ACCOUNT_EMAIL_ENV,
-        ALPHACODE_TIER_ENV,
+        MEGACODE_API_KEY_ENV,
+        MEGACODE_ACCOUNT_ID_ENV,
+        MEGACODE_ACCOUNT_EMAIL_ENV,
+        MEGACODE_TIER_ENV,
     ] {
-        provider_catalog::save_env_value_to_env_file(key, ALPHACODE_ENV_FILE, None)?;
+        provider_catalog::save_env_value_to_env_file(key, MEGACODE_ENV_FILE, None)?;
     }
     clear_runtime_env();
     ensure_account_credential_permissions()
@@ -433,7 +433,7 @@ fn nonempty(value: Option<&str>) -> Option<&str> {
 }
 
 pub fn account_credential_path() -> anyhow::Result<std::path::PathBuf> {
-    Ok(crate::storage::app_config_dir()?.join(ALPHACODE_ENV_FILE))
+    Ok(crate::storage::app_config_dir()?.join(MEGACODE_ENV_FILE))
 }
 
 /// Re-harden and verify the subscription file after every credential mutation.
@@ -452,7 +452,7 @@ pub fn ensure_account_credential_permissions() -> anyhow::Result<()> {
         let mode = std::fs::metadata(&path)?.permissions().mode() & 0o777;
         if mode & 0o077 != 0 {
             anyhow::bail!(
-                "alphacode account credential file has unsafe permissions {:03o}; expected owner-only access",
+                "megacode account credential file has unsafe permissions {:03o}; expected owner-only access",
                 mode
             );
         }
@@ -465,7 +465,7 @@ pub fn has_router_base() -> bool {
 }
 
 pub fn is_runtime_mode_enabled() -> bool {
-    std::env::var(ALPHACODE_SUBSCRIPTION_ACTIVE_ENV)
+    std::env::var(MEGACODE_SUBSCRIPTION_ACTIVE_ENV)
         .ok()
         .map(|value| {
             matches!(
@@ -477,38 +477,38 @@ pub fn is_runtime_mode_enabled() -> bool {
 }
 
 pub fn apply_runtime_env() {
-    crate::alphacode_core::env::set_var(ALPHACODE_SUBSCRIPTION_ACTIVE_ENV, "1");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_API_BASE",
-        configured_api_base().unwrap_or_else(|| DEFAULT_ALPHACODE_API_BASE.to_string()),
+    crate::megacode_core::env::set_var(MEGACODE_SUBSCRIPTION_ACTIVE_ENV, "1");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_API_BASE",
+        configured_api_base().unwrap_or_else(|| DEFAULT_MEGACODE_API_BASE.to_string()),
     );
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_API_KEY_NAME", ALPHACODE_API_KEY_ENV);
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_ENV_FILE", ALPHACODE_ENV_FILE);
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_CACHE_NAMESPACE",
-        ALPHACODE_CACHE_NAMESPACE,
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_API_KEY_NAME", MEGACODE_API_KEY_ENV);
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_ENV_FILE", MEGACODE_ENV_FILE);
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_CACHE_NAMESPACE",
+        MEGACODE_CACHE_NAMESPACE,
     );
-    crate::alphacode_core::env::set_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0");
-    crate::alphacode_core::env::set_var(
-        "ALPHACODE_OPENROUTER_TRANSPORT_STATE",
-        "alphacode-subscription",
+    crate::megacode_core::env::set_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0");
+    crate::megacode_core::env::set_var(
+        "MEGACODE_OPENROUTER_TRANSPORT_STATE",
+        "megacode-subscription",
     );
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_PROVIDER");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_NO_FALLBACK");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_NO_FALLBACK");
 }
 
 pub fn clear_runtime_env() {
-    crate::alphacode_core::env::remove_var(ALPHACODE_SUBSCRIPTION_ACTIVE_ENV);
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_API_BASE");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_API_KEY_NAME");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ENV_FILE");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_CACHE_NAMESPACE");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_TRANSPORT_STATE");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_ALLOW_NO_AUTH");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_PROVIDER");
-    crate::alphacode_core::env::remove_var("ALPHACODE_OPENROUTER_NO_FALLBACK");
+    crate::megacode_core::env::remove_var(MEGACODE_SUBSCRIPTION_ACTIVE_ENV);
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_API_BASE");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_API_KEY_NAME");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ENV_FILE");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_CACHE_NAMESPACE");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_TRANSPORT_STATE");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_ALLOW_NO_AUTH");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_PROVIDER");
+    crate::megacode_core::env::remove_var("MEGACODE_OPENROUTER_NO_FALLBACK");
 }
 
 #[cfg(test)]
@@ -601,7 +601,7 @@ mod tests {
         assert_eq!(
             CURATED_MODELS
                 .iter()
-                .filter(|model| model.min_tier == AlphacodeTier::Plus)
+                .filter(|model| model.min_tier == MegacodeTier::Plus)
                 .map(|model| model.id)
                 .collect::<Vec<_>>(),
             EXPECTED_PLUS_MODELS
@@ -609,7 +609,7 @@ mod tests {
         assert_eq!(
             CURATED_MODELS
                 .iter()
-                .filter(|model| model.min_tier == AlphacodeTier::Ultra)
+                .filter(|model| model.min_tier == MegacodeTier::Ultra)
                 .map(|model| model.id)
                 .collect::<Vec<_>>(),
             vec!["claude-fable-5"]
@@ -617,7 +617,7 @@ mod tests {
         assert!(
             CURATED_MODELS
                 .iter()
-                .all(|model| model.min_tier != AlphacodeTier::Flagship)
+                .all(|model| model.min_tier != MegacodeTier::Flagship)
         );
         assert_eq!(CURATED_MODELS.len(), 19);
         assert!(find_curated_model("magistral-small-1.2").is_none());
@@ -630,14 +630,14 @@ mod tests {
     #[test]
     fn tier_pricing_matches_launched_plans() {
         let expected = [
-            (AlphacodeTier::Plus, "plus", "Plus", 10, 18.00),
-            (AlphacodeTier::Pro, "pro", "Pro", 20, 40.00),
-            (AlphacodeTier::Max, "max", "Max", 100, 225.00),
-            (AlphacodeTier::Ultra, "ultra", "Ultra", 200, 500.00),
-            (AlphacodeTier::Flagship, "flagship", "Solo", 1000, 3000.00),
+            (MegacodeTier::Plus, "plus", "Plus", 10, 18.00),
+            (MegacodeTier::Pro, "pro", "Pro", 20, 40.00),
+            (MegacodeTier::Max, "max", "Max", 100, 225.00),
+            (MegacodeTier::Ultra, "ultra", "Ultra", 200, 500.00),
+            (MegacodeTier::Flagship, "flagship", "Solo", 1000, 3000.00),
         ];
 
-        assert_eq!(AlphacodeTier::ALL, expected.map(|(tier, ..)| tier));
+        assert_eq!(MegacodeTier::ALL, expected.map(|(tier, ..)| tier));
         for (tier, id, display_name, retail_price, usable_budget) in expected {
             assert_eq!(tier.as_str(), id);
             assert_eq!(tier.display_name(), display_name);
@@ -648,28 +648,25 @@ mod tests {
 
     #[test]
     fn tier_parse_round_trips() {
-        for tier in AlphacodeTier::ALL {
-            assert_eq!(AlphacodeTier::parse(tier.as_str()), Some(*tier));
+        for tier in MegacodeTier::ALL {
+            assert_eq!(MegacodeTier::parse(tier.as_str()), Some(*tier));
         }
-        assert_eq!(AlphacodeTier::parse("PLUS"), Some(AlphacodeTier::Plus));
-        assert_eq!(AlphacodeTier::parse(" Pro "), Some(AlphacodeTier::Pro));
-        assert_eq!(AlphacodeTier::parse("MAX"), Some(AlphacodeTier::Max));
-        assert_eq!(AlphacodeTier::parse(" ultra "), Some(AlphacodeTier::Ultra));
+        assert_eq!(MegacodeTier::parse("PLUS"), Some(MegacodeTier::Plus));
+        assert_eq!(MegacodeTier::parse(" Pro "), Some(MegacodeTier::Pro));
+        assert_eq!(MegacodeTier::parse("MAX"), Some(MegacodeTier::Max));
+        assert_eq!(MegacodeTier::parse(" ultra "), Some(MegacodeTier::Ultra));
         assert_eq!(
-            AlphacodeTier::parse(" Flagship "),
-            Some(AlphacodeTier::Flagship)
+            MegacodeTier::parse(" Flagship "),
+            Some(MegacodeTier::Flagship)
         );
-        assert_eq!(
-            AlphacodeTier::parse(" Solo "),
-            Some(AlphacodeTier::Flagship)
-        );
-        assert_eq!(AlphacodeTier::parse("starter"), None);
+        assert_eq!(MegacodeTier::parse(" Solo "), Some(MegacodeTier::Flagship));
+        assert_eq!(MegacodeTier::parse("starter"), None);
     }
 
     #[test]
     fn tier_gating_follows_catalog_order() {
-        for (account_index, account_tier) in AlphacodeTier::ALL.iter().copied().enumerate() {
-            for (required_index, required_tier) in AlphacodeTier::ALL.iter().copied().enumerate() {
+        for (account_index, account_tier) in MegacodeTier::ALL.iter().copied().enumerate() {
+            for (required_index, required_tier) in MegacodeTier::ALL.iter().copied().enumerate() {
                 assert_eq!(
                     account_tier.allows(required_tier),
                     account_index >= required_index,
@@ -685,18 +682,18 @@ mod tests {
     fn model_entitlements_match_paid_tiers() {
         for model in CURATED_MODELS {
             match model.id {
-                "claude-fable-5" => assert_eq!(model.min_tier, AlphacodeTier::Ultra),
-                _ => assert_eq!(model.min_tier, AlphacodeTier::Plus),
+                "claude-fable-5" => assert_eq!(model.min_tier, MegacodeTier::Ultra),
+                _ => assert_eq!(model.min_tier, MegacodeTier::Plus),
             }
         }
 
-        for tier in AlphacodeTier::ALL {
+        for tier in MegacodeTier::ALL {
             for model in EXPECTED_PLUS_MODELS {
                 assert!(tier.allows(find_curated_model(model).unwrap().min_tier));
             }
             assert_eq!(
                 tier.allows(find_curated_model("claude-fable-5").unwrap().min_tier),
-                matches!(tier, AlphacodeTier::Ultra | AlphacodeTier::Flagship)
+                matches!(tier, MegacodeTier::Ultra | MegacodeTier::Flagship)
             );
         }
     }
@@ -704,26 +701,26 @@ mod tests {
     #[test]
     fn effective_tier_defaults_to_plus_when_unknown() {
         let _guard = crate::storage::lock_test_env();
-        crate::alphacode_core::env::remove_var(ALPHACODE_TIER_ENV);
+        crate::megacode_core::env::remove_var(MEGACODE_TIER_ENV);
         let temp = tempfile::tempdir().expect("temp home");
-        crate::alphacode_core::env::set_var(
-            "ALPHACODE_HOME",
+        crate::megacode_core::env::set_var(
+            "MEGACODE_HOME",
             temp.path().to_string_lossy().to_string(),
         );
 
         assert_eq!(cached_tier(), None);
-        assert_eq!(effective_tier(), AlphacodeTier::Plus);
+        assert_eq!(effective_tier(), MegacodeTier::Plus);
         for model in EXPECTED_PLUS_MODELS {
             assert!(is_model_allowed_for_current_tier(model));
         }
         assert!(!is_model_allowed_for_current_tier("claude-fable-5"));
 
-        crate::alphacode_core::env::set_var(ALPHACODE_TIER_ENV, "mystery");
+        crate::megacode_core::env::set_var(MEGACODE_TIER_ENV, "mystery");
         assert_eq!(cached_tier(), None);
-        assert_eq!(effective_tier(), AlphacodeTier::Plus);
+        assert_eq!(effective_tier(), MegacodeTier::Plus);
 
-        for tier in [AlphacodeTier::Pro, AlphacodeTier::Max] {
-            crate::alphacode_core::env::set_var(ALPHACODE_TIER_ENV, tier.as_str());
+        for tier in [MegacodeTier::Pro, MegacodeTier::Max] {
+            crate::megacode_core::env::set_var(MEGACODE_TIER_ENV, tier.as_str());
             assert_eq!(effective_tier(), tier);
             for model in EXPECTED_PLUS_MODELS {
                 assert!(is_model_allowed_for_current_tier(model));
@@ -731,21 +728,21 @@ mod tests {
             assert!(!is_model_allowed_for_current_tier("claude-fable-5"));
         }
 
-        crate::alphacode_core::env::set_var(ALPHACODE_TIER_ENV, AlphacodeTier::Ultra.as_str());
-        assert_eq!(effective_tier(), AlphacodeTier::Ultra);
+        crate::megacode_core::env::set_var(MEGACODE_TIER_ENV, MegacodeTier::Ultra.as_str());
+        assert_eq!(effective_tier(), MegacodeTier::Ultra);
         assert!(is_model_allowed_for_current_tier("claude-fable-5"));
 
-        crate::alphacode_core::env::remove_var(ALPHACODE_TIER_ENV);
-        store_cached_tier(Some(AlphacodeTier::Flagship)).expect("persist tier");
-        assert_eq!(cached_tier(), Some(AlphacodeTier::Flagship));
+        crate::megacode_core::env::remove_var(MEGACODE_TIER_ENV);
+        store_cached_tier(Some(MegacodeTier::Flagship)).expect("persist tier");
+        assert_eq!(cached_tier(), Some(MegacodeTier::Flagship));
         assert!(is_model_allowed_for_current_tier("claude-fable-5"));
         assert!(is_model_allowed_for_current_tier("gpt-5.6-sol"));
 
         store_cached_tier(None).expect("clear tier");
         assert_eq!(cached_tier(), None);
 
-        crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
-        crate::alphacode_core::env::remove_var(ALPHACODE_TIER_ENV);
+        crate::megacode_core::env::remove_var("MEGACODE_HOME");
+        crate::megacode_core::env::remove_var(MEGACODE_TIER_ENV);
     }
 
     #[test]

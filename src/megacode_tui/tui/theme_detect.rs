@@ -2,18 +2,18 @@
 //!
 //! Resolves the theme mode once per process, before the TUI enters raw mode:
 //!
-//! 1. `ALPHACODE_THEME=dark|light` env override (also accepts `auto`).
+//! 1. `MEGACODE_THEME=dark|light` env override (also accepts `auto`).
 //! 2. `display.theme` config: "dark", "light", or "auto"/empty.
 //! 3. Auto: query the terminal's background color (OSC 11 via
 //!    `terminal-colorsaurus`) and classify by perceived lightness. Terminals
 //!    known not to support OSC queries are rejected before the bounded query so
 //!    they do not add hundreds of milliseconds to startup.
-//! 4. Fallback: dark (alphacode's native palette).
+//! 4. Fallback: dark (megacode's native palette).
 //!
-//! The result is stored in `crate::alphacode_tui_style::theme_mode` where the renderer
+//! The result is stored in `crate::megacode_tui_style::theme_mode` where the renderer
 //! adapts colors for light backgrounds at frame time.
 
-use crate::alphacode_tui_style::ThemeMode;
+use crate::megacode_tui_style::ThemeMode;
 use std::sync::{Mutex, OnceLock};
 
 static DETECTED: OnceLock<ThemeMode> = OnceLock::new();
@@ -40,7 +40,7 @@ pub fn prewarm_theme_mode() {
         return;
     }
     if let Ok(handle) = std::thread::Builder::new()
-        .name("alphacode-theme-detect".to_string())
+        .name("megacode-theme-detect".to_string())
         .spawn(resolve_theme_mode)
     {
         *slot = Some(handle);
@@ -61,7 +61,7 @@ pub fn init_theme_mode() -> ThemeMode {
         Some(prewarmed) => *DETECTED.get_or_init(|| prewarmed),
         None => *DETECTED.get_or_init(resolve_theme_mode),
     };
-    crate::alphacode_tui_style::set_theme_mode(mode);
+    crate::megacode_tui_style::set_theme_mode(mode);
     init_palette();
     mode
 }
@@ -83,7 +83,7 @@ pub fn init_theme_mode_for_resume(inherited_theme: Option<&str>) -> ThemeMode {
             .or(prewarmed)
             .unwrap_or_else(resolve_theme_mode_without_terminal_query)
     });
-    crate::alphacode_tui_style::set_theme_mode(mode);
+    crate::megacode_tui_style::set_theme_mode(mode);
     init_palette();
     mode
 }
@@ -98,26 +98,26 @@ pub fn init_theme_mode_for_resume(inherited_theme: Option<&str>) -> ThemeMode {
 /// them. This is the single definition of "the configured palette": `/colors`
 /// reads it too, so what that command lists and scores is always what the TUI
 /// actually renders.
-pub fn configured_palette() -> (crate::alphacode_tui_style::Palette, Vec<String>) {
+pub fn configured_palette() -> (crate::megacode_tui_style::Palette, Vec<String>) {
     let display = &crate::config::config().display;
     let mut problems = Vec::new();
 
     let preset = display.preset.trim();
     let base = if preset.is_empty()
-        || crate::alphacode_tui_style::presets::preset_by_id(preset)
+        || crate::megacode_tui_style::presets::preset_by_id(preset)
             .is_some_and(|seed| seed.id == "royal-gold")
     {
-        royal_gold_palette(crate::alphacode_tui_style::theme_mode::is_light_theme())
+        royal_gold_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
     } else {
         // Moods (e.g. "calm") resolve like presets; `resolve_palette` handles
         // both, so a mood pointer in the config always renders.
-        match crate::alphacode_tui_style::resolve_palette(preset) {
+        match crate::megacode_tui_style::resolve_palette(preset) {
             Some(palette) => palette,
             None => {
                 problems.push(format!(
                     "display.preset: unknown theme '{preset}' (run /theme to list presets)"
                 ));
-                royal_gold_palette(crate::alphacode_tui_style::theme_mode::is_light_theme())
+                royal_gold_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
             }
         }
     };
@@ -137,8 +137,8 @@ pub fn configured_palette() -> (crate::alphacode_tui_style::Palette, Vec<String>
     (palette, problems)
 }
 
-fn royal_gold_palette(light: bool) -> crate::alphacode_tui_style::Palette {
-    use crate::alphacode_tui_style::presets::{ROYAL_GOLD, ROYAL_GOLD_LIGHT};
+fn royal_gold_palette(light: bool) -> crate::megacode_tui_style::Palette {
+    use crate::megacode_tui_style::presets::{ROYAL_GOLD, ROYAL_GOLD_LIGHT};
     if light {
         ROYAL_GOLD_LIGHT.palette()
     } else {
@@ -159,11 +159,11 @@ pub fn init_palette() {
     for problem in problems {
         crate::logging::warn(&problem);
     }
-    crate::alphacode_tui_style::set_palette(palette);
+    crate::megacode_tui_style::set_palette(palette);
 }
 
 pub fn current_theme_label() -> &'static str {
-    match crate::alphacode_tui_style::theme_mode() {
+    match crate::megacode_tui_style::theme_mode() {
         ThemeMode::Dark => "dark",
         ThemeMode::Light => "light",
     }
@@ -178,7 +178,7 @@ fn resolve_theme_mode_without_terminal_query() -> ThemeMode {
 }
 
 fn resolve_configured_theme(query_terminal: bool) -> ThemeMode {
-    let configured = std::env::var("ALPHACODE_THEME")
+    let configured = std::env::var("MEGACODE_THEME")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| crate::config::config().display.theme.clone());
@@ -276,7 +276,7 @@ fn terminal_identity() -> String {
 
 fn silent_terminal_cache_path() -> Option<std::path::PathBuf> {
     Some(
-        crate::storage::alphacode_dir()
+        crate::storage::megacode_dir()
             .ok()?
             .join("cache")
             .join("osc11-silent-terminals"),

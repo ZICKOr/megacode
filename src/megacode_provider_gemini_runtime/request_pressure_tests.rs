@@ -5,7 +5,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 async fn rate_limit_returns_to_the_agent_without_nested_retries() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/generate", listener.local_addr().unwrap());
-    let server = crate::alphacode_provider_core::request_audit::spawn(async move {
+    let server = crate::megacode_provider_core::request_audit::spawn(async move {
         let (mut socket, _) = listener.accept().await.unwrap();
         let mut bytes = [0; 4096];
         assert!(socket.read(&mut bytes).await.unwrap() > 0);
@@ -28,7 +28,7 @@ async fn rate_limit_returns_to_the_agent_without_nested_retries() {
     .expect("provider must return the first 429 instead of sleeping in an inner retry loop")
     .unwrap_err();
     assert!(error.to_string().contains("429"));
-    let hint = crate::alphacode_provider_core::retry_after::retry_after_from_error(&error).unwrap();
+    let hint = crate::megacode_provider_core::retry_after::retry_after_from_error(&error).unwrap();
     assert!(hint >= Duration::from_secs(25));
     server.await.unwrap();
 }
@@ -43,8 +43,8 @@ fn detects_google_code_assist_individual_retirement_errors() {
     let retired = code_assist_retired_error(err);
     assert!(is_gemini_code_assist_unsupported_error(&retired));
     assert_eq!(
-        crate::alphacode_provider_core::classify_failover_error_message(&retired.to_string()),
-        crate::alphacode_provider_core::FailoverDecision::RetryAndMarkUnavailable
+        crate::megacode_provider_core::classify_failover_error_message(&retired.to_string()),
+        crate::megacode_provider_core::FailoverDecision::RetryAndMarkUnavailable
     );
     assert!(
         retired

@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::alphacode_app_core::gmail::{self, GmailClient, MessageFormat};
+use crate::megacode_app_core::gmail::{self, GmailClient, MessageFormat};
 
 pub struct GmailTool {
     client: GmailClient,
@@ -108,11 +108,11 @@ impl Tool for GmailTool {
             if !self.client.supports_connect() {
                 return Ok(ToolOutput::new(
                     "The 'connect' action is only available with the Composio Gmail backend. \
-                     Set ALPHACODE_GMAIL_BACKEND=composio and COMPOSIO_API_KEY, then retry. \
-                     For the default backend, run `alphacode login google` instead.",
+                     Set MEGACODE_GMAIL_BACKEND=composio and COMPOSIO_API_KEY, then retry. \
+                     For the default backend, run `megacode login google` instead.",
                 ));
             }
-            let no_browser = crate::alphacode_base::auth::browser_suppressed(false);
+            let no_browser = crate::megacode_base::auth::browser_suppressed(false);
             match self.client.connect(!no_browser).await {
                 Ok(conn) => {
                     let who = conn
@@ -376,7 +376,7 @@ impl Tool for GmailTool {
                     return Ok(ToolOutput::new(
                         "Send is not available. Your Gmail access is configured as Read & Draft Only (API-level restriction).\n\
                          The draft has been created - open Gmail to send it manually.\n\
-                         To enable sending, rerun `alphacode login google --google-access-tier full`.",
+                         To enable sending, rerun `megacode login google --google-access-tier full`.",
                     ));
                 }
 
@@ -453,7 +453,7 @@ impl Tool for GmailTool {
                     return Ok(ToolOutput::new(
                         "Send is not available. Your Gmail access is configured as Read & Draft Only (API-level restriction).\n\
                          Open Gmail to send the draft manually.\n\
-                         To enable sending, rerun `alphacode login google --google-access-tier full`.",
+                         To enable sending, rerun `megacode login google --google-access-tier full`.",
                     ));
                 }
 
@@ -480,7 +480,7 @@ impl Tool for GmailTool {
                 if !self.client.can_delete() {
                     return Ok(ToolOutput::new(
                         "Trash is not available. Your Gmail access is configured as Read & Draft Only (API-level restriction).\n\
-                         To enable delete, rerun `alphacode login google --google-access-tier full`.",
+                         To enable delete, rerun `megacode login google --google-access-tier full`.",
                     ));
                 }
 

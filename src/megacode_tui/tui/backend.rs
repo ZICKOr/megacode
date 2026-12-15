@@ -5,11 +5,11 @@
 //!
 //! Also provides debug socket events for exposing full TUI state.
 
-use crate::alphacode_tui::message::ToolCall;
-use crate::alphacode_tui::protocol::{AuthChanged, FeatureToggle, Request, ServerEvent};
-use crate::alphacode_tui::server;
-use crate::alphacode_tui::transport::{Stream, WriteHalf};
-use crate::alphacode_tui::tui::remote_diff::RemoteDiffTracker;
+use crate::megacode_tui::message::ToolCall;
+use crate::megacode_tui::protocol::{AuthChanged, FeatureToggle, Request, ServerEvent};
+use crate::megacode_tui::server;
+use crate::megacode_tui::transport::{Stream, WriteHalf};
+use crate::megacode_tui::tui::remote_diff::RemoteDiffTracker;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -224,7 +224,7 @@ pub struct BackendInfo {
     pub skills: Vec<String>,
 }
 
-/// Remote connection to alphacode server
+/// Remote connection to megacode server
 pub struct RemoteConnection {
     reader: BufReader<crate::transport::ReadHalf>,
     writer: Arc<Mutex<WriteHalf>>,
@@ -401,7 +401,7 @@ impl RemoteConnection {
         // draw stalls during scrolling. The TUI hydrates the persisted remote
         // catalog cache for normal `/model` use; explicit refresh paths still
         // request fresh catalog data when needed.
-        if std::env::var_os("ALPHACODE_REMOTE_BOOTSTRAP_MODEL_CATALOG").is_some() {
+        if std::env::var_os("MEGACODE_REMOTE_BOOTSTRAP_MODEL_CATALOG").is_some() {
             conn.send_request(Request::GetModelCatalog {
                 id: conn.next_request_id,
             })

@@ -28,7 +28,7 @@ pub(crate) enum ProviderAuthArg {
 
 #[derive(Parser, Debug)]
 #[command(name = "megacode")]
-#[command(version = crate::alphacode_build_meta::version())]
+#[command(version = crate::megacode_build_meta::version())]
 #[command(
     about = "MegaCode — AI coding workspace with free-tier routing and built-in token saving"
 )]
@@ -36,7 +36,7 @@ pub(crate) enum ProviderAuthArg {
     after_help = "Start a session with 'megacode', manage free providers with 'megacode free status', or inspect token savings with 'megacode tokens'.\n\nAuthor:  ZieDev2026\nGitHub:  https://github.com/ZICKOr"
 )]
 pub(crate) struct Args {
-    /// Initial provider to use (alphacode, claude, openai, openai-api, openrouter, azure, opencode, opencode-go, zai, 302ai, baseten, conifer, cortecs, comtegra, deepseek, fpt, firmware, huggingface, moonshotai, nebius, scaleway, stackit, groq, mistral, perplexity, togetherai, deepinfra, xai, grok-build, nvidia-nim, lmstudio, ollama, chutes, cerebras, alibaba-coding-plan, codecraft, unikey, openai-compatible, cursor, copilot, gemini, antigravity, google, or auto-detect). Interactive sessions can switch providers with /model.
+    /// Initial provider to use (megacode, claude, openai, openai-api, openrouter, azure, opencode, opencode-go, zai, 302ai, baseten, conifer, cortecs, comtegra, deepseek, fpt, firmware, huggingface, moonshotai, nebius, scaleway, stackit, groq, mistral, perplexity, togetherai, deepinfra, xai, grok-build, nvidia-nim, lmstudio, ollama, chutes, cerebras, alibaba-coding-plan, codecraft, unikey, openai-compatible, cursor, copilot, gemini, antigravity, google, or auto-detect). Interactive sessions can switch providers with /model.
     #[arg(short, long, default_value = "auto", global = true)]
     pub(crate) provider: ProviderChoice,
 
@@ -73,7 +73,7 @@ pub(crate) struct Args {
     pub(crate) continue_latest: bool,
 
     /// Create or reuse an isolated git worktree under `.megacode/worktrees/<name>`
-    #[arg(short = 'w', long = "worktree", global = true, num_args = 0..=1, default_missing_value = "", value_name = "NAME")]
+    #[arg(long = "worktree", global = true, num_args = 0..=1, default_missing_value = "", value_name = "NAME")]
     pub(crate) worktree: Option<String>,
 
     /// Run a single non-interactive prompt and print the response cleanly to stdout
@@ -85,7 +85,7 @@ pub(crate) struct Args {
     pub(crate) output_format: Option<String>,
 
     /// Initial agent execution mode: build (full edits) or plan (read-only analysis)
-    #[arg(long = "mode", global = true, value_parser = ["build", "plan"])]
+    #[arg(long = "mode", value_parser = ["build", "plan"])]
     pub(crate) agent_mode: Option<String>,
 
     /// Internal: launched as a freshly spawned window, so skip heavy local resume bootstrap.
@@ -110,7 +110,7 @@ pub(crate) struct Args {
     #[arg(long, global = true, hide = true)]
     pub(crate) parent_pid: Option<u32>,
 
-    /// Disable auto-detection of alphacode repository and self-dev mode
+    /// Disable auto-detection of megacode repository and self-dev mode
     #[arg(long, global = true)]
     pub(crate) no_selfdev: bool,
 
@@ -210,19 +210,19 @@ pub(crate) enum Command {
         server_name: Option<String>,
     },
 
-    /// Run as an Agent Client Protocol (ACP) adapter backed by the AlphaCode daemon
+    /// Run as an Agent Client Protocol (ACP) adapter backed by the MegaCode daemon
     Acp,
 
-    /// Manage the background server daemon (e.g. `alphacode server stop`).
+    /// Manage the background server daemon (e.g. `megacode server stop`).
     Server {
         #[command(subcommand)]
         action: ServerCommand,
     },
 
-    /// Connect to a running server in a line REPL. Run `alphacode` for the full TUI.
+    /// Connect to a running server in a line REPL. Run `megacode` for the full TUI.
     Connect,
 
-    /// Find ways to support the AlphaCode project
+    /// Find ways to support the MegaCode project
     Support {
         #[command(subcommand)]
         action: SupportAction,
@@ -256,10 +256,10 @@ pub(crate) enum Command {
 
     /// Login to a provider via OAuth, API key, or local credentials
     Login {
-        /// Provider to log in to. Equivalent to --provider for this command, e.g. `alphacode login google`.
+        /// Provider to log in to. Equivalent to --provider for this command, e.g. `megacode login google`.
         // Distinct clap id: the global `--provider` flag also has id "provider";
         // sharing the id makes clap drop the flag inside `login` (so
-        // `alphacode login --provider x` errors) and propagate the global default
+        // `megacode login --provider x` errors) and propagate the global default
         // into this positional.
         #[arg(value_enum, id = "login_provider", value_name = "PROVIDER")]
         provider: Option<ProviderChoice>,
@@ -305,7 +305,7 @@ pub(crate) enum Command {
         #[arg(long)]
         api_base: Option<String>,
 
-        /// OpenAI-compatible API key. If omitted, alphacode prompts securely when needed.
+        /// OpenAI-compatible API key. If omitted, megacode prompts securely when needed.
         #[arg(long)]
         api_key: Option<String>,
 
@@ -314,7 +314,7 @@ pub(crate) enum Command {
         api_key_env: Option<String>,
     },
 
-    /// Log in to and manage your AlphaCode account
+    /// Log in to and manage your MegaCode account
     Account {
         #[command(subcommand)]
         action: AccountCommand,
@@ -323,8 +323,11 @@ pub(crate) enum Command {
     /// Run in simple REPL mode (no TUI)
     Repl,
 
-    /// Update alphacode to the latest version
+    /// Update megacode to the latest version
     Update,
+
+    /// Remove MegaCode, its builds, and user data from this machine
+    Uninstall,
 
     /// Diagnose the local setup: version, terminal capability, configuration,
     /// leftover processes, and the recon toolchain. Read-only.
@@ -360,7 +363,7 @@ pub(crate) enum Command {
         build: bool,
     },
 
-    /// Debug socket CLI - interact with running alphacode server
+    /// Debug socket CLI - interact with running megacode server
     Debug {
         /// Debug command to run (list, start, sessions, create_session, message, tool, state, history, etc.)
         #[arg(default_value = "help")]
@@ -407,7 +410,7 @@ pub(crate) enum Command {
     #[command(subcommand)]
     Schedule(ScheduleCommand),
 
-    /// Optional AlphaCode Cloud/Jade integration commands
+    /// Optional MegaCode Cloud/Jade integration commands
     #[command(subcommand)]
     Cloud(CloudCommand),
 
@@ -429,12 +432,12 @@ pub(crate) enum Command {
     /// Review and respond to pending ambient permission requests
     Permissions,
 
-    /// Inject externally transcribed text into the active AlphaCode TUI
+    /// Inject externally transcribed text into the active MegaCode TUI
     Transcript {
         /// Transcript text. If omitted, reads from stdin.
         text: Option<String>,
 
-        /// How to apply the transcript inside AlphaCode
+        /// How to apply the transcript inside MegaCode
         #[arg(long, value_enum, default_value = "send")]
         mode: TranscriptModeArg,
 
@@ -443,14 +446,14 @@ pub(crate) enum Command {
         session: Option<String>,
     },
 
-    /// Run configured dictation: send to last-focused alphacode client or type raw text
+    /// Run configured dictation: send to last-focused megacode client or type raw text
     Dictate {
-        /// Type the transcript into the focused app instead of sending to alphacode
+        /// Type the transcript into the focused app instead of sending to megacode
         #[arg(long)]
         r#type: bool,
     },
 
-    /// Set up the platform global hotkey to launch alphacode
+    /// Set up the platform global hotkey to launch megacode
     SetupHotkey {
         /// Internal: run as the macOS hotkey listener process.
         #[arg(long, hide = true)]
@@ -469,7 +472,7 @@ pub(crate) enum Command {
         uninstall: bool,
     },
 
-    /// Install a launcher so alphacode appears in your app launcher
+    /// Install a launcher so megacode appears in your app launcher
     SetupLauncher,
 
     /// Browser automation setup and status
@@ -625,7 +628,7 @@ pub(crate) enum Command {
         coverage_limit: usize,
     },
 
-    /// Save or restore the current set of open alphacode windows across a system reboot
+    /// Save or restore the current set of open megacode windows across a system reboot
     Restart {
         #[command(subcommand)]
         action: RestartCommand,
@@ -645,14 +648,14 @@ pub(crate) enum Command {
 
     /// Serve the stable harness API on a Unix socket, for SDK clients.
     ///
-    /// This is the endpoint the TypeScript SDK (`@alphacode/sdk`) connects to. It
+    /// This is the endpoint the TypeScript SDK (`@megacode/sdk`) connects to. It
     /// ships in the released binary on purpose: the API is only "generally
     /// available" if reaching it does not require a Rust toolchain and a
     /// source checkout.
     #[cfg(unix)]
     #[command(name = "api-bridge", alias = "api")]
     ApiBridge {
-        /// Path of the API socket to listen on (default: $XDG_RUNTIME_DIR/alphacode-api.sock)
+        /// Path of the API socket to listen on (default: $XDG_RUNTIME_DIR/megacode-api.sock)
         ///
         /// Named `--api-socket` rather than `--socket` because the global
         /// `--socket` already selects the *internal daemon* socket, and clap
@@ -685,7 +688,7 @@ pub(crate) enum Command {
         action: SkillCommand,
     },
 
-    /// List, add, and remove global MCP servers (~/.alphacode/mcp.json)
+    /// List, add, and remove global MCP servers (~/.megacode/mcp.json)
     Mcp {
         #[command(subcommand)]
         action: McpCommand,
@@ -708,7 +711,7 @@ pub(crate) enum SkillCommand {
         #[arg(long)]
         skill: Option<String>,
     },
-    /// Remove a user-installed skill from ~/.alphacode/skills
+    /// Remove a user-installed skill from ~/.megacode/skills
     Remove {
         /// Installed skill name
         name: String,
@@ -717,13 +720,13 @@ pub(crate) enum SkillCommand {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum McpCommand {
-    /// List configured MCP servers from ~/.alphacode/mcp.json
+    /// List configured MCP servers from ~/.megacode/mcp.json
     List {
         /// Emit JSON instead of human-readable output
         #[arg(long)]
         json: bool,
     },
-    /// Add or update an MCP server in ~/.alphacode/mcp.json
+    /// Add or update an MCP server in ~/.megacode/mcp.json
     Add {
         /// Server identifier
         name: String,
@@ -736,7 +739,7 @@ pub(crate) enum McpCommand {
         #[arg(long = "env", value_name = "KEY=VAL")]
         env: Vec<String>,
     },
-    /// Remove an MCP server from ~/.alphacode/mcp.json
+    /// Remove an MCP server from ~/.megacode/mcp.json
     Remove {
         /// Server identifier
         name: String,
@@ -771,7 +774,7 @@ pub(crate) enum AccountCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Open the public AlphaCode account management page
+    /// Open the public MegaCode account management page
     Manage,
     /// Revoke the current key when reachable, then securely clear local state
     Logout,
@@ -801,7 +804,7 @@ pub(crate) enum ServerCommand {
     /// Pin the shared server channel to an installed version.
     ///
     /// Defaults to the active `current` version. This only selects the daemon's
-    /// binary; run `alphacode server reload` separately to apply it.
+    /// binary; run `megacode server reload` separately to apply it.
     Promote {
         /// Installed version to promote (defaults to the current channel)
         version: Option<String>,
@@ -896,7 +899,7 @@ pub(crate) enum CloudSessionsCommand {
 
     /// Upload a specific local session JSON file to Jade cloud storage
     Upload {
-        /// Path to a local AlphaCode session JSON file
+        /// Path to a local MegaCode session JSON file
         session_file: String,
 
         /// Upload without Jade's redaction pass
@@ -907,10 +910,10 @@ pub(crate) enum CloudSessionsCommand {
         jade: JadeCloudOptions,
     },
 
-    /// Upload the newest local AlphaCode session to Jade cloud storage
+    /// Upload the newest local MegaCode session to Jade cloud storage
     UploadLatest {
-        /// Directory containing local AlphaCode session JSON files
-        #[arg(long, default_value = "~/.alphacode/sessions")]
+        /// Directory containing local MegaCode session JSON files
+        #[arg(long, default_value = "~/.megacode/sessions")]
         sessions_dir: String,
 
         /// Upload without Jade's redaction pass
@@ -923,7 +926,7 @@ pub(crate) enum CloudSessionsCommand {
 
     /// Sync new or changed local sessions to Jade cloud storage (idempotent; safe to schedule)
     Sync {
-        /// Directory containing local AlphaCode session JSON files (default: ~/.alphacode/sessions)
+        /// Directory containing local MegaCode session JSON files (default: ~/.megacode/sessions)
         #[arg(long)]
         sessions_dir: Option<String>,
 
@@ -1044,7 +1047,7 @@ pub(crate) struct JadeCloudOptions {
     #[arg(long)]
     pub(crate) region: Option<String>,
 
-    /// Path to the private Jade session helper. Defaults to $ALPHACODE_JADE_SESSIONS_HELPER or ~/jade/scripts/jade_sessions.py.
+    /// Path to the private Jade session helper. Defaults to $MEGACODE_JADE_SESSIONS_HELPER or ~/jade/scripts/jade_sessions.py.
     #[arg(long)]
     pub(crate) helper: Option<String>,
 }
@@ -1068,9 +1071,9 @@ impl CloudSessionViewFormat {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum RestartCommand {
-    /// Save a reboot snapshot of currently active alphacode windows
+    /// Save a reboot snapshot of currently active megacode windows
     Save {
-        /// Restore this reboot snapshot automatically the next time plain `alphacode` starts
+        /// Restore this reboot snapshot automatically the next time plain `megacode` starts
         #[arg(long)]
         auto_restore: bool,
     },
@@ -1190,11 +1193,11 @@ pub(crate) enum ProviderCommand {
         #[arg(long, conflicts_with = "no_api_key")]
         api_key_env: Option<String>,
 
-        /// API key value to store in alphacode's private provider env file. Prefer --api-key-stdin for shell history safety.
+        /// API key value to store in megacode's private provider env file. Prefer --api-key-stdin for shell history safety.
         #[arg(long, conflicts_with_all = ["api_key_stdin", "no_api_key"])]
         api_key: Option<String>,
 
-        /// Read the API key from stdin and store it in alphacode's private provider env file
+        /// Read the API key from stdin and store it in megacode's private provider env file
         #[arg(long, conflicts_with = "no_api_key")]
         api_key_stdin: bool,
 
@@ -1210,7 +1213,7 @@ pub(crate) enum ProviderCommand {
         #[arg(long)]
         auth_header: Option<String>,
 
-        /// Private env file name under alphacode's app config directory for stored API keys
+        /// Private env file name under megacode's app config directory for stored API keys
         #[arg(long)]
         env_file: Option<String>,
 

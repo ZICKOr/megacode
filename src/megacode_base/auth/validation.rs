@@ -4,10 +4,10 @@ use std::path::PathBuf;
 
 const VALIDATION_STATUS_FILE: &str = "auth-validation.json";
 
-pub use crate::alphacode_auth_types::ProviderValidationRecord;
+pub use crate::megacode_auth_types::ProviderValidationRecord;
 
 pub fn status_path() -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?.join(VALIDATION_STATUS_FILE))
+    Ok(crate::storage::megacode_dir()?.join(VALIDATION_STATUS_FILE))
 }
 
 pub fn load_all() -> BTreeMap<String, ProviderValidationRecord> {
@@ -51,7 +51,7 @@ pub fn format_record_label(record: &ProviderValidationRecord) -> String {
     // misled both humans and agents into believing a working credential was
     // broken (e.g. an OAuth token that has since auto-refreshed). Mark stale
     // records explicitly so every surface re-checks instead of trusting them.
-    if crate::alphacode_base::auth::doctor::validation_is_stale(record.checked_at_ms) {
+    if crate::megacode_base::auth::doctor::validation_is_stale(record.checked_at_ms) {
         return format!("{} (stale, last checked {}; re-validate)", base, age);
     }
 
@@ -104,7 +104,7 @@ mod tests {
         // current fact: it should be explicitly flagged so surfaces re-validate
         // instead of trusting an outdated pass/fail verdict.
         let stale_ms = chrono::Utc::now().timestamp_millis()
-            - crate::alphacode_base::auth::doctor::VALIDATION_STALE_AFTER_MS
+            - crate::megacode_base::auth::doctor::VALIDATION_STALE_AFTER_MS
             - 1;
         let failed = ProviderValidationRecord {
             checked_at_ms: stale_ms,

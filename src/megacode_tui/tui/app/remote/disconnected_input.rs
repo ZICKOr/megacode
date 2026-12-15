@@ -54,7 +54,7 @@ pub(super) fn handle_terminal_event_while_disconnected(
     }
 
     if needs_redraw {
-        terminal.draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, app))?;
+        terminal.draw(|frame| crate::megacode_tui::tui::ui::draw(frame, app))?;
     }
 
     Ok(app.should_quit)
@@ -161,7 +161,7 @@ pub(super) fn handle_disconnected_key_internal(
     }
 
     let macos_option_shortcut =
-        crate::alphacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
+        crate::megacode_tui::tui::keybind::shortcut_char_for_macos_option_key(code, modifiers);
     if modifiers.contains(KeyModifiers::ALT) && input::handle_alt_key(app, code) {
         return Ok(());
     }
@@ -216,7 +216,7 @@ pub(super) fn handle_disconnected_key_internal(
         return Ok(());
     }
 
-    if crate::alphacode_tui::tui::app::input::newline::enter_inserts_newline(app, code, modifiers) {
+    if crate::megacode_tui::tui::app::input::newline::enter_inserts_newline(app, code, modifiers) {
         return Ok(());
     }
 

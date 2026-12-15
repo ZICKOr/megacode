@@ -1,6 +1,6 @@
 // Integration tests for the first-run onboarding flow control logic.
 
-use crate::alphacode_tui::tui::app::onboarding_flow::{ExternalCli, OnboardingFlow, OnboardingPhase};
+use crate::megacode_tui::tui::app::onboarding_flow::{ExternalCli, OnboardingFlow, OnboardingPhase};
 
 #[derive(Clone)]
 struct QualityFirstOpenAiProvider {
@@ -30,7 +30,7 @@ impl Provider for QualityFirstOpenAiProvider {
     fn model_routes(&self) -> Vec<crate::provider::ModelRoute> {
         vec![
             crate::provider::ModelRoute {
-                model: crate::alphacode_provider_core::DEFAULT_CLAUDE_MODEL.to_string(),
+                model: crate::megacode_provider_core::DEFAULT_CLAUDE_MODEL.to_string(),
                 provider: "Anthropic".to_string(),
                 api_method: "claude-oauth".to_string(),
                 available: true,
@@ -46,7 +46,7 @@ impl Provider for QualityFirstOpenAiProvider {
                 cheapness: None,
             },
             crate::provider::ModelRoute {
-                model: crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL.to_string(),
+                model: crate::megacode_provider_core::DEFAULT_OPENAI_MODEL.to_string(),
                 provider: "OpenAI".to_string(),
                 api_method: "openai-api-key".to_string(),
                 available: true,
@@ -83,7 +83,7 @@ fn onboarding_test_app() -> App {
     app
 }
 
-/// Restores `ALPHACODE_INITIAL_PROVIDER_EXPLICIT` when the test ends.
+/// Restores `MEGACODE_INITIAL_PROVIDER_EXPLICIT` when the test ends.
 ///
 /// Constructing an `App` stamps it (provider activation sets it to `"1"`), so a
 /// test that clears it to exercise a first-run path would otherwise leak that
@@ -99,11 +99,11 @@ impl ExplicitEnvVarRestore {
 impl Drop for ExplicitEnvVarRestore {
     fn drop(&mut self) {
         match self.0.take() {
-            Some(value) => crate::alphacode_core::env::set_var(
-                "ALPHACODE_INITIAL_PROVIDER_EXPLICIT",
+            Some(value) => crate::megacode_core::env::set_var(
+                "MEGACODE_INITIAL_PROVIDER_EXPLICIT",
                 value,
             ),
-            None => crate::alphacode_core::env::remove_var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT"),
+            None => crate::megacode_core::env::remove_var("MEGACODE_INITIAL_PROVIDER_EXPLICIT"),
         }
     }
 }
@@ -123,7 +123,7 @@ impl Drop for ExplicitEnvVarRestore {
 /// surface (`Suggestions`/`StartChoice`), or an interactive picker overlay is
 /// open for them to act in.
 fn onboarding_state_is_escapable(app: &App) -> bool {
-    use crate::alphacode_tui::tui::app::onboarding_flow::OnboardingPhase;
+    use crate::megacode_tui::tui::app::onboarding_flow::OnboardingPhase;
     if app.inline_interactive_state.is_some() || app.session_picker_overlay.is_some() {
         return true;
     }
@@ -140,7 +140,7 @@ fn onboarding_state_is_escapable(app: &App) -> bool {
 /// resolves a repository deterministically regardless of where the test binary
 /// runs (the suite must not depend on the ambient cwd being inside a repo).
 fn with_git_repo_working_dir(app: &mut App) -> tempfile::TempDir {
-    let repo = create_alphacode_repo_fixture();
+    let repo = create_megacode_repo_fixture();
     app.session.working_dir = Some(repo.path().to_string_lossy().into_owned());
     repo
 }

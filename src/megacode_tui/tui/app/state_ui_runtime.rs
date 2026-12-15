@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::{TuiState, detect_kv_cache_problem, ui};
+use crate::megacode_tui::tui::{TuiState, detect_kv_cache_problem, ui};
 
 impl App {
     pub(super) fn current_skills_snapshot(&self) -> std::sync::Arc<crate::skill::SkillRegistry> {
@@ -43,7 +43,7 @@ impl App {
             self.invalidate_command_candidates_cache();
             // The header lists loaded skills; refresh it now rather than
             // waiting out the header cache TTL.
-            crate::alphacode_tui::tui::ui::prepare::invalidate_header_prep_cache();
+            crate::megacode_tui::tui::ui::prepare::invalidate_header_prep_cache();
         }
     }
 
@@ -107,7 +107,7 @@ impl App {
             .filter(|message| message.role == "tool")
             .filter(|message| !message.tool_calls.is_empty() || message.tool_data.is_some())
             .filter(|message| {
-                crate::alphacode_tui::tui::ui::tools_ui::tool_output_looks_failed(&message.content)
+                crate::megacode_tui::tui::ui::tools_ui::tool_output_looks_failed(&message.content)
             })
             .count()
     }
@@ -174,7 +174,7 @@ impl App {
             // split-accounting providers bare input is only the uncached
             // remainder, and this figure feeds the cache countdown/cold
             // indicators as "what gets resent".
-            let input = crate::alphacode_tui::tui::info_widget::effective_prompt_tokens(
+            let input = crate::megacode_tui::tui::info_widget::effective_prompt_tokens(
                 self.streaming.streaming_input_tokens,
                 self.streaming.streaming_cache_read_tokens.unwrap_or(0),
                 self.streaming.streaming_cache_creation_tokens.unwrap_or(0),
@@ -305,9 +305,7 @@ impl App {
             return Some(last_activity.elapsed());
         }
         if !self.display_messages.is_empty() && !self.is_processing {
-            return Some(
-                crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1),
-            );
+            return Some(crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER + Duration::from_secs(1));
         }
         Some(self.app_started.elapsed())
     }

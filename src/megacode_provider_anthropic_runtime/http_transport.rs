@@ -26,19 +26,19 @@ pub(super) async fn run_stream_with_retries(
     // model only falls back to genuinely new candidates.
     let mut tried_models: Vec<String> = vec![original_model.clone()];
 
-    let max_attempts = crate::alphacode_provider_core::retry::stream_max_attempts();
+    let max_attempts = crate::megacode_provider_core::retry::stream_max_attempts();
     for attempt in 0..max_attempts {
         if attempt > 0 {
             // Backoff: prefer the server's Retry-After hint, otherwise fall back
             // to the unified retry policy (5s base for rate limits, 1s base for
             // 5xx/transport, doubled per attempt with +/-20% jitter, capped at 180s).
             let hint = next_retry_delay.take();
-            let reason = crate::alphacode_provider_core::retry::RetryReason::TransportFault;
+            let reason = crate::megacode_provider_core::retry::RetryReason::TransportFault;
             let delay =
-                crate::alphacode_provider_core::retry::backoff_for(reason, attempt - 1, hint);
+                crate::megacode_provider_core::retry::backoff_for(reason, attempt - 1, hint);
             if let Err(e) = tx
                 .send(Ok(StreamEvent::ConnectionPhase {
-                    phase: crate::alphacode_message_types::ConnectionPhase::Retrying {
+                    phase: crate::megacode_message_types::ConnectionPhase::Retrying {
                         attempt: attempt + 1,
                         max: max_attempts,
                     },
@@ -48,7 +48,7 @@ pub(super) async fn run_stream_with_retries(
                 tracing::debug!("Failed to send retry phase event: {}", e);
             }
             tokio::time::sleep(delay).await;
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Retrying Anthropic API request (attempt {}/{})",
                 attempt + 1,
                 max_attempts
@@ -57,7 +57,7 @@ pub(super) async fn run_stream_with_retries(
 
         // Keep streamed output available for turn-level continuation.
         let (attempt_tx, attempt_guard) =
-            crate::alphacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
+            crate::megacode_provider_core::attempt_tracker::track_attempt_output(tx.clone());
 
         // Retries use a fresh unpooled client: the fault that broke attempt N
         // (e.g. TLS BadRecordMac from a corrupting middlebox) may also have
@@ -67,7 +67,7 @@ pub(super) async fn run_stream_with_retries(
         let attempt_client = if attempt == 0 {
             client.clone()
         } else {
-            crate::alphacode_provider_core::fresh_transport_client()
+            crate::megacode_provider_core::fresh_transport_client()
         };
 
         match stream_response(
@@ -101,17 +101,17 @@ pub(super) async fn run_stream_with_retries(
                 // OAuth auth failures: force refresh and retry once immediately.
                 if is_oauth && is_oauth_auth_error(&error_str) && !attempted_forced_refresh {
                     attempted_forced_refresh = true;
-                    crate::alphacode_base::logging::info(
+                    crate::megacode_base::logging::info(
                         "Anthropic OAuth authentication failed, forcing token refresh...",
                     );
                     let _ = tx
                         .send(Ok(StreamEvent::ConnectionPhase {
-                            phase: crate::alphacode_message_types::ConnectionPhase::Authenticating,
+                            phase: crate::megacode_message_types::ConnectionPhase::Authenticating,
                         }))
                         .await;
                     match force_refresh_oauth_token(Arc::clone(&credentials)).await {
                         Ok(refreshed_token) => {
-                            crate::alphacode_base::logging::info(
+                            crate::megacode_base::logging::info(
                                 "Forced OAuth token refresh succeeded, retrying request.",
                             );
                             token = refreshed_token;
@@ -121,7 +121,7 @@ pub(super) async fn run_stream_with_retries(
                         Err(refresh_err) => {
                             let _ = tx
                                 .send(Err(anyhow::anyhow!(
-                                    "{}\n\nAutomatic Claude OAuth refresh failed: {}\nRun `alphacode login --provider claude` (preferred) or `claude`, then retry.",
+                                    "{}\n\nAutomatic Claude OAuth refresh failed: {}\nRun `megacode login --provider claude` (preferred) or `claude`, then retry.",
                                     e,
                                     refresh_err
                                 )))
@@ -144,7 +144,7 @@ pub(super) async fn run_stream_with_retries(
                     && !saw_output
                     && let Some(fallback) = anthropic_fallback_model(&tried_models, &error_str)
                 {
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "Anthropic model '{}' is not available ({}); retrying with fallback '{}'",
                         model_name, e, fallback
                     ));
@@ -181,7 +181,7 @@ pub(super) async fn run_stream_with_retries(
                     && !saw_output
                     && is_reasoning_unsupported_error(&error_str)
                 {
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "Anthropic model '{}' rejected the reasoning request ({}); retrying without thinking/effort",
                         model_name, e
                     ));
@@ -197,14 +197,14 @@ pub(super) async fn run_stream_with_retries(
                 // Check if this is a transient/retryable error
                 if is_retryable_error(&error_str)
                     && attempt + 1 < max_attempts
-                    && !crate::alphacode_provider_core::retry_after::requires_manual_retry(&e)
+                    && !crate::megacode_provider_core::retry_after::requires_manual_retry(&e)
                 {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Transient error, will retry: {}",
                         e
                     ));
                     next_retry_delay =
-                        crate::alphacode_provider_core::retry_after::retry_after_from_error(&e);
+                        crate::megacode_provider_core::retry_after::retry_after_from_error(&e);
                     last_error = Some(e);
                     continue;
                 }
@@ -213,13 +213,13 @@ pub(super) async fn run_stream_with_retries(
                 if is_oauth && is_oauth_auth_error(&error_str) {
                     let _ = tx
                         .send(Err(anyhow::anyhow!(
-                            "{}\n\nClaude OAuth authentication failed. Run `alphacode login --provider claude` (preferred) or `claude`, then retry.",
+                            "{}\n\nClaude OAuth authentication failed. Run `megacode login --provider claude` (preferred) or `claude`, then retry.",
                             e
                         )))
                         .await;
                 } else {
                     let e = if attempt + 1 == max_attempts {
-                        crate::alphacode_provider_core::retry::stream_retry_limit_reached(
+                        crate::megacode_provider_core::retry::stream_retry_limit_reached(
                             e,
                             max_attempts,
                         )
@@ -239,7 +239,7 @@ pub(super) async fn run_stream_with_retries(
     if let Some(e) = last_error {
         let _ = tx
             .send(Err(
-                crate::alphacode_provider_core::retry::stream_retry_limit_reached(e, max_attempts),
+                crate::megacode_provider_core::retry::stream_retry_limit_reached(e, max_attempts),
             ))
             .await;
     }
@@ -299,14 +299,14 @@ pub(super) async fn stream_response(
     model_name: &str,
     oauth_session_id: &str,
 ) -> Result<()> {
-    use crate::alphacode_message_types::ConnectionPhase;
+    use crate::megacode_message_types::ConnectionPhase;
     let requested_model_base = strip_1m_suffix(&request.model).to_ascii_lowercase();
-    if std::env::var("ALPHACODE_ANTHROPIC_DEBUG")
+    if std::env::var("MEGACODE_ANTHROPIC_DEBUG")
         .map(|v| v == "1")
         .unwrap_or(false)
         && let Ok(json) = serde_json::to_string_pretty(&request)
     {
-        crate::alphacode_base::logging::info(&format!("Anthropic request payload:\n{}", json));
+        crate::megacode_base::logging::info(&format!("Anthropic request payload:\n{}", json));
     }
 
     let _ = tx
@@ -316,7 +316,7 @@ pub(super) async fn stream_response(
         .await;
 
     let connect_start = std::time::Instant::now();
-    let stream_idle_timeout = crate::alphacode_base::provider::stream_idle_timeout();
+    let stream_idle_timeout = crate::megacode_base::provider::stream_idle_timeout();
     // Build request with appropriate auth headers
     let url = build_api_url(is_oauth);
 
@@ -380,12 +380,12 @@ pub(super) async fn stream_response(
     }
 
     let response =
-        crate::alphacode_provider_core::transport::send_stream_request(req.json(&request))
+        crate::megacode_provider_core::transport::send_stream_request(req.json(&request))
             .await
             .context("Failed to send request to Anthropic API")?;
 
     let connect_ms = connect_start.elapsed().as_millis();
-    crate::alphacode_base::logging::info(&format!(
+    crate::megacode_base::logging::info(&format!(
         "HTTP connection established in {}ms (status={})",
         connect_ms,
         response.status()
@@ -394,8 +394,8 @@ pub(super) async fn stream_response(
     if !response.status().is_success() {
         let status = response.status();
         let retry_after =
-            crate::alphacode_provider_core::retry_after::retry_after(response.headers());
-        let error_text = crate::alphacode_base::util::http_error_body(response, "HTTP error").await;
+            crate::megacode_provider_core::retry_after::retry_after(response.headers());
+        let error_text = crate::megacode_base::util::http_error_body(response, "HTTP error").await;
         let classification = if status.as_u16() == 429 {
             "rate limit reported to turn recovery"
         } else if status.is_server_error() {
@@ -403,12 +403,12 @@ pub(super) async fn stream_response(
         } else {
             "non-retryable client error"
         };
-        crate::alphacode_base::logging::warn(&format!(
+        crate::megacode_base::logging::warn(&format!(
             "Anthropic API returned {} [{}]: {}",
             status, classification, error_text
         ));
         return Err(
-            crate::alphacode_provider_core::retry_after::error_with_retry_after(
+            crate::megacode_provider_core::retry_after::error_with_retry_after(
                 format!("Anthropic API error (status: {}): {}", status, error_text),
                 retry_after,
             ),
@@ -430,16 +430,16 @@ pub(super) async fn stream_response(
     };
 
     // Idle timeout between streamed chunks. Configurable via
-    // `[provider] stream_idle_timeout_secs` / `ALPHACODE_STREAM_IDLE_TIMEOUT_SECS`
+    // `[provider] stream_idle_timeout_secs` / `MEGACODE_STREAM_IDLE_TIMEOUT_SECS`
     // so slow reasoning models don't trip a premature timeout (issue #434).
     'stream: loop {
         let chunk = match tokio::time::timeout(stream_idle_timeout, stream.next()).await {
             Ok(Some(chunk_result)) => chunk_result.context("Error reading stream chunk")?,
             Ok(None) => {
-                anyhow::bail!(crate::alphacode_provider_core::turn_stream::INCOMPLETE_STREAM)
+                anyhow::bail!(crate::megacode_provider_core::turn_stream::INCOMPLETE_STREAM)
             }
             Err(_) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Anthropic SSE stream timed out (no data for {}s)",
                     stream_idle_timeout.as_secs()
                 ));
@@ -453,7 +453,7 @@ pub(super) async fn stream_response(
         // Cap the reassembly buffer (audit W-01): a delimiter-free trickle
         // would otherwise grow `buffer` without bound, since
         // `parse_sse_event` only drains complete events.
-        crate::alphacode_provider_core::append_sse_chunk(&mut buffer, &chunk_str)
+        crate::megacode_provider_core::append_sse_chunk(&mut buffer, &chunk_str)
             .context("Anthropic SSE stream buffer limit exceeded")?;
 
         // Process complete SSE events
@@ -482,7 +482,7 @@ pub(super) async fn stream_response(
         if sse_state.cache_read_input_tokens.is_some()
             || sse_state.cache_creation_input_tokens.is_some()
         {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Prompt cache: read={:?} created={:?}",
                 sse_state.cache_read_input_tokens, sse_state.cache_creation_input_tokens
             ));

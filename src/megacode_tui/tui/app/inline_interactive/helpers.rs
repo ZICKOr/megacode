@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::{AgentModelTarget, PickerEntry, PickerOption};
+use crate::megacode_tui::tui::{AgentModelTarget, PickerEntry, PickerOption};
 
 pub(super) fn slash_command_preview_filter(input: &str, commands: &[&str]) -> Option<String> {
     let trimmed = input.trim_start();
@@ -23,7 +23,7 @@ pub(super) fn slash_command_preview_filter(input: &str, commands: &[&str]) -> Op
 
 pub(super) fn catchup_candidates(
     current_session_id: &str,
-) -> Vec<crate::alphacode_tui::tui::session_picker::SessionInfo> {
+) -> Vec<crate::megacode_tui::tui::session_picker::SessionInfo> {
     session_picker::load_sessions()
         .unwrap_or_default()
         .into_iter()
@@ -245,7 +245,7 @@ pub(super) fn agent_model_default_summary(target: AgentModelTarget, app: &App) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui::tui::{PickerAction, PickerEntry, PickerOption};
+    use crate::megacode_tui::tui::{PickerAction, PickerEntry, PickerOption};
 
     fn entry(model: &str, route: PickerOption) -> PickerEntry {
         PickerEntry {

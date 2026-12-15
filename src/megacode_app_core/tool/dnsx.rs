@@ -158,7 +158,7 @@ impl Tool for DnsxTool {
         if !stderr.trim().is_empty() {
             result.push_str(&format!(
                 "\n[dnsx diagnostics: {}]",
-                crate::alphacode_core::util::truncate_str(stderr.trim(), 500)
+                crate::megacode_core::util::truncate_str(stderr.trim(), 500)
             ));
         }
 

@@ -1,4 +1,4 @@
-pub use crate::alphacode_side_panel_types::{
+pub use crate::megacode_side_panel_types::{
     PersistedSidePanelPage, PersistedSidePanelState, SidePanelPage, SidePanelPageFormat,
     SidePanelPageSource, SidePanelSnapshot, snapshot_is_empty,
 };
@@ -312,7 +312,7 @@ fn save_state(session_id: &str, state: &PersistedSidePanelState) -> Result<()> {
 }
 
 fn session_dir(session_id: &str) -> Result<PathBuf> {
-    let base = crate::storage::alphacode_dir()?.join("side_panel");
+    let base = crate::storage::megacode_dir()?.join("side_panel");
     Ok(base.join(session_id))
 }
 

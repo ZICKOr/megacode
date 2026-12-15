@@ -8,7 +8,7 @@
 //! | `> 20`             | `2000px`           |
 //! | `<= 20`            | `8000px`           |
 //!
-//! alphacode previously only enforced a 20 MB byte cap when reading images and
+//! megacode previously only enforced a 20 MB byte cap when reading images and
 //! never clamped pixel dimensions, so a session that accumulated more than ~20
 //! large screenshots would fail on resume with:
 //!
@@ -34,7 +34,7 @@
 //! image as JPEG and progressively downscale it until its base64 payload fits
 //! within budget.
 
-use crate::alphacode_message_types::{ContentBlock, Message};
+use crate::megacode_message_types::{ContentBlock, Message};
 use base64::Engine as _;
 
 /// Max edge (px) allowed when a request carries more than this many images.
@@ -351,7 +351,7 @@ fn probe_dimensions(data: &[u8]) -> Option<(u32, u32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_message_types::Role;
+    use crate::megacode_message_types::Role;
     use image::{ImageFormat, RgbImage};
 
     fn encode_png(w: u32, h: u32) -> String {

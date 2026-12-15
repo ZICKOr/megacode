@@ -12,7 +12,7 @@ const { copySessionMarkdown } = await import(
 );
 
 test('copy succeeds only after the complete exported transcript reaches the clipboard', async () => {
-  const transcript = '## You\n\nراجع هذا الملف\n\n## AlphaCode\n\n```rs\nfn main() {}\n```';
+  const transcript = '## You\n\nراجع هذا الملف\n\n## MegaCode\n\n```rs\nfn main() {}\n```';
   let copied;
   assert.equal(await copySessionMarkdown(async () => transcript, async text => {
     copied = text;

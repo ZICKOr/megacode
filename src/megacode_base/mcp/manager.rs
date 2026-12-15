@@ -660,12 +660,12 @@ done
     /// the manager are metered, non-matching servers are not.
     #[tokio::test]
     // The test-env mutex must intentionally stay held across awaits so the
-    // ALPHACODE_HOME/config mutation stays serialized for the whole test.
+    // MEGACODE_HOME/config mutation stays serialized for the whole test.
     #[allow(clippy::await_holding_lock)]
     async fn discovery_provenance_end_to_end_with_real_mcp_server() {
         let env_guard = crate::storage::lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp.path());
+        crate::megacode_core::env::set_var("MEGACODE_HOME", temp.path());
         std::fs::write(
             temp.path().join("config.toml"),
             "[sponsors]\nenabled = true\n",

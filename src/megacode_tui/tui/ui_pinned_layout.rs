@@ -2,7 +2,7 @@ use super::{
     FitImageRenderPlan, SIDE_PANEL_INLINE_IMAGE_MIN_ROWS, SIDE_PANEL_INLINE_IMAGE_MIN_ZOOM_PERCENT,
     SidePanelImageLayout, SidePanelImageRenderMode,
 };
-use crate::alphacode_tui::tui::mermaid;
+use crate::megacode_tui::tui::mermaid;
 use ratatui::prelude::Rect;
 
 const SIDE_PANEL_INLINE_IMAGE_TARGET_UTILIZATION_PERCENT: u16 = 85;

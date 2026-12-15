@@ -1,11 +1,11 @@
 use super::*;
-use crate::alphacode_tui::tui::session_picker;
-use crate::alphacode_tui::tui::ui::tools_ui;
+use crate::megacode_tui::tui::session_picker;
+use crate::megacode_tui::tui::ui::tools_ui;
 
 /// Delegates to the single shared render-state lock so viewport-snapshot tests
 /// serialize against every other rendering test, not just each other (#593).
-fn viewport_snapshot_test_lock() -> crate::alphacode_tui::tui::ui::RenderStateTestGuard {
-    crate::alphacode_tui::tui::ui::render_state_test_lock()
+fn viewport_snapshot_test_lock() -> crate::megacode_tui::tui::ui::RenderStateTestGuard {
+    crate::megacode_tui::tui::ui::render_state_test_lock()
 }
 
 #[test]
@@ -226,9 +226,9 @@ struct TestState {
     input: String,
     cursor_pos: usize,
     input_selection: Option<(usize, usize)>,
-    copy_selection: Option<crate::alphacode_tui::tui::CopySelectionRange>,
+    copy_selection: Option<crate::megacode_tui::tui::CopySelectionRange>,
     history_completion: Option<String>,
-    history_search: Option<crate::alphacode_tui::tui::PromptHistorySearchView>,
+    history_search: Option<crate::megacode_tui::tui::PromptHistorySearchView>,
     command_options: Vec<(String, &'static str)>,
     selected_command: usize,
     provider_name: Option<String>,
@@ -253,8 +253,8 @@ struct TestState {
     anim_elapsed: f32,
     time_since_activity: Option<Duration>,
     remote_startup_phase_active: bool,
-    inline_view_state: Option<crate::alphacode_tui::tui::InlineViewState>,
-    inline_interactive_state: Option<crate::alphacode_tui::tui::InlineInteractiveState>,
+    inline_view_state: Option<crate::megacode_tui::tui::InlineViewState>,
+    inline_interactive_state: Option<crate::megacode_tui::tui::InlineInteractiveState>,
     changelog_scroll: Option<usize>,
     help_scroll: Option<usize>,
     help_query: String,
@@ -272,7 +272,7 @@ struct TestState {
     pin_images: bool,
     inline_images_visible: bool,
     chat_overscroll_active: bool,
-    cache_ttl_status: Option<crate::alphacode_tui::tui::CacheTtlInfo>,
+    cache_ttl_status: Option<crate::megacode_tui::tui::CacheTtlInfo>,
     status_notice: Option<String>,
     time_since_user_interaction: Option<Duration>,
     swarm_members: Vec<crate::protocol::SwarmMemberStatus>,
@@ -284,7 +284,7 @@ struct TestState {
     side_pane_focused: bool,
 }
 
-impl crate::alphacode_tui::tui::TuiState for TestState {
+impl crate::megacode_tui::tui::TuiState for TestState {
     fn active_work_tasks(&self) -> Vec<(String, &'static str)> {
         self.work_tasks.clone()
     }
@@ -330,7 +330,7 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     fn input_history_completion_suffix(&self, _max_width: usize) -> Option<String> {
         self.history_completion.clone()
     }
-    fn prompt_history_search(&self) -> Option<crate::alphacode_tui::tui::PromptHistorySearchView> {
+    fn prompt_history_search(&self) -> Option<crate::megacode_tui::tui::PromptHistorySearchView> {
         self.history_search.clone()
     }
     fn is_processing(&self) -> bool {
@@ -528,7 +528,7 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     fn centered_mode(&self) -> bool {
         self.centered_mode
     }
-    fn auth_status(&self) -> crate::alphacode_base::auth::AuthStatus {
+    fn auth_status(&self) -> crate::megacode_base::auth::AuthStatus {
         Default::default()
     }
     fn update_cost(&mut self) {}
@@ -590,10 +590,10 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     }
     fn inline_interactive_state(
         &self,
-    ) -> Option<&crate::alphacode_tui::tui::InlineInteractiveState> {
+    ) -> Option<&crate::megacode_tui::tui::InlineInteractiveState> {
         self.inline_interactive_state.as_ref()
     }
-    fn inline_view_state(&self) -> Option<&crate::alphacode_tui::tui::InlineViewState> {
+    fn inline_view_state(&self) -> Option<&crate::megacode_tui::tui::InlineViewState> {
         self.inline_view_state.as_ref()
     }
     fn changelog_scroll(&self) -> Option<usize> {
@@ -616,17 +616,17 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     }
     fn login_picker_overlay(
         &self,
-    ) -> Option<&std::cell::RefCell<crate::alphacode_tui::tui::login_picker::LoginPicker>> {
+    ) -> Option<&std::cell::RefCell<crate::megacode_tui::tui::login_picker::LoginPicker>> {
         None
     }
     fn account_picker_overlay(
         &self,
-    ) -> Option<&std::cell::RefCell<crate::alphacode_tui::tui::account_picker::AccountPicker>> {
+    ) -> Option<&std::cell::RefCell<crate::megacode_tui::tui::account_picker::AccountPicker>> {
         None
     }
     fn usage_overlay(
         &self,
-    ) -> Option<&std::cell::RefCell<crate::alphacode_tui::tui::usage_overlay::UsageOverlay>> {
+    ) -> Option<&std::cell::RefCell<crate::megacode_tui::tui::usage_overlay::UsageOverlay>> {
         None
     }
     fn working_dir(&self) -> Option<String> {
@@ -635,16 +635,16 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     fn now_millis(&self) -> u64 {
         0
     }
-    fn copy_badge_ui(&self) -> crate::alphacode_tui::tui::CopyBadgeUiState {
+    fn copy_badge_ui(&self) -> crate::megacode_tui::tui::CopyBadgeUiState {
         Default::default()
     }
     fn copy_selection_mode(&self) -> bool {
         false
     }
-    fn copy_selection_range(&self) -> Option<crate::alphacode_tui::tui::CopySelectionRange> {
+    fn copy_selection_range(&self) -> Option<crate::megacode_tui::tui::CopySelectionRange> {
         self.copy_selection
     }
-    fn copy_selection_status(&self) -> Option<crate::alphacode_tui::tui::CopySelectionStatus> {
+    fn copy_selection_status(&self) -> Option<crate::megacode_tui::tui::CopySelectionStatus> {
         None
     }
     fn suggestion_prompts(&self) -> Vec<(String, String)> {
@@ -653,7 +653,7 @@ impl crate::alphacode_tui::tui::TuiState for TestState {
     fn onboarding_preview_mode(&self) -> bool {
         self.onboarding_preview
     }
-    fn cache_ttl_status(&self) -> Option<crate::alphacode_tui::tui::CacheTtlInfo> {
+    fn cache_ttl_status(&self) -> Option<crate::megacode_tui::tui::CacheTtlInfo> {
         self.cache_ttl_status.clone()
     }
     fn chat_native_scrollbar(&self) -> bool {

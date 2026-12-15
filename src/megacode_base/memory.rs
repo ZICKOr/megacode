@@ -338,7 +338,7 @@ impl MemoryManager {
         }
 
         let _guard = memory_mutation_guard()?;
-        let test_dir = storage::alphacode_dir()?.join("memory").join("test");
+        let test_dir = storage::megacode_dir()?.join("memory").join("test");
         match std::fs::symlink_metadata(&test_dir) {
             Ok(metadata) => {
                 anyhow::ensure!(
@@ -361,7 +361,7 @@ impl MemoryManager {
     fn project_memory_path(&self) -> Result<Option<PathBuf>> {
         // In test mode, use test directory
         if self.test_mode {
-            let test_dir = storage::alphacode_dir()?.join("memory").join("test");
+            let test_dir = storage::megacode_dir()?.join("memory").join("test");
             std::fs::create_dir_all(&test_dir)?;
             return Ok(Some(test_dir.join("test_project.json")));
         }
@@ -379,13 +379,13 @@ impl MemoryManager {
             format!("{:016x}", hasher.finish())
         };
 
-        let memory_dir = storage::alphacode_dir()?.join("memory").join("projects");
+        let memory_dir = storage::megacode_dir()?.join("memory").join("projects");
         Ok(Some(memory_dir.join(format!("{}.json", project_hash))))
     }
 
     fn legacy_notes_path(&self) -> Result<Option<PathBuf>> {
         if self.test_mode {
-            let test_dir = storage::alphacode_dir()?.join("notes").join("test");
+            let test_dir = storage::megacode_dir()?.join("notes").join("test");
             std::fs::create_dir_all(&test_dir)?;
             return Ok(Some(test_dir.join("test_notes.json")));
         }
@@ -404,7 +404,7 @@ impl MemoryManager {
         };
 
         Ok(Some(
-            storage::alphacode_dir()?
+            storage::megacode_dir()?
                 .join("notes")
                 .join(format!("{}.json", project_hash)),
         ))
@@ -465,11 +465,11 @@ impl MemoryManager {
 
     fn global_memory_path(&self) -> Result<PathBuf> {
         if self.test_mode {
-            let test_dir = storage::alphacode_dir()?.join("memory").join("test");
+            let test_dir = storage::megacode_dir()?.join("memory").join("test");
             std::fs::create_dir_all(&test_dir)?;
             Ok(test_dir.join("test_global.json"))
         } else {
-            Ok(storage::alphacode_dir()?.join("memory").join("global.json"))
+            Ok(storage::megacode_dir()?.join("memory").join("global.json"))
         }
     }
 
@@ -648,7 +648,7 @@ impl MemoryManager {
         }
 
         #[cfg(test)]
-        if std::env::var_os("ALPHACODE_TEST_ALLOW_MEMORY_EMBEDDINGS").is_none() {
+        if std::env::var_os("MEGACODE_TEST_ALLOW_MEMORY_EMBEDDINGS").is_none() {
             return false;
         }
 

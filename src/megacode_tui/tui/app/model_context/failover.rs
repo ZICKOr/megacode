@@ -34,7 +34,7 @@ impl App {
             .cross_provider_failover
             .as_str();
         format!(
-            "Cross-provider failover is \"{mode}\". Set [provider].cross_provider_failover = \"{mode}\" in ~/.alphacode/config.toml, or export ALPHACODE_CROSS_PROVIDER_FAILOVER={mode}. Pick \"manual\" to be asked before your prompt is resent elsewhere."
+            "Cross-provider failover is \"{mode}\". Set [provider].cross_provider_failover = \"{mode}\" in ~/.megacode/config.toml, or export MEGACODE_CROSS_PROVIDER_FAILOVER={mode}. Pick \"manual\" to be asked before your prompt is resent elsewhere."
         )
     }
 }
@@ -70,7 +70,7 @@ impl App {
             );
         self.session.model = Some(active_model.clone());
         self.session.reasoning_effort = self.provider.reasoning_effort();
-        crate::alphacode_app_core::session_effort::record_session_effort(
+        crate::megacode_app_core::session_effort::record_session_effort(
             &self.session.id,
             self.session.reasoning_effort.as_deref(),
         );
@@ -167,7 +167,7 @@ impl App {
     ) {
         let input_summary = Self::format_failover_input_summary(&prompt);
         let manual_message = format!(
-            "⚠ {} became unavailable - alphacode did not resend your prompt to {} automatically.\n\nReason: {}\n\nRetrying elsewhere would send {}.\n\nTo switch manually now, use /model and pick a model from {}, then resend. {}",
+            "⚠ {} became unavailable - megacode did not resend your prompt to {} automatically.\n\nReason: {}\n\nRetrying elsewhere would send {}.\n\nTo switch manually now, use /model and pick a model from {}, then resend. {}",
             prompt.from_label,
             prompt.to_label,
             prompt.reason,
@@ -193,7 +193,7 @@ impl App {
                     deadline: Instant::now() + Duration::from_secs(3),
                 });
                 self.push_display_message(DisplayMessage::system(format!(
-                    "⚠ {} became unavailable - alphacode will switch to {} in 3 seconds unless you cancel.\n\nReason: {}\n\nRetrying would send {}. Press Esc to cancel.\n\n{}",
+                    "⚠ {} became unavailable - megacode will switch to {} in 3 seconds unless you cancel.\n\nReason: {}\n\nRetrying would send {}. Press Esc to cancel.\n\n{}",
                     prompt.from_label,
                     prompt.to_label,
                     prompt.reason,
@@ -251,16 +251,16 @@ impl App {
         let provider_name = self.provider.name().to_ascii_lowercase();
         let credential = self.provider.active_resolved_credential();
         match (provider_name.as_str(), credential) {
-            ("claude", Some(crate::alphacode_provider_core::ResolvedCredential::Oauth)) => {
+            ("claude", Some(crate::megacode_provider_core::ResolvedCredential::Oauth)) => {
                 Some("claude-oauth".to_string())
             }
-            ("claude", Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey)) => {
+            ("claude", Some(crate::megacode_provider_core::ResolvedCredential::ApiKey)) => {
                 Some("claude-api".to_string())
             }
-            ("openai", Some(crate::alphacode_provider_core::ResolvedCredential::Oauth)) => {
+            ("openai", Some(crate::megacode_provider_core::ResolvedCredential::Oauth)) => {
                 Some("openai-oauth".to_string())
             }
-            ("openai", Some(crate::alphacode_provider_core::ResolvedCredential::ApiKey)) => {
+            ("openai", Some(crate::megacode_provider_core::ResolvedCredential::ApiKey)) => {
                 Some("openai-api".to_string())
             }
             _ => None,
@@ -298,7 +298,7 @@ impl App {
     /// meaningless `(auto)` provider tag is dropped.
     pub(super) fn describe_route(route: &crate::provider::ModelRoute) -> String {
         let method = crate::provider::ModelRouteApiMethod::parse(&route.api_method).display_label();
-        let model = crate::alphacode_provider_metadata::internal_model_display_name(&route.model)
+        let model = crate::megacode_provider_metadata::internal_model_display_name(&route.model)
             .unwrap_or(&route.model);
         let provider = route.provider.trim();
         if provider.is_empty() || provider.eq_ignore_ascii_case("auto") {
@@ -405,7 +405,7 @@ impl App {
         // The raw error was already shown by the caller just above this offer,
         // so only name the failed route here instead of echoing the error text
         // a second time.
-        let key_label = crate::alphacode_tui::tui::keybind::fallback_switch_key_label();
+        let key_label = crate::megacode_tui::tui::keybind::fallback_switch_key_label();
         self.push_display_message(DisplayMessage::system(format!(
             "↪ {} failed. Fallback available: press {} to switch to {} and resend.",
             from_label, key_label, target_label,
@@ -413,7 +413,7 @@ impl App {
         self.set_status_notice(format!(
             "Press {} to switch to {}",
             key_label,
-            crate::alphacode_provider_metadata::internal_model_display_name(&route.model)
+            crate::megacode_provider_metadata::internal_model_display_name(&route.model)
                 .unwrap_or(&route.model)
         ));
         self.pending_fallback_offer = Some(super::super::PendingFallbackOffer {
@@ -437,8 +437,8 @@ impl App {
     /// Whether `model` already is the guardrail reroute target
     /// (`claude-opus-4-8`), tolerating case, `[1m]` suffixes, and dated ids.
     pub(super) fn is_guardrail_reroute_model(model: &str) -> bool {
-        let canonical = crate::alphacode_provider_core::model_id::canonical(model);
-        crate::alphacode_provider_core::model_id::strip_date_suffix(&canonical)
+        let canonical = crate::megacode_provider_core::model_id::canonical(model);
+        crate::megacode_provider_core::model_id::strip_date_suffix(&canonical)
             == GUARDRAIL_REROUTE_MODEL
     }
 }
@@ -517,21 +517,21 @@ impl App {
         let from_label = if current_api_method.is_empty() {
             format!(
                 "{} ({})",
-                crate::alphacode_provider_metadata::internal_model_display_name(&current_model)
+                crate::megacode_provider_metadata::internal_model_display_name(&current_model)
                     .unwrap_or(&current_model),
                 current_provider
             )
         } else {
             format!(
                 "{} ({} via {})",
-                crate::alphacode_provider_metadata::internal_model_display_name(&current_model)
+                crate::megacode_provider_metadata::internal_model_display_name(&current_model)
                     .unwrap_or(&current_model),
                 current_provider,
                 from_method.display_label()
             )
         };
 
-        let key_label = crate::alphacode_tui::tui::keybind::fallback_switch_key_label();
+        let key_label = crate::megacode_tui::tui::keybind::fallback_switch_key_label();
         self.push_display_message(DisplayMessage::system(format!(
             "↪ Reroute available: press {} to switch to {} and resend this request.\n\nGuardrail refusals are model-side; a stronger model often handles the same request.",
             key_label, target_label,
@@ -539,7 +539,7 @@ impl App {
         self.set_status_notice(format!(
             "Press {} to reroute to {}",
             key_label,
-            crate::alphacode_provider_metadata::internal_model_display_name(&route.model)
+            crate::megacode_provider_metadata::internal_model_display_name(&route.model)
                 .unwrap_or(&route.model)
         ));
         self.pending_fallback_offer = Some(super::super::PendingFallbackOffer {
@@ -609,7 +609,7 @@ impl App {
                 )));
                 self.set_status_notice(format!(
                     "Switched → {} (retrying)",
-                    crate::alphacode_provider_metadata::internal_model_display_name(&active_model)
+                    crate::megacode_provider_metadata::internal_model_display_name(&active_model)
                         .unwrap_or(&active_model)
                 ));
                 self.pending_turn = true;

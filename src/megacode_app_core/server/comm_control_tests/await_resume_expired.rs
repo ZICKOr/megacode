@@ -4,7 +4,7 @@ async fn resume_background_awaits_finalizes_states_expired_while_down() {
     let swarm_id = "swarm-resume-expired";
     let requester = "req-resume-expired";
     let peer = "peer-1";
-    let key = crate::alphacode_app_core::server::await_members_state::request_key(
+    let key = crate::megacode_app_core::server::await_members_state::request_key(
         requester,
         swarm_id,
         &[],
@@ -16,8 +16,8 @@ async fn resume_background_awaits_finalizes_states_expired_while_down() {
         .unwrap_or_default()
         .as_millis() as u64;
     // A background await whose deadline passed "while the server was down".
-    crate::alphacode_app_core::server::await_members_state::save_state(
-        &crate::alphacode_app_core::server::await_members_state::PersistedAwaitMembersState {
+    crate::megacode_app_core::server::await_members_state::save_state(
+        &crate::megacode_app_core::server::await_members_state::PersistedAwaitMembersState {
             key: key.clone(),
             session_id: requester.to_string(),
             swarm_id: swarm_id.to_string(),
@@ -47,7 +47,7 @@ async fn resume_background_awaits_finalizes_states_expired_while_down() {
 
     let mut bus_rx = crate::bus::Bus::global().subscribe();
 
-    crate::alphacode_app_core::server::comm_await::resume_background_awaits(
+    crate::megacode_app_core::server::comm_await::resume_background_awaits(
         &swarm_members,
         &swarms_by_id,
         &swarm_event_tx,
@@ -85,7 +85,7 @@ async fn resume_background_awaits_finalizes_states_expired_while_down() {
     assert!(event.notify);
     assert!(event.wake);
 
-    let final_state = crate::alphacode_app_core::server::await_members_state::load_state(&key)
+    let final_state = crate::megacode_app_core::server::await_members_state::load_state(&key)
         .expect("state should still be persisted");
     let final_response = final_state
         .final_response

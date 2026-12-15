@@ -12,12 +12,12 @@ fn test_active_diagrams_cap_eviction_swaps_currently_shown_diagram() {
     app.diagram_mode = crate::config::DiagramDisplayMode::Pinned;
     app.diagram_pane_enabled = true;
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
     for i in 1..=128u64 {
-        crate::alphacode_tui::tui::mermaid::register_active_diagram(i, 100, 80, None);
+        crate::megacode_tui::tui::mermaid::register_active_diagram(i, 100, 80, None);
     }
-    assert_eq!(crate::alphacode_tui::tui::mermaid::active_diagram_count(), 128);
+    assert_eq!(crate::megacode_tui::tui::mermaid::active_diagram_count(), 128);
 
     // Park on the OLDEST diagram (hash 1, last position in newest-first
     // order).
@@ -26,8 +26,8 @@ fn test_active_diagrams_cap_eviction_swaps_currently_shown_diagram() {
     assert_eq!(app.last_visible_diagram_hash, Some(1));
 
     // The 129th diagram evicts hash 1 (the one being shown).
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(129, 100, 80, None);
-    let diagrams = crate::alphacode_tui::tui::mermaid::get_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(129, 100, 80, None);
+    let diagrams = crate::megacode_tui::tui::mermaid::get_active_diagrams();
     assert_eq!(diagrams.len(), 128, "cap holds at ACTIVE_DIAGRAMS_MAX");
     assert!(
         !diagrams.iter().any(|d| d.hash == 1),
@@ -44,8 +44,8 @@ fn test_active_diagrams_cap_eviction_swaps_currently_shown_diagram() {
         "claim 5 CONFIRMED: eviction silently swaps the shown diagram (1 -> 2)"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Margin-mode counterpart of path 1, the exact user-visible bug the fix
@@ -60,12 +60,12 @@ fn test_local_clear_command_empties_margin_info_widget_diagram_list() {
     app.diagram_mode = crate::config::DiagramDisplayMode::Margin;
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     remote.mark_history_loaded();
 
     let stale_hash = seed_rendered_plan_graph(&mut app, &mut remote);
     assert_eq!(
-        crate::alphacode_tui::tui::TuiState::info_widget_data(&app)
+        crate::megacode_tui::tui::TuiState::info_widget_data(&app)
             .diagrams
             .first()
             .map(|d| d.hash),
@@ -76,13 +76,13 @@ fn test_local_clear_command_empties_margin_info_widget_diagram_list() {
     assert!(commands::handle_session_command(&mut app, "/clear"));
 
     assert!(
-        crate::alphacode_tui::tui::TuiState::info_widget_data(&app).diagrams.is_empty(),
+        crate::megacode_tui::tui::TuiState::info_widget_data(&app).diagrams.is_empty(),
         "FIX: after local /clear the Margin info widget lists no diagram \
          from the discarded transcript"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 // ---------------------------------------------------------------------------
@@ -107,13 +107,13 @@ fn test_info_widget_diagram_list_populated_only_in_margin_mode() {
     let _render_lock = scroll_render_test_lock();
     let mut app = create_plan_graph_app();
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0xA1, 100, 80, None);
-    crate::alphacode_tui::tui::mermaid::register_active_diagram(0xA2, 120, 90, None);
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0xA1, 100, 80, None);
+    crate::megacode_tui::tui::mermaid::register_active_diagram(0xA2, 120, 90, None);
 
     app.diagram_mode = crate::config::DiagramDisplayMode::Margin;
-    let margin_data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let margin_data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert_eq!(
         margin_data
             .diagrams
@@ -125,14 +125,14 @@ fn test_info_widget_diagram_list_populated_only_in_margin_mode() {
     );
 
     app.diagram_mode = crate::config::DiagramDisplayMode::Pinned;
-    let pinned_data = crate::alphacode_tui::tui::TuiState::info_widget_data(&app);
+    let pinned_data = crate::megacode_tui::tui::TuiState::info_widget_data(&app);
     assert!(
         pinned_data.diagrams.is_empty(),
         "Pinned mode must NOT feed the margin info widget (dedicated pane instead)"
     );
 
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Local `/clear` -> reset_current_session (commands_review.rs) now clears
@@ -151,8 +151,8 @@ fn test_local_clear_command_clears_streaming_preview_diagram() {
         app.streaming.streaming_text.is_empty(),
         "local /clear: in-flight streaming text is dropped with the transcript"
     );
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// Local `/rewind N` and `/rewind undo` (commands.rs) rebuild the transcript;
@@ -189,8 +189,8 @@ fn test_local_rewind_and_undo_clear_streaming_preview_diagram() {
         "/rewind undo"
     ));
     assert_streaming_preview_cleared(hash, "local /rewind undo");
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }
 
 /// `commit_pending_streaming_assistant_message` early-returns when the live
@@ -213,7 +213,7 @@ fn test_commit_with_emptied_stream_buffer_clears_streaming_preview_diagram() {
     // slot is still occupied.
     app.replace_streaming_text(String::new());
     assert_eq!(
-        crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+        crate::megacode_tui::tui::mermaid::get_active_diagrams()
             .first()
             .map(|d| d.hash),
         Some(hash),
@@ -224,6 +224,6 @@ fn test_commit_with_emptied_stream_buffer_clears_streaming_preview_diagram() {
 
     assert!(!committed, "empty buffer commits nothing");
     assert_streaming_preview_cleared(hash, "commit with emptied stream buffer");
-    let _diagram_lock = crate::alphacode_tui::tui::mermaid::active_diagram_test_lock();
-    crate::alphacode_tui::tui::mermaid::clear_active_diagrams();
+    let _diagram_lock = crate::megacode_tui::tui::mermaid::active_diagram_test_lock();
+    crate::megacode_tui::tui::mermaid::clear_active_diagrams();
 }

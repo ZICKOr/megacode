@@ -65,7 +65,7 @@ fn item_hashes(items: &[Value]) -> Vec<u64> {
 /// The fold is order-sensitive, so a reordered message array is still detected.
 fn fold_item_hashes(item_hashes: &[u64]) -> u64 {
     let mut hasher = Sha256::new();
-    hasher.update(b"alphacode.provider.input.v1");
+    hasher.update(b"megacode.provider.input.v1");
     for hash in item_hashes {
         hasher.update(hash.to_be_bytes());
     }
@@ -98,32 +98,32 @@ fn common_prefix_len(current: &[u64], previous: &[u64]) -> usize {
 /// serialization time, on **every** provider request, retry included.
 ///
 /// It is therefore off by default and only enabled when the operator asks for
-/// it with `ALPHACODE_TRACE`. Call sites must consult this gate *before*
+/// it with `MEGACODE_TRACE`. Call sites must consult this gate *before*
 /// building the canonical payload, so the expensive `serde_json::to_value` /
 /// `json!` work is skipped too — gating only the final `log_...` call still
 /// pays for the payload construction.
 ///
-/// Enabled by `ALPHACODE_TRACE` (the same switch that turns on debug logging)
-/// or by the explicit `ALPHACODE_PROVIDER_FINGERPRINT=1` override, so the
+/// Enabled by `MEGACODE_TRACE` (the same switch that turns on debug logging)
+/// or by the explicit `MEGACODE_PROVIDER_FINGERPRINT=1` override, so the
 /// diagnostic can be turned on without enabling all debug logging.
 #[inline]
 pub fn fingerprint_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
         if matches!(
-            std::env::var("ALPHACODE_PROVIDER_FINGERPRINT").as_deref(),
+            std::env::var("MEGACODE_PROVIDER_FINGERPRINT").as_deref(),
             Ok("1" | "true" | "TRUE" | "yes" | "YES")
         ) {
             return true;
         }
-        crate::alphacode_logging::trace_enabled()
+        crate::megacode_logging::trace_enabled()
     })
 }
 
 /// Log a privacy-preserving fingerprint of the provider-specific prompt payload.
 ///
 /// `payload` should be the prompt/cache-relevant request shape after provider-specific
-/// normalization, not the high-level Alphacode message list. Do not include volatile transport
+/// normalization, not the high-level Megacode message list. Do not include volatile transport
 /// IDs unless they are intentionally part of the cache key. `items` should be the ordered
 /// provider-visible message/content array so prefix drift can be diagnosed by index.
 ///
@@ -170,7 +170,7 @@ pub fn log_provider_canonical_input(
     let first_item_hash = item_hashes.first().copied();
     let last_item_hash = item_hashes.last().copied();
 
-    let log_context = crate::alphacode_logging::current_context_snapshot();
+    let log_context = crate::megacode_logging::current_context_snapshot();
     let session_key = log_context.session.as_deref().unwrap_or("no-session");
     let key = format!(
         "{}\u{1f}{}\u{1f}{}\u{1f}{}",
@@ -227,7 +227,7 @@ pub fn log_provider_canonical_input(
         }
     }
 
-    crate::alphacode_logging::info(&format!(
+    crate::megacode_logging::info(&format!(
         "PROVIDER_CANONICAL_INPUT: provider={} model={} format={} request_hash={} request_json_chars={} \
          input_hash={} item_count={} previous_item_count={:?} item_hashes_hash={} first_item_hash={:?} last_item_hash={:?} \
          previous_age_secs={:?} prefix_matches={:?} common_prefix_items={:?} first_changed_item_index={:?} \
@@ -293,8 +293,8 @@ mod tests {
     fn fingerprint_is_gated_off_by_default() {
         // The gate is a process-wide OnceLock, so this asserts the *default*
         // state only when the env override is absent.
-        if std::env::var_os("ALPHACODE_PROVIDER_FINGERPRINT").is_some()
-            || crate::alphacode_logging::trace_enabled()
+        if std::env::var_os("MEGACODE_PROVIDER_FINGERPRINT").is_some()
+            || crate::megacode_logging::trace_enabled()
         {
             return;
         }

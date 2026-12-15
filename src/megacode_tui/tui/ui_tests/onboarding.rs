@@ -10,7 +10,7 @@ fn render_onboarding(state: &TestState, width: u16, height: u16) -> String {
     terminal
         .draw(|frame| {
             let area = Rect::new(0, 0, width, height);
-            crate::alphacode_tui::tui::ui::onboarding::draw_onboarding_welcome(frame, state, area);
+            crate::megacode_tui::tui::ui::onboarding::draw_onboarding_welcome(frame, state, area);
         })
         .expect("failed to draw onboarding");
 
@@ -51,7 +51,7 @@ fn onboarding_welcome_shows_telemetry_title_and_suggestions() {
         "telemetry footer should be rendered:\n{text}"
     );
     assert!(
-        text.contains("Welcome to alphacode"),
+        text.contains("Welcome to megacode"),
         "welcome title should be rendered:\n{text}"
     );
     assert!(

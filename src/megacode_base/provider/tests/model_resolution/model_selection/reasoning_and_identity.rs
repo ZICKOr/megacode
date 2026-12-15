@@ -159,7 +159,7 @@ fn test_direct_chutes_ignores_legacy_openrouter_catalog_cache() {
         let temp_home = tempfile::tempdir().expect("temp HOME");
         let home = temp_home.path().to_string_lossy().to_string();
         with_env_var("HOME", &home, || {
-            let cache_dir = temp_home.path().join(".alphacode").join("cache");
+            let cache_dir = temp_home.path().join(".megacode").join("cache");
             std::fs::create_dir_all(&cache_dir).expect("create cache dir");
             let cached_at = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -183,8 +183,8 @@ fn test_direct_chutes_ignores_legacy_openrouter_catalog_cache() {
                 // A direct profile endpoint has no static default (see
                 // CHUTES_PROFILE); activation normally names a model from the
                 // live catalog, so name one explicitly for this test.
-                crate::alphacode_core::env::set_var(
-                    "ALPHACODE_OPENROUTER_MODEL",
+                crate::megacode_core::env::set_var(
+                    "MEGACODE_OPENROUTER_MODEL",
                     "chutes-test-model",
                 );
                 let openrouter = test_openrouter_runtime()
@@ -260,7 +260,7 @@ fn test_state_space_openrouter_default_survives_switch_to_nvidia_nim() {
             &["openrouter/owl-alpha"],
         );
 
-        crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
+        crate::megacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
         crate::provider_catalog::force_apply_openai_compatible_profile_env(None);
         let openrouter = test_openrouter_runtime().expect("OpenRouter provider should initialize");
         openrouter
@@ -288,12 +288,12 @@ fn test_state_space_openrouter_default_survives_switch_to_nvidia_nim() {
             post_auth_refreshes_pending: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
 
-        crate::alphacode_core::env::set_var(nvidia.api_key_env, "test-nvidia-key");
+        crate::megacode_core::env::set_var(nvidia.api_key_env, "test-nvidia-key");
         provider
             .set_model("nvidia-nim:nvidia/llama-3.1-nemotron-ultra-253b-v1")
             .expect("NVIDIA NIM model should be selectable after OpenRouter default");
         assert!(
-            std::env::var_os("ALPHACODE_OPENROUTER_API_BASE").is_none(),
+            std::env::var_os("MEGACODE_OPENROUTER_API_BASE").is_none(),
             "profile route selection should not mutate global OpenRouter API base env"
         );
 
@@ -447,8 +447,8 @@ fn test_openrouter_and_compatible_profile_transition_invariants() {
             &["openrouter/owl-alpha"],
         );
 
-        crate::alphacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
-        crate::alphacode_core::env::set_var(nvidia.api_key_env, "test-nvidia-key");
+        crate::megacode_core::env::set_var("OPENROUTER_API_KEY", "test-openrouter-key");
+        crate::megacode_core::env::set_var(nvidia.api_key_env, "test-nvidia-key");
         crate::provider_catalog::force_apply_openai_compatible_profile_env(None);
         let openrouter = test_openrouter_runtime().expect("OpenRouter provider should initialize");
         openrouter
@@ -564,16 +564,16 @@ fn test_set_model_accepts_bare_openai_openrouter_pin_when_openrouter_available()
 fn test_active_compatible_route_treats_claude_like_bare_model_as_provider_local() {
     with_clean_provider_test_env(|| {
         with_env_var("OPENROUTER_API_KEY", "test-openrouter-key", || {
-            with_env_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
+            with_env_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
                 with_env_var(
-                    "ALPHACODE_OPENROUTER_API_BASE",
+                    "MEGACODE_OPENROUTER_API_BASE",
                     "https://compat.example.test/v1",
                     || {
                         // A custom (non-OpenRouter) endpoint must name its
                         // model at construction; the opaque-ID swap that is
                         // this test's point follows afterwards.
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_OPENROUTER_MODEL",
+                        crate::megacode_core::env::set_var(
+                            "MEGACODE_OPENROUTER_MODEL",
                             "compat-test-model",
                         );
                         let openrouter = test_openrouter_runtime()
@@ -620,16 +620,16 @@ fn test_active_compatible_route_treats_claude_like_bare_model_as_provider_local(
 fn test_active_compatible_route_preserves_custom_at_sign_model_ids() {
     with_clean_provider_test_env(|| {
         with_env_var("OPENROUTER_API_KEY", "test-openrouter-key", || {
-            with_env_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
+            with_env_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
                 with_env_var(
-                    "ALPHACODE_OPENROUTER_API_BASE",
+                    "MEGACODE_OPENROUTER_API_BASE",
                     "https://compat.example.test/v1",
                     || {
                         // A custom (non-OpenRouter) endpoint must name its
                         // model at construction; the model-ID assertions
                         // below follow afterwards.
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_OPENROUTER_MODEL",
+                        crate::megacode_core::env::set_var(
+                            "MEGACODE_OPENROUTER_MODEL",
                             "compat-test-model",
                         );
                         let openrouter = test_openrouter_runtime()
@@ -676,16 +676,16 @@ fn test_active_compatible_route_preserves_custom_at_sign_model_ids() {
 fn test_custom_compatible_model_routes_do_not_request_openrouter_rewrite() {
     with_clean_provider_test_env(|| {
         with_env_var("OPENROUTER_API_KEY", "test-openrouter-key", || {
-            with_env_var("ALPHACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
+            with_env_var("MEGACODE_OPENROUTER_PROVIDER_FEATURES", "0", || {
                 with_env_var(
-                    "ALPHACODE_OPENROUTER_API_BASE",
+                    "MEGACODE_OPENROUTER_API_BASE",
                     "https://compat.example.test/v1",
                     || {
                         // A custom (non-OpenRouter) endpoint must name its
                         // model at construction; the route assertions below
                         // follow afterwards.
-                        crate::alphacode_core::env::set_var(
-                            "ALPHACODE_OPENROUTER_MODEL",
+                        crate::megacode_core::env::set_var(
+                            "MEGACODE_OPENROUTER_MODEL",
                             "compat-test-model",
                         );
                         let openrouter = test_openrouter_runtime()
@@ -799,9 +799,9 @@ fn test_named_config_provider_models_appear_in_picker_and_are_selectable() {
     // profile, and selecting the emitted `<name>:<model>` spec must bind the
     // named profile runtime.
     with_clean_provider_test_env(|| {
-        let alphacode_home = std::env::var_os("ALPHACODE_HOME").expect("test ALPHACODE_HOME should be set");
+        let megacode_home = std::env::var_os("MEGACODE_HOME").expect("test MEGACODE_HOME should be set");
         std::fs::write(
-            std::path::PathBuf::from(alphacode_home).join("config.toml"),
+            std::path::PathBuf::from(megacode_home).join("config.toml"),
             r#"
 [provider]
 default_provider = "my-gateway"
@@ -952,8 +952,8 @@ fn test_multi_provider_fork_switch_request_preserves_route_identity_state_space(
     with_clean_provider_test_env(|| {
         let rt = enter_test_runtime();
         let _runtime_guard = rt.enter();
-        crate::alphacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
-        crate::alphacode_base::auth::codex::upsert_account_from_tokens(
+        crate::megacode_core::env::set_var("OPENAI_API_KEY", "sk-test-openai-api-key");
+        crate::megacode_base::auth::codex::upsert_account_from_tokens(
             "openai-1",
             "oauth-access-token",
             "oauth-refresh-token",
@@ -1024,8 +1024,8 @@ fn test_multi_provider_fork_switch_request_preserves_route_identity_state_space(
     with_clean_provider_test_env(|| {
         let rt = enter_test_runtime();
         let _runtime_guard = rt.enter();
-        crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-api-key");
-        crate::alphacode_base::auth::claude::upsert_account(crate::alphacode_base::auth::claude::AnthropicAccount {
+        crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "sk-ant-test-api-key");
+        crate::megacode_base::auth::claude::upsert_account(crate::megacode_base::auth::claude::AnthropicAccount {
             label: "claude-1".to_string(),
             access: "oauth-access-token".to_string(),
             refresh: "oauth-refresh-token".to_string(),
@@ -1076,7 +1076,7 @@ fn test_multi_provider_fork_switch_request_preserves_route_identity_state_space(
     with_clean_provider_test_env(|| {
         let rt = enter_test_runtime();
         let _runtime_guard = rt.enter();
-        crate::alphacode_core::env::set_var("CEREBRAS_API_KEY", "test-cerebras-key");
+        crate::megacode_core::env::set_var("CEREBRAS_API_KEY", "test-cerebras-key");
         let provider = MultiProvider {
             claude: RwLock::new(None),
             anthropic: RwLock::new(None),
@@ -1201,17 +1201,17 @@ fn default_named_openai_compatible_provider_uses_direct_compatible_request_path(
     // factories are registered before startup paths need them.
     register_test_external_runtimes();
     let temp = tempfile::TempDir::new().expect("create temp home");
-    let alphacode_home = temp.path().join("alphacode-home");
-    let _alphacode_home = OrEnvVarGuard::set("ALPHACODE_HOME", &alphacode_home);
+    let megacode_home = temp.path().join("megacode-home");
+    let _megacode_home = OrEnvVarGuard::set("MEGACODE_HOME", &megacode_home);
     let _home = OrEnvVarGuard::set("HOME", temp.path());
     let _appdata = OrEnvVarGuard::set("APPDATA", temp.path().join("AppData").join("Roaming"));
     let _env = isolate_openrouter_autodetect_env_or();
     let _key = OrEnvVarGuard::set("TEST_DEFAULT_COMPAT_KEY", "test-key");
     let (api_base, request_rx) = spawn_single_response_chat_server_or();
 
-    std::fs::create_dir_all(&alphacode_home).expect("create test config dir");
+    std::fs::create_dir_all(&megacode_home).expect("create test config dir");
     std::fs::write(
-        alphacode_home.join("config.toml"),
+        megacode_home.join("config.toml"),
         format!(
             r#"
 [provider]
@@ -1229,7 +1229,7 @@ model_catalog = false
     .expect("write test config");
     crate::config::invalidate_config_cache();
 
-    let provider = MultiProvider::new_with_auth_status(crate::alphacode_base::auth::AuthStatus::default());
+    let provider = MultiProvider::new_with_auth_status(crate::megacode_base::auth::AuthStatus::default());
     assert_eq!(provider.active_provider(), ActiveProvider::OpenRouter);
     let openrouter = provider
         .openrouter_provider()
@@ -1307,7 +1307,7 @@ fn bare_openai_compatible_model_id_routes_to_its_profile_not_the_active_provider
     with_clean_provider_test_env(|| {
         let rt = enter_test_runtime();
         let _runtime_guard = rt.enter();
-        crate::alphacode_core::env::set_var("CELERIS_API_KEY", "test-celeris-key");
+        crate::megacode_core::env::set_var("CELERIS_API_KEY", "test-celeris-key");
         let provider = MultiProvider {
             claude: RwLock::new(None),
             anthropic: RwLock::new(None),
@@ -1354,7 +1354,7 @@ fn bare_openai_compatible_model_id_routes_to_its_profile_not_the_active_provider
 /// the registry before falling back to the real OpenRouter slot.
 #[test]
 fn openai_compatible_profile_supports_model_and_effort_switching() {
-    use crate::alphacode_provider_core::Provider;
+    use crate::megacode_provider_core::Provider;
 
     // A stub openai-compatible runtime that always returns an empty model
     // list (the historical failure mode before the runtime had completed its
@@ -1379,11 +1379,11 @@ fn openai_compatible_profile_supports_model_and_effort_switching() {
         }
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_app_core::message::Message],
-            _tools: &[crate::alphacode_app_core::message::ToolDefinition],
+            _messages: &[crate::megacode_app_core::message::Message],
+            _tools: &[crate::megacode_app_core::message::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> anyhow::Result<crate::alphacode_app_core::provider::EventStream> {
+        ) -> anyhow::Result<crate::megacode_app_core::provider::EventStream> {
             Err(anyhow::anyhow!("not used in this test"))
         }
         fn fork(&self) -> std::sync::Arc<dyn Provider> {

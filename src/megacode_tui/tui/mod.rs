@@ -25,10 +25,10 @@ pub(crate) mod composer_token;
 mod core;
 pub(crate) mod fuzzy;
 // Terminal image display + metadata helpers now live in the dependency-free
-// `alphacode-terminal-image` crate (shared with the `read` tool). Re-exported here
-// so existing `crate::alphacode_tui::tui::image` / `crate::alphacode_tui::tui::image_metadata` paths keep working.
-pub use crate::alphacode_terminal_image::display as image;
-use crate::alphacode_terminal_image::metadata as image_metadata;
+// `megacode-terminal-image` crate (shared with the `read` tool). Re-exported here
+// so existing `crate::megacode_tui::tui::image` / `crate::megacode_tui::tui::image_metadata` paths keep working.
+pub use crate::megacode_terminal_image::display as image;
+use crate::megacode_terminal_image::metadata as image_metadata;
 pub mod info_widget;
 mod info_widget_layout;
 mod info_widget_overview;
@@ -41,7 +41,7 @@ pub mod markdown;
 mod memory_profile;
 pub mod mermaid;
 pub mod permissions {
-    pub use crate::alphacode_tui_permissions::*;
+    pub use crate::megacode_tui_permissions::*;
 }
 mod redraw_schedule;
 #[allow(unused_imports)]
@@ -74,16 +74,16 @@ pub mod ui_transitions;
 pub mod usage_overlay;
 pub mod visual_debug;
 pub mod workspace_client;
-pub use crate::alphacode_tui_workspace::workspace_map;
-pub use crate::alphacode_tui_workspace::workspace_map_widget;
+pub use crate::megacode_tui_workspace::workspace_map;
+pub use crate::megacode_tui_workspace::workspace_map_widget;
 
-pub use crate::alphacode_tui::generated_image::{
+pub use crate::megacode_tui::generated_image::{
     generated_image_side_panel_markdown, generated_image_side_panel_page_id,
     write_generated_image_side_panel_page,
 };
 pub use app::{App, CopyBadgeUiState, ProcessingStatus, RunResult};
 
-use crate::alphacode_tui::message::ToolCall;
+use crate::megacode_tui::message::ToolCall;
 use ratatui::prelude::Frame;
 use ratatui::text::Line;
 use std::time::{Duration, Instant};
@@ -110,10 +110,10 @@ pub(crate) fn scheduled_notification_text(
 }
 
 pub(crate) use self::core::DisplayMessageRoleExt;
-pub use crate::alphacode_tui_core::{
+pub use crate::megacode_tui_core::{
     CopySelectionPane, CopySelectionPoint, CopySelectionRange, CopySelectionStatus,
 };
-pub use crate::alphacode_tui_messages::DisplayMessage;
+pub use crate::megacode_tui_messages::DisplayMessage;
 
 fn keyboard_enhancement_flags() -> crossterm::event::KeyboardEnhancementFlags {
     use crossterm::event::KeyboardEnhancementFlags;
@@ -346,17 +346,17 @@ pub trait TuiState {
     fn available_skills(&self) -> Vec<String>;
     /// Authoritative active credential (OAuth vs API key) for a dual-auth
     /// provider, as resolved from the live provider / remote server rather than
-    /// from the `ALPHACODE_RUNTIME_PROVIDER` env var. The header must prefer this
+    /// from the `MEGACODE_RUNTIME_PROVIDER` env var. The header must prefer this
     /// over its own env-based heuristic: the TUI client process often does not
-    /// inherit `ALPHACODE_RUNTIME_PROVIDER` (it is set inside the agent/server
+    /// inherit `MEGACODE_RUNTIME_PROVIDER` (it is set inside the agent/server
     /// process), so the env heuristic silently falls back to "auto prefers
     /// OAuth" and the header claimed OAuth while the info widget correctly
     /// reported an API key. Returns `None` when the credential cannot be
     /// determined, in which case callers fall back to the cached `AuthStatus`.
     fn active_dual_credential(
         &self,
-        _provider: crate::alphacode_provider_core::ActiveProvider,
-    ) -> Option<crate::alphacode_base::auth::ActiveCredential> {
+        _provider: crate::megacode_provider_core::ActiveProvider,
+    ) -> Option<crate::megacode_base::auth::ActiveCredential> {
         None
     }
 
@@ -444,7 +444,7 @@ pub trait TuiState {
     }
     /// Total session token usage (input, output) - used for high usage warnings
     fn total_session_tokens(&self) -> Option<(u64, u64)>;
-    /// Number of alphacode compactions already applied to this session, when known.
+    /// Number of megacode compactions already applied to this session, when known.
     fn session_compaction_count(&self) -> usize {
         0
     }
@@ -616,7 +616,7 @@ pub trait TuiState {
         false
     }
     /// Authentication status for all supported providers
-    fn auth_status(&self) -> crate::alphacode_base::auth::AuthStatus;
+    fn auth_status(&self) -> crate::megacode_base::auth::AuthStatus;
     /// Update cost calculation based on token usage (for API-key providers)
     fn update_cost(&mut self);
     /// Diagram display mode (none/margin/pinned)
@@ -734,7 +734,7 @@ pub trait TuiState {
     fn now_millis(&self) -> u64;
     /// UI state for live copy badge highlighting / feedback
     // ---- Copy selection ----
-    fn copy_badge_ui(&self) -> crate::alphacode_tui::tui::CopyBadgeUiState;
+    fn copy_badge_ui(&self) -> crate::megacode_tui::tui::CopyBadgeUiState;
     /// Whether modal in-app copy selection mode is active.
     fn copy_selection_mode(&self) -> bool;
     /// Current in-app copy selection range, if any.
@@ -769,7 +769,7 @@ pub trait TuiState {
         if self.copy_selection_status().is_some() {
             return true;
         }
-        if crate::alphacode_tui::tui::ui::recent_flicker_ui_notice().is_some() {
+        if crate::megacode_tui::tui::ui::recent_flicker_ui_notice().is_some() {
             return true;
         }
         if self.status_notice().is_some() {
@@ -810,7 +810,7 @@ pub fn debug_copy_selection_text_for_bench(range: CopySelectionRange) -> Option<
 /// (or one carrying a VS16 selector) renders as a monochrome outline / tofu in
 /// macOS window titles, because Ghostty and Terminal ignore the selector there.
 ///
-/// The icons are alphacode's own rather than generic transport glyphs: 🛰 for a
+/// The icons are megacode's own rather than generic transport glyphs: 🛰 for a
 /// remote session, 🧠 for a local one. A reader scanning their window list can
 /// tell an agent session from an unrelated terminal at a glance.
 pub(crate) fn connection_type_icon(connection_type: Option<&str>) -> Option<&'static str> {
@@ -887,7 +887,7 @@ impl CacheTtlInfo {
 
 /// Prompt cache TTL helpers now live in `crate::provider` (provider
 /// cache-retention policy); re-exported here for existing tui call sites.
-pub use crate::alphacode_tui::provider::{cache_ttl_for_provider, cache_ttl_for_provider_model};
+pub use crate::megacode_tui::provider::{cache_ttl_for_provider, cache_ttl_for_provider_model};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KvCacheProblemKind {
@@ -948,7 +948,7 @@ fn supports_reliable_zero_cache_read_warning(
         return true;
     }
 
-    // OpenRouter/Alphacode-subscription routes can only be treated as reliable for zero-read
+    // OpenRouter/Megacode-subscription routes can only be treated as reliable for zero-read
     // warnings once the upstream provider identifies a known cache-reporting family.
     // A bare OpenRouter route with cached_tokens=0 is not enough: some upstreams simply
     // do not implement prompt caching, and warning on those would make the UI untrustworthy.
@@ -1109,7 +1109,7 @@ pub struct LoginImportPrompt {
     /// `Some` while the telemetry settings sub-page is open, holding the
     /// highlighted choice.
     pub telemetry: Option<TelemetryChoice>,
-    /// Whether the environment (ALPHACODE_NO_TELEMETRY / DO_NOT_TRACK) already
+    /// Whether the environment (MEGACODE_NO_TELEMETRY / DO_NOT_TRACK) already
     /// forces telemetry off, so the sub-page should say so.
     pub telemetry_env_forced_off: bool,
     /// How many rows are currently checked for import.
@@ -1304,8 +1304,10 @@ impl PickerKind {
                 // Include the pretty name so a query like "opus 4.8" matches
                 // the row even though the underlying id is `claude-opus-4-8`.
                 let pretty =
-                    crate::alphacode_tui::tui::app::helpers::model_names::pretty_known_model_family(&entry.name)
-                        .unwrap_or_default();
+                    crate::megacode_tui::tui::app::helpers::model_names::pretty_known_model_family(
+                        &entry.name,
+                    )
+                    .unwrap_or_default();
                 format!(
                     "{} {} {} {} {}",
                     entry.name, pretty, provider, method, detail
@@ -1343,7 +1345,7 @@ pub enum PickerAction {
         id: String,
         title: String,
         subtitle: String,
-        status: crate::alphacode_tui::tui::usage_overlay::UsageOverlayStatus,
+        status: crate::megacode_tui::tui::usage_overlay::UsageOverlayStatus,
         detail_lines: Vec<String>,
     },
     AgentTarget(AgentModelTarget),
@@ -1748,7 +1750,7 @@ pub(crate) fn subscribe_metadata(
     resolve_subscribe_metadata(
         working_dir.as_deref(),
         remote_working_dir,
-        crate::alphacode_selfdev_types::client_selfdev_requested(),
+        crate::megacode_selfdev_types::client_selfdev_requested(),
     )
 }
 
@@ -1775,7 +1777,7 @@ pub(crate) fn resolve_subscribe_metadata(
     if !selfdev && let Some(dir) = client_working_dir {
         let mut current = Some(dir);
         while let Some(path) = current {
-            if crate::build::is_alphacode_repo(path) {
+            if crate::build::is_megacode_repo(path) {
                 selfdev = true;
                 break;
             }
@@ -1833,7 +1835,7 @@ pub use ui::{
 };
 
 pub fn display_messages_from_session(session: &crate::session::Session) -> Vec<DisplayMessage> {
-    let mut messages = crate::alphacode_tui_messages::display_messages_from_rendered_messages(
+    let mut messages = crate::megacode_tui_messages::display_messages_from_rendered_messages(
         crate::session::render_messages(session),
     );
     app::compact_display_messages_for_storage(&mut messages);

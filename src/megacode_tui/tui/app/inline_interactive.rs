@@ -1,9 +1,9 @@
 use super::*;
-use crate::alphacode_tui::tui::config_overlay::ConfigOverlayState;
-use crate::alphacode_tui::tui::session_picker::{
+use crate::megacode_tui::tui::config_overlay::ConfigOverlayState;
+use crate::megacode_tui::tui::session_picker::{
     self, OverlayAction, PickerResult, ResumeTarget, SessionPicker,
 };
-use crate::alphacode_tui::tui::{
+use crate::megacode_tui::tui::{
     AccountPickerAction, InlineInteractiveState, PickerAction, PickerEntry, PickerKind,
     PickerOption,
 };

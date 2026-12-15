@@ -2,7 +2,7 @@
 fn test_openai_provider_unavailability_is_scoped_per_account() {
     let _guard = crate::storage::lock_test_env();
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
     clear_all_provider_unavailability_for_account();
     record_provider_unavailable_for_account("openai", "work rate limit");
     assert!(
@@ -11,11 +11,11 @@ fn test_openai_provider_unavailability_is_scoped_per_account() {
             .contains("work rate limit")
     );
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("personal".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("personal".to_string()));
     clear_all_provider_unavailability_for_account();
     assert!(provider_unavailability_detail_for_account("openai").is_none());
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
     assert!(
         provider_unavailability_detail_for_account("openai")
             .unwrap_or_default()
@@ -23,7 +23,7 @@ fn test_openai_provider_unavailability_is_scoped_per_account() {
     );
 
     clear_all_provider_unavailability_for_account();
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
 }
 
 #[test]
@@ -32,28 +32,28 @@ fn test_openai_model_catalog_is_scoped_per_account() {
     let work_model = "scoped-work-model-123";
     let personal_model = "scoped-personal-model-456";
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
     populate_account_models(vec![work_model.to_string()]);
     assert!(known_openai_model_ids().contains(&work_model.to_string()));
     assert!(!known_openai_model_ids().contains(&personal_model.to_string()));
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("personal".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("personal".to_string()));
     assert!(!known_openai_model_ids().contains(&work_model.to_string()));
     populate_account_models(vec![personal_model.to_string()]);
     assert!(known_openai_model_ids().contains(&personal_model.to_string()));
     assert!(!known_openai_model_ids().contains(&work_model.to_string()));
 
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
     assert!(known_openai_model_ids().contains(&work_model.to_string()));
     assert!(!known_openai_model_ids().contains(&personal_model.to_string()));
 
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
 }
 
 #[test]
 fn test_openai_live_catalog_replaces_static_fallback_list() {
     let _guard = crate::storage::lock_test_env();
-    crate::alphacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
+    crate::megacode_base::auth::codex::set_active_account_override(Some("work".to_string()));
 
     populate_account_models(vec!["gpt-5.4-live-only".to_string()]);
     let models = known_openai_model_ids();
@@ -62,7 +62,7 @@ fn test_openai_live_catalog_replaces_static_fallback_list() {
         models[..2],
         [
             "gpt-5.4-live-only".to_string(),
-            crate::alphacode_provider_core::CHATGPT_WEB_MODEL.to_string()
+            crate::megacode_provider_core::CHATGPT_WEB_MODEL.to_string()
         ]
     );
     // The only entries allowed past the live catalog are the platform-API-only
@@ -70,19 +70,19 @@ fn test_openai_live_catalog_replaces_static_fallback_list() {
     // machine running the tests.
     for extra in &models[2..] {
         assert!(
-            crate::alphacode_provider_core::is_openai_api_only_pro_model(extra),
+            crate::megacode_provider_core::is_openai_api_only_pro_model(extra),
             "unexpected non-pro extra model '{extra}' in live catalog list"
         );
     }
 
-    crate::alphacode_base::auth::codex::set_active_account_override(None);
+    crate::megacode_base::auth::codex::set_active_account_override(None);
 }
 
 #[test]
 fn test_anthropic_live_catalog_replaces_static_fallback_list() {
     let _guard = crate::storage::lock_test_env();
-    crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
-    crate::alphacode_base::auth::claude::set_active_account_override(Some("work".to_string()));
+    crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
+    crate::megacode_base::auth::claude::set_active_account_override(Some("work".to_string()));
 
     // Use a model the static classifier does not recognize so this exercises
     // the generic catalog-driven path (>=1M cached limit => synthesized [1m]
@@ -105,13 +105,13 @@ fn test_anthropic_live_catalog_replaces_static_fallback_list() {
         ]
     );
 
-    crate::alphacode_base::auth::claude::set_active_account_override(None);
+    crate::megacode_base::auth::claude::set_active_account_override(None);
 }
 
 #[test]
 fn test_openai_model_catalog_hydrates_from_disk_cache() {
     with_clean_provider_test_env(|| {
-        crate::alphacode_base::auth::codex::set_active_account_override(Some("disk-openai".to_string()));
+        crate::megacode_base::auth::codex::set_active_account_override(Some("disk-openai".to_string()));
         persist_openai_model_catalog(&OpenAIModelCatalog {
             available_models: vec!["openai-disk-only-model".to_string()],
             context_limits: [("openai-disk-only-model".to_string(), 424_242)]
@@ -139,15 +139,15 @@ fn test_openai_model_catalog_hydrates_from_disk_cache() {
             Some(vec!["low".to_string(), "max".to_string()])
         );
 
-        crate::alphacode_base::auth::codex::set_active_account_override(None);
+        crate::megacode_base::auth::codex::set_active_account_override(None);
     });
 }
 
 #[test]
 fn test_anthropic_model_catalog_hydrates_from_disk_cache() {
     with_clean_provider_test_env(|| {
-        crate::alphacode_core::env::remove_var("ANTHROPIC_API_KEY");
-        crate::alphacode_base::auth::claude::set_active_account_override(Some("disk-claude".to_string()));
+        crate::megacode_core::env::remove_var("ANTHROPIC_API_KEY");
+        crate::megacode_base::auth::claude::set_active_account_override(Some("disk-claude".to_string()));
         persist_anthropic_model_catalog(&AnthropicModelCatalog {
             available_models: vec!["claude-nebula-preview".to_string()],
             context_limits: [("claude-nebula-preview".to_string(), 1_048_576)]
@@ -167,7 +167,7 @@ fn test_anthropic_model_catalog_hydrates_from_disk_cache() {
             Some(1_048_576)
         );
 
-        crate::alphacode_base::auth::claude::set_active_account_override(None);
+        crate::megacode_base::auth::claude::set_active_account_override(None);
     });
 }
 
@@ -175,7 +175,7 @@ fn test_anthropic_model_catalog_hydrates_from_disk_cache() {
 fn test_same_provider_account_candidates_include_other_openai_accounts() {
     with_clean_provider_test_env(|| {
         let now_ms = chrono::Utc::now().timestamp_millis() + 60_000;
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "seed-a".to_string(),
             access_token: "acc-a".to_string(),
             refresh_token: "ref-a".to_string(),
@@ -185,7 +185,7 @@ fn test_same_provider_account_candidates_include_other_openai_accounts() {
             email: Some("a@example.com".to_string()),
         })
         .unwrap();
-        crate::alphacode_base::auth::codex::upsert_account(crate::alphacode_base::auth::codex::OpenAiAccount {
+        crate::megacode_base::auth::codex::upsert_account(crate::megacode_base::auth::codex::OpenAiAccount {
             label: "seed-b".to_string(),
             access_token: "acc-b".to_string(),
             refresh_token: "ref-b".to_string(),
@@ -196,7 +196,7 @@ fn test_same_provider_account_candidates_include_other_openai_accounts() {
         })
         .unwrap();
 
-        crate::alphacode_base::auth::codex::set_active_account("openai-1").unwrap();
+        crate::megacode_base::auth::codex::set_active_account("openai-1").unwrap();
         let candidates = MultiProvider::same_provider_account_candidates(ActiveProvider::OpenAI);
         assert_eq!(candidates, vec!["openai-2".to_string()]);
     });
@@ -263,8 +263,8 @@ fn test_subscription_model_guard_allows_only_curated_models_when_enabled() {
 fn test_subscription_model_guard_gates_ultra_models_on_plus_tier() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().expect("temp home");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path().to_string_lossy().to_string());
-    crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV);
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path().to_string_lossy().to_string());
+    crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV);
     crate::subscription_catalog::clear_runtime_env();
     crate::subscription_catalog::apply_runtime_env();
 
@@ -277,12 +277,12 @@ fn test_subscription_model_guard_gates_ultra_models_on_plus_tier() {
     assert!(error.to_string().contains("Upgrade"), "{error}");
 
     // Ultra tier unlocks Fable too.
-    crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, "ultra");
+    crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, "ultra");
     assert!(ensure_model_allowed_for_subscription("claude-fable-5").is_ok());
     assert!(ensure_model_allowed_for_subscription("sol").is_ok());
 
-    crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV);
-    crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+    crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV);
+    crate::megacode_core::env::remove_var("MEGACODE_HOME");
     crate::subscription_catalog::clear_runtime_env();
 }
 
@@ -290,8 +290,8 @@ fn test_subscription_model_guard_gates_ultra_models_on_plus_tier() {
 fn test_filtered_display_models_respects_curated_subscription_catalog() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().expect("temp home");
-    crate::alphacode_core::env::set_var("ALPHACODE_HOME", temp_home.path().to_string_lossy().to_string());
-    crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV);
+    crate::megacode_core::env::set_var("MEGACODE_HOME", temp_home.path().to_string_lossy().to_string());
+    crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV);
     crate::subscription_catalog::clear_runtime_env();
     crate::subscription_catalog::apply_runtime_env();
 
@@ -315,7 +315,7 @@ fn test_filtered_display_models_respects_curated_subscription_catalog() {
         ]
     );
 
-    crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_TIER_ENV, "ultra");
+    crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_TIER_ENV, "ultra");
     let filtered = filtered_display_models(vec![
         "claude-fable-5".to_string(),
         "gpt-5.6-sol".to_string(),
@@ -326,13 +326,13 @@ fn test_filtered_display_models_respects_curated_subscription_catalog() {
         vec!["claude-fable-5".to_string(), "gpt-5.6-sol".to_string()]
     );
 
-    crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_TIER_ENV);
-    crate::alphacode_core::env::remove_var("ALPHACODE_HOME");
+    crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_TIER_ENV);
+    crate::megacode_core::env::remove_var("MEGACODE_HOME");
     crate::subscription_catalog::clear_runtime_env();
 }
 
 #[test]
-fn test_remote_alphacode_subscription_fallback_keeps_managed_route_identity() {
+fn test_remote_megacode_subscription_fallback_keeps_managed_route_identity() {
     let models = vec![
         "claude-opus-4-8".to_string(),
         "claude-sonnet-4-6".to_string(),
@@ -340,7 +340,7 @@ fn test_remote_alphacode_subscription_fallback_keeps_managed_route_identity() {
         "gpt-5.6-sol".to_string(),
     ];
     let routes = remote_model_routes_fallback(
-        Some(crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME),
+        Some(crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME),
         &models,
     );
 
@@ -357,8 +357,8 @@ fn test_remote_alphacode_subscription_fallback_keeps_managed_route_identity() {
         ]
     );
     assert!(routes.iter().all(|route| {
-        route.provider == crate::subscription_catalog::ALPHACODE_PROVIDER_DISPLAY_NAME
-            && route.api_method == crate::subscription_catalog::ALPHACODE_ROUTE_API_METHOD
+        route.provider == crate::subscription_catalog::MEGACODE_PROVIDER_DISPLAY_NAME
+            && route.api_method == crate::subscription_catalog::MEGACODE_ROUTE_API_METHOD
             && route.available
     }));
 }
@@ -367,7 +367,7 @@ fn test_remote_alphacode_subscription_fallback_keeps_managed_route_identity() {
 fn test_subscription_filters_do_not_activate_from_saved_credentials_alone() {
     let _guard = crate::storage::lock_test_env();
     crate::subscription_catalog::clear_runtime_env();
-    crate::alphacode_core::env::set_var(crate::subscription_catalog::ALPHACODE_API_KEY_ENV, "test-key");
+    crate::megacode_core::env::set_var(crate::subscription_catalog::MEGACODE_API_KEY_ENV, "test-key");
 
     assert!(ensure_model_allowed_for_subscription("gpt-5.4").is_ok());
     assert_eq!(
@@ -378,6 +378,6 @@ fn test_subscription_filters_do_not_activate_from_saved_credentials_alone() {
         vec!["gpt-5.4".to_string(), "claude-opus-4-8".to_string()]
     );
 
-    crate::alphacode_core::env::remove_var(crate::subscription_catalog::ALPHACODE_API_KEY_ENV);
+    crate::megacode_core::env::remove_var(crate::subscription_catalog::MEGACODE_API_KEY_ENV);
     crate::subscription_catalog::clear_runtime_env();
 }

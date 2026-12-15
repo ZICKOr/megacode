@@ -1,6 +1,6 @@
 #[test]
 fn test_new_for_remote_restored_soft_interrupt_resend_triggers_dispatch_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = format!("test-remote-soft-interrupt-dispatch-{}", std::process::id());
 
@@ -17,7 +17,7 @@ fn test_new_for_remote_restored_soft_interrupt_resend_triggers_dispatch_state() 
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         rt.block_on(remote::process_remote_followups(&mut restored, &mut remote));
         assert_eq!(restored.queued_messages(), &["sent interrupt"]);
         assert!(!restored.is_processing);
@@ -39,7 +39,7 @@ fn test_new_for_remote_restored_soft_interrupt_resend_triggers_dispatch_state() 
 
 #[test]
 fn test_new_for_remote_does_not_requeue_acked_pending_soft_interrupts() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let session_id = "test-remote-acked";
 
@@ -65,7 +65,7 @@ fn test_new_for_remote_does_not_requeue_acked_pending_soft_interrupts() {
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
         rt.block_on(remote::process_remote_followups(&mut restored, &mut remote));
         assert_eq!(
             restored.queued_messages(),
@@ -94,7 +94,7 @@ fn test_new_for_remote_does_not_requeue_acked_pending_soft_interrupts() {
 
 #[test]
 fn test_initial_history_bootstrap_preserves_restored_interleave_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_reload_restore_interleave";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -113,7 +113,7 @@ fn test_initial_history_bootstrap_preserves_restored_interleave_state() {
         let mut restored = App::new_for_remote(Some(session_id.to_string()));
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         restored.handle_server_event(
             crate::protocol::ServerEvent::History {
@@ -172,7 +172,7 @@ fn test_initial_history_bootstrap_preserves_restored_interleave_state() {
 
 #[test]
 fn test_initial_history_bootstrap_skips_resubmit_when_prompt_already_in_history() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let session_id = "session_reload_prompt_already_in_history";
         let mut session = crate::session::Session::create_with_id(
             session_id.to_string(),
@@ -199,7 +199,7 @@ fn test_initial_history_bootstrap_skips_resubmit_when_prompt_already_in_history(
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         restored.handle_server_event(
             crate::protocol::ServerEvent::History {
@@ -262,7 +262,7 @@ fn test_reload_progress_coalesces_into_single_message() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Reloading { new_socket: None },
@@ -302,7 +302,7 @@ fn test_handle_server_event_updates_connection_type() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::ConnectionType {

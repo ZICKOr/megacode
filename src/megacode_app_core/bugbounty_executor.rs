@@ -5,7 +5,7 @@
 //! marked every task completed without running anything. This module is the
 //! real one: it hydrates each task's parameters from the orchestrator's
 //! accumulated state (subdomains, live hosts, discovered URLs), drives the
-//! actual binaries via [`crate::alphacode_app_core::tool::bounty_bridge`],
+//! actual binaries via [`crate::megacode_app_core::tool::bounty_bridge`],
 //! persists raw output files, and feeds results back through `complete_task`
 //! so the orchestrator's accumulators stay the single source of truth.
 //!
@@ -25,19 +25,19 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::alphacode_app_core::bugbounty_error::BountyError;
-use crate::alphacode_app_core::bugbounty_metrics::{MetricsInputs, compute_metrics};
-use crate::alphacode_app_core::bugbounty_orchestrator::{
+use crate::megacode_app_core::bugbounty_error::BountyError;
+use crate::megacode_app_core::bugbounty_metrics::{MetricsInputs, compute_metrics};
+use crate::megacode_app_core::bugbounty_orchestrator::{
     BountyPhase, BountyTask, BugBountyOrchestrator, StopReason, TaskCoverage,
 };
-use crate::alphacode_app_core::bugbounty_program::{BountyProgram, ScopeDecisionLog};
-use crate::alphacode_app_core::bugbounty_summary::ToolRunSummary;
-use crate::alphacode_app_core::bugbounty_tool_compat::{
+use crate::megacode_app_core::bugbounty_program::{BountyProgram, ScopeDecisionLog};
+use crate::megacode_app_core::bugbounty_summary::ToolRunSummary;
+use crate::megacode_app_core::bugbounty_tool_compat::{
     ClassifiedFailure, ExecutionErrorCode, FailedSignatureLedger, ProbeCache,
     classify_bounty_error, validate_invocation,
 };
-use crate::alphacode_app_core::tool::bounty_bridge::run_task_tool;
-use crate::alphacode_tool_core::{ToolContext, ToolExecutionMode};
+use crate::megacode_app_core::tool::bounty_bridge::run_task_tool;
+use crate::megacode_tool_core::{ToolContext, ToolExecutionMode};
 
 /// How many hosts the http probe fans over in one call.
 const HTTPX_TARGET_CAP: usize = 150;
@@ -233,7 +233,7 @@ pub struct OrchestratorSnapshot {
     #[serde(default)]
     pub context_fingerprint: Option<String>,
     #[serde(default)]
-    pub intelligence: crate::alphacode_security_core::investigation::InvestigationIntelligence,
+    pub intelligence: crate::megacode_security_core::investigation::InvestigationIntelligence,
     pub target: String,
     pub current_phase: BountyPhase,
     pub tasks: BTreeMap<String, BountyTask>,
@@ -245,20 +245,20 @@ pub struct OrchestratorSnapshot {
     #[serde(default)]
     pub execution_coverage: Vec<TaskCoverage>,
     #[serde(default)]
-    pub control_ledger: crate::alphacode_security_core::control_ledger::ControlLedger,
+    pub control_ledger: crate::megacode_security_core::control_ledger::ControlLedger,
     #[serde(default)]
-    pub gap_audit: crate::alphacode_security_core::gap_audit::GapAudit,
+    pub gap_audit: crate::megacode_security_core::gap_audit::GapAudit,
     #[serde(default)]
     pub hypothesis_trials:
-        BTreeMap<String, crate::alphacode_security_core::hunt_strategy::HypothesisTrial>,
+        BTreeMap<String, crate::megacode_security_core::hunt_strategy::HypothesisTrial>,
     #[serde(default)]
-    pub program_rules: crate::alphacode_security_core::hunt_strategy::ProgramRules,
+    pub program_rules: crate::megacode_security_core::hunt_strategy::ProgramRules,
 }
 
 const STATE_FILE: &str = "state.json";
 
-fn workflow_scope(target: &str) -> crate::alphacode_security_core::ScopePolicy {
-    crate::alphacode_security_core::ScopePolicy::from_lists(
+fn workflow_scope(target: &str) -> crate::megacode_security_core::ScopePolicy {
+    crate::megacode_security_core::ScopePolicy::from_lists(
         &[target.to_owned()],
         &[],
         true,
@@ -275,15 +275,15 @@ fn workflow_scope(target: &str) -> crate::alphacode_security_core::ScopePolicy {
 /// lookalike domains). Every seed list is filtered through the session
 /// policy before it can become a scanner input, and anything the policy
 /// does not explicitly allow is dropped.
-fn scope_allows(policy: &crate::alphacode_security_core::ScopePolicy, candidate: &str) -> bool {
+fn scope_allows(policy: &crate::megacode_security_core::ScopePolicy, candidate: &str) -> bool {
     matches!(
-        crate::alphacode_security_core::decide(policy, candidate),
-        crate::alphacode_security_core::ScopeDecision::Allowed { .. }
+        crate::megacode_security_core::decide(policy, candidate),
+        crate::megacode_security_core::ScopeDecision::Allowed { .. }
     )
 }
 
 fn workflow_context_fingerprint(
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<String> {
     use sha2::{Digest, Sha256};
 
@@ -327,7 +327,7 @@ pub async fn save_state(orchestrator: &BugBountyOrchestrator, dir: &Path) -> Res
 pub async fn save_state_with_policy(
     orchestrator: &BugBountyOrchestrator,
     dir: &Path,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<()> {
     let snapshot = OrchestratorSnapshot {
         context_fingerprint: Some(workflow_context_fingerprint(policy)?),
@@ -389,7 +389,7 @@ pub async fn load_state(orchestrator: &BugBountyOrchestrator, dir: &Path) -> Res
 pub async fn load_state_with_policy(
     orchestrator: &BugBountyOrchestrator,
     dir: &Path,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<bool> {
     let path = dir.join(STATE_FILE);
     if !path.exists() {
@@ -448,7 +448,7 @@ pub async fn load_state_with_policy(
 pub struct WorkflowRun {
     /// The policy every seed and target is filtered through: the
     /// program's, when a program was loaded, else the target-derived one.
-    pub policy: crate::alphacode_security_core::ScopePolicy,
+    pub policy: crate::megacode_security_core::ScopePolicy,
     /// The loaded program, when `program.json` was present.
     pub program: Option<BountyProgram>,
     decisions: std::sync::Mutex<ScopeDecisionLog>,
@@ -499,7 +499,7 @@ impl WorkflowRun {
 
     /// Evaluate a target against the effective policy and record its decision.
     pub fn record_decision(&self, target: &str) {
-        let decision = crate::alphacode_security_core::decide(&self.policy, target);
+        let decision = crate::megacode_security_core::decide(&self.policy, target);
         if let Ok(mut log) = self.decisions.lock() {
             let policy_name = self
                 .program
@@ -513,7 +513,7 @@ impl WorkflowRun {
     pub async fn probe(
         &self,
         tool: &str,
-    ) -> crate::alphacode_app_core::bugbounty_tool_compat::ToolProbe {
+    ) -> crate::megacode_app_core::bugbounty_tool_compat::ToolProbe {
         self.probes.lock().await.get(tool).await
     }
 
@@ -522,7 +522,7 @@ impl WorkflowRun {
         &self,
         tool: &str,
         input: &Value,
-    ) -> Option<crate::alphacode_app_core::bugbounty_tool_compat::FailedSignature> {
+    ) -> Option<crate::megacode_app_core::bugbounty_tool_compat::FailedSignature> {
         self.failed_signatures
             .lock()
             .ok()
@@ -789,7 +789,7 @@ async fn collect_seeds(orchestrator: &BugBountyOrchestrator, run: &WorkflowRun) 
     {
         let mut decided_hosts = HashSet::new();
         for url in all_urls.iter().chain(live.iter()).chain(with_params.iter()) {
-            if let Some(host) = crate::alphacode_security_core::scope_gate::normalize_host(url)
+            if let Some(host) = crate::megacode_security_core::scope_gate::normalize_host(url)
                 && decided_hosts.insert(host.clone())
             {
                 run.record_decision(&host);
@@ -922,8 +922,8 @@ async fn build_tool_inputs(
             let policy = &run.policy;
             targets.retain(|host| {
                 matches!(
-                    crate::alphacode_security_core::decide(policy, host),
-                    crate::alphacode_security_core::ScopeDecision::Allowed { .. }
+                    crate::megacode_security_core::decide(policy, host),
+                    crate::megacode_security_core::ScopeDecision::Allowed { .. }
                 )
             });
             if let Some(obj) = params.as_object_mut() {
@@ -1424,24 +1424,24 @@ async fn execute_task(
     // orchestrator's documented fallback chain was never consulted.
     let tool = orchestrator.resolve_tool(&task.tool).await;
     if tool != task.tool
-        && !crate::alphacode_app_core::tool::bounty_bridge::SUPPORTED_TASK_TOOLS
+        && !crate::megacode_app_core::tool::bounty_bridge::SUPPORTED_TASK_TOOLS
             .contains(&tool.as_str())
     {
         return Err(anyhow::Error::new(BountyError::tool_not_found(
             task.tool.clone(),
-            Some(format!("alphacode bugbounty install {}", task.tool)),
+            Some(format!("megacode bugbounty install {}", task.tool)),
             vec![tool.clone()],
         )));
     }
     if tool == task.tool
         && !matches!(
-            crate::alphacode_app_core::bugbounty_doctor::which(&task.tool),
-            crate::alphacode_app_core::bugbounty_doctor::ToolStatus::Present { .. }
+            crate::megacode_app_core::bugbounty_doctor::which(&task.tool),
+            crate::megacode_app_core::bugbounty_doctor::ToolStatus::Present { .. }
         )
     {
         return Err(anyhow::Error::new(BountyError::tool_not_found(
             task.tool.clone(),
-            Some(format!("alphacode bugbounty install {}", task.tool)),
+            Some(format!("megacode bugbounty install {}", task.tool)),
             Vec::new(),
         )));
     }
@@ -1552,7 +1552,7 @@ async fn execute_task(
         // Validate the invocation against the probed tool before it
         // runs: an unsupported parameter fails here, once, typed as
         // INVALID_ARGUMENT / UNSUPPORTED_OPERATION, and is remembered.
-        if let Some(cap) = crate::alphacode_app_core::bugbounty_tool_compat::capability(&tool) {
+        if let Some(cap) = crate::megacode_app_core::bugbounty_tool_compat::capability(&tool) {
             let failures = validate_invocation(&cap, probe.version, input);
             if let Some(failure) = failures.into_iter().next() {
                 coverage.failed_input_indices.push(i);
@@ -1731,7 +1731,7 @@ async fn execute_task(
     let notice = if partial {
         format!(
             "\n{}: {successes} calls succeeded, {failures} failed, {deferred} deferred; audit: {}",
-            crate::alphacode_app_core::bugbounty_orchestrator::PARTIAL_COVERAGE_MARKER,
+            crate::megacode_app_core::bugbounty_orchestrator::PARTIAL_COVERAGE_MARKER,
             audit_path.display()
         )
     } else {
@@ -1860,8 +1860,7 @@ async fn execute_workflow(
         }
     }
     if !policy_text.is_empty() {
-        let rules =
-            crate::alphacode_security_core::hunt_strategy::ProgramRules::parse(&policy_text);
+        let rules = crate::megacode_security_core::hunt_strategy::ProgramRules::parse(&policy_text);
         if let Some(rate) = rules.max_rate_rps {
             policy.max_rate_rps = rate;
         }
@@ -1932,7 +1931,7 @@ async fn execute_workflow(
                     .unwrap_or("")
                     .to_string();
                 let partial = note.contains(
-                    crate::alphacode_app_core::bugbounty_orchestrator::PARTIAL_COVERAGE_MARKER,
+                    crate::megacode_app_core::bugbounty_orchestrator::PARTIAL_COVERAGE_MARKER,
                 );
                 outcomes.push(TaskOutcome {
                     task_id: id,
@@ -1941,7 +1940,7 @@ async fn execute_workflow(
                     // Outcome notes are operator-facing output: any
                     // credential a tool echoed is masked before the
                     // note can reach a console, a report, or a log.
-                    note: crate::alphacode_app_core::secret_management::redact_for_logs(&note)
+                    note: crate::megacode_app_core::secret_management::redact_for_logs(&note)
                         .redacted,
                     error_category: None,
                     summary,
@@ -1954,7 +1953,7 @@ async fn execute_workflow(
                 error_category: err
                     .downcast_ref::<BountyError>()
                     .map(|bounty| bounty.category().to_string()),
-                note: crate::alphacode_app_core::secret_management::redact_for_logs(
+                note: crate::megacode_app_core::secret_management::redact_for_logs(
                     &err.to_string(),
                 )
                 .redacted,
@@ -2184,7 +2183,7 @@ async fn write_report(
         for summary in summaries {
             md.push_str(&format!("- {}\n", summary.one_line()));
         }
-        let aggregate = crate::alphacode_app_core::bugbounty_summary::aggregate_run(
+        let aggregate = crate::megacode_app_core::bugbounty_summary::aggregate_run(
             summaries,
             summary.verified_findings_found,
         );
@@ -2207,13 +2206,13 @@ async fn write_report(
             .iter()
             .flat_map(|attempt| attempt.input_endpoints.iter().flatten().cloned())
             .filter_map(|endpoint| {
-                crate::alphacode_security_core::scope_gate::normalize_host(&endpoint)
+                crate::megacode_security_core::scope_gate::normalize_host(&endpoint)
             })
             .collect();
         tested_targets.sort();
         tested_targets.dedup();
         let decisions = run.decisions_snapshot().unwrap_or_default();
-        let ledger = crate::alphacode_app_core::bugbounty_submission::SubmissionLedger::load(dir)
+        let ledger = crate::megacode_app_core::bugbounty_submission::SubmissionLedger::load(dir)
             .unwrap_or_default();
         let inputs = MetricsInputs {
             tested_targets,
@@ -2248,10 +2247,10 @@ async fn write_report(
     // The report is a shared artifact: credentials a tool echoed into
     // its output are masked before the report is written. The raw
     // evidence files stay unmodified, on disk, local.
-    let redacted = crate::alphacode_app_core::secret_management::global_redaction_engine().redact(
+    let redacted = crate::megacode_app_core::secret_management::global_redaction_engine().redact(
         &md,
-        crate::alphacode_app_core::secret_management::RedactionContext {
-            scope: crate::alphacode_app_core::secret_management::RedactionScope::SessionExport,
+        crate::megacode_app_core::secret_management::RedactionContext {
+            scope: crate::megacode_app_core::secret_management::RedactionScope::SessionExport,
             ..Default::default()
         },
     );
@@ -2365,11 +2364,11 @@ mod tests {
         // A program.json in the run dir replaces the permissive default
         // policy: out-of-program assets are excluded before any test.
         let dir = tempfile::tempdir().unwrap();
-        let mut program = crate::alphacode_app_core::bugbounty_program::BountyProgram::template(
-            crate::alphacode_app_core::bugbounty_program::Platform::HackerOne,
+        let mut program = crate::megacode_app_core::bugbounty_program::BountyProgram::template(
+            crate::megacode_app_core::bugbounty_program::Platform::HackerOne,
         );
         program.name = "fixture program".into();
-        program.scope.in_scope = vec![crate::alphacode_security_core::ScopePattern::Domain(
+        program.scope.in_scope = vec![crate::megacode_security_core::ScopePattern::Domain(
             "only.example".into(),
         )];
         program.scope.fail_closed = true;
@@ -2411,7 +2410,7 @@ mod tests {
 
     #[tokio::test]
     async fn control_verdict_and_gap_survive_resume_and_reach_report() {
-        use crate::alphacode_security_core::control_ledger::ControlOutcome;
+        use crate::megacode_security_core::control_ledger::ControlOutcome;
         let dir = tempfile::tempdir().unwrap();
         let orch = BugBountyOrchestrator::new("owned.example");
         orch.initialize().await.unwrap();
@@ -2530,7 +2529,7 @@ mod tests {
 
     #[tokio::test]
     async fn ffuf_gets_a_materialised_wordlist() {
-        let dir = std::env::temp_dir().join("alphacode-hydrate-test");
+        let dir = std::env::temp_dir().join("megacode-hydrate-test");
         std::fs::create_dir_all(&dir).unwrap();
         let inputs = hydrate(
             "ffuf",
@@ -2600,7 +2599,7 @@ mod tests {
 
     #[tokio::test]
     async fn state_round_trip_preserves_accumulators() {
-        let dir = std::env::temp_dir().join(format!("alphacode-state-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("megacode-state-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let orch = BugBountyOrchestrator::new("rt.example");
         orch.initialize().await.unwrap();

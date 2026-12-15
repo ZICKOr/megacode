@@ -17,13 +17,13 @@ use crate::{
 
 use super::{
     account, acp, commands, debug, doctor, hot_exec, login, output, provider_init, selfdev,
-    terminal, tui_launch,
+    terminal, tui_launch, uninstall,
 };
 use provider_init::ProviderChoice;
 
 #[cfg(target_os = "linux")]
 fn is_file_controlled_debug_client() -> bool {
-    std::env::var_os("ALPHACODE_DEBUG_CMD_PATH").is_some()
+    std::env::var_os("MEGACODE_DEBUG_CMD_PATH").is_some()
 }
 
 #[cfg(target_os = "linux")]
@@ -75,7 +75,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     arm_debug_client_parent_death_signal();
 
     if let Some(ref mode) = args.agent_mode {
-        crate::alphacode_core::env::set_var("MEGACODE_AGENT_MODE", mode);
+        crate::megacode_core::env::set_var("MEGACODE_AGENT_MODE", mode);
     }
 
     if let Some(ref wt_name) = args.worktree {
@@ -132,22 +132,22 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         .filter(|value| !value.is_empty())
     {
         provider_catalog::apply_named_provider_profile_env(profile_name)?;
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER_PROFILE_NAME", profile_name);
-        crate::alphacode_core::env::set_var("ALPHACODE_PROVIDER_PROFILE_ACTIVE", "1");
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER_PROFILE_NAME", profile_name);
+        crate::megacode_core::env::set_var("MEGACODE_PROVIDER_PROFILE_ACTIVE", "1");
         args.provider = ProviderChoice::OpenaiCompatible;
     }
 
     if let Some(tool_profile) = args.tool_profile.as_deref() {
-        crate::alphacode_core::env::set_var("ALPHACODE_TOOL_PROFILE", tool_profile);
+        crate::megacode_core::env::set_var("MEGACODE_TOOL_PROFILE", tool_profile);
     }
     if let Some(tools) = args.tools.as_deref() {
-        crate::alphacode_core::env::set_var("ALPHACODE_TOOLS", tools);
+        crate::megacode_core::env::set_var("MEGACODE_TOOLS", tools);
     }
     if let Some(disabled_tools) = args.disabled_tools.as_deref() {
-        crate::alphacode_core::env::set_var("ALPHACODE_DISABLED_TOOLS", disabled_tools);
+        crate::megacode_core::env::set_var("MEGACODE_DISABLED_TOOLS", disabled_tools);
     }
     if args.disable_base_tools {
-        crate::alphacode_core::env::set_var("ALPHACODE_DISABLE_BASE_TOOLS", "1");
+        crate::megacode_core::env::set_var("MEGACODE_DISABLE_BASE_TOOLS", "1");
     }
     if args.tool_profile.is_some()
         || args.tools.is_some()
@@ -178,7 +178,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             server_name,
         }) => {
             let serve_start = Instant::now();
-            crate::alphacode_core::env::set_var("ALPHACODE_NON_INTERACTIVE", "1");
+            crate::megacode_core::env::set_var("MEGACODE_NON_INTERACTIVE", "1");
             if temporary_server {
                 server::configure_temporary_server(owner_pid, temp_idle_timeout_secs);
             }
@@ -209,7 +209,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         Some(Command::Connect) => {
             tui_launch::run_client().await?;
         }
-        Some(Command::Support { action }) => crate::alphacode_github_star::open_support(action),
+        Some(Command::Support { action }) => crate::megacode_github_star::open_support(action),
         Some(Command::Server { action }) => match action {
             ServerCommand::Start { json } => {
                 spawn_server(
@@ -226,7 +226,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                         })
                     );
                 } else {
-                    println!("AlphaCode server is running.");
+                    println!("MegaCode server is running.");
                 }
             }
             ServerCommand::Keepalive => {
@@ -263,7 +263,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             };
             if !json && !ndjson && !output::quiet_enabled() && std::io::stderr().is_terminal() {
                 let banner =
-                    output::styled_startup_banner(crate::alphacode_core::console::terminal_width());
+                    output::styled_startup_banner(crate::megacode_core::console::terminal_width());
                 if !banner.is_empty() {
                     eprintln!("{banner}");
                 }
@@ -337,6 +337,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         }
         Some(Command::Update) => {
             hot_exec::run_update()?;
+        }
+        Some(Command::Uninstall) => {
+            uninstall::run_uninstall()?;
         }
         Some(Command::Doctor { json }) => {
             doctor::run_doctor(json)?;
@@ -544,7 +547,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             let coverage_path = coverage_file.as_deref().map(std::path::Path::new);
             let colorize = std::io::stdout().is_terminal()
                 && std::env::var_os("NO_COLOR").is_none()
-                && std::env::var_os("ALPHACODE_NO_COLOR").is_none();
+                && std::env::var_os("MEGACODE_NO_COLOR").is_none();
             if let Some(provider) = provider_query {
                 let model = model_query
                     .or_else(|| args.model.clone())
@@ -642,9 +645,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         Some(Command::ApiBridge { api_socket }) => {
             let api_socket = api_socket
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(crate::alphacode_harness_api_server::api_socket_path);
-            let legacy_socket = crate::alphacode_harness_api_server::legacy_socket_path();
-            crate::alphacode_harness_api_server::run_bridge(api_socket, legacy_socket).await?;
+                .unwrap_or_else(crate::megacode_harness_api_server::api_socket_path);
+            let legacy_socket = crate::megacode_harness_api_server::legacy_socket_path();
+            crate::megacode_harness_api_server::run_bridge(api_socket, legacy_socket).await?;
         }
         Some(Command::Free { action }) => {
             crate::cli::free::run_free_command(action, args.model.as_deref()).await?;
@@ -728,12 +731,12 @@ fn resolve_resume_arg(args: &mut Args) -> Result<()> {
             Err(e) => {
                 match resume_resolution_failure_action(&resume_id, |key| std::env::var_os(key)) {
                     // During a reload/update/restart handoff the client re-execs
-                    // itself with `--resume <id>` and `ALPHACODE_RESUMING=1`. In the
+                    // itself with `--resume <id>` and `MEGACODE_RESUMING=1`. In the
                     // client/server architecture the shared server is the authority
                     // for session lifecycle, so an id that is not in the local store
                     // can still be valid server-side. Hard-exiting here dumped the
                     // user back to a shell with "No session found matching ...",
-                    // making alphacode unusable after an auto-update (issue #328).
+                    // making megacode unusable after an auto-update (issue #328).
                     // Instead, keep the raw id and let the remote connection resolve
                     // it; if the server cannot find it either, the TUI surfaces a
                     // recoverable message and falls back to a fresh session rather
@@ -778,7 +781,7 @@ fn resume_resolution_failure_action<F, V>(
 where
     F: Fn(&str) -> Option<V>,
 {
-    if var_os("ALPHACODE_RESUMING").is_some() {
+    if var_os("MEGACODE_RESUMING").is_some() {
         ResumeResolutionFailureAction::DeferToServer
     } else {
         ResumeResolutionFailureAction::Exit
@@ -919,26 +922,26 @@ async fn run_default_command(args: Args) -> Result<()> {
     startup_profile::mark("crash_resume_hint");
 
     let cwd = std::env::current_dir()?;
-    let in_alphacode_repo = build::is_alphacode_repo(&cwd);
-    startup_profile::mark("is_alphacode_repo");
+    let in_megacode_repo = build::is_megacode_repo(&cwd);
+    startup_profile::mark("is_megacode_repo");
     let already_in_selfdev = crate::cli::selfdev::client_selfdev_requested();
 
     // Record where this interactive launch happened so the system-wide launch
-    // hotkeys can reopen alphacode in the last project directory (Cmd+') and the
-    // last alphacode repo for self-dev (Cmd+Shift+'). Best-effort; ignored unless a
+    // hotkeys can reopen megacode in the last project directory (Cmd+') and the
+    // last megacode repo for self-dev (Cmd+Shift+'). Best-effort; ignored unless a
     // real TTY and not a fresh-spawn re-entry.
     if !args.fresh_spawn && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
         let repo_dir = build::get_repo_dir();
         setup_hints::record_launch_dirs(&cwd, repo_dir.as_deref());
     }
 
-    if in_alphacode_repo && !already_in_selfdev && !args.no_selfdev {
-        output::stderr_info("📍 Detected alphacode repository - enabling self-dev mode");
+    if in_megacode_repo && !already_in_selfdev && !args.no_selfdev {
+        output::stderr_info("📍 Detected megacode repository - enabling self-dev mode");
         output::stderr_info("   Using shared server with self-dev session mode");
         output::stderr_info("   (use --no-selfdev to disable auto-detection)");
         output::stderr_blank_line();
 
-        crate::alphacode_core::env::set_var(selfdev::CLIENT_SELFDEV_ENV, "1");
+        crate::megacode_core::env::set_var(selfdev::CLIENT_SELFDEV_ENV, "1");
         crate::cli::proctitle::set_initial_title(&args);
     }
 
@@ -953,8 +956,8 @@ async fn run_default_command(args: Args) -> Result<()> {
     // server check/spawn below. Safe only because nothing has entered raw mode
     // or started reading stdin yet, and it is skipped for exec handoffs where
     // the inherited terminal is already live.
-    if std::env::var_os("ALPHACODE_RESUMING").is_none() {
-        crate::alphacode_tui::tui::theme_detect::prewarm_theme_mode();
+    if std::env::var_os("MEGACODE_RESUMING").is_none() {
+        crate::megacode_tui::tui::theme_detect::prewarm_theme_mode();
     }
     let mut server_running = if args.fresh_spawn {
         true
@@ -967,7 +970,7 @@ async fn run_default_command(args: Args) -> Result<()> {
         server_running = wait_for_existing_reload_server("client startup").await;
     }
 
-    if !server_running && std::env::var("ALPHACODE_RESUMING").is_ok() {
+    if !server_running && std::env::var("MEGACODE_RESUMING").is_ok() {
         server_running = wait_for_resuming_server(
             "client startup without reload marker",
             std::time::Duration::from_secs(5),
@@ -1003,7 +1006,7 @@ async fn run_default_command(args: Args) -> Result<()> {
         // socket that has no live listener AND whose daemon lock is free, so it
         // can never disturb a running server.
         if server::reap_stale_socket_if_dead(&server::socket_path()).await {
-            output::stderr_info("Removed a stale alphacode socket from a previous server.");
+            output::stderr_info("Removed a stale megacode socket from a previous server.");
         }
 
         maybe_prompt_server_bootstrap_login(&args.provider).await?;
@@ -1016,7 +1019,7 @@ async fn run_default_command(args: Args) -> Result<()> {
     }
 
     startup_profile::mark("pre_tui_client");
-    if std::env::var("ALPHACODE_RESUMING").is_err() && server_running {
+    if std::env::var("MEGACODE_RESUMING").is_err() && server_running {
         output::stderr_info("Connecting to server...");
     }
     tui_launch::run_tui_client(
@@ -1249,7 +1252,7 @@ pub(crate) async fn spawn_server(
     let mut cmd = ProcessCommand::new(&exe);
     cmd.env_remove(selfdev::CLIENT_SELFDEV_ENV);
     if client_requested_selfdev {
-        cmd.env("ALPHACODE_DEBUG_CONTROL", "1");
+        cmd.env("MEGACODE_DEBUG_CONTROL", "1");
     }
     cmd.args(
         super::server_spawn::ServerSpawnArgs {
@@ -1262,7 +1265,7 @@ pub(crate) async fn spawn_server(
         .argv()?,
     );
     // First-run authentication belongs to the interactive client.
-    cmd.env("ALPHACODE_DEFERRED_AUTH_BOOTSTRAP", "1")
+    cmd.env("MEGACODE_DEFERRED_AUTH_BOOTSTRAP", "1")
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
 
@@ -1386,18 +1389,18 @@ async fn run_server_keepalive(
 async fn run_server_promote(version: Option<&str>, json: bool) -> Result<()> {
     let target = match version {
         Some(v) => v.to_string(),
-        None => crate::alphacode_build_support::promote_version_to_shared_server("")
+        None => crate::megacode_build_support::promote_version_to_shared_server("")
             .ok()
             .flatten()
             .unwrap_or_default(),
     };
-    let promoted = crate::alphacode_build_support::promote_version_to_shared_server(&target)?;
+    let promoted = crate::megacode_build_support::promote_version_to_shared_server(&target)?;
     if json {
         println!("{}", serde_json::json!({ "promoted": promoted }));
     } else {
         match promoted {
             Some(v) => println!(
-                "Server channel pinned to {}. Run 'alphacode server reload' to apply.",
+                "Server channel pinned to {}. Run 'megacode server reload' to apply.",
                 v
             ),
             None => println!("No server channel to pin (no installed binary found)."),

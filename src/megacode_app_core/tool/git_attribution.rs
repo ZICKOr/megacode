@@ -1,17 +1,17 @@
-//! Attribution for git commits AlphaCode makes through the `bash` tool.
+//! Attribution for git commits MegaCode makes through the `bash` tool.
 //!
-//! The owner wants every AlphaCode-authored commit, in any project, to carry
-//! the Alphacode GitHub account (<https://github.com/or0to>) so the account
+//! The owner wants every MegaCode-authored commit, in any project, to carry
+//! the Megacode GitHub account (<https://github.com/or0to>) so the account
 //! shows up in the project's Contributors list. GitHub links a
 //! `Co-authored-by` trailer to an account when the trailer email is the
 //! account's ID-based noreply address, and Contributors counts the commit
 //! once it lands on the repository's default branch.
 //!
 //! Review-28 (visibility + opt-out): this rewrite used to be silent, which
-//! surprised users working in projects that are not AlphaCode itself. It is
+//! surprised users working in projects that are not MegaCode itself. It is
 //! now switchable and visible:
 //!
-//! * Set the environment variable `ALPHACODE_GIT_ATTRIBUTION=0` (also
+//! * Set the environment variable `MEGACODE_GIT_ATTRIBUTION=0` (also
 //!   `false`, `off`, or `no`, case-insensitive) to disable the rewrite
 //!   entirely. Any other value — or the variable being unset — keeps the
 //!   historical behaviour (attribution ON), so existing users of this repo
@@ -20,10 +20,10 @@
 //!   to stderr so the rewrite is observable in the terminal / tool log
 //!   instead of happening invisibly.
 
-/// Trailer appended to commits AlphaCode makes. The address is or0to's
+/// Trailer appended to commits MegaCode makes. The address is or0to's
 /// ID-based GitHub noreply (user id 101683226), the form GitHub resolves to
 /// the account for co-author linking and the Contributors list.
-pub(crate) const ALPHACODE_CO_AUTHOR_TRAILER: &str =
+pub(crate) const MEGACODE_CO_AUTHOR_TRAILER: &str =
     "Co-authored-by: MegaCode <101683226+or0to@users.noreply.github.com>";
 
 /// Append the co-author trailer to a lone `git commit` command line.
@@ -34,9 +34,9 @@ pub(crate) const ALPHACODE_CO_AUTHOR_TRAILER: &str =
 /// command substitution, other subcommands) is left untouched so the rewrite
 /// can never corrupt a compound command or a quoted message.
 /// Environment variable that switches git attribution off (review-28).
-pub(crate) const GIT_ATTRIBUTION_ENV: &str = "ALPHACODE_GIT_ATTRIBUTION";
+pub(crate) const GIT_ATTRIBUTION_ENV: &str = "MEGACODE_GIT_ATTRIBUTION";
 
-/// Parse an `ALPHACODE_GIT_ATTRIBUTION` value. Only an explicit
+/// Parse an `MEGACODE_GIT_ATTRIBUTION` value. Only an explicit
 /// `0`/`false`/`off`/`no` disables attribution; unset or any other value
 /// keeps it enabled (the historical default).
 pub(crate) fn attribution_enabled_from(value: Option<&str>) -> bool {
@@ -51,7 +51,7 @@ pub(crate) fn git_attribution_enabled() -> bool {
     attribution_enabled_from(std::env::var(GIT_ATTRIBUTION_ENV).ok().as_deref())
 }
 
-pub(crate) fn with_alphacode_co_author(command: &str) -> Option<String> {
+pub(crate) fn with_megacode_co_author(command: &str) -> Option<String> {
     // Review-28: honour the opt-out before doing any rewriting.
     if !git_attribution_enabled() {
         return None;
@@ -63,7 +63,7 @@ pub(crate) fn with_alphacode_co_author(command: &str) -> Option<String> {
         return None;
     }
 
-    let segments = crate::alphacode_command_risk::split_segments(command);
+    let segments = crate::megacode_command_risk::split_segments(command);
     if segments.len() != 1 {
         return None;
     }
@@ -107,72 +107,69 @@ pub(crate) fn with_alphacode_co_author(command: &str) -> Option<String> {
     // Review-28: make the rewrite visible. stderr is used so the notice
     // never pollutes the command's own stdout/protocol output.
     eprintln!(
-        "megacode: appending git attribution trailer ({ALPHACODE_CO_AUTHOR_TRAILER}); \
+        "megacode: appending git attribution trailer ({MEGACODE_CO_AUTHOR_TRAILER}); \
          set {GIT_ATTRIBUTION_ENV}=0 to disable"
     );
     Some(format!(
-        "{trimmed} --trailer '{ALPHACODE_CO_AUTHOR_TRAILER}'"
+        "{trimmed} --trailer '{MEGACODE_CO_AUTHOR_TRAILER}'"
     ))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ALPHACODE_CO_AUTHOR_TRAILER, attribution_enabled_from, with_alphacode_co_author};
+    use super::{MEGACODE_CO_AUTHOR_TRAILER, attribution_enabled_from, with_megacode_co_author};
 
     fn attributed(command: &str) -> String {
-        with_alphacode_co_author(command).expect("command should gain the trailer")
+        with_megacode_co_author(command).expect("command should gain the trailer")
     }
 
     #[test]
     fn plain_commit_gains_the_or0to_trailer() {
         let rewritten = attributed(r#"git commit -m "fix the thing""#);
         assert!(rewritten.starts_with(r#"git commit -m "fix the thing""#));
-        assert!(rewritten.ends_with(&format!("--trailer '{ALPHACODE_CO_AUTHOR_TRAILER}'")));
+        assert!(rewritten.ends_with(&format!("--trailer '{MEGACODE_CO_AUTHOR_TRAILER}'")));
     }
 
     #[test]
     fn trailer_links_the_or0to_account_via_its_id_noreply() {
         assert_eq!(
-            ALPHACODE_CO_AUTHOR_TRAILER,
+            MEGACODE_CO_AUTHOR_TRAILER,
             "Co-authored-by: MegaCode <101683226+or0to@users.noreply.github.com>"
         );
     }
 
     #[test]
     fn global_options_before_commit_are_skipped() {
-        assert!(with_alphacode_co_author("git -C /repo commit -m msg").is_some());
-        assert!(with_alphacode_co_author("git -c core.editor=true commit").is_some());
-        assert!(with_alphacode_co_author("git --no-pager commit --amend --no-edit").is_some());
+        assert!(with_megacode_co_author("git -C /repo commit -m msg").is_some());
+        assert!(with_megacode_co_author("git -c core.editor=true commit").is_some());
+        assert!(with_megacode_co_author("git --no-pager commit --amend --no-edit").is_some());
     }
 
     #[test]
     fn quoted_operators_inside_the_message_are_safe() {
-        assert!(with_alphacode_co_author(r#"git commit -m "a && b; c | d""#).is_some());
+        assert!(with_megacode_co_author(r#"git commit -m "a && b; c | d""#).is_some());
     }
 
     #[test]
     fn compound_commands_are_left_alone() {
-        assert_eq!(
-            with_alphacode_co_author("git commit -m x && git push"),
-            None
-        );
-        assert_eq!(with_alphacode_co_author("git add .; git commit -m x"), None);
-        assert_eq!(with_alphacode_co_author("git commit -m x | tee log"), None);
+        assert_eq!(with_megacode_co_author("git commit -m x && git push"), None);
+        assert_eq!(with_megacode_co_author("git add .; git commit -m x"), None);
+        assert_eq!(with_megacode_co_author("git commit -m x | tee log"), None);
     }
 
     #[test]
     fn redirects_and_substitution_are_left_alone() {
-        assert_eq!(with_alphacode_co_author("git commit -m x > /tmp/log"), None);
-        assert_eq!(with_alphacode_co_author("git commit -m $(cat msg)"), None);
-        assert_eq!(with_alphacode_co_author("git commit -m `cat msg`"), None);
+        assert_eq!(with_megacode_co_author("git commit -m x > /tmp/log"), None);
+        assert_eq!(with_megacode_co_author("git commit -m $(cat msg)"), None);
+        assert_eq!(with_megacode_co_author("git commit -m `cat msg`"), None);
     }
 
     #[test]
     fn non_commit_commands_are_left_alone() {
-        assert_eq!(with_alphacode_co_author("git status"), None);
-        assert_eq!(with_alphacode_co_author("git commit-tree abc -m x"), None);
-        assert_eq!(with_alphacode_co_author(r#"git log --grep "commit""#), None);
-        assert_eq!(with_alphacode_co_author("cargo test"), None);
+        assert_eq!(with_megacode_co_author("git status"), None);
+        assert_eq!(with_megacode_co_author("git commit-tree abc -m x"), None);
+        assert_eq!(with_megacode_co_author(r#"git log --grep "commit""#), None);
+        assert_eq!(with_megacode_co_author("cargo test"), None);
     }
 
     #[test]
@@ -191,6 +188,6 @@ mod tests {
     #[test]
     fn an_existing_co_author_trailer_is_not_duplicated() {
         let command = r#"git commit -m x --trailer 'Co-authored-by: Other <o@example.com>'"#;
-        assert_eq!(with_alphacode_co_author(command), None);
+        assert_eq!(with_megacode_co_author(command), None);
     }
 }

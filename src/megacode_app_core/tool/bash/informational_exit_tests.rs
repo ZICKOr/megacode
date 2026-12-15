@@ -1,5 +1,5 @@
 use super::{CommandFailure, command_output_is_informational, format_command_output};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_types::ToolOutput;
 use serde_json::json;
 
 fn with_code(code: i64, output: &str) -> ToolOutput {

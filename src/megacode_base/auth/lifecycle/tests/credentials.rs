@@ -6,8 +6,8 @@ fn api_key_login_replaces_stale_process_env_with_saved_file_key() {
     // Issue #453: a server process that inherited a stale ANTHROPIC_API_KEY
     // must start using the key that /login just wrote to anthropic.env.
     let sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "stale-inherited-key");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "stale-inherited-key");
     sandbox
         .write_env_file("anthropic.env", "ANTHROPIC_API_KEY", "fresh-login-key")
         .expect("write env file");
@@ -35,8 +35,8 @@ fn api_key_login_replaces_stale_process_env_with_saved_file_key() {
 #[test]
 fn legacy_hint_only_auth_change_still_syncs_saved_file_key() {
     let sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "stale-inherited-key");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "stale-inherited-key");
     sandbox
         .write_env_file("anthropic.env", "ANTHROPIC_API_KEY", "fresh-login-key")
         .expect("write env file");
@@ -55,8 +55,8 @@ fn legacy_hint_only_auth_change_still_syncs_saved_file_key() {
 #[test]
 fn oauth_auth_change_does_not_touch_api_key_process_env() {
     let sandbox =
-        crate::alphacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
-    crate::alphacode_core::env::set_var("ANTHROPIC_API_KEY", "env-key-left-alone");
+        crate::megacode_base::auth::test_sandbox::AuthTestSandbox::new().expect("sandbox");
+    crate::megacode_core::env::set_var("ANTHROPIC_API_KEY", "env-key-left-alone");
     sandbox
         .write_env_file("anthropic.env", "ANTHROPIC_API_KEY", "file-key")
         .expect("write env file");

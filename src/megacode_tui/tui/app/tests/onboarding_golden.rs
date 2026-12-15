@@ -9,9 +9,9 @@
 //   2. Regression guards on the exact wording / option layout of each phase.
 //
 // To see all rendered screens:
-//   cargo test -p alphacode-tui onboarding_golden -- --nocapture
+//   cargo test -p megacode-tui onboarding_golden -- --nocapture
 
-// NOTE: This file is `include!`d into `crate::alphacode_tui::tui::app::tests`, which already
+// NOTE: This file is `include!`d into `crate::megacode_tui::tui::app::tests`, which already
 // imports `ExternalCli`, `OnboardingFlow`, and `OnboardingPhase` via the
 // sibling `onboarding_flow.rs` include. To avoid duplicate-import errors we
 // reference types through fully-qualified paths / local aliases below instead
@@ -28,7 +28,7 @@ fn render_onboarding_text(app: &App, width: u16, height: u16) -> String {
     terminal
         .draw(|frame| {
             let area = frame.area();
-            crate::alphacode_tui::tui::ui::draw_onboarding_welcome_for_tests(frame, app, area);
+            crate::megacode_tui::tui::ui::draw_onboarding_welcome_for_tests(frame, app, area);
         })
         .unwrap();
 
@@ -65,8 +65,8 @@ fn dump(title: &str, text: &str) {
 
 #[test]
 fn onboarding_golden_walks_every_phase() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let width = 80u16;
     let height = 30u16;
@@ -230,7 +230,7 @@ fn onboarding_golden_walks_every_phase() {
         let app = app_in_phase(OnboardingPhase::Suggestions);
         let text = render_onboarding_text(&app, width, height);
         dump("Suggestions", &text);
-        assert!(text.contains("Welcome to alphacode"), "{text}");
+        assert!(text.contains("Welcome to megacode"), "{text}");
     }
 }
 
@@ -247,8 +247,8 @@ fn onboarding_golden_walks_every_phase() {
 /// Run with `--nocapture` to eyeball every screen, including the edge states.
 #[test]
 fn onboarding_golden_walks_failure_and_async_states() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let width = 80u16;
     let height = 32u16;
@@ -256,7 +256,7 @@ fn onboarding_golden_walks_failure_and_async_states() {
     // Helper: assert the shared polish invariants for a guided screen.
     let assert_guided_polish = |title: &str, text: &str| {
         assert!(
-            text.contains("Welcome to alphacode"),
+            text.contains("Welcome to megacode"),
             "{title}: must render the welcome title\n{text}"
         );
         assert!(
@@ -351,8 +351,8 @@ fn onboarding_golden_walks_failure_and_async_states() {
 /// "Send everything".
 #[test]
 fn onboarding_golden_telemetry_settings_page() {
-    use crate::alphacode_tui::external_auth::ExternalAuthReviewCandidate;
-    use crate::alphacode_tui::tui::app::onboarding_flow::ImportReview;
+    use crate::megacode_tui::external_auth::ExternalAuthReviewCandidate;
+    use crate::megacode_tui::tui::app::onboarding_flow::ImportReview;
 
     let mut review = ImportReview::new(vec![ExternalAuthReviewCandidate::fixture(
         "OpenAI/Codex",
@@ -370,7 +370,7 @@ fn onboarding_golden_telemetry_settings_page() {
         text.contains("Send everything, including prompts"),
         "option 1: {text}"
     );
-    assert!(text.contains("Helps alphacode the most"), "caption 1: {text}");
+    assert!(text.contains("Helps megacode the most"), "caption 1: {text}");
     assert!(
         text.contains("No prompts or transcripts"),
         "option 2: {text}"

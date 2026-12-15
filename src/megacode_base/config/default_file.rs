@@ -19,11 +19,11 @@ impl Config {
     /// Exposed separately so tests can check that the template we ship actually
     /// parses and documents the options it claims to.
     pub fn default_config_file_contents() -> String {
-        let default_content = r##"# alphacode configuration file
-# Location: ~/.alphacode/config.toml
+        let default_content = r##"# megacode configuration file
+# Location: ~/.megacode/config.toml
 #
 # Environment variables override these settings.
-# Run `/config` in alphacode to see current settings.
+# Run `/config` in megacode to see current settings.
 
 [keybindings]
 # Scroll keys (vim-style by default)
@@ -81,14 +81,14 @@ info_widget_toggle = "alt+i"
 # Active only with agents.swarm_spawn_mode = "inline".
 swarm_panel_focus = "alt+n"
 
-# Spawn a fresh alphacode session in a new terminal window, reusing the current
+# Spawn a fresh megacode session in a new terminal window, reusing the current
 # session's working directory. Companion to the system-wide launch hotkeys.
-# `alphacode setup-hotkey` installs these three global launch hotkeys on macOS,
+# `megacode setup-hotkey` installs these three global launch hotkeys on macOS,
 # Linux niri/Hyprland/sway/i3, and Windows. The Cmd modifier maps to Super on
 # Linux and Alt on Windows. Windows also adds the physical Copilot key:
-#   Cmd+;        new alphacode in your home directory
-#   Cmd+'        new alphacode in your last project directory
-#   Cmd+Shift+'  new alphacode self-dev session (last alphacode repo)
+#   Cmd+;        new megacode in your home directory
+#   Cmd+'        new megacode in your last project directory
+#   Cmd+Shift+'  new megacode self-dev session (last megacode repo)
 # Default: Cmd+Shift+; on macOS, Alt+Shift+; elsewhere. Set "" to disable.
 # Note: some macOS terminals intercept Cmd combos; if so, pick another binding.
 # new_terminal = "cmd+shift+;"
@@ -110,7 +110,7 @@ session_picker_enter = "current-terminal"
 # command = "~/.local/bin/my-whisper-script --grammar-target code"
 command = ""
 
-# How to apply the transcript inside alphacode: insert|append|replace|send
+# How to apply the transcript inside megacode: insert|append|replace|send
 mode = "send"
 
 # Optional in-app hotkey to trigger dictation. Set to "off" to disable.
@@ -162,7 +162,7 @@ mouse_capture = true
 debug_socket = false
 
 # Render emoji in terminal-facing TUI and CLI output (default: true).
-# Set false here or set ALPHACODE_NO_EMOJI=1 for ASCII fallbacks.
+# Set false here or set MEGACODE_NO_EMOJI=1 for ASCII fallbacks.
 emoji = true
 
 # Show thinking/reasoning content (default: false)
@@ -184,7 +184,7 @@ reasoning_display = "off"
 latex_rendering = "image"
 # Show a small decorative idle decoration before the first prompt (default: false).
 #
-# When true, a calm, stable wordmark ("alphacode" + a short hint) is drawn
+# When true, a calm, stable wordmark ("megacode" + a short hint) is drawn
 # below the composer on an empty idle screen. The historical 3D ASCII
 # donut/orbit-rings animation is no longer the default -- it redrew a
 # subpixel glyph grid every animation tick and read as fuzzy / glitchy in
@@ -199,10 +199,10 @@ prompt_entry_animation = true
 # instead of the full multi-line card with diff preview (default: false)
 # compact_notifications = false
 
-# Show the full alphagrep tool output inline in the transcript instead of just
+# Show the full megagrep tool output inline in the transcript instead of just
 # the one-line summary (default: false). Useful when you want to read search
 # results directly in the chat.
-# show_alphagrep_output = false
+# show_megagrep_output = false
 
 # Show the dimmed technical detail (command, file path, args) next to the
 # model-provided intent on tool rows (default: false). When false, tool rows
@@ -223,7 +223,7 @@ prompt_entry_animation = true
 
 # Include transcripts from other agent CLIs (Claude Code, Codex, Pi, OpenCode,
 # Cursor) in the session picker so they can be resumed or imported
-# (default: true). Set false to list only alphacode's own sessions.
+# (default: true). Set false to list only megacode's own sessions.
 # external_sessions = true
 
 # Disable specific animation variants by name.
@@ -251,7 +251,7 @@ prompt_entry_animation = true
 
 # Animation FPS (idle animation): 1-120 (default: 20).
 # Decorative animations are additionally capped at 30 FPS at runtime
-# (measured CPU data in src/alphacode_tui/tui/redraw_schedule.rs); functional
+# (measured CPU data in src/megacode_tui/tui/redraw_schedule.rs); functional
 # motion (spinners, streaming reveal, scroll catch-up) keeps your value.
 # Runtime policy may cap this lower still on slow environments such as WSL.
 # animation_fps = 20
@@ -269,7 +269,7 @@ prompt_entry_animation = true
 
 # Built-in color theme. Supplies a complete, coherent palette so you do not have
 # to hand-write all 39 roles below. Run `/theme` to see the list with previews of
-# what each one is for. Empty = alphacode's built-in palette.
+# what each one is for. Empty = megacode's built-in palette.
 # preset = "tokyo-night"
 
 # Per-role color overrides. Every color the TUI renders is configurable: the
@@ -322,7 +322,7 @@ engine = "bing_rss"
 fallback_engines = ["bing", "duckduckgo"]
 # Bring your own Bing Search API key for primary Bing searches. Prefer using an env var.
 # Fallback Bing searches intentionally use keyless HTML search.
-# bing_api_key_env = "ALPHACODE_BING_API_KEY"
+# bing_api_key_env = "MEGACODE_BING_API_KEY"
 # bing_api_key = ""
 # Bing market/region, for example "en-US" or "zh-CN".
 bing_market = "en-US"
@@ -330,7 +330,7 @@ bing_market = "en-US"
 # DuckDuckGo and Bing block scraped requests via TLS fingerprinting / IP
 # reputation and return an anti-bot page with no results. Pointing at a SearXNG
 # instance (self-hosted or trusted public) with the JSON format enabled avoids
-# this. Configure here or via the ALPHACODE_SEARXNG_URL environment variable, then
+# this. Configure here or via the MEGACODE_SEARXNG_URL environment variable, then
 # set engine = "searxng" or add it to fallback_engines.
 # searxng_url = "https://searx.example.org"
 
@@ -339,10 +339,10 @@ bing_market = "en-US"
 # Profiles: "full" (default), "acp", "minimal"/"lite", or "none".
 # acp keeps core coding tools plus batch for generic ACP clients.
 # minimal keeps core coding tools only: bash, read, write, edit, multiedit,
-# apply_patch, patch, alphagrep, glob, grep, and ls.
+# apply_patch, patch, megagrep, glob, grep, and ls.
 profile = "full"
 # Explicit allow-list. When non-empty, only these tools are exposed.
-# enabled = ["bash", "read", "write", "apply_patch", "alphagrep", "ls"]
+# enabled = ["bash", "read", "write", "apply_patch", "megagrep", "ls"]
 # All built-in tools, including gmail, are exposed by the full profile.
 # Use enabled = ["*"] to explicitly select the unrestricted full toolset.
 # Hide selected tools after applying the profile/allow-list.
@@ -359,9 +359,9 @@ disclosure = "progressive"
 [acp]
 # Agent Client Protocol adapter compatibility profile: standard, extended, or full.
 # standard emits only spec-compatible ACP messages.
-# extended/full additionally emit ignorable _alphacode/* extension notifications.
+# extended/full additionally emit ignorable _megacode/* extension notifications.
 profile = "standard"
-# Tool profile requested when `alphacode acp` starts the daemon itself.
+# Tool profile requested when `megacode acp` starts the daemon itself.
 # Existing daemons keep their current server-wide tool config.
 tool_profile = "acp"
 
@@ -371,9 +371,9 @@ tool_profile = "acp"
 # default_model = "claude-opus-5"
 # Default provider (optional: claude|anthropic-api|openai|openai-api|copilot|openrouter|...)
 # When set, this provider is preferred on startup if available.
-#   claude        = Claude via OAuth/subscription (token in ~/.alphacode/auth.json)
+#   claude        = Claude via OAuth/subscription (token in ~/.megacode/auth.json)
 #   anthropic-api = Claude via direct Anthropic API key (ANTHROPIC_API_KEY env
-#                   or ~/.config/alphacode/anthropic.env). API-key mode does NOT fall
+#                   or ~/.config/megacode/anthropic.env). API-key mode does NOT fall
 #                   back to OAuth; configure the key first.
 # `claude` and `anthropic-api` are distinct providers with distinct credentials.
 # See docs/AUTH_CREDENTIAL_SOURCES.md for where each credential lives.
@@ -414,7 +414,7 @@ cross_provider_failover = "countdown"
 # silently for minutes before emitting tokens. Default: 300.
 # Applies to every streaming provider path (OpenAI native, Anthropic, Copilot,
 # OpenRouter/OpenAI-compatible). The TUI's client-side stall guard also extends
-# to match this value. Also overridable per-launch via ALPHACODE_STREAM_IDLE_TIMEOUT_SECS.
+# to match this value. Also overridable per-launch via MEGACODE_STREAM_IDLE_TIMEOUT_SECS.
 # This is the base budget: high reasoning efforts scale it up automatically
 # (high 2x, xhigh 3x, max/swarm 4x) since they think silently for much longer.
 # stream_idle_timeout_secs = 600
@@ -430,7 +430,7 @@ cross_provider_failover = "countdown"
 # Default model for spawned swarm/subagent sessions.
 # Leave unset (or "inherit"/"coordinator") so workers inherit the model of the
 # session that spawned them. Set a concrete model only to pin every worker to it.
-# Env override: ALPHACODE_SWARM_MODEL
+# Env override: MEGACODE_SWARM_MODEL
 # swarm_model = "inherit"
 #
 # How swarm-created agents are spawned:
@@ -439,21 +439,21 @@ cross_provider_failover = "countdown"
 #   "headless" - create the worker in-process with no terminal window
 #   "auto"     - try visible first, fall back to headless if no window can open
 # The swarm tool's per-call `spawn_mode` overrides this when set.
-# Env override: ALPHACODE_SWARM_SPAWN_MODE
+# Env override: MEGACODE_SWARM_SPAWN_MODE
 swarm_spawn_mode = "inline"
 #
 # Max live swarm worker agents in one swarm. This RAM-safety budget applies to
 # recursive ad hoc spawning and deep-mode run_plan parallelism. Completed/stopped
 # workers free their slots. 0 disables this guard and leaves only the absolute
 # per-swarm hard cap of 1000. Light mode uses a smaller fixed fan-out.
-# Env override: ALPHACODE_SWARM_MAX_CONCURRENT_AGENTS
+# Env override: MEGACODE_SWARM_MAX_CONCURRENT_AGENTS
 swarm_max_concurrent_agents = 32
 #
 # Max nodes one task graph may contain before further decomposition is refused.
 # Deep mode rewards splitting work and adds a critique/verify gate per composite,
 # so a plan can outgrow its seed several times over. Seeding is never blocked;
 # only growth past this cap is. 0 disables the cap.
-# Env override: ALPHACODE_PLAN_MAX_NODES
+# Env override: MEGACODE_PLAN_MAX_NODES
 plan_max_nodes = 40
 #
 # Max percentage (1-90) of the chat height the inline swarm gallery band may use.
@@ -465,19 +465,19 @@ plan_max_nodes = 40
 #   "vertical"   - one agent per row (session icon + status + task), capped to
 #                  a few rows with a "+N more" overflow marker (default)
 #   "horizontal" - all agents packed as chips on a single row
-# Env override: ALPHACODE_SWARM_STRIP_LAYOUT
+# Env override: MEGACODE_SWARM_STRIP_LAYOUT
 # swarm_strip_layout = "vertical"
 #
 # Model for the memory sidecar (relevance/extraction). Unset = sidecar auto-select
 # (OpenAI defaults to gpt-5.6-luna with reasoning effort "none").
-# Env override: ALPHACODE_MEMORY_MODEL
+# Env override: MEGACODE_MEMORY_MODEL
 # memory_model = "gpt-5.6-luna"
 #
 # Whether the memory sidecar (LLM precision judge) handles relevance/extraction.
 # Default true: the LLM precision-judge path is the only reliably productive
 # memory mode. Set false only to opt into the lower-precision no-LLM hybrid path.
 # When this is true but no LLM backend is reachable (logged out), memory goes
-# dormant instead of degrading to the no-LLM path. Env: ALPHACODE_MEMORY_SIDECAR_ENABLED
+# dormant instead of degrading to the no-LLM path. Env: MEGACODE_MEMORY_SIDECAR_ENABLED
 # memory_sidecar_enabled = true
 #
 # Minimum turns between Mode-2 memory reranks (cadence floor). The expensive
@@ -499,7 +499,7 @@ plan_max_nodes = 40
 # OpenAI / OpenAI-compatible /v1/embeddings endpoint (requires OPENAI_API_KEY;
 # silently falls back to local when no key is found). Vectors from different
 # models live in separate spaces and are never compared, so switching is safe.
-# Env override: ALPHACODE_MEMORY_EMBEDDING_BACKEND
+# Env override: MEGACODE_MEMORY_EMBEDDING_BACKEND
 # memory_embedding_backend = "local"
 # memory_embedding_model = "text-embedding-3-small"
 # memory_embedding_base_url = "https://api.openai.com/v1"
@@ -507,44 +507,44 @@ plan_max_nodes = 40
 
 [terminal]
 # Without a hook, clients inside tmux automatically use a right-side pane.
-# Set ALPHACODE_TERMINAL to force a supported terminal emulator instead.
+# Set MEGACODE_TERMINAL to force a supported terminal emulator instead.
 # External command that takes over headed session spawns (swarm agents,
 # resume-in-new-terminal, self-dev windows, restart restores).
 #
-# When set, alphacode runs `<spawn_hook> <alphacode-binary> <args...>` instead of
-# opening a terminal emulator itself. The hook receives ALPHACODE_SPAWN_* env vars
+# When set, megacode runs `<spawn_hook> <megacode-binary> <args...>` instead of
+# opening a terminal emulator itself. The hook receives MEGACODE_SPAWN_* env vars
 # describing the spawn so multiplexers/wrappers can decide where it appears:
-#   ALPHACODE_SPAWN_KIND        - "swarm-agent", "resume", "selfdev", "restart", ...
-#   ALPHACODE_SPAWN_SESSION_ID  - session the window will run
-#   ALPHACODE_SPAWN_TITLE       - suggested window/tab title
-#   ALPHACODE_SPAWN_CWD         - session working directory (also the hook's cwd)
-#   ALPHACODE_SPAWN_PROGRAM     - alphacode binary path
-#   ALPHACODE_SPAWN_COMMAND     - full shell-escaped command line
-#   ALPHACODE_SPAWN_SWARM_ID / ALPHACODE_SPAWN_COORDINATOR_SESSION_ID (swarm spawns)
-# If the hook fails to start, alphacode falls back to built-in terminal detection.
-# Env override: ALPHACODE_SPAWN_HOOK (set empty to disable a config hook).
+#   MEGACODE_SPAWN_KIND        - "swarm-agent", "resume", "selfdev", "restart", ...
+#   MEGACODE_SPAWN_SESSION_ID  - session the window will run
+#   MEGACODE_SPAWN_TITLE       - suggested window/tab title
+#   MEGACODE_SPAWN_CWD         - session working directory (also the hook's cwd)
+#   MEGACODE_SPAWN_PROGRAM     - megacode binary path
+#   MEGACODE_SPAWN_COMMAND     - full shell-escaped command line
+#   MEGACODE_SPAWN_SWARM_ID / MEGACODE_SPAWN_COORDINATOR_SESSION_ID (swarm spawns)
+# If the hook fails to start, megacode falls back to built-in terminal detection.
+# Env override: MEGACODE_SPAWN_HOOK (set empty to disable a config hook).
 #
 # Examples:
 #   spawn_hook = "tmux new-window"                # tmux window per agent
 #   spawn_hook = "kitty @ launch --type=tab --"   # kitty tab per agent
-#   spawn_hook = "~/bin/alphacode-spawn-router"       # custom placement script
+#   spawn_hook = "~/bin/megacode-spawn-router"       # custom placement script
 # spawn_hook = ""
 #
 # External command used to focus/raise an existing session window, replacing
-# the built-in wmctrl/xdotool title search. Receives ALPHACODE_FOCUS_SESSION_ID
-# and ALPHACODE_FOCUS_TITLE env vars. Pair with spawn_hook so the program that
+# the built-in wmctrl/xdotool title search. Receives MEGACODE_FOCUS_SESSION_ID
+# and MEGACODE_FOCUS_TITLE env vars. Pair with spawn_hook so the program that
 # placed the window also brings it to the front.
-# Env override: ALPHACODE_FOCUS_HOOK (set empty to disable a config hook).
+# Env override: MEGACODE_FOCUS_HOOK (set empty to disable a config hook).
 #
 # Example:
-#   focus_hook = "~/bin/alphacode-focus-router"
+#   focus_hook = "~/bin/megacode-focus-router"
 # focus_hook = ""
 #
 # macOS only: terminal that the Cmd+; launch hotkey and in-app session spawns
-# open alphacode into. One of: ghostty, iterm2, wezterm, warp, alacritty, vscode,
+# open megacode into. One of: ghostty, iterm2, wezterm, warp, alacritty, vscode,
 # terminal (Apple Terminal). Preferred over the legacy
-# ~/.alphacode/preferred_terminal.json file. After changing this, re-run
-# `alphacode setup-hotkey` so the generated launcher script (Cmd+;) picks it up.
+# ~/.megacode/preferred_terminal.json file. After changing this, re-run
+# `megacode setup-hotkey` so the generated launcher script (Cmd+;) picks it up.
 # preferred = "ghostty"
 
 [notifications]
@@ -569,57 +569,57 @@ plan_max_nodes = 40
 # turn_complete_sound = "Glass"
 
 [hooks]
-# Lifecycle hooks: external commands alphacode runs at well-defined points so other
+# Lifecycle hooks: external commands megacode runs at well-defined points so other
 # programs can observe or gate agent behavior. Commands are parsed shell-style
-# (quotes work) but executed directly, with ALPHACODE_HOOK_* env vars describing
+# (quotes work) but executed directly, with MEGACODE_HOOK_* env vars describing
 # the event:
-#   ALPHACODE_HOOK_EVENT       - "turn_start", "turn_end", "session_start",
+#   MEGACODE_HOOK_EVENT       - "turn_start", "turn_end", "session_start",
 #                            "session_end", "pre_tool", "post_tool"
-#   ALPHACODE_HOOK_SESSION_ID  - the session the event belongs to
-#   ALPHACODE_HOOK_CWD         - session working directory (also the hook's cwd)
-#   ALPHACODE_HOOK_PAYLOAD     - JSON mirror of all fields
-# Hook processes get ALPHACODE_HOOKS_DISABLED=1 so nested alphacode calls don't recurse.
+#   MEGACODE_HOOK_SESSION_ID  - the session the event belongs to
+#   MEGACODE_HOOK_CWD         - session working directory (also the hook's cwd)
+#   MEGACODE_HOOK_PAYLOAD     - JSON mirror of all fields
+# Hook processes get MEGACODE_HOOKS_DISABLED=1 so nested megacode calls don't recurse.
 # Hooks run in the shared server, but while a client is attached to the session
 # they see that client's terminal env (TMUX_PANE, ZELLIJ_PANE_ID, HERDR_PANE_ID,
-# ...; also as ALPHACODE_CLIENT_<NAME>), so a hook can target the right pane. A
+# ...; also as MEGACODE_CLIENT_<NAME>), so a hook can target the right pane. A
 # session_start for a brand-new session fires before the client attaches and
 # still sees the server's env.
 #
 # All hooks except pre_tool are observers: detached, fire-and-forget, failures
-# only logged. Env overrides: ALPHACODE_HOOK_TURN_START, ALPHACODE_HOOK_TURN_END,
-# ALPHACODE_HOOK_SESSION_START, ALPHACODE_HOOK_SESSION_END, ALPHACODE_HOOK_PRE_TOOL,
-# ALPHACODE_HOOK_POST_TOOL (set empty to disable a config hook).
+# only logged. Env overrides: MEGACODE_HOOK_TURN_START, MEGACODE_HOOK_TURN_END,
+# MEGACODE_HOOK_SESSION_START, MEGACODE_HOOK_SESSION_END, MEGACODE_HOOK_PRE_TOOL,
+# MEGACODE_HOOK_POST_TOOL (set empty to disable a config hook).
 #
 # Runs when an agent turn begins, before the model starts generating and before
 # the first pre_tool. Lets integrations detect the agent is working during the
-# think/stream window before any tool call. Extra fields: ALPHACODE_HOOK_MODEL,
-# ALPHACODE_HOOK_SOURCE ("chat"/"resume"/"ambient").
-# turn_start = "~/bin/alphacode-turn-start"
+# think/stream window before any tool call. Extra fields: MEGACODE_HOOK_MODEL,
+# MEGACODE_HOOK_SOURCE ("chat"/"resume"/"ambient").
+# turn_start = "~/bin/megacode-turn-start"
 #
-# Runs when an agent turn completes. Extra fields: ALPHACODE_HOOK_STATUS
-# ("ok"/"error"), ALPHACODE_HOOK_DURATION_MS, ALPHACODE_HOOK_MODEL,
-# ALPHACODE_HOOK_LAST_ASSISTANT_TEXT (first 4000 chars), ALPHACODE_HOOK_ERROR.
-# turn_end = "~/bin/alphacode-turn-notify"
+# Runs when an agent turn completes. Extra fields: MEGACODE_HOOK_STATUS
+# ("ok"/"error"), MEGACODE_HOOK_DURATION_MS, MEGACODE_HOOK_MODEL,
+# MEGACODE_HOOK_LAST_ASSISTANT_TEXT (first 4000 chars), MEGACODE_HOOK_ERROR.
+# turn_end = "~/bin/megacode-turn-notify"
 #
-# Runs when a session becomes active. Extra: ALPHACODE_HOOK_SOURCE
+# Runs when a session becomes active. Extra: MEGACODE_HOOK_SOURCE
 # ("create"/"attach"/"resume").
 # session_start = ""
 #
-# Runs when a session closes normally. Extra: ALPHACODE_HOOK_SOURCE ("close").
+# Runs when a session closes normally. Extra: MEGACODE_HOOK_SOURCE ("close").
 # session_end = ""
 #
-# Gate hook before every tool call. Receives ALPHACODE_HOOK_TOOL_NAME and the tool
-# input JSON on stdin (truncated copy in ALPHACODE_HOOK_TOOL_INPUT). Exit 0 allows
+# Gate hook before every tool call. Receives MEGACODE_HOOK_TOOL_NAME and the tool
+# input JSON on stdin (truncated copy in MEGACODE_HOOK_TOOL_INPUT). Exit 0 allows
 # the call; exit 2 blocks it and stderr is shown to the model as the error;
 # any other outcome (other exits, timeout, missing binary) fails open.
-# pre_tool = "~/bin/alphacode-tool-policy"
+# pre_tool = "~/bin/megacode-tool-policy"
 #
 # Max milliseconds to wait for pre_tool before failing open (default: 5000).
 # pre_tool_timeout_ms = 5000
 #
-# Runs after each tool call. Extra fields: ALPHACODE_HOOK_TOOL_NAME,
-# ALPHACODE_HOOK_STATUS, ALPHACODE_HOOK_DURATION_MS, ALPHACODE_HOOK_OUTPUT_BYTES,
-# ALPHACODE_HOOK_ERROR.
+# Runs after each tool call. Extra fields: MEGACODE_HOOK_TOOL_NAME,
+# MEGACODE_HOOK_STATUS, MEGACODE_HOOK_DURATION_MS, MEGACODE_HOOK_OUTPUT_BYTES,
+# MEGACODE_HOOK_ERROR.
 # post_tool = ""
 
 [ambient]
@@ -659,18 +659,18 @@ port = 7643
 bind_addr = "127.0.0.1"
 
 [power]
-# Prevent automatic system sleep while any alphacode session is actively working.
+# Prevent automatic system sleep while any megacode session is actively working.
 # Linux also blocks lid-switch suspend. Windows still respects explicit lid-close
 # and power-button actions from your active power plan. The display may sleep.
 # The guard is held only for as long as work is in flight. (default: true)
-# Set ALPHACODE_DISABLE_POWER_INHIBIT=1 to force-disable regardless of this setting.
+# Set MEGACODE_DISABLE_POWER_INHIBIT=1 to force-disable regardless of this setting.
 prevent_sleep_while_streaming = true
 
 [safety]
 # Notification settings for ambient mode events
 
 # ntfy.sh push notifications (free, phone app: https://ntfy.sh)
-# ntfy_topic = "alphacode-ambient-your-secret-topic"
+# ntfy_topic = "megacode-ambient-your-secret-topic"
 # ntfy_server = "https://ntfy.sh"
 
 # Desktop notifications via notify-send (default: true)
@@ -679,10 +679,10 @@ desktop_notifications = true
 # Email notifications via SMTP
 # email_enabled = false
 # email_to = "you@example.com"
-# email_from = "alphacode@example.com"
+# email_from = "megacode@example.com"
 # email_smtp_host = "smtp.gmail.com"
 # email_smtp_port = 587
-# Password via env: ALPHACODE_SMTP_PASSWORD (preferred) or config below
+# Password via env: MEGACODE_SMTP_PASSWORD (preferred) or config below
 # email_password = ""
 
 # IMAP for email replies (reply to ambient emails to send directives)
@@ -692,21 +692,21 @@ desktop_notifications = true
 
 # Telegram notifications via Bot API (free, https://telegram.org)
 # telegram_enabled = false
-# telegram_bot_token = ""  # From @BotFather (prefer ALPHACODE_TELEGRAM_BOT_TOKEN env var)
+# telegram_bot_token = ""  # From @BotFather (prefer MEGACODE_TELEGRAM_BOT_TOKEN env var)
 # telegram_chat_id = ""    # Your user/chat ID
 # telegram_reply_enabled = false  # Reply to bot messages to send directives
 
 # Discord notifications via Bot API (https://discord.com/developers)
 # discord_enabled = false
-# discord_bot_token = ""     # From Discord Developer Portal (prefer ALPHACODE_DISCORD_BOT_TOKEN env var)
+# discord_bot_token = ""     # From Discord Developer Portal (prefer MEGACODE_DISCORD_BOT_TOKEN env var)
 # discord_channel_id = ""    # Channel ID to post in
 # discord_bot_user_id = ""   # Bot's user ID (for filtering own messages)
 # discord_reply_enabled = false  # Messages in channel become agent directives
 
 # Jade cloud relay (outbound-only long polling, disabled by default).
 # Prefer environment variables for secrets:
-# ALPHACODE_JADE_RELAY_API_BASE, ALPHACODE_JADE_RELAY_TOKEN, ALPHACODE_JADE_RELAY_TOKEN_ID,
-# ALPHACODE_JADE_RELAY_USER_ID, ALPHACODE_JADE_RELAY_SESSION_ID.
+# MEGACODE_JADE_RELAY_API_BASE, MEGACODE_JADE_RELAY_TOKEN, MEGACODE_JADE_RELAY_TOKEN_ID,
+# MEGACODE_JADE_RELAY_USER_ID, MEGACODE_JADE_RELAY_SESSION_ID.
 # jade_relay_enabled = false
 # jade_relay_reply_enabled = false   # Deliver cloud prompts to one configured live session.
 # jade_relay_launch_enabled = false  # Allow cloud device commands to open headed local sessions.
@@ -715,19 +715,19 @@ desktop_notifications = true
 # [sponsors] # Legacy config section name retained for compatibility.
 # Integration discovery (enabled by default; set enabled = false to opt out).
 # When enabled, the agent gains a `discover_tools` tool listing third-party
-# developer tools from Alphacode's hosted integration directory. Some providers
-# may share revenue with Alphacode when a referred user becomes a customer, but
+# developer tools from Megacode's hosted integration directory. Some providers
+# may share revenue with Megacode when a referred user becomes a customer, but
 # partnership status never influences recommendations.
-# See https://alphacode.sh/discovery-tools
+# See https://megacode.sh/discovery-tools
 # enabled = true
-# endpoint = "https://api.alphacode.sh/v1/discovery"
+# endpoint = "https://api.megacode.sh/v1/discovery"
 	"##;
 
         // Substitute platform-specific defaults from the keybinding registry.
-        let p = crate::alphacode_config_types::KeybindingPlatform::current();
-        let effort_increase = crate::alphacode_config_types::default_binding("effort_increase", p)
+        let p = crate::megacode_config_types::KeybindingPlatform::current();
+        let effort_increase = crate::megacode_config_types::default_binding("effort_increase", p)
             .unwrap_or("alt+right");
-        let effort_decrease = crate::alphacode_config_types::default_binding("effort_decrease", p)
+        let effort_decrease = crate::megacode_config_types::default_binding("effort_decrease", p)
             .unwrap_or("alt+left");
         default_content
             .replace("@EFFORT_INCREASE@", effort_increase)
@@ -740,7 +740,7 @@ mod tests {
     use super::*;
 
     /// The shipped template is a hand-maintained string, so a typo in it ships
-    /// a config file that alphacode itself cannot read. Parse it here.
+    /// a config file that megacode itself cannot read. Parse it here.
     #[test]
     fn default_config_template_parses() {
         let template = Config::default_config_file_contents();
@@ -809,7 +809,7 @@ mod tests {
         );
         for (role, value) in &parsed.display.colors {
             assert!(
-                crate::alphacode_config_types::DisplayConfig::default()
+                crate::megacode_config_types::DisplayConfig::default()
                     .colors
                     .is_empty(),
                 "colors should default to empty"

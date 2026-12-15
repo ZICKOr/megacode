@@ -437,7 +437,7 @@ pub fn go_available() -> bool {
     go_executable().is_some()
 }
 
-/// Find Go even when a package manager installed it after Alphacode started.
+/// Find Go even when a package manager installed it after Megacode started.
 /// A running process does not inherit persistent PATH changes made by an
 /// installer, so check the standard Windows install locations explicitly.
 fn go_executable() -> Option<PathBuf> {
@@ -502,7 +502,7 @@ pub async fn ensure_go_installed() -> bool {
     let result = if cfg!(windows) {
         // Try winget first
         let mut cmd = tokio::process::Command::new("winget");
-        crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+        crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
         cmd.args([
             "install",
             "--id",
@@ -569,7 +569,7 @@ pub async fn ensure_go_installed() -> bool {
 /// that blocks would otherwise wedge the calling worker thread with no way out.
 async fn command_available(program: &str) -> bool {
     let mut cmd = tokio::process::Command::new(program);
-    crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
     cmd.arg("--version")
         .kill_on_drop(true)
         .stdout(std::process::Stdio::null())
@@ -637,7 +637,7 @@ pub async fn install_one(step: &InstallStep) -> InstallOutcome {
         PathBuf::from(&step.program)
     };
     let mut cmd = tokio::process::Command::new(program);
-    crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
     cmd.args(&step.args)
         .kill_on_drop(true)
         // `go install` writes progress and the occasional "downloading" noise to
@@ -663,7 +663,7 @@ pub async fn install_one(step: &InstallStep) -> InstallOutcome {
     if tail.is_empty() && !output.stdout.is_empty() {
         tail.push_str(&String::from_utf8_lossy(&output.stdout));
     }
-    let tail = crate::alphacode_core::util::truncate_str(tail.trim(), 2000).to_string();
+    let tail = crate::megacode_core::util::truncate_str(tail.trim(), 2000).to_string();
 
     if !output.status.success() {
         return InstallOutcome::Failed { output: tail };

@@ -134,7 +134,7 @@ pub(super) fn render_compact_agent_notification(
 ) -> Option<Vec<Line<'static>>> {
     let notification = compact_swarm_notification(title)?;
     let icon = crate::id::session_icon(notification.sender);
-    let collapsible = crate::alphacode_tui_messages::parse_collapsible_swarm_content(content);
+    let collapsible = crate::megacode_tui_messages::parse_collapsible_swarm_content(content);
     let (body, badge) = match collapsible {
         Some(parsed) if parsed.expanded => (
             format!("{}\n{}", parsed.tldr, parsed.body.trim()),
@@ -242,7 +242,7 @@ pub(super) fn render_compact_plan_graph(
         Span::styled("Plan", Style::default().fg(rgb(148, 188, 255)).bold()),
         Span::styled(
             format!(" · {version}"),
-            Style::default().fg(crate::alphacode_tui_style::theme::muted_text_color()),
+            Style::default().fg(crate::megacode_tui_style::theme::muted_text_color()),
         ),
     ])];
     let mut fill_rows = 0usize;
@@ -298,7 +298,7 @@ pub(crate) fn render_swarm_message(
     if msg.title.as_deref() == Some(SWARM_AGENT_SNAPSHOT_TITLE)
         && let Ok(member) = serde_json::from_str::<crate::protocol::SwarmMemberStatus>(&msg.content)
     {
-        return crate::alphacode_tui::tui::info_widget::swarm_gallery::render_swarm_chat_card_lines(
+        return crate::megacode_tui::tui::info_widget::swarm_gallery::render_swarm_chat_card_lines(
             &[member],
             width as usize,
         );
@@ -318,7 +318,7 @@ pub(crate) fn render_swarm_message(
     if let Some(lines) = render_compact_plan_update(title, &msg.content, width) {
         return lines;
     }
-    let collapsible = crate::alphacode_tui_messages::parse_collapsible_swarm_content(&msg.content);
+    let collapsible = crate::megacode_tui_messages::parse_collapsible_swarm_content(&msg.content);
     let (content, tldr_line): (String, Option<(String, bool)>) = match collapsible {
         Some(parsed) if !parsed.expanded => (String::new(), Some((parsed.tldr.to_string(), false))),
         Some(parsed) => (

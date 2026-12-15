@@ -1,6 +1,6 @@
 //! Sequential evidence updates for the next best hunting hypothesis.
 use super::*;
-use crate::alphacode_security_core::hunt_strategy::{
+use crate::megacode_security_core::hunt_strategy::{
     HuntObservations, HypothesisTrial, TrialOutcome,
 };
 use sha2::{Digest, Sha256};

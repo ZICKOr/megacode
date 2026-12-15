@@ -1137,7 +1137,7 @@ pub fn category_natural_severity(class: &VulnerabilityClass) -> Severity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_security_core::finding::{Finding, FindingStage, ReproductionSteps};
+    use crate::megacode_security_core::finding::{Finding, FindingStage, ReproductionSteps};
 
     fn input(tier: EvidenceTier) -> SeverityAssessmentInput {
         SeverityAssessmentInput {

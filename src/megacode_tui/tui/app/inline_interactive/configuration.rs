@@ -28,7 +28,7 @@ impl App {
         &self,
         mouse: MouseEvent,
     ) -> bool {
-        let Some(rect) = crate::alphacode_tui::tui::config_overlay::painted_frame() else {
+        let Some(rect) = crate::megacode_tui::tui::config_overlay::painted_frame() else {
             return false;
         };
         super::super::super::layout_utils::point_in_rect(mouse.column, mouse.row, rect)
@@ -48,7 +48,7 @@ impl App {
         let Some(selected) = self.config_overlay.as_ref().map(|state| state.selected) else {
             return;
         };
-        let len = crate::alphacode_tui::tui::config_overlay::settings().len();
+        let len = crate::megacode_tui::tui::config_overlay::settings().len();
 
         match code {
             KeyCode::Esc | KeyCode::Char('q') => {
@@ -59,7 +59,7 @@ impl App {
                 let next = selected.saturating_sub(1);
                 if let Some(state) = self.config_overlay.as_mut() {
                     state.selected =
-                        crate::alphacode_tui::tui::config_overlay::clamp_selection(next, len);
+                        crate::megacode_tui::tui::config_overlay::clamp_selection(next, len);
                     state.notice = None;
                 }
                 self.request_full_repaint();
@@ -69,7 +69,7 @@ impl App {
                 let next = selected.saturating_add(1);
                 if let Some(state) = self.config_overlay.as_mut() {
                     state.selected =
-                        crate::alphacode_tui::tui::config_overlay::clamp_selection(next, len);
+                        crate::megacode_tui::tui::config_overlay::clamp_selection(next, len);
                     state.notice = None;
                 }
                 self.request_full_repaint();
@@ -100,9 +100,9 @@ impl App {
         // Toggle. Re-read the list rather than trusting the value rendered last
         // frame: a row can be flipped by two keys before the next draw, and
         // toggling a stale `current` would write the value it already had.
-        let settings = crate::alphacode_tui::tui::config_overlay::settings();
+        let settings = crate::megacode_tui::tui::config_overlay::settings();
         let index =
-            crate::alphacode_tui::tui::config_overlay::clamp_selection(selected, settings.len());
+            crate::megacode_tui::tui::config_overlay::clamp_selection(selected, settings.len());
         let Some(setting) = settings.get(index) else {
             return;
         };
@@ -113,7 +113,7 @@ impl App {
             // `mutate_config` can fail on a read-only or malformed file, and a
             // switch that reads "on" while the value did not change is worse
             // than no feedback at all.
-            let persisted = crate::alphacode_tui::tui::config_overlay::settings()
+            let persisted = crate::megacode_tui::tui::config_overlay::settings()
                 .get(index)
                 .map(|s| s.current)
                 .unwrap_or(next);

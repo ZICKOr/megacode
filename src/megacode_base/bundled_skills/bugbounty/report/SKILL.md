@@ -183,7 +183,7 @@ the category:
   the computed CVSS score. The category's typical rating is recorded as a
   triage anchor only; it is not the score, and the assessment says when
   the two diverge.
-- CVSS in AlphaCode is **computed** from the recorded base metrics
+- CVSS in MegaCode is **computed** from the recorded base metrics
   (exact CVSS v3.1 arithmetic in the severity engine) — never estimated,
   never arithmetic done in prose. Incomplete metrics are reported as an
   unscored vector, not rounded into a number.

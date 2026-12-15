@@ -1,4 +1,4 @@
-use crate::alphacode_render_core::{ArabicShapingMode, with_arabic_shaping_mode};
+use crate::megacode_render_core::{ArabicShapingMode, with_arabic_shaping_mode};
 
 #[test]
 fn wraps_arabic_line_with_proper_shaping_and_bidi() {
@@ -54,7 +54,7 @@ fn modern_terminal_normalizes_pasted_presentation_forms() {
 fn mixed_english_arabic_question_dominant_direction_preserves_question_mark() {
     // High-Priority Fix 2: Mixed English-Arabic question must NOT flip '?' to the start of the line.
     // When English is the dominant script, paragraph base direction must be LTR, keeping '?' attached to the question.
-    let line_str = "Alphacode, can you explain? أنا أتساءل";
+    let line_str = "Megacode, can you explain? أنا أتساءل";
 
     // 1. In Modern Terminal (StandardUnicode) mode:
     with_arabic_shaping_mode(ArabicShapingMode::StandardUnicode, || {
@@ -64,7 +64,7 @@ fn mixed_english_arabic_question_dominant_direction_preserves_question_mark() {
         let rendered = line_plain_text(&wrapped[0]);
 
         assert!(
-            rendered.contains("Alphacode, can you explain?"),
+            rendered.contains("Megacode, can you explain?"),
             "Question with '?' must stay intact: got '{}'",
             rendered
         );
@@ -84,7 +84,7 @@ fn mixed_english_arabic_question_dominant_direction_preserves_question_mark() {
         let rendered = line_plain_text(&wrapped[0]);
 
         assert!(
-            rendered.contains("Alphacode, can you explain?"),
+            rendered.contains("Megacode, can you explain?"),
             "Question with '?' must stay intact in presentation mode: got '{}'",
             rendered
         );
@@ -99,7 +99,7 @@ fn mixed_english_arabic_question_dominant_direction_preserves_question_mark() {
 #[test]
 fn mixed_arabic_english_question_keeps_arabic_question_mark() {
     // Line with dominant Arabic script: paragraph base direction must be RTL.
-    let line_str = "هل يمكنك شرح كود Alphacode في هذا الملف؟";
+    let line_str = "هل يمكنك شرح كود Megacode في هذا الملف؟";
 
     with_arabic_shaping_mode(ArabicShapingMode::StandardUnicode, || {
         let line = Line::from(line_str);
@@ -108,7 +108,7 @@ fn mixed_arabic_english_question_keeps_arabic_question_mark() {
         let rendered = line_plain_text(&wrapped[0]);
 
         assert!(rendered.contains("هل يمكنك شرح كود"));
-        assert!(rendered.contains("Alphacode"));
+        assert!(rendered.contains("Megacode"));
         assert!(rendered.contains('؟'));
     });
 
@@ -118,7 +118,7 @@ fn mixed_arabic_english_question_keeps_arabic_question_mark() {
         assert_eq!(wrapped.len(), 1);
         let rendered = line_plain_text(&wrapped[0]);
 
-        assert!(rendered.contains("Alphacode"));
+        assert!(rendered.contains("Megacode"));
         assert!(rendered.contains('؟'));
     });
 }
@@ -318,7 +318,7 @@ fn english_sentence_with_embedded_arabic_preserves_ltr() {
 
 #[test]
 fn cross_platform_terminal_detection_covers_windows_macos_linux_and_legacy() {
-    use crate::alphacode_render_core::bidi::{TerminalShapingEnv, detect_native_shaping_from};
+    use crate::megacode_render_core::bidi::{TerminalShapingEnv, detect_native_shaping_from};
 
     // Windows modern
     assert!(detect_native_shaping_from(&TerminalShapingEnv {
@@ -529,7 +529,7 @@ fn preserves_user_prompt_prefix_and_unmatched_parens_around_ltr_tokens() {
 
         // Multi-line wrapped paragraph must keep RTL run ordering on every continuation row.
         let paragraph = Line::from(
-            "أنا AlphaCode، شغال معاك على كود الـ alphacode نفسه (نسخة الـ TUI/CLI). جاهز لأي حاجة — تعديل كود، بحث خطأ (bug)، مراجعة، بناء و reload، أو أي تحقيق أمني/reverse engineering انت محتاجه.",
+            "أنا MegaCode، شغال معاك على كود الـ megacode نفسه (نسخة الـ TUI/CLI). جاهز لأي حاجة — تعديل كود، بحث خطأ (bug)، مراجعة، بناء و reload، أو أي تحقيق أمني/reverse engineering انت محتاجه.",
         )
         .alignment(Alignment::Center);
         let wrapped_para = wrap_line(paragraph, 96);

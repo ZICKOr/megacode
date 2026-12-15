@@ -1,5 +1,5 @@
-use crate::alphacode_tool_core::{Tool, ToolContext};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::{Tool, ToolContext};
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -71,7 +71,7 @@ impl Tool for ClipboardTool {
                     let preview = if text.len() > 500 {
                         format!(
                             "{}... ({} total chars)",
-                            crate::alphacode_core::util::truncate_str(&text, 500),
+                            crate::megacode_core::util::truncate_str(&text, 500),
                             text.chars().count()
                         )
                     } else {
@@ -80,7 +80,7 @@ impl Tool for ClipboardTool {
                     let preview = if truncated {
                         format!(
                             "{}\n\n[Clipboard content truncated after {} MiB to protect context and memory.]",
-                            crate::alphacode_core::util::truncate_str(&preview, 2_000),
+                            crate::megacode_core::util::truncate_str(&preview, 2_000),
                             MAX_CLIPBOARD_BYTES / (1024 * 1024)
                         )
                     } else {
@@ -135,14 +135,14 @@ fn copy_to_clipboard(text: &str) -> Result<()> {
         // clipboard contents across accounts; the runtime dir is per-uid.
         let path = clipboard_fallback_path();
         std::fs::write(&path, text)?;
-        let _ = crate::alphacode_core::fs::set_permissions_owner_only(&path);
+        let _ = crate::megacode_core::fs::set_permissions_owner_only(&path);
         Ok(())
     }
     #[cfg(target_os = "windows")]
     {
         // Windows: use clip command
         use std::io::Write;
-        let mut child = crate::alphacode_base::platform::helper_command("clip.exe")
+        let mut child = crate::megacode_base::platform::helper_command("clip.exe")
             .stdin(std::process::Stdio::piped())
             .spawn()?;
         if let Some(ref mut stdin) = child.stdin {
@@ -210,7 +210,7 @@ fn paste_from_clipboard() -> Result<(String, bool)> {
 /// Capture clipboard output with a hard byte cap and timeout. Readers continue
 /// draining after the cap so a large paste cannot deadlock its producer.
 fn run_clipboard_reader(program: &str, args: &[&str]) -> Result<(String, bool)> {
-    let mut child = crate::alphacode_base::platform::helper_command(program)
+    let mut child = crate::megacode_base::platform::helper_command(program)
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

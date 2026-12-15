@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::alphacode_security_core::{
+use crate::megacode_security_core::{
     DedupCandidate, Deduplicator, HttpExchange, ProofObject, ResearchSession, ResourceLedger,
 };
 
@@ -38,20 +38,20 @@ fn default_hunt_budget() -> u64 {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SessionGuard {
-    pub provision: crate::alphacode_security_core::engagement::ProvisionRecord,
+    pub provision: crate::megacode_security_core::engagement::ProvisionRecord,
     pub canary: PlannedCall,
     pub expected_status: u16,
     pub body_contains: String,
     #[serde(default)]
     pub identity_pointer: String,
     #[serde(default)]
-    pub totp: Option<crate::alphacode_security_core::totp::TotpRefresh>,
+    pub totp: Option<crate::megacode_security_core::totp::TotpRefresh>,
     #[serde(default)]
     pub identity_headers: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     pub identity_refreshes: BTreeMap<String, PlannedCall>,
     #[serde(default)]
-    pub identity_totp: BTreeMap<String, crate::alphacode_security_core::totp::TotpRefresh>,
+    pub identity_totp: BTreeMap<String, crate::megacode_security_core::totp::TotpRefresh>,
     #[serde(default)]
     pub refresh_token_pointer: Option<String>,
     #[serde(default)]
@@ -175,7 +175,7 @@ impl SessionGuard {
 pub struct EngagementRuntime {
     pub version: u32,
     #[serde(default)]
-    pub policy: Option<crate::alphacode_security_core::ScopePolicy>,
+    pub policy: Option<crate::megacode_security_core::ScopePolicy>,
     pub research: ResearchSession,
     pub ledger: ResourceLedger,
     pub calls: BTreeMap<String, CallReceipt>,
@@ -193,9 +193,9 @@ pub struct EngagementRuntime {
     #[serde(default)]
     pub session_guard: Option<SessionGuard>,
     #[serde(default)]
-    pub controls: crate::alphacode_security_core::control_ledger::ControlLedger,
+    pub controls: crate::megacode_security_core::control_ledger::ControlLedger,
     #[serde(default)]
-    pub coverage: crate::alphacode_security_core::gap_audit::GapAudit,
+    pub coverage: crate::megacode_security_core::gap_audit::GapAudit,
     #[serde(default)]
     pub invalid_measurements: std::collections::BTreeSet<String>,
     #[serde(default)]
@@ -203,9 +203,9 @@ pub struct EngagementRuntime {
     #[serde(default)]
     pub dispatch_attempts: BTreeMap<String, u32>,
     #[serde(default)]
-    pub bundles: crate::alphacode_security_core::js_mine::BundleInventory,
+    pub bundles: crate::megacode_security_core::js_mine::BundleInventory,
     #[serde(default)]
-    pub dns: Vec<crate::alphacode_security_core::dns_watch::DnsObservation>,
+    pub dns: Vec<crate::megacode_security_core::dns_watch::DnsObservation>,
     #[serde(default)]
     pub active_queue: std::collections::BTreeSet<String>,
     #[serde(default)]
@@ -217,7 +217,7 @@ pub struct EngagementRuntime {
 }
 
 pub fn path(session: &str) -> Result<PathBuf> {
-    Ok(crate::storage::alphacode_dir()?
+    Ok(crate::storage::megacode_dir()?
         .join("engagements")
         .join(format!("{:x}.json", Sha256::digest(session.as_bytes()))))
 }
@@ -298,13 +298,13 @@ pub fn ensure_started(session: &str, objective: &str) -> Result<()> {
 pub fn hunt_directory(session: &str) -> Result<PathBuf> {
     Ok(path(session)?.with_extension("").join("hunt"))
 }
-pub fn hunt_phase(session: &str) -> Result<crate::alphacode_security_core::engagement::Engagement> {
+pub fn hunt_phase(session: &str) -> Result<crate::megacode_security_core::engagement::Engagement> {
     let root = hunt_directory(session)?;
     if root.join("phase.json").exists() {
-        crate::alphacode_security_core::engagement::Engagement::resume(root)
+        crate::megacode_security_core::engagement::Engagement::resume(root)
             .map_err(anyhow::Error::msg)
     } else {
-        Ok(crate::alphacode_security_core::engagement::Engagement::new(
+        Ok(crate::megacode_security_core::engagement::Engagement::new(
             root,
         ))
     }
@@ -312,10 +312,10 @@ pub fn hunt_phase(session: &str) -> Result<crate::alphacode_security_core::engag
 
 fn validate_hunt_finding(
     state: &EngagementRuntime,
-    finding: &crate::alphacode_security_core::Finding,
-    policy: &crate::alphacode_security_core::ScopePolicy,
-) -> Result<crate::alphacode_security_core::validation::ValidationResult> {
-    use crate::alphacode_security_core::{
+    finding: &crate::megacode_security_core::Finding,
+    policy: &crate::megacode_security_core::ScopePolicy,
+) -> Result<crate::megacode_security_core::validation::ValidationResult> {
+    use crate::megacode_security_core::{
         EngagementMode, LiveScope, ScopeDecision, SecurityContext, ValidationEngine,
     };
     ensure!(
@@ -335,7 +335,7 @@ fn validate_hunt_finding(
         .ok_or_else(|| anyhow::anyhow!("finding endpoint required"))?;
     ensure!(
         matches!(
-            crate::alphacode_security_core::decide(policy, endpoint),
+            crate::megacode_security_core::decide(policy, endpoint),
             ScopeDecision::Allowed { .. }
         ),
         "finding endpoint outside installed scope"
@@ -357,19 +357,19 @@ fn validate_hunt_finding(
 /// were test-only code that no hunt ever executed.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FindingDecision {
-    pub validation: crate::alphacode_security_core::validation::ValidationResult,
-    pub arbitration: crate::alphacode_security_core::arbitration::VerifierVerdict,
-    pub severity_assessment: crate::alphacode_security_core::SeverityAssessment,
+    pub validation: crate::megacode_security_core::validation::ValidationResult,
+    pub arbitration: crate::megacode_security_core::arbitration::VerifierVerdict,
+    pub severity_assessment: crate::megacode_security_core::SeverityAssessment,
 }
 
 /// Run the full decision path for a finding that already passed the
 /// proof and scope gates in [`validate_hunt_finding`].
 pub(crate) fn decide_hunt_finding(
     state: &EngagementRuntime,
-    finding: &crate::alphacode_security_core::Finding,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    finding: &crate::megacode_security_core::Finding,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<FindingDecision> {
-    use crate::alphacode_security_core::{QualityControl, SeverityAssessment, VerifierVerdict};
+    use crate::megacode_security_core::{QualityControl, SeverityAssessment, VerifierVerdict};
     // Derive the finding's auth context from its proof exchange before any
     // consumer reads it: the adversarial review's IDOR disproof branch keys
     // on `auth_context == "unauthenticated"`, and the field otherwise sits
@@ -444,8 +444,8 @@ fn operator_target_root(state: &EngagementRuntime) -> String {
 /// endpoint is never assumed authenticated — the operator's
 /// auth-bypass hypothesis fires only on observed evidence. Hosts come
 /// from exchange URLs and lead assets.
-fn operator_scope(state: &EngagementRuntime) -> crate::alphacode_security_core::LiveScope {
-    use crate::alphacode_security_core::{
+fn operator_scope(state: &EngagementRuntime) -> crate::megacode_security_core::LiveScope {
+    use crate::megacode_security_core::{
         DiscoveredEndpoint, DiscoveredHost, EngagementMode, LiveScope,
     };
     let mut scope = LiveScope::new(EngagementMode::BugBounty, operator_target_root(state));
@@ -496,8 +496,8 @@ fn operator_scope(state: &EngagementRuntime) -> crate::alphacode_security_core::
 /// recorded.
 fn decide_hunt_step(
     state: &EngagementRuntime,
-) -> Result<crate::alphacode_security_core::OperatorDecision> {
-    use crate::alphacode_security_core::{OperatorAction, SecurityContext, SecurityOperator};
+) -> Result<crate::megacode_security_core::OperatorDecision> {
+    use crate::megacode_security_core::{OperatorAction, SecurityContext, SecurityOperator};
     let context = SecurityContext::new(
         state.research.session_id.clone(),
         state.research.objective.clone(),
@@ -518,11 +518,11 @@ fn decide_hunt_step(
 /// Medium cap applies.
 fn severity_input(
     state: &EngagementRuntime,
-    finding: &crate::alphacode_security_core::Finding,
-    policy: &crate::alphacode_security_core::ScopePolicy,
-    validation: &crate::alphacode_security_core::validation::ValidationResult,
-) -> crate::alphacode_security_core::SeverityAssessmentInput {
-    use crate::alphacode_security_core::{
+    finding: &crate::megacode_security_core::Finding,
+    policy: &crate::megacode_security_core::ScopePolicy,
+    validation: &crate::megacode_security_core::validation::ValidationResult,
+) -> crate::megacode_security_core::SeverityAssessmentInput {
+    use crate::megacode_security_core::{
         ProgramPolicy, SeverityAssessmentInput, SeverityEvidenceTier, category_natural_severity,
         duplicate_risk::KnownReport,
     };
@@ -638,9 +638,9 @@ fn severity_input(
 
 pub fn ranked_hunt_queue(
     state: &EngagementRuntime,
-    policy: &crate::alphacode_security_core::ScopePolicy,
-) -> Vec<crate::alphacode_security_core::probe_runtime::ProbeBudget> {
-    use crate::alphacode_security_core::probe_runtime::ProbeBudget;
+    policy: &crate::megacode_security_core::ScopePolicy,
+) -> Vec<crate::megacode_security_core::probe_runtime::ProbeBudget> {
+    use crate::megacode_security_core::probe_runtime::ProbeBudget;
     let mut selected = std::collections::BTreeSet::new();
     let mut queue = Vec::new();
     while queue.len() < 12 {
@@ -690,12 +690,12 @@ pub fn ranked_hunt_queue(
 /// of competing on its raw impact estimate alone.
 fn scored_queue_entries(
     state: &EngagementRuntime,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Vec<serde_json::Value> {
     let queue = ranked_hunt_queue(state, policy);
     let inputs: Vec<(
         String,
-        crate::alphacode_security_core::priority_score::PriorityInputs,
+        crate::megacode_security_core::priority_score::PriorityInputs,
     )> = queue
         .iter()
         .filter_map(|entry| {
@@ -704,7 +704,7 @@ fn scored_queue_entries(
                 .map(|inputs| (entry.hypothesis_id.clone(), inputs))
         })
         .collect();
-    let ranked = crate::alphacode_security_core::priority_score::rank(inputs);
+    let ranked = crate::megacode_security_core::priority_score::rank(inputs);
     ranked
         .iter()
         .filter_map(|scored| {
@@ -720,7 +720,7 @@ fn scored_queue_entries(
 
 pub fn refresh_hunt_queue(
     session: &str,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<()> {
     update(session, |state| {
         let scored = scored_queue_entries(state, policy);
@@ -728,7 +728,7 @@ pub fn refresh_hunt_queue(
             .iter()
             .filter_map(|value| value["hypothesis_id"].as_str().map(str::to_string))
             .collect();
-        crate::alphacode_security_core::research_session::write_private_atomic(
+        crate::megacode_security_core::research_session::write_private_atomic(
             &hunt_directory(session)?.join("hypotheses.json"),
             &serde_json::to_vec_pretty(&scored)?,
         )?;
@@ -738,7 +738,7 @@ pub fn refresh_hunt_queue(
         // agent to spawn — derived from the surface the hunt actually
         // recorded, not from a stale plan.
         let decision = decide_hunt_step(state)?;
-        crate::alphacode_security_core::research_session::write_private_atomic(
+        crate::megacode_security_core::research_session::write_private_atomic(
             &hunt_directory(session)?.join("operator_decision.json"),
             &serde_json::to_vec_pretty(&decision)?,
         )?;
@@ -749,10 +749,10 @@ pub fn refresh_hunt_queue(
 /// Build phase exits from the authoritative runtime, never supplied pass flags.
 pub fn publish_hunt_phase(
     state: &EngagementRuntime,
-    phase: &crate::alphacode_security_core::engagement::Engagement,
-    policy: &crate::alphacode_security_core::ScopePolicy,
+    phase: &crate::megacode_security_core::engagement::Engagement,
+    policy: &crate::megacode_security_core::ScopePolicy,
 ) -> Result<()> {
-    use crate::alphacode_security_core::{
+    use crate::megacode_security_core::{
         engagement::{DemonstratedEdge, FindingValidation, HuntPhase},
         gap_audit::{CellState, CoverageRow},
     };
@@ -773,7 +773,7 @@ pub fn publish_hunt_phase(
         HuntPhase::Rank => {
             let scored = scored_queue_entries(state, policy);
             phase.write_artifact("hypotheses.json", &serde_json::to_vec_pretty(&scored)?)?;
-            crate::alphacode_security_core::research_session::write_private_atomic(
+            crate::megacode_security_core::research_session::write_private_atomic(
                 &phase.root().join("hypotheses-all.json"),
                 &serde_json::to_vec_pretty(state.research.investigation.leads())?,
             )?;
@@ -814,7 +814,7 @@ pub fn publish_hunt_phase(
                 let plan = lead.research.plan.as_ref()?;
                 state.controls.should_continue(&lead.asset, &lead.category).then(|| json!({"hypothesis_id":id,"parked":true,"attempts":state.dispatch_attempts.get(id).copied().unwrap_or(0),"attempts_max":plan.attempt_budget,"oracle":plan.success_oracle,"reopen_condition":plan.reopen_condition}))
             }).collect();
-            crate::alphacode_security_core::research_session::write_private_atomic(
+            crate::megacode_security_core::research_session::write_private_atomic(
                 &phase.root().join("parked.json"),
                 &serde_json::to_vec_pretty(&parked)?,
             )?;
@@ -909,7 +909,7 @@ pub fn publish_hunt_phase(
                 // itself is preserved as a machine artifact alongside
                 // the per-finding report.
                 let analysis =
-                    crate::alphacode_security_core::FindingAnalysis::build(finding, assessment);
+                    crate::megacode_security_core::FindingAnalysis::build(finding, assessment);
                 report.push_str(&format!(
                     "## {} ({})\n\nEndpoint: {}\n\n",
                     finding.title,
@@ -938,14 +938,14 @@ pub fn publish_hunt_phase(
                         )
                     })
                     .unwrap_or_default();
-                let finding_report = crate::alphacode_security_core::FindingReport::from_finding(
+                let finding_report = crate::megacode_security_core::FindingReport::from_finding(
                     finding,
                     "1",
                     assessment.clone(),
                     finding.title.clone(),
                     evidence_and_logs,
                 );
-                let review = crate::alphacode_security_core::ReportReview::review_report(
+                let review = crate::megacode_security_core::ReportReview::review_report(
                     &finding_report,
                     &analysis,
                 );
@@ -957,15 +957,15 @@ pub fn publish_hunt_phase(
                 ));
                 let mut per_finding = finding_report.render_adaptive();
                 per_finding.push_str(&review.render_markdown());
-                crate::alphacode_security_core::research_session::write_private_atomic(
+                crate::megacode_security_core::research_session::write_private_atomic(
                     &phase.root().join("findings").join(&id).join("report.md"),
                     per_finding.as_bytes(),
                 )?;
-                crate::alphacode_security_core::research_session::write_private_atomic(
+                crate::megacode_security_core::research_session::write_private_atomic(
                     &phase.root().join("findings").join(&id).join("finding.json"),
                     &serde_json::to_vec_pretty(finding)?,
                 )?;
-                crate::alphacode_security_core::research_session::write_private_atomic(
+                crate::megacode_security_core::research_session::write_private_atomic(
                     &phase
                         .root()
                         .join("findings")
@@ -1146,7 +1146,7 @@ pub fn observe(
             let secret_path = hunt_directory(session)?
                 .join("secrets")
                 .join(format!("{:x}.json", Sha256::digest(call.as_bytes())));
-            crate::alphacode_security_core::research_session::write_private_atomic(
+            crate::megacode_security_core::research_session::write_private_atomic(
                 &secret_path,
                 &serde_json::to_vec(&json!({"call_id":call,"response":captured}))?,
             )?;
@@ -1168,11 +1168,11 @@ pub fn observe(
             } else {
                 state
                     .dns
-                    .push(crate::alphacode_security_core::dns_watch::DnsObservation {
+                    .push(crate::megacode_security_core::dns_watch::DnsObservation {
                         host: host.into(),
                         cname: None,
                         cname_resolution:
-                            crate::alphacode_security_core::dns_watch::Resolution::Failed(
+                            crate::megacode_security_core::dns_watch::Resolution::Failed(
                                 "edge error is not DNS evidence".into(),
                             ),
                         edge_status: Some(exchange.status),
@@ -1180,8 +1180,8 @@ pub fn observe(
             }
         }
         if !failed && tool == "dnsx" {
-            crate::alphacode_security_core::dns_watch::ingest_dnsx(&mut state.dns, output);
-            for candidate in crate::alphacode_security_core::dns_watch::candidates(&state.dns) {
+            crate::megacode_security_core::dns_watch::ingest_dnsx(&mut state.dns, output);
+            for candidate in crate::megacode_security_core::dns_watch::candidates(&state.dns) {
                 state.coverage.plan_surface(&candidate.host);
                 state
                     .research
@@ -1208,7 +1208,7 @@ pub fn observe(
                 .and_then(|url| url::Url::parse(url).ok())
                 .is_some_and(|url| url.path().ends_with(".js"))
         {
-            let mined = crate::alphacode_security_core::js_mine::mine(output);
+            let mined = crate::megacode_security_core::js_mine::mine(output);
             state.bundles.endpoints.extend(mined.endpoints);
             state.bundles.hosts.extend(mined.hosts);
             state.bundles.parameters.extend(mined.parameters);
@@ -1289,7 +1289,7 @@ impl EngagementRuntime {
             "invalid_measurements": self.invalid_measurements,
             "parked_hypotheses": self.parked,
             "bundle_inventory": self.bundles,
-            "takeover_candidates": crate::alphacode_security_core::dns_watch::candidates(&self.dns),
+            "takeover_candidates": crate::megacode_security_core::dns_watch::candidates(&self.dns),
             "research_summary": investigation.research_summary(),
             "interpretation": "Proof checks record controlled differentials, not confirmed impact or complete coverage. Use gaps, blocked reasons, and reassessments to adapt next steps."
         })

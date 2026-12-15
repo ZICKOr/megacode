@@ -2,7 +2,7 @@
 //!
 //! Two complementary behaviors, both gated behind `display.keybinding_hints`:
 //!
-//! 1. **Rare-hotkey feedback.** When the user presses a chord alphacode recognizes
+//! 1. **Rare-hotkey feedback.** When the user presses a chord megacode recognizes
 //!    but they use rarely (or have not used in a long time), we surface a short
 //!    inline note: `⌨ Ctrl+G → toggle scroll bookmark`. Per-action usage counts
 //!    persist across sessions, so the notes stop once an action is familiar.
@@ -17,12 +17,12 @@
 
 use std::collections::HashMap;
 
-use crate::alphacode_tui_core::keybind::format_binding;
+use crate::megacode_tui_core::keybind::format_binding;
 use crossterm::event::{KeyCode, KeyModifiers};
 use serde::{Deserialize, Serialize};
 
 use super::App;
-use crate::alphacode_tui::tui::keybind::{
+use crate::megacode_tui::tui::keybind::{
     CenteredToggleKeys, EffortSwitchKeys, KeyBinding, ModelSwitchKeys, OptionalBinding, ScrollKeys,
     ToggleKeys, WorkspaceNavigationKeys,
 };
@@ -38,7 +38,7 @@ const UNKNOWN_NOTICE_MAX_PER_CHORD: u32 = 3;
 
 const STATE_FILE: &str = "hotkey_usage.json";
 
-/// A chord alphacode responds to, with a human description of what it does.
+/// A chord megacode responds to, with a human description of what it does.
 #[derive(Debug, Clone)]
 pub(super) struct KnownHotkey {
     pub binding: KeyBinding,
@@ -498,7 +498,7 @@ fn contextual_lookup(
     }
 }
 
-/// Resolve what a chord does, or `None` when alphacode has no binding for it.
+/// Resolve what a chord does, or `None` when megacode has no binding for it.
 pub(super) fn lookup(
     registry: &[KnownHotkey],
     input_empty: bool,
@@ -711,7 +711,7 @@ impl App {
         let registry = self.hotkey_registry(self.is_remote);
         let usage = self.hotkey_usage.get_or_insert_with(load_state);
         let listing = render_hotkeys_listing(&registry, usage, now_unix());
-        self.push_display_message(crate::alphacode_tui_messages::DisplayMessage::system(
+        self.push_display_message(crate::megacode_tui_messages::DisplayMessage::system(
             listing,
         ));
         true
@@ -751,7 +751,7 @@ impl App {
         // translates those, so let them through to the lookup.
         let macos_option_char = cfg!(target_os = "macos")
             && modifiers.is_empty()
-            && crate::alphacode_tui_core::keybind::macos_option_char_to_ascii_key(code).is_some();
+            && crate::megacode_tui_core::keybind::macos_option_char_to_ascii_key(code).is_some();
         if modifiers.is_empty() && code != KeyCode::BackTab && !macos_option_char {
             return;
         }
@@ -879,7 +879,7 @@ mod tests {
         let centered = CenteredToggleKeys {
             toggle: Some(alt('c')),
         };
-        let toggles = crate::alphacode_tui::tui::keybind::load_toggle_keys();
+        let toggles = crate::megacode_tui::tui::keybind::load_toggle_keys();
         let workspace = WorkspaceNavigationKeys {
             left: vec![alt('h')],
             down: vec![alt('j')],
@@ -1036,7 +1036,7 @@ mod tests {
     /// make `note_unrecognized_hotkey` falsely claim the chord "isn't bound".
     #[test]
     fn registry_covers_every_canonical_keybinding_default() {
-        use crate::alphacode_tui::tui::keybind::KEYBINDING_DEFAULTS;
+        use crate::megacode_tui::tui::keybind::KEYBINDING_DEFAULTS;
 
         // Canonical ids -> the action id(s) the feedback registry uses.
         // A None mapping documents an intentional exclusion.
@@ -1130,7 +1130,7 @@ mod tests {
     #[test]
     fn registry_covers_every_toggle_binding() {
         let registry = test_inputs_registry(false);
-        let toggles = crate::alphacode_tui::tui::keybind::load_toggle_keys();
+        let toggles = crate::megacode_tui::tui::keybind::load_toggle_keys();
         let toggle_bindings: &[(&str, Option<&KeyBinding>)] = &[
             ("side_panel_toggle", toggles.side_panel.binding()),
             ("copy_selection_toggle", toggles.copy_selection.binding()),

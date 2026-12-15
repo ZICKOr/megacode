@@ -1,5 +1,5 @@
 use super::*;
-pub(super) use crate::alphacode_provider_core::{ActiveProvider, ProviderAvailability};
+pub(super) use crate::megacode_provider_core::{ActiveProvider, ProviderAvailability};
 use crate::provider_catalog::{LoginProviderDescriptor, LoginProviderTarget};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,15 +44,15 @@ pub struct DefaultModelSelection {
 
 impl MultiProvider {
     pub(super) fn auto_default_provider(availability: ProviderAvailability) -> ActiveProvider {
-        crate::alphacode_provider_core::auto_default_provider(availability)
+        crate::megacode_provider_core::auto_default_provider(availability)
     }
 
     pub(super) fn parse_provider_hint(value: &str) -> Option<ActiveProvider> {
-        crate::alphacode_provider_core::parse_provider_hint(value)
+        crate::megacode_provider_core::parse_provider_hint(value)
     }
 
     pub(super) fn initial_provider_from_env() -> Option<ActiveProvider> {
-        let explicit = std::env::var("ALPHACODE_INITIAL_PROVIDER_EXPLICIT")
+        let explicit = std::env::var("MEGACODE_INITIAL_PROVIDER_EXPLICIT")
             .ok()
             .is_some_and(|value| {
                 matches!(
@@ -64,17 +64,17 @@ impl MultiProvider {
             return None;
         }
 
-        std::env::var("ALPHACODE_ACTIVE_PROVIDER")
+        std::env::var("MEGACODE_ACTIVE_PROVIDER")
             .ok()
             .and_then(|value| Self::parse_provider_hint(&value))
     }
 
     pub(super) fn provider_label(provider: ActiveProvider) -> &'static str {
-        crate::alphacode_provider_core::provider_label(provider)
+        crate::megacode_provider_core::provider_label(provider)
     }
 
     pub(super) fn provider_key(provider: ActiveProvider) -> &'static str {
-        crate::alphacode_provider_core::provider_key(provider)
+        crate::megacode_provider_core::provider_key(provider)
     }
 
     pub(super) fn set_active_provider(&self, provider: ActiveProvider) {
@@ -98,7 +98,7 @@ impl MultiProvider {
             LoginProviderTarget::Bedrock => Some("bedrock"),
             LoginProviderTarget::OpenAiCompatible(profile) => Some(profile.id),
             LoginProviderTarget::OrcaRouterOAuth => {
-                Some(crate::alphacode_base::auth::orcarouter::PROFILE_ID)
+                Some(crate::megacode_base::auth::orcarouter::PROFILE_ID)
             }
             LoginProviderTarget::Cursor => Some("cursor"),
             LoginProviderTarget::Copilot => Some("copilot"),
@@ -106,7 +106,7 @@ impl MultiProvider {
             LoginProviderTarget::Antigravity => Some("antigravity"),
             LoginProviderTarget::Muse => Some("muse"),
             LoginProviderTarget::AutoImport
-            | LoginProviderTarget::Alphacode
+            | LoginProviderTarget::Megacode
             | LoginProviderTarget::Azure
             | LoginProviderTarget::Google => None,
         }
@@ -178,7 +178,7 @@ impl MultiProvider {
         };
 
         let provider_key = match &api_method_kind {
-            ModelRouteApiMethod::AlphacodeSubscription => Some("alphacode".to_string()),
+            ModelRouteApiMethod::MegacodeSubscription => Some("megacode".to_string()),
             ModelRouteApiMethod::AnthropicApiKey
                 if provider_display == "Anthropic"
                     && crate::provider::provider_for_model(bare_name) == Some("claude") =>
@@ -238,7 +238,7 @@ impl MultiProvider {
         // Fold any dual-auth (Anthropic/OpenAI OAuth-vs-API) alias onto its
         // canonical session key via the single shared parser, so this never
         // drifts from the route/runtime vocabularies. Non-dual keys pass through.
-        if let Some(route) = crate::alphacode_provider_core::AuthRoute::parse(provider_key) {
+        if let Some(route) = crate::megacode_provider_core::AuthRoute::parse(provider_key) {
             return route.session_provider_key();
         }
         provider_key.trim()
@@ -251,7 +251,7 @@ impl MultiProvider {
             if !prefix.is_empty() && !rest.trim().is_empty() {
                 // Dual-auth (Anthropic/OpenAI) prefixes fold onto their canonical
                 // session key via the single shared parser.
-                if let Some(route) = crate::alphacode_provider_core::AuthRoute::parse(prefix) {
+                if let Some(route) = crate::megacode_provider_core::AuthRoute::parse(prefix) {
                     return Some(route.session_provider_key().to_string());
                 }
                 match prefix {
@@ -323,7 +323,7 @@ impl MultiProvider {
     fn session_provider_key_from_provider_name(provider_name: &str) -> Option<String> {
         let normalized = provider_name.trim().to_ascii_lowercase();
         let key = match normalized.as_str() {
-            "alphacode" => "alphacode",
+            "megacode" => "megacode",
             "anthropic" | "claude" | "claude cli" => "claude",
             "openai" => "openai",
             "github copilot" | "copilot" => "copilot",
@@ -411,13 +411,11 @@ impl MultiProvider {
         // spells the OAuth routes out (`claude-oauth` / `openai-oauth`) rather
         // than reusing the bare provider name.
         if let Some(route) =
-            crate::alphacode_provider_core::AuthRoute::parse_explicit_credential_prefix(
-                provider_key,
-            )
+            crate::megacode_provider_core::AuthRoute::parse_explicit_credential_prefix(provider_key)
         {
             return format!("{}:{model}", route.model_prefix());
         }
-        if let Some(route) = crate::alphacode_provider_core::AuthRoute::parse(provider_key) {
+        if let Some(route) = crate::megacode_provider_core::AuthRoute::parse(provider_key) {
             // Bare provider key: route to the provider without pinning a
             // credential so automatic OAuth -> API-key fallback stays available.
             return format!("{}:{model}", route.provider.bare_model_prefix());
@@ -460,7 +458,7 @@ impl MultiProvider {
             .filter(|api_method| !api_method.is_empty())
         {
             match ModelRouteApiMethod::parse(api_method) {
-                ModelRouteApiMethod::AlphacodeSubscription => return model.to_string(),
+                ModelRouteApiMethod::MegacodeSubscription => return model.to_string(),
                 ModelRouteApiMethod::ClaudeOAuth => return format!("claude-oauth:{model}"),
                 ModelRouteApiMethod::AnthropicApiKey => return format!("claude-api:{model}"),
                 ModelRouteApiMethod::OpenAIOAuth => return format!("openai-oauth:{model}"),
@@ -510,7 +508,7 @@ impl MultiProvider {
         // OAuth-vs-API routing decision it encodes is silently dropped.
         Self::parse_provider_hint(trimmed)
             .or_else(|| {
-                crate::alphacode_provider_core::AuthRoute::parse(trimmed)
+                crate::megacode_provider_core::AuthRoute::parse(trimmed)
                     .map(|route| route.active_provider())
             })
             .map(ConfigProviderSelection::BuiltIn)
@@ -524,7 +522,7 @@ mod tests {
     /// OpenRouter routing and was rejected with "muse is not a valid model ID".
     #[test]
     fn muse_route_selection_keeps_its_transport_prefix() {
-        let route = crate::alphacode_provider_core::ModelRoute {
+        let route = crate::megacode_provider_core::ModelRoute {
             model: "muse".to_string(),
             provider: "Muse.ai".to_string(),
             api_method: "muse".to_string(),
@@ -533,7 +531,7 @@ mod tests {
             cheapness: None,
         };
 
-        let selection = crate::alphacode_provider_core::RouteSelection::from_model_route(&route);
+        let selection = crate::megacode_provider_core::RouteSelection::from_model_route(&route);
         assert_eq!(selection.routed_model_spec(), "muse:muse");
         assert_eq!(selection.runtime_key.stable_id(), "muse");
 
@@ -758,7 +756,7 @@ mod tests {
 
             let (prefix, _) = request.split_once(':').expect("prefixed request");
             assert!(
-                crate::alphacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix)
+                crate::megacode_provider_core::AuthRoute::parse_explicit_credential_prefix(prefix)
                     .is_none(),
                 "{prefix} must stay non-pinning so auto OAuth->API-key fallback survives"
             );

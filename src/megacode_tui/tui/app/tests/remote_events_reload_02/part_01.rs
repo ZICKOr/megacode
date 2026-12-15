@@ -1,10 +1,10 @@
 #[test]
 fn test_remote_poke_queues_when_turn_is_in_progress() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         crate::todo::save_todos(
             &app.session.id,
@@ -93,11 +93,11 @@ fn test_remote_poke_queues_when_turn_is_in_progress() {
 
 #[test]
 fn test_remote_ctrl_p_toggles_auto_poke() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         app.auto_poke_incomplete_todos = true;
@@ -120,11 +120,11 @@ fn test_remote_ctrl_p_toggles_auto_poke() {
 
 #[test]
 fn test_remote_transfer_queues_pause_when_processing() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         app.is_remote = true;
         app.is_processing = true;
@@ -145,11 +145,11 @@ fn test_remote_transfer_queues_pause_when_processing() {
 
 #[test]
 fn test_remote_interrupted_auto_poke_requeues_after_deferred_poke() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+        let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
         crate::todo::save_todos(
             &app.session.id,
@@ -190,7 +190,7 @@ fn test_handle_server_event_tool_start_flushes_streaming_text_before_tool_messag
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.is_processing = true;
     app.status = ProcessingStatus::Streaming;
@@ -221,7 +221,7 @@ fn test_handle_server_event_remote_observe_tracks_tool_exec_and_done() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.input = "/observe on".to_string();
     app.submit_input();
@@ -283,7 +283,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
     let _guard = rt.enter();
     let backend = ratatui::backend::TestBackend::new(90, 20);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let mut state = remote::RemoteRunState::default();
 
     app.input = "/observe on".to_string();
@@ -295,7 +295,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolStart {
                     id: "tool_read".to_string(),
                     name: "read".to_string(),
@@ -305,7 +305,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
         .expect("tool start should succeed");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     assert!(matches!(outcome, remote::RemoteEventOutcome::Continue));
@@ -316,7 +316,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolInput {
                     delta: r#"{"file_path":"src/main.rs","start_line":1,"end_line":10}"#
                         .to_string(),
@@ -326,7 +326,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
         .expect("tool input should succeed");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     assert!(matches!(outcome, remote::RemoteEventOutcome::Continue));
@@ -337,7 +337,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolExec {
                     id: "tool_read".to_string(),
                     name: "read".to_string(),
@@ -348,7 +348,7 @@ fn test_handle_remote_event_redraws_observe_tool_exec_immediately() {
     assert!(needs_redraw, "observe tool exec should request redraw");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     assert!(matches!(outcome, remote::RemoteEventOutcome::Continue));
@@ -369,7 +369,7 @@ fn test_remote_protocol_error_stops_instead_of_reconnecting() {
     let _guard = rt.enter();
     let backend = ratatui::backend::TestBackend::new(90, 20);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let mut state = remote::RemoteRunState::default();
 
     app.is_processing = true;
@@ -379,8 +379,8 @@ fn test_remote_protocol_error_stops_instead_of_reconnecting() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Disconnected(
-                crate::alphacode_tui::tui::backend::RemoteDisconnectReason::Protocol(
+            crate::megacode_tui::tui::backend::RemoteRead::Disconnected(
+                crate::megacode_tui::tui::backend::RemoteDisconnectReason::Protocol(
                     "expected value at line 1 column 1".to_string(),
                 ),
             ),
@@ -408,7 +408,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
     let _guard = rt.enter();
     let backend = ratatui::backend::TestBackend::new(90, 20);
     let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
     let mut state = remote::RemoteRunState::default();
 
     app.input = "/observe on".to_string();
@@ -420,7 +420,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolStart {
                     id: "tool_read".to_string(),
                     name: "read".to_string(),
@@ -430,7 +430,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
         .expect("tool start should succeed");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     let (_, needs_redraw) = rt
@@ -439,7 +439,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolInput {
                     delta: r#"{"file_path":"src/main.rs","start_line":1,"end_line":10}"#
                         .to_string(),
@@ -449,7 +449,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
         .expect("tool input should succeed");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     let (_, needs_redraw) = rt
@@ -458,7 +458,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolExec {
                     id: "tool_read".to_string(),
                     name: "read".to_string(),
@@ -468,7 +468,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
         .expect("tool exec should succeed");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
 
@@ -478,7 +478,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
             &mut terminal,
             &mut remote,
             &mut state,
-            crate::alphacode_tui::tui::backend::RemoteRead::Event(
+            crate::megacode_tui::tui::backend::RemoteRead::Event(
                 crate::protocol::ServerEvent::ToolDone {
                     id: "tool_read".to_string(),
                     name: "read".to_string(),
@@ -491,7 +491,7 @@ fn test_handle_remote_event_redraws_observe_tool_done_immediately() {
     assert!(needs_redraw, "observe tool done should request redraw");
     if needs_redraw {
         terminal
-            .draw(|frame| crate::alphacode_tui::tui::ui::draw(frame, &app))
+            .draw(|frame| crate::megacode_tui::tui::ui::draw(frame, &app))
             .unwrap();
     }
     assert!(matches!(outcome, remote::RemoteEventOutcome::Continue));
@@ -565,7 +565,7 @@ fn test_handle_server_event_soft_interrupt_injected_system_renders_system_messag
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::SoftInterruptInjected {
@@ -590,7 +590,7 @@ fn test_handle_server_event_ack_removes_only_matching_unacked_soft_interrupt() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.pending_soft_interrupts = vec!["first".to_string(), "second".to_string()];
     app.pending_soft_interrupt_requests =
@@ -610,7 +610,7 @@ fn test_handle_server_event_soft_interrupt_injected_keeps_other_pending_previews
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.pending_soft_interrupts = vec!["first".to_string(), "second".to_string()];
 
@@ -632,7 +632,7 @@ fn test_handle_server_event_soft_interrupt_injected_duplicate_content_keeps_late
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.pending_soft_interrupts = vec!["same".to_string(), "same".to_string()];
     app.pending_soft_interrupt_requests = vec![(11, "same".to_string()), (22, "same".to_string())];
@@ -659,7 +659,7 @@ fn test_handle_server_event_soft_interrupt_injected_combined_content_clears_comp
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.pending_soft_interrupts = vec!["first".to_string(), "second".to_string()];
     app.pending_soft_interrupt_requests =
@@ -684,7 +684,7 @@ fn test_handle_server_event_soft_interrupt_injected_unrelated_content_keeps_pend
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.pending_soft_interrupts = vec!["first".to_string(), "second".to_string()];
     app.pending_soft_interrupt_requests =
@@ -712,7 +712,7 @@ fn test_handle_server_event_soft_interrupt_injected_background_task_renders_card
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::SoftInterruptInjected {
@@ -739,7 +739,7 @@ fn test_handle_server_event_notification_background_task_scope_uses_card_renderi
     app.set_centered(true);
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
@@ -806,7 +806,7 @@ fn test_swarm_completion_notification_inserts_agent_snapshot_without_report_pros
     }];
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
@@ -817,7 +817,7 @@ fn test_swarm_completion_notification_inserts_agent_snapshot_without_report_pros
                 channel: None,
                 tldr: Some("Demo completed".to_string()),
             },
-            message: "Demo completed; README first heading is alphacode.".to_string(),
+            message: "Demo completed; README first heading is megacode.".to_string(),
         },
         &mut remote,
     );
@@ -828,11 +828,11 @@ fn test_swarm_completion_notification_inserts_agent_snapshot_without_report_pros
         .expect("missing completed agent snapshot");
     assert_eq!(
         last.title.as_deref(),
-        Some(crate::alphacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE)
+        Some(crate::megacode_tui::tui::ui::SWARM_AGENT_SNAPSHOT_TITLE)
     );
     assert!(!last.content.contains("Demo completed"));
 
-    let rendered = crate::alphacode_tui::tui::ui::render_swarm_message(
+    let rendered = crate::megacode_tui::tui::ui::render_swarm_message(
         last,
         100,
         crate::config::DiffDisplayMode::Off,
@@ -859,7 +859,7 @@ fn test_swarm_await_notification_inserts_only_compact_summary() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let _guard = rt.enter();
-    let mut remote = crate::alphacode_tui::tui::backend::RemoteConnection::dummy();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
 
     app.handle_server_event(
         crate::protocol::ServerEvent::Notification {
@@ -893,7 +893,7 @@ fn test_background_task_markdown_renders_card_even_if_role_was_lost() {
     app.set_centered(true);
 
     app.push_display_message(DisplayMessage::user(
-        "**Background task** `594967sj63` · `Run alphacode library tests afte` (`bash`) · ✗ failed · 1.0s · exit 124\n\n```text\n\n--- Command timed out after 1000ms ---\n```\n\n_Full output:_ `bg action=\"output\" task_id=\"594967sj63\"`",
+        "**Background task** `594967sj63` · `Run megacode library tests afte` (`bash`) · ✗ failed · 1.0s · exit 124\n\n```text\n\n--- Command timed out after 1000ms ---\n```\n\n_Full output:_ `bg action=\"output\" task_id=\"594967sj63\"`",
     ));
 
     let backend = ratatui::backend::TestBackend::new(120, 16);
@@ -906,7 +906,7 @@ fn test_background_task_markdown_renders_card_even_if_role_was_lost() {
         text
     );
     assert!(
-        text.contains("✗ bg Run alphacode library tests afte failed · 594967sj63"),
+        text.contains("✗ bg Run megacode library tests afte failed · 594967sj63"),
         "expected background-task card title, got:\n{}",
         text
     );

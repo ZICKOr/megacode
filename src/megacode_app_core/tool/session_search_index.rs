@@ -1,7 +1,7 @@
 //! Incremental hashed-token index used by `session_search` to pre-filter
 //! candidate files before any expensive parsing.
 //!
-//! One index is kept per session store (alphacode, codex, claude, ...). Each entry
+//! One index is kept per session store (megacode, codex, claude, ...). Each entry
 //! records the file's identity (key, mtime, size) plus a Bloom filter over the
 //! FNV-1a hashes of its search tokens. On rebuild, entries whose identity is
 //! unchanged are reused as-is, so only new or modified files are re-read and
@@ -167,8 +167,7 @@ pub fn hash_token(token: &str) -> u32 {
 /// Tokenize searchable text into sorted unique hashes. Returns `(hashes,
 /// overflowed)`.
 pub fn hash_tokens_for_text(text: &str) -> (Vec<u32>, bool) {
-    let tokens =
-        crate::alphacode_session_types::tokenize_session_search_query(&text.to_lowercase());
+    let tokens = crate::megacode_session_types::tokenize_session_search_query(&text.to_lowercase());
     let mut hashes: Vec<u32> = tokens
         .iter()
         .filter(|token| token.len() <= MAX_INDEX_TOKEN_LEN)

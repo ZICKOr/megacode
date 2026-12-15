@@ -5,7 +5,7 @@
 /// `terminal.clear()` path, and a pending hard clear supersedes a soft one.
 #[test]
 fn full_frame_invalidation_routes_hard_clear_over_soft_repaint() {
-    use crate::alphacode_tui::tui::app::run_shell::{
+    use crate::megacode_tui::tui::app::run_shell::{
         FullFrameInvalidation, full_frame_invalidation,
     };
 

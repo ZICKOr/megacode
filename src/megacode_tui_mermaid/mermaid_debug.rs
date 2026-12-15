@@ -106,7 +106,7 @@ pub fn debug_cache() -> Vec<MermaidCacheEntry> {
 }
 
 pub fn debug_memory_profile() -> MermaidMemoryProfile {
-    let process_mem = crate::alphacode_tui_mermaid::process_memory_snapshot();
+    let process_mem = crate::megacode_tui_mermaid::process_memory_snapshot();
     let mut out = MermaidMemoryProfile {
         process_rss_bytes: process_mem.rss_bytes,
         process_peak_rss_bytes: process_mem.peak_rss_bytes,

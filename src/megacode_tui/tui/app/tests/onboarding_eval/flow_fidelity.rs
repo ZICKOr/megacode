@@ -7,7 +7,7 @@ use super::*;
 
 #[test]
 fn onboarding_eval_scorecard() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let paths = entry_paths();
         let screens = tier3_screens();
 
@@ -296,7 +296,7 @@ fn onboarding_eval_scorecard() {
 /// this fails and forces the table to be updated.
 #[test]
 fn onboarding_eval_fidelity_real_transitions() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Edge: an authenticated start lands on the action-only choice.
         let mut app = create_test_app();
         app.onboarding_flow = None;
@@ -343,7 +343,7 @@ fn onboarding_eval_fidelity_real_transitions() {
 /// transitions diverge from the modeled edges, this fails.
 #[test]
 fn onboarding_eval_graph_fidelity() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         // Real transition: authenticated begin -> StartChoice.
         let mut app = create_test_app();
         app.onboarding_flow = None;

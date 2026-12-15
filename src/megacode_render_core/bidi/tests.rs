@@ -110,7 +110,7 @@ fn test_prepare_rtl_text_standard_unicode() {
 #[test]
 fn test_dominant_direction_mixed_english_arabic() {
     // Line with mostly English and some Arabic: dominant direction should be LTR
-    let text = "Alphacode, can you explain? أنا أتساءل";
+    let text = "Megacode, can you explain? أنا أتساءل";
     assert_eq!(detect_dominant_direction(text), Level::ltr());
 
     // In PresentationForms mode, the English question with trailing '?' must stay intact
@@ -119,7 +119,7 @@ fn test_dominant_direction_mixed_english_arabic() {
         let prepared = prepare_rtl_text(text);
         let rendered = prepared.as_ref();
         assert!(
-            rendered.contains("Alphacode, can you explain?"),
+            rendered.contains("Megacode, can you explain?"),
             "English question with ? must remain intact: got '{}'",
             rendered
         );
@@ -140,7 +140,7 @@ fn test_dominant_direction_mixed_english_arabic() {
 #[test]
 fn test_dominant_direction_arabic_dominant() {
     // Line with mostly Arabic and some English: dominant direction should be RTL
-    let text = "هل يمكنك شرح كود Alphacode في هذا الملف؟";
+    let text = "هل يمكنك شرح كود Megacode في هذا الملف؟";
     assert_eq!(detect_dominant_direction(text), Level::rtl());
 }
 
@@ -274,14 +274,14 @@ fn test_cross_platform_terminal_native_shaping_detection() {
         );
     }
 
-    // Explicit ALPHACODE_ARABIC_SHAPING overrides everything
+    // Explicit MEGACODE_ARABIC_SHAPING overrides everything
     assert!(detect_native_shaping_from(&TerminalShapingEnv {
-        alphacode_arabic_shaping: Some("standard"),
+        megacode_arabic_shaping: Some("standard"),
         term: Some("vt100"),
         ..Default::default()
     }));
     assert!(!detect_native_shaping_from(&TerminalShapingEnv {
-        alphacode_arabic_shaping: Some("presentation"),
+        megacode_arabic_shaping: Some("presentation"),
         wt_session: Some("1234"),
         ..Default::default()
     }));
@@ -337,7 +337,7 @@ fn test_lam_alif_with_tashkeel_and_arabic_indic_digits() {
 #[test]
 fn test_urls_paths_flags_and_code_inside_arabic_sentences() {
     // Embedded long path/URL must NOT flip an Arabic sentence to LTR
-    let path_sentence = "راجع الملف src/alphacode_render_core/bidi.rs الآن";
+    let path_sentence = "راجع الملف src/megacode_render_core/bidi.rs الآن";
     assert_eq!(detect_dominant_direction(path_sentence), Level::rtl());
 
     let url_sentence = "افتح الرابط https://example.com/docs/ar?q=1&b=2 للتفاصيل";

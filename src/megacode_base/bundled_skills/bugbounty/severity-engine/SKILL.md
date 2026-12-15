@@ -89,7 +89,7 @@ Use a calculator for the number (`cvss` from `pipx install cvss`, or any
 verified v4.0 calculator). Never do this arithmetic in your head — and never
 let an LLM do it for you. **Compute it, then write it in.**
 
-Which arithmetic AlphaCode itself performs: the severity engine in code
+Which arithmetic MegaCode itself performs: the severity engine in code
 computes **CVSS v3.1 base scores exactly** (the published formula, applied
 to the base metrics recorded on the finding) and derives the band from the
 computed score. It does not yet compute v4.0. So: when a program scores in

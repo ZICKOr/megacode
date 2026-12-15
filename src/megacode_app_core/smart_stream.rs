@@ -210,7 +210,7 @@ impl StreamFilter {
             "websearch" => (50, 15_000),
             // Grep output can be very large; keep generous line count but
             // moderate char limit since matched lines tend to be long.
-            "alphagrep" => (200, 40_000),
+            "megagrep" => (200, 40_000),
             // Read tool: code content is high-value, keep generous.
             "read" => (300, 50_000),
             // Session search: search snippets are compact but numerous.
@@ -227,7 +227,7 @@ impl StreamFilter {
         // reported count from the body the model receives. Those tools keep
         // exact-duplicate removal only; fuzzy dedup stays for the log-shaped
         // tools where near-identical progress output is genuinely redundant.
-        let fuzzy_dedup = !matches!(tool_name, "alphagrep" | "read" | "session_search");
+        let fuzzy_dedup = !matches!(tool_name, "megagrep" | "read" | "session_search");
         Self {
             tool_name: tool_name.to_string(),
             max_lines,
@@ -1075,7 +1075,7 @@ mod tests {
     /// reported match count disagree with the body the model received.
     #[test]
     fn analysis_tools_do_not_fuzzy_dedup_distinct_lines() {
-        assert!(!StreamFilter::for_tool("alphagrep").fuzzy_dedup);
+        assert!(!StreamFilter::for_tool("megagrep").fuzzy_dedup);
         assert!(!StreamFilter::for_tool("read").fuzzy_dedup);
         assert!(!StreamFilter::for_tool("session_search").fuzzy_dedup);
         // Log-shaped tools keep it.
@@ -1084,7 +1084,7 @@ mod tests {
         // The exact shape that used to lose a line: two paths differing by
         // one character, both real grep hits.
         let output = "src/a.rs:12:    foo();\nsrc/b.rs:12:    foo();\n";
-        let result = filter_output("alphagrep", output);
+        let result = filter_output("megagrep", output);
         assert!(
             result.filtered.contains("src/a.rs:12:    foo();"),
             "first hit dropped: {}",

@@ -9,7 +9,7 @@ pub enum ApiEvent {
     /// Handshake accepted. Sent in reply to `Hello`.
     HelloOk {
         version: u32,
-        /// Server name and version, e.g. "alphacode/0.55.1".
+        /// Server name and version, e.g. "megacode/0.55.1".
         server: String,
         /// Optional capability strings for additive feature discovery.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]

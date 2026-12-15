@@ -3,8 +3,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-use crate::alphacode_app_core::prompt::MISSION_CONTINUATION_TEMPLATE;
-use crate::alphacode_task_types::goal_contract::{
+use crate::megacode_app_core::prompt::MISSION_CONTINUATION_TEMPLATE;
+use crate::megacode_task_types::goal_contract::{
     GoalContract, PhaseBudgets, StopPolicy, SuccessCriterion,
 };
 
@@ -227,7 +227,7 @@ fn save(mission: &Mission) -> Result<()> {
 fn mission_path(session_id: &str) -> Result<PathBuf> {
     crate::todo::validate_session_id(session_id)
         .with_context(|| format!("invalid mission session id {session_id:?}"))?;
-    Ok(crate::storage::alphacode_dir()?
+    Ok(crate::storage::megacode_dir()?
         .join("missions")
         .join(format!("{session_id}.json")))
 }
@@ -281,7 +281,7 @@ pub fn contract_from_mission(mission: &Mission) -> Option<GoalContract> {
 #[cfg(test)]
 mod verification_tests {
     use super::*;
-    use crate::alphacode_task_types::goal_contract::{CriterionCheck, EvidenceTier};
+    use crate::megacode_task_types::goal_contract::{CriterionCheck, EvidenceTier};
     use serde_json::json;
 
     #[test]

@@ -140,7 +140,7 @@ fn is_background_task_notification_content(content: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_tui_messages::DisplayMessage;
+    use crate::megacode_tui_messages::DisplayMessage;
 
     #[test]
     fn test_display_message_helpers() {

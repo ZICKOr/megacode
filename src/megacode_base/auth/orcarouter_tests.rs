@@ -4,7 +4,7 @@
 //! ever contacts the real OrcaRouter service.
 
 use super::*;
-use crate::alphacode_base::auth::test_sandbox::AuthTestSandbox;
+use crate::megacode_base::auth::test_sandbox::AuthTestSandbox;
 
 /// Restores `ORCA_*` process env after a test (the sandbox only tracks its own
 /// list of variables).
@@ -25,7 +25,7 @@ impl OrcaEnvGuard {
             .iter()
             .map(|name| {
                 let value = std::env::var(name).ok();
-                crate::alphacode_core::env::remove_var(name);
+                crate::megacode_core::env::remove_var(name);
                 (*name, value)
             })
             .collect();
@@ -37,8 +37,8 @@ impl Drop for OrcaEnvGuard {
     fn drop(&mut self) {
         for (name, value) in &self.saved {
             match value {
-                Some(value) => crate::alphacode_core::env::set_var(name, value),
-                None => crate::alphacode_core::env::remove_var(name),
+                Some(value) => crate::megacode_core::env::set_var(name, value),
+                None => crate::megacode_core::env::remove_var(name),
             }
         }
     }
@@ -88,7 +88,7 @@ fn authorize_url_carries_only_the_challenge_and_state() {
     assert!(url.contains(&format!("code_challenge={}", attempt.challenge)));
     assert!(url.contains(&format!("state={}", attempt.state)));
     assert!(url.contains("callback_url=http%3A%2F%2F127.0.0.1%3A51733%2Fcb"));
-    assert!(url.contains("app_name=Alphacode"));
+    assert!(url.contains("app_name=Megacode"));
     assert!(url.contains("scope=api"));
     assert!(
         !url.contains(&attempt.verifier),
@@ -118,8 +118,8 @@ fn origins_are_configurable_independently() {
     assert_eq!(auth_base(), DEFAULT_AUTH_BASE);
     assert_eq!(api_base(), DEFAULT_API_BASE);
 
-    crate::alphacode_core::env::set_var("ORCA_AUTH_BASE_URL", "https://auth.example.test/");
-    crate::alphacode_core::env::set_var("ORCA_API_BASE_URL", "https://relay.example.test/v1");
+    crate::megacode_core::env::set_var("ORCA_AUTH_BASE_URL", "https://auth.example.test/");
+    crate::megacode_core::env::set_var("ORCA_API_BASE_URL", "https://relay.example.test/v1");
     assert_eq!(
         crate::provider_catalog::resolve_openai_compatible_profile(
             crate::provider_catalog::ORCAROUTER_PROFILE
@@ -132,16 +132,16 @@ fn origins_are_configurable_independently() {
 
     // Shared self-hosted fallback applies to auth only; the inference base is
     // never derived from it.
-    crate::alphacode_core::env::remove_var("ORCA_AUTH_BASE_URL");
-    crate::alphacode_core::env::set_var("ORCA_BASE_URL", "http://localhost:8080");
+    crate::megacode_core::env::remove_var("ORCA_AUTH_BASE_URL");
+    crate::megacode_core::env::set_var("ORCA_BASE_URL", "http://localhost:8080");
     assert_eq!(auth_base(), "http://localhost:8080");
     assert_eq!(api_base(), "https://relay.example.test/v1");
 
     // Plain HTTP is a loopback-only exception; an invalid override is skipped
     // rather than accepted, and only then does the shared fallback apply.
-    crate::alphacode_core::env::set_var("ORCA_AUTH_BASE_URL", "http://evil.example.test");
+    crate::megacode_core::env::set_var("ORCA_AUTH_BASE_URL", "http://evil.example.test");
     assert_eq!(auth_base(), "http://localhost:8080");
-    crate::alphacode_core::env::remove_var("ORCA_BASE_URL");
+    crate::megacode_core::env::remove_var("ORCA_BASE_URL");
     assert_eq!(auth_base(), DEFAULT_AUTH_BASE);
 }
 

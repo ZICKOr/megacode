@@ -167,7 +167,7 @@ Choose tools by their actual input, output and limits:
 | Which in-scope HTTP services respond? | `httpx` or `httprobe` | Reachability under the probe conditions, not complete inventory |
 | Which routes might exist? | `katana`, `gau`, `waybackurls`; targeted `ffuf` | Current or historical leads; recheck scope and current behavior |
 | What request and response differ? | `httpflow`, browser, `jwt` for token inspection | Exact traffic or token structure; verify server-side effect separately |
-| Where does a source-level decision occur? | `read`, `alphagrep`, `bash` | Code paths and hypotheses; deployed behavior may differ |
+| Where does a source-level decision occur? | `read`, `megagrep`, `bash` | Code paths and hypotheses; deployed behavior may differ |
 | Does a known pattern merit investigation? | `nuclei` or a focused scanner | A lead requiring independent controlled validation |
 | What did we already learn? | `memory`, `session_search`, engagement artifacts | Prior context to verify against current scope and state |
 
@@ -311,7 +311,7 @@ the requested consequence; record compatible prerequisites and stop at sufficien
 
 ## Adaptive investigation and durable evidence
 
-Maintain `hunt.md` as a compact current-state ledger (under 12 KiB). Alphacode
+Maintain `hunt.md` as a compact current-state ledger (under 12 KiB). Megacode
 reloads it into task context after compaction. Record authorization and policy
 sources, owned actor identities, tested surfaces, hypotheses, controls,
 observations, evidence paths, blockers, and the next decisive experiment.
@@ -637,7 +637,7 @@ sessions failed without them. Work WITH them:
 
 ### Submission transactions (exactly once)
 - A finding becomes a report ONLY through the submission ledger:
-  `alphacode bug-bounty submissions --dir <hunt_dir> begin|validate|draft|request-approval|approve|start|confirm|triage|close`
+  `megacode bug-bounty submissions --dir <hunt_dir> begin|validate|draft|request-approval|approve|start|confirm|triage|close`
 - `validate` runs the reportability gate (scope, proof, impact,
   reproduction, duplicates, program policy). A failing gate ends the
   matter — fix the finding or drop it; never argue with the gate.
@@ -762,7 +762,7 @@ The bug bounty orchestrator provides automated workflow management:
 - **Retry accounting** — inspect failed attempts and unresolved prerequisites
 - **Execution planning** — coordinate any parallel work within shared limits
 
-Use `alphacode bugbounty orchestrate TARGET` to start the automated workflow.
+Use `megacode bugbounty orchestrate TARGET` to start the automated workflow.
 
 ### Install tools
 

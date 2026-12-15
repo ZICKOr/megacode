@@ -38,11 +38,11 @@ pub const PINNED_BRIDGE_ASSET_SHA256: &[(&str, &str)] = &[
 /// The pinned SHA-256 (lowercase hex) expected for `asset_name`, if any.
 ///
 /// Sources, in order: the in-tree [`PINNED_BRIDGE_ASSET_SHA256`] table, then
-/// the environment variable `ALPHACODE_BRIDGE_SHA256_<ASSET>` where `<ASSET>`
+/// the environment variable `MEGACODE_BRIDGE_SHA256_<ASSET>` where `<ASSET>`
 /// is the asset name upper-cased with non-alphanumerics replaced by `_`
-/// (e.g. `ALPHACODE_BRIDGE_SHA256_BROWSER_LINUX_X64`). The env override exists
+/// (e.g. `MEGACODE_BRIDGE_SHA256_BROWSER_LINUX_X64`). The env override exists
 /// so an operator who built the bridge themselves can pin *their* artifact
-/// without rebuilding alphacode; it is never populated implicitly.
+/// without rebuilding megacode; it is never populated implicitly.
 ///
 /// RELEASE CHECKLIST (bridge releases): in the *same commit* that bumps the
 /// bridge, populate [`PINNED_BRIDGE_ASSET_SHA256`] from the real bridge
@@ -61,7 +61,7 @@ pub fn pinned_bridge_asset_sha256(asset_name: &str) -> Option<String> {
         return Some(digest.trim().to_lowercase());
     }
     let env_key = format!(
-        "ALPHACODE_BRIDGE_SHA256_{}",
+        "MEGACODE_BRIDGE_SHA256_{}",
         asset_name
             .chars()
             .map(|c| {
@@ -99,7 +99,7 @@ pub fn verify_bridge_asset_with_pin(
         anyhow::anyhow!(
             "Refusing to install browser bridge asset '{asset_name}': no pinned SHA-256 \
              is configured for it. Add its release digest to PINNED_BRIDGE_ASSET_SHA256 \
-             in browser.rs (or set the per-asset ALPHACODE_BRIDGE_SHA256_* env var) — \
+             in browser.rs (or set the per-asset MEGACODE_BRIDGE_SHA256_* env var) — \
              unverified executables are never installed."
         )
     })?;
@@ -125,7 +125,7 @@ pub fn verify_bridge_asset(asset_name: &str, bytes: &[u8]) -> Result<()> {
 }
 
 // Centralized browser-bridge identity for the Firefox Add-ons release.
-// The published AlphaCode Browser Agent declares:
+// The published MegaCode Browser Agent declares:
 //   gecko.id = "alpha-agent@alpha-agent.local"
 //   background.js NATIVE_HOSTS = ["alpha_agent", "firefox_agent_bridge"]
 // Firefox enforces `allowed_extensions` before launching the native host, so
@@ -136,10 +136,10 @@ pub const NATIVE_HOST_NAME_CANONICAL: &str = "alpha_agent";
 /// Legacy host name kept for wire compat: the XPI falls back to it if
 /// `alpha_agent` is not registered, and existing installs already reference it.
 pub const NATIVE_HOST_NAME_LEGACY: &str = "firefox_agent_bridge";
-const EXTENSION_ID_LISTED: &str = "browser-agent-bridge@alphacode.dev";
+const EXTENSION_ID_LISTED: &str = "browser-agent-bridge@megacode.dev";
 // Previous extension ID kept as fallback so existing installs keep working.
 const EXTENSION_ID_LISTED_LEGACY: &str = "browser-agent-bridge@1jehuang.github.io";
-const EXTENSION_ID_LOCAL: &str = "alphacode-browser-bridge@local";
+const EXTENSION_ID_LOCAL: &str = "megacode-browser-bridge@local";
 // The ID published on Firefox Add-ons; it must be whitelisted for native
 // messaging or Firefox refuses to launch the host.
 const EXTENSION_ID_AMO: &str = BROWSER_EXTENSION_ID;
@@ -181,16 +181,16 @@ const TAB_ACTION_PROBES: &[&str] = &[
     "screenshot",
 ];
 
-fn alphacode_dir() -> PathBuf {
-    storage::alphacode_dir().unwrap_or_else(|_| {
+fn megacode_dir() -> PathBuf {
+    storage::megacode_dir().unwrap_or_else(|_| {
         dirs::home_dir()
             .unwrap_or_else(|| PathBuf::from("."))
-            .join(".alphacode")
+            .join(".megacode")
     })
 }
 
 fn browser_dir() -> PathBuf {
-    alphacode_dir().join("browser")
+    megacode_dir().join("browser")
 }
 
 pub fn browser_binary_path() -> PathBuf {
@@ -218,7 +218,7 @@ fn host_binary_path() -> PathBuf {
 }
 
 const FIREFOX_ADDON_PAGE_URL: &str =
-    "https://addons.mozilla.org/en-US/firefox/addon/alphacode-browser-agent/";
+    "https://addons.mozilla.org/en-US/firefox/addon/megacode-browser-agent/";
 static LAST_FIREFOX_ADDON_PAGE_OPEN: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
 
 fn setup_marker_path() -> PathBuf {
@@ -230,7 +230,7 @@ fn is_session_alive(name: &str) -> bool {
     use std::os::unix::fs::FileTypeExt;
 
     // These paths belong to the browser CLI. It uses XDG_RUNTIME_DIR or /tmp,
-    // independently of the Alphacode daemon's runtime or storage directory.
+    // independently of the Megacode daemon's runtime or storage directory.
     let dir = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp"));
@@ -399,7 +399,7 @@ pub async fn ensure_browser_setup() -> Result<String> {
     }
 
     if initial_status.responding && !initial_status.compatible {
-        log.push_str("Browser bridge is connected, but the live Firefox extension is out of date for this alphacode build. Attempting repair steps...\n");
+        log.push_str("Browser bridge is connected, but the live Firefox extension is out of date for this megacode build. Attempting repair steps...\n");
         if !initial_status.missing_actions.is_empty() {
             log.push_str(&format!(
                 "Missing actions: {}\n",
@@ -415,7 +415,7 @@ pub async fn ensure_browser_setup() -> Result<String> {
     }
 
     // Step 1: Check/download native CLI + host binaries. Firefox installs the
-    // signed extension directly from AMO; Alphacode never sideloads or opens a
+    // signed extension directly from AMO; Megacode never sideloads or opens a
     // bundled XPI.
     if !browser_binary_path().exists() || !host_binary_path().exists() {
         log.push_str("[1/3] Downloading browser bridge binaries... ");
@@ -457,7 +457,7 @@ pub async fn ensure_browser_setup() -> Result<String> {
                 Ok(msg) => {
                     log.push_str(&msg);
                     log.push_str(
-                            "       Update or add the extension in Firefox, then rerun `alphacode browser status`.\n",
+                            "       Update or add the extension in Firefox, then rerun `megacode browser status`.\n",
                         );
                 }
                 Err(e) => {
@@ -474,7 +474,7 @@ pub async fn ensure_browser_setup() -> Result<String> {
                 Ok(msg) => {
                     log.push_str(&msg);
                     log.push_str(
-                            "       After adding the extension, run `alphacode browser status` to verify the connection.\n",
+                            "       After adding the extension, run `megacode browser status` to verify the connection.\n",
                         );
                 }
                 Err(e) => {
@@ -487,7 +487,7 @@ pub async fn ensure_browser_setup() -> Result<String> {
             }
         } else {
             log.push_str(
-                    "       Firefox is not responding. Start Firefox with the AlphaCode Browser Agent enabled, then rerun `alphacode browser status`.\n",
+                    "       Firefox is not responding. Start Firefox with the MegaCode Browser Agent enabled, then rerun `megacode browser status`.\n",
                 );
         }
     }
@@ -496,18 +496,18 @@ pub async fn ensure_browser_setup() -> Result<String> {
         mark_setup_complete().context("Failed to record browser setup completion")?;
         log.push_str("\nSetup complete. Browser bridge is ready.\n");
     } else if final_status.responding && !final_status.compatible {
-        log.push_str("\nSetup is not complete yet. The Firefox extension is connected, but it is still missing required actions for this alphacode build.\n");
+        log.push_str("\nSetup is not complete yet. The Firefox extension is connected, but it is still missing required actions for this megacode build.\n");
         if !final_status.missing_actions.is_empty() {
             log.push_str(&format!(
                 "Missing actions: {}\n",
                 final_status.missing_actions.join(", ")
             ));
         }
-        log.push_str("Use `alphacode browser status` to verify readiness after updating the extension in Firefox.\n");
+        log.push_str("Use `megacode browser status` to verify readiness after updating the extension in Firefox.\n");
     } else if final_status.binary_installed {
         log.push_str("\nSetup is not complete yet. Browser bridge binaries are installed, but the Firefox extension/bridge is not responding.\n");
         log.push_str(&format!(
-            "Open the Firefox Add-ons page, select Add to Firefox, then run `alphacode browser status`: {}\n",
+            "Open the Firefox Add-ons page, select Add to Firefox, then run `megacode browser status`: {}\n",
             FIREFOX_ADDON_PAGE_URL
         ));
     } else {
@@ -528,7 +528,7 @@ async fn download_browser_binary() -> Result<()> {
     if missing.is_empty() {
         return Ok(());
     }
-    let client = crate::alphacode_provider_core::shared_http_client();
+    let client = crate::megacode_provider_core::shared_http_client();
 
     let mut request = client
         .get(GITHUB_API_LATEST)
@@ -545,7 +545,7 @@ async fn download_browser_binary() -> Result<()> {
         // Capped read (W-08 residual): `.json()` would buffer the whole
         // body before parsing; the release-info document is small, and
         // 8 MiB matches the other API reads in provider_core callers.
-        let body = crate::alphacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+        let body = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
             .await
             .context("Failed to fetch latest release info")?;
         serde_json::from_str(&body).context("Failed to parse latest release info")?
@@ -555,7 +555,7 @@ async fn download_browser_binary() -> Result<()> {
             browser_dir().display()
         );
     } else {
-        let body = crate::alphacode_provider_core::read_body_capped_text(response, 1024 * 1024)
+        let body = crate::megacode_provider_core::read_body_capped_text(response, 1024 * 1024)
             .await
             .unwrap_or_default();
         anyhow::bail!(
@@ -589,7 +589,7 @@ async fn download_browser_binary() -> Result<()> {
                 .with_context(|| {
                     format!(
                         "Browser bridge release has no download for '{name}'. Available assets: {}. \
-                         Copy a compatible binary into {} and rerun `alphacode browser setup`.",
+                         Copy a compatible binary into {} and rerun `megacode browser setup`.",
                         available_assets(),
                         browser_dir().display(),
                     )
@@ -623,7 +623,7 @@ async fn download_bridge_asset(
     // Cap the download at 64 MiB before buffering it whole; verification
     // still runs on the complete bytes below (verify-after-download).
     let bytes = bytes::Bytes::from(
-        crate::alphacode_provider_core::read_body_capped(response, 64 * 1024 * 1024)
+        crate::megacode_provider_core::read_body_capped(response, 64 * 1024 * 1024)
             .await
             .with_context(|| format!("Failed to read browser bridge asset '{asset_name}'"))?,
     );
@@ -781,7 +781,7 @@ fn install_single_host_manifest(
 
     let manifest = serde_json::json!({
         "name": host_name,
-        "description": "AlphaCode Browser Agent native messaging host (managed by alphacode)",
+        "description": "MegaCode Browser Agent native messaging host (managed by megacode)",
         "path": effective_host,
         "type": "stdio",
         "allowed_extensions": [
@@ -840,7 +840,7 @@ fn register_windows_native_host_manifest(
     host_name: &str,
 ) -> Result<()> {
     let key = format!(r"HKCU\Software\Mozilla\NativeMessagingHosts\{}", host_name);
-    let output = crate::alphacode_base::platform::helper_command("reg")
+    let output = crate::megacode_base::platform::helper_command("reg")
         .args([
             "add",
             &key,
@@ -919,7 +919,7 @@ async fn run_browser_cli_capped(
     timeout: std::time::Duration,
 ) -> Result<Option<std::process::Output>> {
     let mut cmd = tokio::process::Command::new(bin);
-    crate::alphacode_base::platform::hide_helper_console(cmd.as_std_mut());
+    crate::megacode_base::platform::hide_helper_console(cmd.as_std_mut());
     cmd.args(args)
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true);
@@ -1160,7 +1160,7 @@ async fn open_firefox_addon_page_unthrottled() -> Result<String> {
     // A browser window opens only for a human attached to this terminal;
     // agent/batch invocations of `browser status` get the URL to visit
     // themselves (returned below / logged), never a popping tab.
-    if crate::alphacode_base::auth::browser_suppressed(false) {
+    if crate::megacode_base::auth::browser_suppressed(false) {
         return Ok(format!(
             "       Visit the Firefox Add-ons page to install manually: {FIREFOX_ADDON_PAGE_URL}\n"
         ));

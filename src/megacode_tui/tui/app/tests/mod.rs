@@ -2,34 +2,34 @@
 #[allow(clippy::module_inception)]
 pub mod tests {
 
-    use crate::alphacode_provider_core::Provider;
-    use crate::alphacode_tui::tui::DisplayMessage;
-    use crate::alphacode_tui::tui::app::App;
-    use crate::alphacode_tui::tui::app::ContentBlock;
-    use crate::alphacode_tui::tui::app::CopyBadgeUiState;
-    use crate::alphacode_tui::tui::app::ImproveMode;
-    use crate::alphacode_tui::tui::app::MouseScrollTarget;
-    use crate::alphacode_tui::tui::app::PendingCatchupResume;
-    use crate::alphacode_tui::tui::app::PendingLogin;
-    use crate::alphacode_tui::tui::app::PendingReloadReconnectStatus;
-    use crate::alphacode_tui::tui::app::PendingRemoteMessage;
-    use crate::alphacode_tui::tui::app::ProcessingStatus;
-    use crate::alphacode_tui::tui::app::Role;
-    use crate::alphacode_tui::tui::app::SendAction;
-    use crate::alphacode_tui::tui::app::Session;
-    use crate::alphacode_tui::tui::app::SessionPickerMode;
-    use crate::alphacode_tui::tui::app::auth;
-    use crate::alphacode_tui::tui::app::commands;
-    use crate::alphacode_tui::tui::app::handterm_native_scroll;
-    use crate::alphacode_tui::tui::app::helpers;
-    use crate::alphacode_tui::tui::app::helpers::is_context_limit_error;
-    use crate::alphacode_tui::tui::app::helpers::is_request_payload_too_large_error;
-    use crate::alphacode_tui::tui::app::helpers::mask_email;
-    use crate::alphacode_tui::tui::app::input;
-    use crate::alphacode_tui::tui::app::local;
-    use crate::alphacode_tui::tui::app::model_context;
-    use crate::alphacode_tui::tui::app::remote;
-    use crate::alphacode_tui::tui::app::run_shell;
+    use crate::megacode_provider_core::Provider;
+    use crate::megacode_tui::tui::DisplayMessage;
+    use crate::megacode_tui::tui::app::App;
+    use crate::megacode_tui::tui::app::ContentBlock;
+    use crate::megacode_tui::tui::app::CopyBadgeUiState;
+    use crate::megacode_tui::tui::app::ImproveMode;
+    use crate::megacode_tui::tui::app::MouseScrollTarget;
+    use crate::megacode_tui::tui::app::PendingCatchupResume;
+    use crate::megacode_tui::tui::app::PendingLogin;
+    use crate::megacode_tui::tui::app::PendingReloadReconnectStatus;
+    use crate::megacode_tui::tui::app::PendingRemoteMessage;
+    use crate::megacode_tui::tui::app::ProcessingStatus;
+    use crate::megacode_tui::tui::app::Role;
+    use crate::megacode_tui::tui::app::SendAction;
+    use crate::megacode_tui::tui::app::Session;
+    use crate::megacode_tui::tui::app::SessionPickerMode;
+    use crate::megacode_tui::tui::app::auth;
+    use crate::megacode_tui::tui::app::commands;
+    use crate::megacode_tui::tui::app::handterm_native_scroll;
+    use crate::megacode_tui::tui::app::helpers;
+    use crate::megacode_tui::tui::app::helpers::is_context_limit_error;
+    use crate::megacode_tui::tui::app::helpers::is_request_payload_too_large_error;
+    use crate::megacode_tui::tui::app::helpers::mask_email;
+    use crate::megacode_tui::tui::app::input;
+    use crate::megacode_tui::tui::app::local;
+    use crate::megacode_tui::tui::app::model_context;
+    use crate::megacode_tui::tui::app::remote;
+    use crate::megacode_tui::tui::app::run_shell;
 
     // MouseEvent is available via super::* from app.rs (crossterm::event::MouseEvent)
 
@@ -57,14 +57,14 @@ pub mod tests {
     }
 
     #[async_trait::async_trait]
-    impl crate::alphacode_provider_core::Provider for FastProvider {
+    impl crate::megacode_provider_core::Provider for FastProvider {
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("FastProvider")
         }
         fn name(&self) -> &str {
@@ -73,7 +73,7 @@ pub mod tests {
         fn model(&self) -> String {
             "stub-model".to_string()
         }
-        fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+        fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
             Arc::new(Self {
                 service_tier: Arc::clone(&self.service_tier),
             })
@@ -88,9 +88,9 @@ pub mod tests {
     }
 
     fn create_fast_test_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let provider = Arc::new(FastProvider {
             service_tier: Arc::new(std::sync::Mutex::new(None)),
         });
@@ -106,14 +106,14 @@ pub mod tests {
     }
 
     #[async_trait::async_trait]
-    impl crate::alphacode_provider_core::Provider for SwitchableProvider {
+    impl crate::megacode_provider_core::Provider for SwitchableProvider {
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("SwitchableProvider")
         }
         fn name(&self) -> &str {
@@ -125,7 +125,7 @@ pub mod tests {
                 _ => "gpt-test".to_string(),
             }
         }
-        fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+        fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
             Arc::new(Self {
                 active: Arc::clone(&self.active),
             })
@@ -157,14 +157,14 @@ pub mod tests {
     /// all. Mirroring `GeminiProvider`'s identity is what makes the test meaningful.
     struct GeminiIdentityProvider;
     #[async_trait::async_trait]
-    impl crate::alphacode_provider_core::Provider for GeminiIdentityProvider {
+    impl crate::megacode_provider_core::Provider for GeminiIdentityProvider {
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("GeminiIdentityProvider")
         }
         fn name(&self) -> &str {
@@ -173,15 +173,15 @@ pub mod tests {
         fn model(&self) -> String {
             "gemini-2.5-pro".to_string()
         }
-        fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+        fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
             Arc::new(Self)
         }
     }
 
     fn create_gemini_test_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
         let provider = Arc::new(GeminiIdentityProvider);
         let rt = tokio::runtime::Runtime::new().unwrap();
         let registry = rt.block_on(crate::tool::Registry::new(provider.clone()));
@@ -205,24 +205,24 @@ pub mod tests {
         // Delegate to the real implementation instead of the previous empty
         // stub: `test_reload_persisted_background_tasks_note_mentions_running_task`
         // asserts the note mentions the registered task.
-        crate::alphacode_app_core::tool::selfdev::persisted_background_tasks_note(session_id)
+        crate::megacode_app_core::tool::selfdev::persisted_background_tasks_note(session_id)
     }
 
     pub(crate) fn create_failing_model_switch_test_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
         struct FailingSwitchProvider;
         #[async_trait::async_trait]
-        impl crate::alphacode_provider_core::Provider for FailingSwitchProvider {
+        impl crate::megacode_provider_core::Provider for FailingSwitchProvider {
             async fn complete(
                 &self,
-                _messages: &[crate::alphacode_message_types::Message],
-                _tools: &[crate::alphacode_message_types::ToolDefinition],
+                _messages: &[crate::megacode_message_types::Message],
+                _tools: &[crate::megacode_message_types::ToolDefinition],
                 _system: &str,
                 _resume_session_id: Option<&str>,
-            ) -> Result<crate::alphacode_provider_core::EventStream> {
+            ) -> Result<crate::megacode_provider_core::EventStream> {
                 unimplemented!("FailingSwitchProvider")
             }
             fn name(&self) -> &str {
@@ -231,14 +231,14 @@ pub mod tests {
             fn model(&self) -> String {
                 "failing-model".to_string()
             }
-            fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+            fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
                 Arc::new(Self)
             }
             fn set_model(&self, _model: &str) -> Result<()> {
                 Err(anyhow::anyhow!("credentials expired"))
             }
-            fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
-                vec![crate::alphacode_provider_core::ModelRoute {
+            fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
+                vec![crate::megacode_provider_core::ModelRoute {
                     model: "failing-model".to_string(),
                     provider: "FailingProvider".to_string(),
                     api_method: "api".to_string(),
@@ -260,20 +260,20 @@ pub mod tests {
     }
 
     pub(crate) fn create_auth_refresh_test_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
         struct AuthRefreshProvider;
         #[async_trait::async_trait]
-        impl crate::alphacode_provider_core::Provider for AuthRefreshProvider {
+        impl crate::megacode_provider_core::Provider for AuthRefreshProvider {
             async fn complete(
                 &self,
-                _messages: &[crate::alphacode_message_types::Message],
-                _tools: &[crate::alphacode_message_types::ToolDefinition],
+                _messages: &[crate::megacode_message_types::Message],
+                _tools: &[crate::megacode_message_types::ToolDefinition],
                 _system: &str,
                 _resume_session_id: Option<&str>,
-            ) -> Result<crate::alphacode_provider_core::EventStream> {
+            ) -> Result<crate::megacode_provider_core::EventStream> {
                 unimplemented!("AuthRefreshProvider")
             }
             fn name(&self) -> &str {
@@ -282,17 +282,17 @@ pub mod tests {
             fn model(&self) -> String {
                 "auth-refresh-model".to_string()
             }
-            fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+            fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
                 Arc::new(Self)
             }
-            fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+            fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
                 [
                     ("claude-opus-4.6", "Copilot", "copilot", "recently added"),
                     ("grok-code-fast-1", "Copilot", "copilot", ""),
                 ]
                 .into_iter()
                 .map(|(model, provider, api_method, detail)| {
-                    crate::alphacode_provider_core::ModelRoute {
+                    crate::megacode_provider_core::ModelRoute {
                         model: model.to_string(),
                         provider: provider.to_string(),
                         api_method: api_method.to_string(),
@@ -314,22 +314,22 @@ pub mod tests {
     }
 
     pub(crate) fn create_antigravity_picker_test_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
         struct AntigravityProvider {
             model: Arc<std::sync::Mutex<String>>,
         }
         #[async_trait::async_trait]
-        impl crate::alphacode_provider_core::Provider for AntigravityProvider {
+        impl crate::megacode_provider_core::Provider for AntigravityProvider {
             async fn complete(
                 &self,
-                _messages: &[crate::alphacode_message_types::Message],
-                _tools: &[crate::alphacode_message_types::ToolDefinition],
+                _messages: &[crate::megacode_message_types::Message],
+                _tools: &[crate::megacode_message_types::ToolDefinition],
                 _system: &str,
                 _resume_session_id: Option<&str>,
-            ) -> Result<crate::alphacode_provider_core::EventStream> {
+            ) -> Result<crate::megacode_provider_core::EventStream> {
                 unimplemented!("AntigravityProvider")
             }
             // Matches the display name `MultiProvider` reports for its
@@ -347,12 +347,12 @@ pub mod tests {
                 *self.model.lock().unwrap() = model.trim().to_string();
                 Ok(())
             }
-            fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+            fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
                 Arc::new(AntigravityProvider {
                     model: Arc::clone(&self.model),
                 })
             }
-            fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+            fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
                 [
                     ("antigravity-model", "Antigravity", "antigravity", ""),
                     ("claude-sonnet-4-6", "Antigravity", "cli", ""),
@@ -360,7 +360,7 @@ pub mod tests {
                 ]
                 .into_iter()
                 .map(|(model, provider, api_method, detail)| {
-                    crate::alphacode_provider_core::ModelRoute {
+                    crate::megacode_provider_core::ModelRoute {
                         model: model.to_string(),
                         provider: provider.to_string(),
                         api_method: api_method.to_string(),
@@ -384,20 +384,20 @@ pub mod tests {
     }
 
     pub(crate) fn create_login_smoke_model_app() -> App {
-        ensure_test_alphacode_home_if_unset();
+        ensure_test_megacode_home_if_unset();
         clear_persisted_test_ui_state();
-        crate::alphacode_tui::tui::ui::clear_test_render_state_for_tests();
+        crate::megacode_tui::tui::ui::clear_test_render_state_for_tests();
 
         struct LoginSmokeProvider;
         #[async_trait::async_trait]
-        impl crate::alphacode_provider_core::Provider for LoginSmokeProvider {
+        impl crate::megacode_provider_core::Provider for LoginSmokeProvider {
             async fn complete(
                 &self,
-                _messages: &[crate::alphacode_message_types::Message],
-                _tools: &[crate::alphacode_message_types::ToolDefinition],
+                _messages: &[crate::megacode_message_types::Message],
+                _tools: &[crate::megacode_message_types::ToolDefinition],
                 _system: &str,
                 _resume_session_id: Option<&str>,
-            ) -> Result<crate::alphacode_provider_core::EventStream> {
+            ) -> Result<crate::megacode_provider_core::EventStream> {
                 unimplemented!("LoginSmokeProvider")
             }
             fn name(&self) -> &str {
@@ -406,10 +406,10 @@ pub mod tests {
             fn model(&self) -> String {
                 "login-smoke-model".to_string()
             }
-            fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+            fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
                 Arc::new(Self)
             }
-            fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
+            fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
                 [
                     ("login-smoke-model", "LoginSmoke", "api", ""),
                     ("gpt-5.4", "OpenAI", "oauth", ""),
@@ -443,7 +443,7 @@ pub mod tests {
                 ]
                 .into_iter()
                 .map(|(model, provider, api_method, detail)| {
-                    crate::alphacode_provider_core::ModelRoute {
+                    crate::megacode_provider_core::ModelRoute {
                         model: model.to_string(),
                         provider: provider.to_string(),
                         api_method: api_method.to_string(),
@@ -469,14 +469,14 @@ pub mod tests {
         logged_in: Arc<std::sync::Mutex<bool>>,
     }
     #[async_trait::async_trait]
-    impl crate::alphacode_provider_core::Provider for AuthRefreshingMockProvider {
+    impl crate::megacode_provider_core::Provider for AuthRefreshingMockProvider {
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("AuthRefreshingMockProvider")
         }
         fn name(&self) -> &str {
@@ -485,7 +485,7 @@ pub mod tests {
         fn model(&self) -> String {
             "test-model".to_string()
         }
-        fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+        fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
             Arc::new(Self {
                 logged_in: Arc::clone(&self.logged_in),
             })
@@ -496,8 +496,8 @@ pub mod tests {
         fn on_auth_changed(&self) {
             *self.logged_in.lock().unwrap() = true;
         }
-        fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
-            vec![crate::alphacode_provider_core::ModelRoute {
+        fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
+            vec![crate::megacode_provider_core::ModelRoute {
                 model: "test-model".to_string(),
                 provider: "auto-import".to_string(),
                 api_method: "oauth".to_string(),
@@ -508,8 +508,8 @@ pub mod tests {
         }
         async fn refresh_model_catalog(
             &self,
-        ) -> Result<crate::alphacode_provider_core::ModelCatalogRefreshSummary> {
-            Ok(crate::alphacode_provider_core::ModelCatalogRefreshSummary::default())
+        ) -> Result<crate::megacode_provider_core::ModelCatalogRefreshSummary> {
+            Ok(crate::megacode_provider_core::ModelCatalogRefreshSummary::default())
         }
     }
 
@@ -519,14 +519,14 @@ pub mod tests {
         delay: Duration,
     }
     #[async_trait::async_trait]
-    impl crate::alphacode_provider_core::Provider for AsyncAuthRefreshingMockProvider {
+    impl crate::megacode_provider_core::Provider for AsyncAuthRefreshingMockProvider {
         async fn complete(
             &self,
-            _messages: &[crate::alphacode_message_types::Message],
-            _tools: &[crate::alphacode_message_types::ToolDefinition],
+            _messages: &[crate::megacode_message_types::Message],
+            _tools: &[crate::megacode_message_types::ToolDefinition],
             _system: &str,
             _resume_session_id: Option<&str>,
-        ) -> Result<crate::alphacode_provider_core::EventStream> {
+        ) -> Result<crate::megacode_provider_core::EventStream> {
             unimplemented!("AsyncAuthRefreshingMockProvider")
         }
         fn name(&self) -> &str {
@@ -535,15 +535,15 @@ pub mod tests {
         fn model(&self) -> String {
             "test-model".to_string()
         }
-        fn fork(&self) -> Arc<dyn crate::alphacode_provider_core::Provider> {
+        fn fork(&self) -> Arc<dyn crate::megacode_provider_core::Provider> {
             Arc::new(Self {
                 started: Arc::clone(&self.started),
                 completed: Arc::clone(&self.completed),
                 delay: self.delay,
             })
         }
-        fn model_routes(&self) -> Vec<crate::alphacode_provider_core::ModelRoute> {
-            vec![crate::alphacode_provider_core::ModelRoute {
+        fn model_routes(&self) -> Vec<crate::megacode_provider_core::ModelRoute> {
+            vec![crate::megacode_provider_core::ModelRoute {
                 model: "test-model".to_string(),
                 provider: "auto-import".to_string(),
                 api_method: "oauth".to_string(),
@@ -554,11 +554,11 @@ pub mod tests {
         }
         async fn refresh_model_catalog(
             &self,
-        ) -> Result<crate::alphacode_provider_core::ModelCatalogRefreshSummary> {
+        ) -> Result<crate::megacode_provider_core::ModelCatalogRefreshSummary> {
             self.started.store(true, Ordering::SeqCst);
             std::thread::sleep(self.delay);
             self.completed.store(true, Ordering::SeqCst);
-            Ok(crate::alphacode_provider_core::ModelCatalogRefreshSummary::default())
+            Ok(crate::megacode_provider_core::ModelCatalogRefreshSummary::default())
         }
     }
 

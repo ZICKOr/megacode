@@ -1,4 +1,4 @@
-//! Client-input handoff files (`~/.alphacode/client-input-<session>`).
+//! Client-input handoff files (`~/.megacode/client-input-<session>`).
 //!
 //! When a client queues a startup submission for a session (e.g. a headed
 //! spawn or a reload), it is persisted to a small JSON file that the next
@@ -18,8 +18,8 @@ pub fn save_startup_submission_for_session(
     if input.trim().is_empty() && pending_images.is_empty() {
         return;
     }
-    if let Ok(alphacode_dir) = crate::storage::alphacode_dir() {
-        let path = alphacode_dir.join(format!("client-input-{}", session_id));
+    if let Ok(megacode_dir) = crate::storage::megacode_dir() {
+        let path = megacode_dir.join(format!("client-input-{}", session_id));
         let data = serde_json::json!({
             "cursor": input.len(),
             "input": input,

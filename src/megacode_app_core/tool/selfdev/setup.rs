@@ -35,7 +35,7 @@ impl SetupCheck {
 
 /// Run a command and capture trimmed stdout if it succeeds.
 fn command_version(program: &str, args: &[&str]) -> Option<String> {
-    let output = crate::alphacode_base::platform::helper_command(program)
+    let output = crate::megacode_base::platform::helper_command(program)
         .args(args)
         .output()
         .ok()?;
@@ -53,14 +53,14 @@ fn command_version(program: &str, args: &[&str]) -> Option<String> {
 
 impl SelfDevTool {
     /// `selfdev setup`: verify (and where safe, bootstrap) the prerequisites for
-    /// building alphacode from source: the rust toolchain, git, and a local repo
+    /// building megacode from source: the rust toolchain, git, and a local repo
     /// checkout. This never installs anything irreversible automatically; it
     /// reports what is missing and how to fix it, and clones the source when no
     /// checkout exists yet.
     pub(super) async fn do_setup(&self, ctx: &ToolContext) -> Result<ToolOutput> {
         let mut checks: Vec<SetupCheck> = Vec::new();
 
-        // Rust toolchain: cargo + rustc are required to build alphacode.
+        // Rust toolchain: cargo + rustc are required to build megacode.
         match command_version("cargo", &["--version"]) {
             Some(version) => checks.push(SetupCheck::ok("cargo", version)),
             None => checks.push(SetupCheck::missing(
@@ -101,17 +101,17 @@ impl SelfDevTool {
             // synthetic test session.
             let git_available = checks.iter().any(|check| check.name == "git" && check.ok);
             if SelfDevTool::is_test_session() {
-                clone_note = Some("Test mode: skipped cloning the alphacode source.".to_string());
+                clone_note = Some("Test mode: skipped cloning the megacode source.".to_string());
             } else if git_available {
                 match Self::clone_selfdev_source() {
                     Ok(path) => {
                         clone_note =
-                            Some(format!("Cloned alphacode source into {}.", path.display()));
+                            Some(format!("Cloned megacode source into {}.", path.display()));
                         repo_dir = Some(path);
                     }
                     Err(err) => {
                         clone_note = Some(format!(
-                            "Could not clone alphacode source automatically: {err}",
+                            "Could not clone megacode source automatically: {err}",
                         ));
                     }
                 }
@@ -123,13 +123,13 @@ impl SelfDevTool {
             None => {
                 let target = Self::selfdev_clone_dir()
                     .map(|p| p.display().to_string())
-                    .unwrap_or_else(|_| "~/.alphacode/source/alphacode".to_string());
+                    .unwrap_or_else(|_| "~/.megacode/source/megacode".to_string());
                 checks.push(SetupCheck::missing(
                     "repository",
-                    "no local alphacode checkout found",
+                    "no local megacode checkout found",
                     format!(
                         "Clone the source manually: `git clone {} {}`.",
-                        super::ALPHACODE_REPO_URL,
+                        super::MEGACODE_REPO_URL,
                         target
                     ),
                 ));
@@ -146,7 +146,7 @@ impl SelfDevTool {
                 None => checks.push(SetupCheck::missing(
                     "dev binary",
                     "no built binary in target/selfdev or target/release",
-                    "Build it once with `alphacode self-dev --build`, or inside a \
+                    "Build it once with `megacode self-dev --build`, or inside a \
                      self-dev session run `selfdev build`.",
                 )),
             }
@@ -177,7 +177,7 @@ impl SelfDevTool {
             }
         } else {
             output.push_str(
-                "\nAll prerequisites satisfied. Use `selfdev enter` to start working on alphacode.\n",
+                "\nAll prerequisites satisfied. Use `selfdev enter` to start working on megacode.\n",
             );
         }
 
@@ -197,12 +197,12 @@ impl SelfDevTool {
         Ok(ToolOutput::new(output).with_metadata(metadata))
     }
 
-    /// `selfdev find-config`: report the key alphacode paths (config file, home,
+    /// `selfdev find-config`: report the key megacode paths (config file, home,
     /// logs, build channels, sockets, and repo checkout) so the agent can locate
     /// configuration without guessing platform-specific locations.
     pub(super) async fn do_find_config(&self, ctx: &ToolContext) -> Result<ToolOutput> {
-        let alphacode_home = storage::alphacode_dir().ok();
-        let config_path = alphacode_home.as_ref().map(|home| home.join("config.toml"));
+        let megacode_home = storage::megacode_dir().ok();
+        let config_path = megacode_home.as_ref().map(|home| home.join("config.toml"));
         let logs_dir = storage::logs_dir().ok();
         let repo_dir = SelfDevTool::resolve_repo_dir(ctx.working_dir.as_deref());
 
@@ -218,14 +218,14 @@ impl SelfDevTool {
             None => "unavailable".to_string(),
         };
 
-        let mut output = String::from("## alphacode config & paths\n\n");
+        let mut output = String::from("## megacode config & paths\n\n");
         output.push_str(&format!(
             "**Config file:** {}\n",
             format_path(config_path.as_deref())
         ));
         output.push_str(&format!(
-            "**alphacode home:** {}\n",
-            format_path(alphacode_home.as_deref())
+            "**megacode home:** {}\n",
+            format_path(megacode_home.as_deref())
         ));
         output.push_str(&format!(
             "**Logs dir:** {}\n",
@@ -269,7 +269,7 @@ impl SelfDevTool {
 
         let metadata = json!({
             "config_path": config_path.as_ref().map(|p| p.display().to_string()),
-            "alphacode_home": alphacode_home.as_ref().map(|p| p.display().to_string()),
+            "megacode_home": megacode_home.as_ref().map(|p| p.display().to_string()),
             "logs_dir": logs_dir.as_ref().map(|p| p.display().to_string()),
             "repo_dir": repo_dir.as_ref().map(|p| p.display().to_string()),
             "config_exists": config_path.as_ref().map(|p| p.exists()).unwrap_or(false),
@@ -289,11 +289,11 @@ impl SelfDevTool {
 
         if !server::server_has_newer_binary() {
             return Ok(ToolOutput::new(
-                "Already running the newest installed alphacode build; no reload needed.",
+                "Already running the newest installed megacode build; no reload needed.",
             ));
         }
 
-        let hash = crate::alphacode_build_meta::git_hash().to_string();
+        let hash = crate::megacode_build_meta::git_hash().to_string();
         let request_id = server::send_reload_signal(hash.clone(), None, false);
         let timeout = std::time::Duration::from_secs(SelfDevTool::reload_timeout_secs());
 
@@ -317,18 +317,18 @@ impl SelfDevTool {
 
     /// Resolve the default location for a cloned self-dev source checkout.
     fn selfdev_clone_dir() -> Result<std::path::PathBuf> {
-        Ok(storage::alphacode_dir()?.join("source").join("alphacode"))
+        Ok(storage::megacode_dir()?.join("source").join("megacode"))
     }
 
-    /// Clone the alphacode source into the default self-dev source directory.
+    /// Clone the megacode source into the default self-dev source directory.
     fn clone_selfdev_source() -> Result<std::path::PathBuf> {
         let repo_dir = Self::selfdev_clone_dir()?;
         if repo_dir.exists() {
-            if build::is_alphacode_repo(&repo_dir) {
+            if build::is_megacode_repo(&repo_dir) {
                 return Ok(repo_dir);
             }
             anyhow::bail!(
-                "{} exists but is not a alphacode repository; move it aside and retry",
+                "{} exists but is not a megacode repository; move it aside and retry",
                 repo_dir.display()
             );
         }
@@ -337,18 +337,18 @@ impl SelfDevTool {
             std::fs::create_dir_all(parent)?;
         }
 
-        let status = crate::alphacode_base::platform::helper_command("git")
+        let status = crate::megacode_base::platform::helper_command("git")
             .arg("clone")
-            .arg(super::ALPHACODE_REPO_URL)
+            .arg(super::MEGACODE_REPO_URL)
             .arg(&repo_dir)
             .status()
             .map_err(|e| anyhow::anyhow!("failed to run git clone: {e}"))?;
         if !status.success() {
             anyhow::bail!("git clone exited with {status}");
         }
-        if !build::is_alphacode_repo(&repo_dir) {
+        if !build::is_megacode_repo(&repo_dir) {
             anyhow::bail!(
-                "cloned source at {} is not a valid alphacode repository",
+                "cloned source at {} is not a valid megacode repository",
                 repo_dir.display()
             );
         }

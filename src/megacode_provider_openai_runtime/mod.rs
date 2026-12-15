@@ -1,18 +1,18 @@
 //! OpenAI provider runtime (Codex OAuth + API key, Responses API over SSE and
-//! persistent WebSocket), moved out of `alphacode-base` so provider edits compile
+//! persistent WebSocket), moved out of `megacode-base` so provider edits compile
 //! only this crate plus a binary relink instead of rebuilding the
 //! base -> app-core -> tui spine. The binary's composition root registers
-//! [`OpenAIProvider`] with `crate::alphacode_base::provider::external` at startup.
+//! [`OpenAIProvider`] with `crate::megacode_base::provider::external` at startup.
 //!
-//! Model-catalog/account-availability state stays in `crate::alphacode_base::provider`
+//! Model-catalog/account-availability state stays in `crate::megacode_base::provider`
 //! (it is shared vocabulary for routing), as does the pure request shaping in
-//! `crate::alphacode_base::provider::openai_request`.
+//! `crate::megacode_base::provider::openai_request`.
 
-use crate::alphacode_base::auth::codex::CodexCredentials;
-use crate::alphacode_base::auth::oauth;
-use crate::alphacode_base::provider::openai_request::{build_responses_input, build_tools};
-use crate::alphacode_message_types::{Message as ChatMessage, StreamEvent, ToolDefinition};
-use crate::alphacode_provider_core::{EventStream, Provider};
+use crate::megacode_base::auth::codex::CodexCredentials;
+use crate::megacode_base::auth::oauth;
+use crate::megacode_base::provider::openai_request::{build_responses_input, build_tools};
+use crate::megacode_message_types::{Message as ChatMessage, StreamEvent, ToolDefinition};
+use crate::megacode_provider_core::{EventStream, Provider};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use futures::{FutureExt, SinkExt, StreamExt as FuturesStreamExt};
@@ -36,10 +36,10 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 const CHATGPT_API_BASE: &str = "https://chatgpt.com/backend-api/codex";
 const RESPONSES_PATH: &str = "responses";
-const DEFAULT_MODEL: &str = crate::alphacode_provider_core::DEFAULT_OPENAI_MODEL;
+const DEFAULT_MODEL: &str = crate::megacode_provider_core::DEFAULT_OPENAI_MODEL;
 const ORIGINATOR: &str = "codex_cli_rs";
 
-pub(crate) const CHATGPT_WEB_MODEL: &str = crate::alphacode_provider_core::CHATGPT_WEB_MODEL;
+pub(crate) const CHATGPT_WEB_MODEL: &str = crate::megacode_provider_core::CHATGPT_WEB_MODEL;
 
 pub(crate) fn is_chatgpt_web_model(model: &str) -> bool {
     model.trim() == CHATGPT_WEB_MODEL
@@ -73,7 +73,7 @@ const WEBSOCKET_PERSISTENT_MAX_AGE_SECS: u64 = 3000; // 50 min (server limit is 
 /// and keep the warm cache. Dead/half-closed sockets are still detected by the
 /// ping and reconnect gracefully, and `WEBSOCKET_PERSISTENT_MAX_AGE_SECS` still
 /// caps total connection lifetime. Tunable via
-/// `ALPHACODE_OPENAI_WS_IDLE_RECONNECT_SECS` (0 disables the idle reconnect entirely,
+/// `MEGACODE_OPENAI_WS_IDLE_RECONNECT_SECS` (0 disables the idle reconnect entirely,
 /// relying solely on the healthcheck + max-age cap).
 const WEBSOCKET_PERSISTENT_IDLE_RECONNECT_SECS_DEFAULT: u64 = 600; // 10 min
 /// If a persistent socket has been idle for a while, send a lightweight ping
@@ -89,24 +89,24 @@ const WEBSOCKET_PERSISTENT_KEEPALIVE_INTERVAL_SECS: u64 = 30;
 /// `Some(secs)` means reconnect after that idle duration; `None` means never
 /// force a reconnect on idle alone (healthcheck + max-age still apply).
 static WEBSOCKET_PERSISTENT_IDLE_RECONNECT_SECS: LazyLock<Option<u64>> = LazyLock::new(|| {
-    match std::env::var("ALPHACODE_OPENAI_WS_IDLE_RECONNECT_SECS") {
+    match std::env::var("MEGACODE_OPENAI_WS_IDLE_RECONNECT_SECS") {
         Ok(raw) => match raw.trim().parse::<u64>() {
             Ok(0) => {
-                crate::alphacode_base::logging::info(
-                    "OpenAI persistent WS idle reconnect disabled (ALPHACODE_OPENAI_WS_IDLE_RECONNECT_SECS=0); relying on healthcheck + max-age",
+                crate::megacode_base::logging::info(
+                    "OpenAI persistent WS idle reconnect disabled (MEGACODE_OPENAI_WS_IDLE_RECONNECT_SECS=0); relying on healthcheck + max-age",
                 );
                 None
             }
             Ok(secs) => {
-                crate::alphacode_base::logging::info(&format!(
-                    "OpenAI persistent WS idle reconnect threshold set to {}s (ALPHACODE_OPENAI_WS_IDLE_RECONNECT_SECS)",
+                crate::megacode_base::logging::info(&format!(
+                    "OpenAI persistent WS idle reconnect threshold set to {}s (MEGACODE_OPENAI_WS_IDLE_RECONNECT_SECS)",
                     secs
                 ));
                 Some(secs)
             }
             Err(_) => {
-                crate::alphacode_base::logging::info(&format!(
-                    "Warning: invalid ALPHACODE_OPENAI_WS_IDLE_RECONNECT_SECS '{}'; using default {}s",
+                crate::megacode_base::logging::info(&format!(
+                    "Warning: invalid MEGACODE_OPENAI_WS_IDLE_RECONNECT_SECS '{}'; using default {}s",
                     raw, WEBSOCKET_PERSISTENT_IDLE_RECONNECT_SECS_DEFAULT
                 ));
                 Some(WEBSOCKET_PERSISTENT_IDLE_RECONNECT_SECS_DEFAULT)
@@ -144,8 +144,8 @@ impl OpenAITransportMode {
             "websocket" | "ws" | "wss" => Self::WebSocket,
             "https" | "http" | "sse" => Self::HTTPS,
             other => {
-                crate::alphacode_base::logging::warn(&format!(
-                    "Unknown ALPHACODE_OPENAI_TRANSPORT '{}'; using auto. Use: auto, websocket, or https.",
+                crate::megacode_base::logging::warn(&format!(
+                    "Unknown MEGACODE_OPENAI_TRANSPORT '{}'; using auto. Use: auto, websocket, or https.",
                     other
                 ));
                 Self::Auto
@@ -191,17 +191,17 @@ enum OpenAINativeCompactionMode {
     Off,
 }
 
-/// Shared dual-auth credential pin (see `crate::alphacode_provider_core::CredentialMode`).
+/// Shared dual-auth credential pin (see `crate::megacode_provider_core::CredentialMode`).
 /// The OpenAI-specific alias is kept so existing call sites read naturally.
-pub(crate) use crate::alphacode_provider_core::CredentialMode as OpenAICredentialMode;
+pub(crate) use crate::megacode_provider_core::CredentialMode as OpenAICredentialMode;
 
 /// Load Codex credentials for the given credential pin.
 pub(crate) fn load_credentials_for_mode(mode: OpenAICredentialMode) -> Result<CodexCredentials> {
     match mode {
-        OpenAICredentialMode::Auto => crate::alphacode_base::auth::codex::load_credentials(),
-        OpenAICredentialMode::OAuth => crate::alphacode_base::auth::codex::load_oauth_credentials(),
+        OpenAICredentialMode::Auto => crate::megacode_base::auth::codex::load_credentials(),
+        OpenAICredentialMode::OAuth => crate::megacode_base::auth::codex::load_oauth_credentials(),
         OpenAICredentialMode::ApiKey => {
-            crate::alphacode_base::auth::codex::load_api_key_credentials()
+            crate::megacode_base::auth::codex::load_api_key_credentials()
         }
     }
 }
@@ -213,7 +213,7 @@ impl OpenAINativeCompactionMode {
             "explicit" | "manual" => Self::Explicit,
             "off" | "disabled" | "none" => Self::Off,
             other => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "Unknown OpenAI native compaction mode '{}'; using auto. Use: auto, explicit, or off.",
                     other
                 ));
@@ -241,7 +241,7 @@ impl OpenAITransport {
 }
 
 fn log_openai_stream_lifecycle(
-    level: crate::alphacode_base::logging::LogLevel,
+    level: crate::megacode_base::logging::LogLevel,
     phase: &str,
     fields: Vec<(&str, String)>,
 ) {
@@ -254,7 +254,7 @@ fn log_openai_stream_lifecycle(
             .into_iter()
             .map(|(key, value)| (key.to_string(), value)),
     );
-    crate::alphacode_base::logging::event(level, "PROVIDER_STREAM_LIFECYCLE", owned);
+    crate::megacode_base::logging::event(level, "PROVIDER_STREAM_LIFECYCLE", owned);
 }
 
 fn openai_request_model(request: &Value) -> String {
@@ -454,7 +454,7 @@ fn persistent_ws_idle_requires_reconnect(idle_for: Duration) -> bool {
 
 async fn emit_connection_phase(
     tx: &mpsc::Sender<Result<StreamEvent>>,
-    phase: crate::alphacode_message_types::ConnectionPhase,
+    phase: crate::megacode_message_types::ConnectionPhase,
 ) {
     let _ = tx.send(Ok(StreamEvent::ConnectionPhase { phase })).await;
 }
@@ -488,7 +488,7 @@ async fn ensure_persistent_ws_is_healthy(
 ) -> Result<PersistentWsHealth, String> {
     let response_idle_for = state.last_response_completed_at.elapsed();
     if persistent_ws_idle_requires_reconnect(response_idle_for) {
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Persistent WS idle for {}s; reconnecting before reuse",
             response_idle_for.as_secs()
         ));
@@ -504,7 +504,7 @@ async fn ensure_persistent_ws_is_healthy(
     }
 
     if verbose {
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Persistent WS idle for {}ms; sending healthcheck ping before reuse",
             idle_for.as_millis()
         ));
@@ -535,7 +535,7 @@ async fn ensure_persistent_ws_is_healthy(
             Some(Ok(WsMessage::Pong(payload))) if payload == ping_payload => {
                 state.last_activity_at = Instant::now();
                 if verbose {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Persistent WS healthcheck pong after {}ms",
                         started_at.elapsed().as_millis()
                     ));
@@ -630,7 +630,7 @@ fn spawn_persistent_ws_keepalive_with_interval(
                 >= Duration::from_secs(WEBSOCKET_PERSISTENT_MAX_AGE_SECS)
             {
                 log_openai_stream_lifecycle(
-                    crate::alphacode_base::logging::LogLevel::Info,
+                    crate::megacode_base::logging::LogLevel::Info,
                     "persistent_state_reset",
                     vec![
                         ("model", model.clone()),
@@ -644,12 +644,12 @@ fn spawn_persistent_ws_keepalive_with_interval(
 
             let response_idle_for = state.last_response_completed_at.elapsed();
             if persistent_ws_idle_requires_reconnect(response_idle_for) {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Persistent WS idle for {}s; stopping background keepalive",
                     response_idle_for.as_secs()
                 ));
                 log_openai_stream_lifecycle(
-                    crate::alphacode_base::logging::LogLevel::Info,
+                    crate::megacode_base::logging::LogLevel::Info,
                     "persistent_state_reset",
                     vec![
                         ("model", model.clone()),
@@ -674,12 +674,12 @@ fn spawn_persistent_ws_keepalive_with_interval(
                     reset_reason,
                     detail,
                 }) => {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Persistent WS background keepalive requested reconnect: {}",
                         detail
                     ));
                     log_openai_stream_lifecycle(
-                        crate::alphacode_base::logging::LogLevel::Info,
+                        crate::megacode_base::logging::LogLevel::Info,
                         "persistent_state_reset",
                         vec![
                             ("model", model.clone()),
@@ -692,12 +692,12 @@ fn spawn_persistent_ws_keepalive_with_interval(
                     return;
                 }
                 Err(error) => {
-                    crate::alphacode_base::logging::warn(&format!(
+                    crate::megacode_base::logging::warn(&format!(
                         "Persistent WS background keepalive failed: {}",
                         error
                     ));
                     log_openai_stream_lifecycle(
-                        crate::alphacode_base::logging::LogLevel::Warn,
+                        crate::megacode_base::logging::LogLevel::Warn,
                         "persistent_state_reset",
                         vec![
                             ("model", model.clone()),
@@ -741,7 +741,7 @@ pub struct OpenAIProvider {
 
 impl OpenAIProvider {
     pub(crate) fn supports_extended_prompt_cache_retention(model_id: &str) -> bool {
-        crate::alphacode_base::provider::openai::supports_extended_prompt_cache_retention(model_id)
+        crate::megacode_base::provider::openai::supports_extended_prompt_cache_retention(model_id)
     }
 
     fn effective_prompt_cache_retention<'a>(
@@ -777,7 +777,7 @@ impl OpenAIProvider {
             OpenAICredentialMode::Auto
         } else {
             OpenAICredentialMode::from_runtime_env(
-                crate::alphacode_provider_core::DualAuthProvider::OpenAI,
+                crate::megacode_provider_core::DualAuthProvider::OpenAI,
             )
         };
         let credentials = if browser_only {
@@ -795,36 +795,36 @@ impl OpenAIProvider {
         let mut model = if browser_only {
             CHATGPT_WEB_MODEL.to_string()
         } else {
-            std::env::var("ALPHACODE_OPENAI_MODEL")
+            std::env::var("MEGACODE_OPENAI_MODEL")
                 .unwrap_or_else(|_| DEFAULT_MODEL.to_string())
                 .trim()
                 .to_string()
         };
         if !is_chatgpt_web_model(&model)
-            && !crate::alphacode_base::provider::known_openai_model_ids()
+            && !crate::megacode_base::provider::known_openai_model_ids()
                 .iter()
                 .any(|known| known == &model)
         {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Warning: '{}' is not supported; falling back to '{}'",
                 model, DEFAULT_MODEL
             ));
             model = DEFAULT_MODEL.to_string();
         }
 
-        let prompt_cache_key = std::env::var("ALPHACODE_OPENAI_PROMPT_CACHE_KEY")
+        let prompt_cache_key = std::env::var("MEGACODE_OPENAI_PROMPT_CACHE_KEY")
             .ok()
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty());
-        let prompt_cache_retention = std::env::var("ALPHACODE_OPENAI_PROMPT_CACHE_RETENTION")
+        let prompt_cache_retention = std::env::var("MEGACODE_OPENAI_PROMPT_CACHE_RETENTION")
             .ok()
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty());
         let prompt_cache_retention = match prompt_cache_retention.as_deref() {
             Some("in_memory") | Some("24h") => prompt_cache_retention,
             Some(other) => {
-                crate::alphacode_base::logging::info(&format!(
-                    "Warning: Unsupported ALPHACODE_OPENAI_PROMPT_CACHE_RETENTION '{}'; expected 'in_memory' or '24h'",
+                crate::megacode_base::logging::info(&format!(
+                    "Warning: Unsupported MEGACODE_OPENAI_PROMPT_CACHE_RETENTION '{}'; expected 'in_memory' or '24h'",
                     other
                 ));
                 None
@@ -832,37 +832,37 @@ impl OpenAIProvider {
             None => None,
         };
         let max_output_tokens = Self::load_max_output_tokens();
-        let reasoning_effort = crate::alphacode_base::config::config()
+        let reasoning_effort = crate::megacode_base::config::config()
             .provider
             .openai_reasoning_effort
             .as_deref()
             .and_then(Self::normalize_reasoning_effort);
         let service_tier = Self::load_service_tier(
-            crate::alphacode_base::config::config()
+            crate::megacode_base::config::config()
                 .provider
                 .openai_service_tier
                 .as_deref(),
         );
         let transport_mode = OpenAITransportMode::from_config(
-            crate::alphacode_base::config::config()
+            crate::megacode_base::config::config()
                 .provider
                 .openai_transport
                 .as_deref(),
         );
         let native_compaction_mode = OpenAINativeCompactionMode::from_config(
-            &crate::alphacode_base::config::config()
+            &crate::megacode_base::config::config()
                 .provider
                 .openai_native_compaction_mode,
         );
-        let native_compaction_threshold_tokens = crate::alphacode_base::config::config()
+        let native_compaction_threshold_tokens = crate::megacode_base::config::config()
             .provider
             .openai_native_compaction_threshold_tokens
             .max(1000);
         let model_reasoning_efforts =
-            crate::alphacode_base::provider::cached_openai_reasoning_efforts().unwrap_or_default();
+            crate::megacode_base::provider::cached_openai_reasoning_efforts().unwrap_or_default();
 
         let provider = Self {
-            client: crate::alphacode_provider_core::shared_http_client(),
+            client: crate::megacode_provider_core::shared_http_client(),
             credentials: Arc::new(RwLock::new(credentials)),
             credential_mode: Arc::new(RwLock::new(credential_mode)),
             model: Arc::new(RwLock::new(model)),
@@ -903,7 +903,7 @@ impl OpenAIProvider {
                     self.reload_cached_reasoning_efforts();
                 }
                 Err(_) => {
-                    crate::alphacode_base::logging::info(
+                    crate::megacode_base::logging::info(
                         "OpenAI credentials were updated on disk, but the in-memory credential lock was busy; async refresh will retry",
                     );
                 }
@@ -942,10 +942,10 @@ impl OpenAIProvider {
         // choice so UI surfaces report the auth method requests will actually use.
         // `Auto` leaves the existing identity untouched.
         if let Some(route) =
-            mode.auth_route(crate::alphacode_provider_core::DualAuthProvider::OpenAI)
+            mode.auth_route(crate::megacode_provider_core::DualAuthProvider::OpenAI)
         {
-            crate::alphacode_base::env::set_var(
-                "ALPHACODE_RUNTIME_PROVIDER",
+            crate::megacode_base::env::set_var(
+                "MEGACODE_RUNTIME_PROVIDER",
                 route.runtime_provider_key(),
             );
         }
@@ -953,13 +953,13 @@ impl OpenAIProvider {
         // cached probe (auto-mode resolution, usage availability, account labels)
         // re-derive from the new credential choice on their next read instead of
         // lingering on a snapshot taken before the switch.
-        crate::alphacode_base::auth::AuthStatus::invalidate_cached_status();
+        crate::megacode_base::auth::AuthStatus::invalidate_cached_status();
         Ok(())
     }
 
     fn reload_cached_reasoning_efforts(&self) {
         let cached =
-            crate::alphacode_base::provider::cached_openai_reasoning_efforts().unwrap_or_default();
+            crate::megacode_base::provider::cached_openai_reasoning_efforts().unwrap_or_default();
         match self.model_reasoning_efforts.write() {
             Ok(mut efforts) => *efforts = cached,
             Err(poisoned) => *poisoned.into_inner() = cached,
@@ -977,7 +977,7 @@ impl OpenAIProvider {
     fn clear_persistent_ws_try(&self, reason: &str) {
         if let Ok(mut persistent_ws) = self.persistent_ws.try_lock() {
             if persistent_ws.is_some() {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Clearing persistent OpenAI WS state: {}",
                     reason
                 ));
@@ -989,7 +989,7 @@ impl OpenAIProvider {
     async fn clear_persistent_ws(&self, reason: &str) {
         let mut persistent_ws = self.persistent_ws.lock().await;
         if persistent_ws.is_some() {
-            crate::alphacode_base::logging::info(&format!(
+            crate::megacode_base::logging::info(&format!(
                 "Clearing persistent OpenAI WS state: {}",
                 reason
             ));
@@ -1031,7 +1031,7 @@ impl OpenAIProvider {
             "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "swarm"
             | "swarm-deep" => Some(value),
             other => {
-                crate::alphacode_base::logging::info(&format!(
+                crate::megacode_base::logging::info(&format!(
                     "Warning: Ignoring unsupported OpenAI reasoning effort '{}'; expected none|minimal|low|medium|high|xhigh|max.",
                     other
                 ));
@@ -1046,7 +1046,7 @@ impl OpenAIProvider {
     /// when they want deeper reasoning. Every other model keeps the model's
     /// own API-side default (no forced effort).
     fn default_reasoning_effort_for_model(model: &str) -> Option<String> {
-        let key = crate::alphacode_provider_core::model_id::canonical(model);
+        let key = crate::megacode_provider_core::model_id::canonical(model);
         if key.starts_with("gpt-5.6-sol") {
             Some("low".to_string())
         } else {
@@ -1063,12 +1063,12 @@ impl OpenAIProvider {
         let Some(current) = current else {
             return;
         };
-        if crate::alphacode_base::prompt::is_swarm_effort(&current)
+        if crate::megacode_base::prompt::is_swarm_effort(&current)
             || self.available_efforts().contains(&current.as_str())
         {
             return;
         }
-        crate::alphacode_base::logging::info(&format!(
+        crate::megacode_base::logging::info(&format!(
             "Clearing OpenAI reasoning effort '{}' because model '{}' does not advertise it",
             current,
             self.model()
@@ -1089,13 +1089,13 @@ impl OpenAIProvider {
     /// effort, falling back to `max` before catalog metadata is available.
     fn api_reasoning_effort(&self, effort: Option<&str>) -> Option<String> {
         match effort {
-            Some(e) if crate::alphacode_base::prompt::is_swarm_effort(e) => {
+            Some(e) if crate::megacode_base::prompt::is_swarm_effort(e) => {
                 let available = self.available_efforts();
-                crate::alphacode_provider_core::OPENAI_SELECTABLE_EFFORTS
+                crate::megacode_provider_core::OPENAI_SELECTABLE_EFFORTS
                     .iter()
                     .rev()
                     .find(|candidate| {
-                        !crate::alphacode_base::prompt::is_swarm_effort(candidate)
+                        !crate::megacode_base::prompt::is_swarm_effort(candidate)
                             && available.contains(candidate)
                     })
                     .map(|effort| (*effort).to_string())
@@ -1130,8 +1130,8 @@ impl OpenAIProvider {
             Ok(0) => None,
             Ok(value) => Some(value),
             Err(_) => {
-                crate::alphacode_base::logging::warn(&format!(
-                    "Invalid ALPHACODE_OPENAI_MAX_OUTPUT_TOKENS='{}'; using default {}",
+                crate::megacode_base::logging::warn(&format!(
+                    "Invalid MEGACODE_OPENAI_MAX_OUTPUT_TOKENS='{}'; using default {}",
                     raw, DEFAULT_MAX_OUTPUT_TOKENS
                 ));
                 Some(DEFAULT_MAX_OUTPUT_TOKENS)
@@ -1161,7 +1161,7 @@ impl OpenAIProvider {
         match Self::normalize_service_tier(raw) {
             Ok(value) => value,
             Err(err) => {
-                crate::alphacode_base::logging::warn(&format!(
+                crate::megacode_base::logging::warn(&format!(
                     "{}; ignoring configured service tier override",
                     err
                 ));
@@ -1171,16 +1171,16 @@ impl OpenAIProvider {
     }
 
     fn load_max_output_tokens() -> Option<u32> {
-        let raw = std::env::var("ALPHACODE_OPENAI_MAX_OUTPUT_TOKENS").ok();
+        let raw = std::env::var("MEGACODE_OPENAI_MAX_OUTPUT_TOKENS").ok();
         let parsed = Self::parse_max_output_tokens(raw.as_deref());
         if raw.is_some() {
             match parsed {
-                Some(value) => crate::alphacode_base::logging::info(&format!(
+                Some(value) => crate::megacode_base::logging::info(&format!(
                     "OpenAI max_output_tokens configured to {}",
                     value
                 )),
-                None => crate::alphacode_base::logging::info(
-                    "OpenAI max_output_tokens disabled (ALPHACODE_OPENAI_MAX_OUTPUT_TOKENS=0)",
+                None => crate::megacode_base::logging::info(
+                    "OpenAI max_output_tokens disabled (MEGACODE_OPENAI_MAX_OUTPUT_TOKENS=0)",
                 ),
             }
         }
@@ -1203,14 +1203,14 @@ impl OpenAIProvider {
     /// Defaults to `https://api.openai.com/v1`, but honors a user override so
     /// the native `openai-api` provider can target a local/proxied Responses
     /// API endpoint (issue #343). Checked in order:
-    /// `ALPHACODE_OPENAI_API_BASE`, `OPENAI_BASE_URL`, `OPENAI_API_BASE`.
+    /// `MEGACODE_OPENAI_API_BASE`, `OPENAI_BASE_URL`, `OPENAI_API_BASE`.
     ///
     /// The override must be an absolute `http(s)://` URL; anything else is
     /// logged and ignored so a malformed value never silently breaks requests.
     /// A `/responses` suffix is not expected here (it is appended by callers),
     /// so a trailing `/responses` is trimmed to avoid `.../responses/responses`.
     pub(crate) fn resolve_api_base() -> String {
-        crate::alphacode_base::provider::openai::resolve_api_base()
+        crate::megacode_base::provider::openai::resolve_api_base()
     }
 
     fn responses_ws_url(credentials: &CodexCredentials) -> String {
@@ -1301,22 +1301,21 @@ impl OpenAIProvider {
 
     async fn model_id(&self) -> String {
         let current = self.model.read().await.clone();
-        let availability =
-            crate::alphacode_base::provider::model_availability_for_account(&current);
+        let availability = crate::megacode_base::provider::model_availability_for_account(&current);
 
         match availability.state {
-            crate::alphacode_base::provider::AccountModelAvailabilityState::Unavailable => {
+            crate::megacode_base::provider::AccountModelAvailabilityState::Unavailable => {
                 if let Some(detail) = availability.reason {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Model '{}' currently unavailable ({}); selecting fallback",
                         current, detail
                     ));
                 }
                 if let Some(fallback) =
-                    crate::alphacode_base::provider::get_best_available_openai_model()
+                    crate::megacode_base::provider::get_best_available_openai_model()
                     && fallback != current
                 {
-                    crate::alphacode_base::logging::info(&format!(
+                    crate::megacode_base::logging::info(&format!(
                         "Model '{}' not available for account; falling back to '{}'",
                         current, fallback
                     ));
@@ -1331,9 +1330,9 @@ impl OpenAIProvider {
                     return fallback;
                 }
             }
-            crate::alphacode_base::provider::AccountModelAvailabilityState::Unknown => {
-                if crate::alphacode_base::provider::should_refresh_openai_model_catalog()
-                    && crate::alphacode_base::provider::begin_openai_model_catalog_refresh()
+            crate::megacode_base::provider::AccountModelAvailabilityState::Unknown => {
+                if crate::megacode_base::provider::should_refresh_openai_model_catalog()
+                    && crate::megacode_base::provider::begin_openai_model_catalog_refresh()
                 {
                     let is_chatgpt_mode = {
                         let creds = self.credentials.read().await;
@@ -1348,14 +1347,14 @@ impl OpenAIProvider {
                         Ok(token) => token,
                         Err(_) => self.credentials.read().await.access_token.clone(),
                     };
-                    crate::alphacode_base::provider::refresh_openai_model_catalog_in_background(
+                    crate::megacode_base::provider::refresh_openai_model_catalog_in_background(
                         token,
                         is_chatgpt_mode,
                         "openai-request-setup",
                     );
                 }
             }
-            crate::alphacode_base::provider::AccountModelAvailabilityState::Available => {}
+            crate::megacode_base::provider::AccountModelAvailabilityState::Available => {}
         }
 
         current.strip_suffix("[1m]").unwrap_or(&current).to_string()

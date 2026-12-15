@@ -229,7 +229,7 @@ pub(super) fn validate_call(tool: &str, schema: &Value, input: &Value) -> Result
             | "browser"
             | "batch"
             | "skill_manage"
-            | "alphagrep"
+            | "megagrep"
     ) {
         // These tools perform their own alias/required-field recovery, but a
         // value whose declared structural type is wrong is still not safely
@@ -373,7 +373,7 @@ fn validate_one_structured_type(schema: &Value, input: &Value, path: &str) -> Re
             .join(" or ");
         return Err(format!(
             "{path}: expected {expected}, received {}; pass structured data as an unquoted JSON array/object, not a quoted JSON string",
-            crate::alphacode_app_core::tool::json_type_name(input)
+            crate::megacode_app_core::tool::json_type_name(input)
         ));
     }
     Ok(())
@@ -638,10 +638,10 @@ mod tests {
         );
     }
 
-    /// `alphagrep` accepts `pattern`/`file_path`/`include` aliases for the
+    /// `megagrep` accepts `pattern`/`file_path`/`include` aliases for the
     /// `query`/`file`/`glob` fields it advertises.
     #[test]
-    fn alphagrep_alias_recovery_is_not_blocked_by_preflight() {
+    fn megagrep_alias_recovery_is_not_blocked_by_preflight() {
         let schema = json!({
             "properties": {
                 "query": {"type": "string"},
@@ -651,8 +651,8 @@ mod tests {
         });
         let input = json!({"pattern": "foo", "file_path": "a.rs", "include": "*.rs"});
         assert!(
-            validate_call("alphagrep", &schema, &input).is_ok(),
-            "alphagrep must accept the `pattern`/`file_path`/`include` aliases it advertises recovery for"
+            validate_call("megagrep", &schema, &input).is_ok(),
+            "megagrep must accept the `pattern`/`file_path`/`include` aliases it advertises recovery for"
         );
     }
 }

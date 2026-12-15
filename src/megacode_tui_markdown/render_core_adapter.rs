@@ -1,4 +1,4 @@
-//! Adapter: backend-neutral [`crate::alphacode_render_core::Document`] -> ratatui lines.
+//! Adapter: backend-neutral [`crate::megacode_render_core::Document`] -> ratatui lines.
 //!
 //! This is the thin TUI-side translation layer for the shared render core. It
 //! resolves the core's semantic [`StyleRole`]/[`FillRole`] to this crate's
@@ -8,15 +8,15 @@
 //! The legacy `render_markdown*` path remains authoritative; this adapter is
 //! validated against it before any switchover.
 
-use crate::alphacode_render_core::{
+use crate::megacode_render_core::{
     Alignment as CoreAlignment, BlockKind, Document, FillRole, StyleRole, StyledLine, StyledSpan,
 };
-use crate::alphacode_tui_workspace::color_support::rgb;
+use crate::megacode_tui_workspace::color_support::rgb;
 use ratatui::layout::Alignment;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::alphacode_tui_markdown::{
+use crate::megacode_tui_markdown::{
     bold_color, code_bg, code_fg, heading_color, heading_h1_color, heading_h2_color,
     heading_h3_color, html_fg, link_fg, math_fg, math_inline_fg, md_dim_color, text_color,
 };
@@ -33,7 +33,7 @@ pub fn document_to_lines(doc: &Document) -> Vec<Line<'static>> {
 /// and a closing `└─`.
 fn push_code_block(
     lines: &mut Vec<Line<'static>>,
-    block: &crate::alphacode_render_core::Block,
+    block: &crate::megacode_render_core::Block,
     language: Option<&str>,
 ) {
     let dim = Style::default().fg(md_dim_color());
@@ -55,7 +55,7 @@ fn push_code_block(
 
 /// Render a display-math block with the legacy frame: `┌─ math `, `│ ` gutter
 /// per source line, and a closing `└─`.
-fn push_math_display(lines: &mut Vec<Line<'static>>, block: &crate::alphacode_render_core::Block) {
+fn push_math_display(lines: &mut Vec<Line<'static>>, block: &crate::megacode_render_core::Block) {
     let dim = Style::default().fg(md_dim_color());
     lines.push(
         Line::from(Span::styled(
@@ -99,8 +99,8 @@ fn styled_line_to_line_inner(
         CoreAlignment::Center => Alignment::Center,
         CoreAlignment::Right => Alignment::Right,
     });
-    if prepare_rtl && crate::alphacode_render_core::line_contains_rtl(&line) {
-        crate::alphacode_render_core::prepare_rtl_line(line)
+    if prepare_rtl && crate::megacode_render_core::line_contains_rtl(&line) {
+        crate::megacode_render_core::prepare_rtl_line(line)
     } else {
         line
     }
@@ -158,7 +158,7 @@ fn role_color(role: StyleRole, kind: &BlockKind) -> ratatui::style::Color {
 
 /// Parse markdown and render it to ratatui lines through the shared core.
 pub fn render_markdown_via_core(text: &str) -> Vec<Line<'static>> {
-    document_to_lines_with_width(&crate::alphacode_render_core::parse_markdown(text), None)
+    document_to_lines_with_width(&crate::megacode_render_core::parse_markdown(text), None)
 }
 
 /// Like [`document_to_lines`] but lays out width-dependent blocks (tables,
@@ -188,7 +188,7 @@ fn document_to_lines_with_width_inner(
             }
             BlockKind::Table => {
                 lines.extend(
-                    crate::alphacode_tui_markdown::render_support::render_table_aligned(
+                    crate::megacode_tui_markdown::render_support::render_table_aligned(
                         &block.table,
                         width,
                         &block.alignments,
@@ -222,11 +222,11 @@ fn document_to_lines_with_width_inner(
 /// to `RULE_LEN` (24) when centering, otherwise uses `RULE_LEN`.
 fn rule_width(width: Option<usize>) -> usize {
     match width {
-        Some(w) if crate::alphacode_tui_markdown::center_code_blocks() => {
-            w.min(crate::alphacode_tui_markdown::RULE_LEN)
+        Some(w) if crate::megacode_tui_markdown::center_code_blocks() => {
+            w.min(crate::megacode_tui_markdown::RULE_LEN)
         }
         Some(w) => w,
-        None => crate::alphacode_tui_markdown::RULE_LEN,
+        None => crate::megacode_tui_markdown::RULE_LEN,
     }
 }
 
@@ -235,10 +235,10 @@ fn rule_width(width: Option<usize>) -> usize {
 /// reflowed with the authoritative legacy wrapper (which keeps words intact
 /// across span boundaries and repeats code/quote gutters).
 pub fn render_markdown_via_core_wrapped(text: &str, width: usize) -> Vec<Line<'static>> {
-    let doc = crate::alphacode_render_core::parse_markdown(text);
+    let doc = crate::megacode_render_core::parse_markdown(text);
     // Pass `prepare_rtl = false` here because `wrap_lines` performs the single
     // shaping + BiDi pass; preparing before wrapping would double-reverse RTL
     // lines in PresentationForms mode.
     let lines = document_to_lines_with_width_inner(&doc, Some(width), false);
-    crate::alphacode_tui_markdown::wrap_lines(lines, width)
+    crate::megacode_tui_markdown::wrap_lines(lines, width)
 }

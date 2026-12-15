@@ -16,8 +16,8 @@
 //! * **Correct fit.** Images scale to fit width (preserving aspect) and cap at a
 //!   fraction of the viewport so a tall screenshot never buries the transcript.
 
-use crate::alphacode_tui::tui::mermaid;
-use crate::alphacode_tui_messages::{ImageRegion, ImageRegionRender, PreparedMessages};
+use crate::megacode_tui::tui::mermaid;
+use crate::megacode_tui_messages::{ImageRegion, ImageRegionRender, PreparedMessages};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::collections::{HashMap, HashSet};
@@ -105,7 +105,7 @@ impl ImageExpandLevels for AllFit {
 
 /// Adapter so prepare code can resolve per-image expand levels straight from the
 /// app state without copying the whole map into this module.
-pub(crate) struct AppExpandLevels<'a>(pub &'a dyn crate::alphacode_tui::tui::TuiState);
+pub(crate) struct AppExpandLevels<'a>(pub &'a dyn crate::megacode_tui::tui::TuiState);
 impl ImageExpandLevels for AppExpandLevels<'_> {
     fn expand_level(&self, id: u64) -> ImageExpandLevel {
         self.0.image_expand_level(id)
@@ -282,7 +282,7 @@ fn request_payload_restage(id: u64) {
 /// Rare recovery path for payloads removed by the staging byte budget or an
 /// image visibility toggle. The steady-state fast path is one relaxed atomic
 /// load; only an actual miss clones/scans the App's image list.
-pub(crate) fn restage_requested_payloads(app: &dyn crate::alphacode_tui::tui::TuiState) {
+pub(crate) fn restage_requested_payloads(app: &dyn crate::megacode_tui::tui::TuiState) {
     if !app.pin_images() || !app.inline_images_visible() {
         return;
     }
@@ -496,7 +496,7 @@ fn prewarm_sender() -> Option<(u64, mpsc::SyncSender<PrewarmRequest>)> {
     };
     match worker.sender_with(Instant::now(), |receiver| {
         std::thread::Builder::new()
-            .name("alphacode-inline-image-prewarm".into())
+            .name("megacode-inline-image-prewarm".into())
             .spawn(move || prewarm_worker(receiver))
             .map(|_| ())
     }) {
@@ -580,7 +580,7 @@ fn guarded_prewarm_request(
     prepare: impl FnOnce() -> PrewarmOutcome,
 ) -> PrewarmOutcome {
     let result = {
-        let _guard = crate::alphacode_core::panic_util::suppress_panic_output();
+        let _guard = crate::megacode_core::panic_util::suppress_panic_output();
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(prepare))
     };
     match result {
@@ -798,7 +798,7 @@ impl AnchoredInlineImages {
     /// image ever silently disappears.
     pub(crate) fn unplaced_items(
         &self,
-        messages: &[crate::alphacode_tui_messages::DisplayMessage],
+        messages: &[crate::megacode_tui_messages::DisplayMessage],
     ) -> Vec<InlineImageItem> {
         let mut items: Vec<InlineImageItem> = self.unanchored.clone();
         if self.by_tool.is_empty() && self.by_prompt.is_empty() {
@@ -808,7 +808,7 @@ impl AnchoredInlineImages {
         let mut tool_ids: std::collections::HashSet<&str> = std::collections::HashSet::new();
         let mut prompt_count = 0usize;
         for msg in messages {
-            use crate::alphacode_tui::tui::DisplayMessageRoleExt as _;
+            use crate::megacode_tui::tui::DisplayMessageRoleExt as _;
             match msg.effective_role() {
                 "tool" => {
                     if let Some(tool) = &msg.tool_data {
@@ -881,7 +881,7 @@ static ANCHORED_CACHE: LazyLock<AnchoredCache> = LazyLock::new(|| Mutex::new(Non
 /// signature. Returns an empty result without touching payloads when the app
 /// has no images or inline images are hidden.
 pub(crate) fn resolve_anchored_items_cached(
-    app: &dyn crate::alphacode_tui::tui::TuiState,
+    app: &dyn crate::megacode_tui::tui::TuiState,
 ) -> std::sync::Arc<AnchoredInlineImages> {
     if !app.pin_images() {
         clear_staged_payloads();
@@ -972,7 +972,7 @@ pub(crate) fn image_label_line(
     _level: ImageExpandLevel,
 ) -> Line<'static> {
     let dim = Style::default().add_modifier(Modifier::DIM);
-    let label = crate::alphacode_tui_render::single_line_text(&item.label);
+    let label = crate::megacode_tui_render::single_line_text(&item.label);
     let prefix = Line::from(vec![Span::styled("  ", dim), Span::styled(label, dim)]);
     let mut suffix = vec![
         Span::raw("  "),
@@ -996,7 +996,7 @@ pub(crate) fn image_label_line(
     {
         suffix.insert(0, Span::styled(dims, dim));
     }
-    crate::alphacode_tui_render::truncate_line_preserving_suffix_to_width(
+    crate::megacode_tui_render::truncate_line_preserving_suffix_to_width(
         &prefix,
         &Line::from(suffix),
         width as usize,
@@ -1004,7 +1004,7 @@ pub(crate) fn image_label_line(
 }
 
 fn image_fallback_note_line(width: u16) -> Line<'static> {
-    crate::alphacode_tui_render::truncate_line_with_ellipsis_to_width(
+    crate::megacode_tui_render::truncate_line_with_ellipsis_to_width(
         &mermaid::text_image_fallback_note_line(),
         width as usize,
     )
@@ -1110,7 +1110,7 @@ pub(crate) fn build_section(
     let line_count = lines.len();
     let plain: Vec<String> = lines
         .iter()
-        .map(crate::alphacode_tui_render::line_plain_text)
+        .map(crate::megacode_tui_render::line_plain_text)
         .collect();
 
     PreparedMessages {

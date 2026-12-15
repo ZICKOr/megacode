@@ -3,10 +3,10 @@ use super::*;
 
 impl App {
     pub(super) fn start_gemini_login(&mut self) {
-        let (verifier, challenge) = crate::alphacode_base::auth::oauth::generate_pkce_public();
-        let state = crate::alphacode_base::auth::oauth::generate_state_public();
+        let (verifier, challenge) = crate::megacode_base::auth::oauth::generate_pkce_public();
+        let state = crate::megacode_base::auth::oauth::generate_state_public();
 
-        let callback_listener = crate::alphacode_base::auth::oauth::bind_callback_listener(0).ok();
+        let callback_listener = crate::megacode_base::auth::oauth::bind_callback_listener(0).ok();
         let maybe_redirect_uri = callback_listener
             .as_ref()
             .and_then(|listener| listener.local_addr().ok())
@@ -14,14 +14,14 @@ impl App {
 
         let auth_setup: anyhow::Result<(String, Option<String>, String)> =
             if let Some(redirect_uri) = maybe_redirect_uri {
-                crate::alphacode_base::auth::gemini::build_web_auth_url(
+                crate::megacode_base::auth::gemini::build_web_auth_url(
                     &redirect_uri,
                     &challenge,
                     &state,
                 )
                 .map(|auth_url| (auth_url, Some(state.clone()), redirect_uri))
             } else {
-                crate::alphacode_base::auth::gemini::build_manual_auth_url(
+                crate::megacode_base::auth::gemini::build_manual_auth_url(
                     "https://codeassist.google.com/authcode",
                     &challenge,
                     &state,
@@ -63,7 +63,7 @@ impl App {
             tokio::spawn(async move {
                 let code = tokio::time::timeout(
                     std::time::Duration::from_secs(300),
-                    crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+                    crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                         listener,
                         &expected_state,
                     ),
@@ -74,7 +74,7 @@ impl App {
 
                 match code {
                     Ok(code) => {
-                        match crate::alphacode_base::auth::gemini::exchange_callback_code(
+                        match crate::megacode_base::auth::gemini::exchange_callback_code(
                             &code,
                             &verifier_clone,
                             &redirect_clone,
@@ -172,9 +172,9 @@ impl App {
 
 impl App {
     pub(super) fn start_antigravity_login(&mut self) {
-        let (verifier, challenge) = crate::alphacode_base::auth::oauth::generate_pkce_public();
-        let expected_state = crate::alphacode_base::auth::oauth::generate_state_public();
-        let callback_setup = crate::alphacode_base::auth::antigravity::bind_callback_listener();
+        let (verifier, challenge) = crate::megacode_base::auth::oauth::generate_pkce_public();
+        let expected_state = crate::megacode_base::auth::oauth::generate_state_public();
+        let callback_setup = crate::megacode_base::auth::antigravity::bind_callback_listener();
         let (callback_listener, redirect_uri, callback_bind_error) = match callback_setup {
             Ok((listener, redirect_uri)) => (Some(listener), redirect_uri, None),
             Err(error) => {
@@ -184,15 +184,15 @@ impl App {
                 ));
                 (
                     None,
-                    crate::alphacode_base::auth::antigravity::redirect_uri(
-                        crate::alphacode_base::auth::antigravity::DEFAULT_PORT,
+                    crate::megacode_base::auth::antigravity::redirect_uri(
+                        crate::megacode_base::auth::antigravity::DEFAULT_PORT,
                     ),
                     Some(detail),
                 )
             }
         };
 
-        let auth_url = match crate::alphacode_base::auth::antigravity::build_auth_url(
+        let auth_url = match crate::megacode_base::auth::antigravity::build_auth_url(
             &redirect_uri,
             &challenge,
             &expected_state,
@@ -225,7 +225,7 @@ impl App {
             tokio::spawn(async move {
                 let code = tokio::time::timeout(
                     std::time::Duration::from_secs(300),
-                    crate::alphacode_base::auth::oauth::wait_for_callback_async_on_listener(
+                    crate::megacode_base::auth::oauth::wait_for_callback_async_on_listener(
                         listener,
                         &expected_state_clone,
                     ),
@@ -332,7 +332,7 @@ impl App {
         let trimmed = input.trim();
         let tokens =
             if antigravity_input_requires_state_validation(trimmed, expected_state.as_deref()) {
-                crate::alphacode_base::auth::antigravity::exchange_callback_input(
+                crate::megacode_base::auth::antigravity::exchange_callback_input(
                     &verifier,
                     trimmed,
                     expected_state.as_deref(),
@@ -340,7 +340,7 @@ impl App {
                 )
                 .await
             } else {
-                crate::alphacode_base::auth::antigravity::exchange_callback_code(
+                crate::megacode_base::auth::antigravity::exchange_callback_code(
                     trimmed,
                     &verifier,
                     &redirect_uri,

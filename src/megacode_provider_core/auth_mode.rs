@@ -4,10 +4,10 @@
 //! These providers each support *both* a subscription/OAuth login and a direct
 //! API key, so every request needs an explicit "which credential" decision.
 //!
-//! Historically alphacode encoded that decision as free-form strings spread across
+//! Historically megacode encoded that decision as free-form strings spread across
 //! several overlapping vocabularies:
 //!
-//! | concept              | runtime env (`ALPHACODE_RUNTIME_PROVIDER`) | route / stable-id    | CLI `--provider` | model prefix     |
+//! | concept              | runtime env (`MEGACODE_RUNTIME_PROVIDER`) | route / stable-id    | CLI `--provider` | model prefix     |
 //! |----------------------|----------------------------------------|----------------------|------------------|------------------|
 //! | Claude, OAuth        | `claude`                               | `claude-oauth`       | `claude`         | `claude-oauth:`  |
 //! | Claude, API key      | `claude-api`                           | `anthropic-api-key`  | `anthropic-api`  | `claude-api:`    |
@@ -28,8 +28,8 @@
 //! Every credential-mode parser and every UI/billing surface should go through
 //! here instead of re-deriving the decision from ad-hoc string matches.
 
-use crate::alphacode_provider_core::ResolvedCredential;
-use crate::alphacode_provider_core::selection::ActiveProvider;
+use crate::megacode_provider_core::ResolvedCredential;
+use crate::megacode_provider_core::selection::ActiveProvider;
 
 /// A provider that supports *both* a subscription/OAuth login and a direct
 /// API-key credential, and therefore needs an explicit OAuth-vs-API decision.
@@ -127,7 +127,7 @@ impl AuthRoute {
         Self::new(DualAuthProvider::OpenAI, mode)
     }
 
-    /// Parse a dual-auth token from *any* of alphacode's overlapping vocabularies
+    /// Parse a dual-auth token from *any* of megacode's overlapping vocabularies
     /// (runtime env, route stable-id, CLI `--provider`, or bare model prefix).
     ///
     /// Returns `None` for tokens that do not pin a dual-auth credential route,
@@ -190,7 +190,7 @@ impl AuthRoute {
         }
     }
 
-    /// Canonical `ALPHACODE_RUNTIME_PROVIDER` value that pins this route.
+    /// Canonical `MEGACODE_RUNTIME_PROVIDER` value that pins this route.
     pub const fn runtime_provider_key(self) -> &'static str {
         match (self.provider, self.mode) {
             (DualAuthProvider::Anthropic, AuthMode::Oauth) => "claude",
@@ -263,18 +263,18 @@ pub fn pinned_mode_for(
     (route.provider == provider).then_some(route.mode)
 }
 
-/// Read `ALPHACODE_RUNTIME_PROVIDER` and return the dual-auth route it pins, if any.
+/// Read `MEGACODE_RUNTIME_PROVIDER` and return the dual-auth route it pins, if any.
 pub fn runtime_env_auth_route() -> Option<AuthRoute> {
-    let value = std::env::var("ALPHACODE_RUNTIME_PROVIDER").ok()?;
+    let value = std::env::var("MEGACODE_RUNTIME_PROVIDER").ok()?;
     AuthRoute::parse(&value)
 }
 
-/// Read `ALPHACODE_RUNTIME_PROVIDER` and resolve the dual-auth mode it pins for a
+/// Read `MEGACODE_RUNTIME_PROVIDER` and resolve the dual-auth mode it pins for a
 /// specific provider (or `None` for "auto").
 pub fn runtime_env_pinned_mode(provider: DualAuthProvider) -> Option<AuthMode> {
     pinned_mode_for(
         provider,
-        std::env::var("ALPHACODE_RUNTIME_PROVIDER").ok().as_deref(),
+        std::env::var("MEGACODE_RUNTIME_PROVIDER").ok().as_deref(),
     )
 }
 
@@ -368,7 +368,7 @@ mod tests {
             "copilot",
             "gemini",
             "bedrock",
-            "alphacode",
+            "megacode",
             "nonsense",
         ] {
             assert_eq!(AuthRoute::parse(token), None, "{token:?} must be None");
@@ -436,7 +436,7 @@ mod tests {
 
     #[test]
     fn route_api_method_round_trips_through_model_route_api_method() {
-        use crate::alphacode_provider_core::ModelRouteApiMethod;
+        use crate::megacode_provider_core::ModelRouteApiMethod;
         // The route-vocabulary parser (`ModelRouteApiMethod`) must agree with the
         // canonical auth-mode parser for every dual-auth route, so routing and
         // billing never disagree about OAuth-vs-API-key.

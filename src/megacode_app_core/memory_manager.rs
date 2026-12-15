@@ -18,7 +18,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use crate::alphacode_memory_types::MemoryEntry;
+use crate::megacode_memory_types::MemoryEntry;
 
 mod persistence;
 pub(super) use persistence::atomic_write;
@@ -41,15 +41,15 @@ pub struct ProjectState {
     pub active_phase: Option<String>,
     /// Machine-readable plan; PLAN.md is a derived human-readable view.
     #[serde(default)]
-    pub plan: Vec<crate::alphacode_task_types::project_plan::PlanPhase>,
+    pub plan: Vec<crate::megacode_task_types::project_plan::PlanPhase>,
     #[serde(default)]
     pub completed_phases: Vec<String>,
     #[serde(default)]
     pub active_agents: Vec<String>,
     #[serde(default)]
-    pub agent_specs: HashMap<String, crate::alphacode_task_types::project_workers::AgentSpec>,
+    pub agent_specs: HashMap<String, crate::megacode_task_types::project_workers::AgentSpec>,
     #[serde(default)]
-    pub agent_reports: Vec<crate::alphacode_task_types::project_workers::AgentReport>,
+    pub agent_reports: Vec<crate::megacode_task_types::project_workers::AgentReport>,
     #[serde(default)]
     pub checkpoints: Vec<String>,
     #[serde(default)]
@@ -443,7 +443,7 @@ impl MemoryManager {
     /// releasing the state transaction lock.
     pub(super) fn save_plan_projection(
         &self,
-        expected_plan: &[crate::alphacode_task_types::project_plan::PlanPhase],
+        expected_plan: &[crate::megacode_task_types::project_plan::PlanPhase],
         expected_objective: &str,
         expected_run_id: &str,
         content: &str,
@@ -559,7 +559,7 @@ impl MemoryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alphacode_memory_types::MemoryCategory;
+    use crate::megacode_memory_types::MemoryCategory;
     use tempfile::TempDir;
 
     fn make_mgr() -> (TempDir, MemoryManager) {

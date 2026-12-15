@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn test_poke_arms_auto_poke_until_todos_are_done() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -36,7 +36,7 @@ fn test_poke_arms_auto_poke_until_todos_are_done() {
 
 #[test]
 fn test_poke_status_reports_current_state() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         app.auto_poke_incomplete_todos = true;
         crate::todo::save_todos(
@@ -84,7 +84,7 @@ fn test_poke_status_reports_current_state() {
 
 #[test]
 fn test_poke_off_disarms_and_clears_queued_followup() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -129,7 +129,7 @@ fn test_poke_off_disarms_and_clears_queued_followup() {
 
 #[test]
 fn test_poke_queues_when_turn_is_in_progress() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -209,7 +209,7 @@ fn test_poke_queues_when_turn_is_in_progress() {
 
 #[test]
 fn test_finish_turn_auto_pokes_again_when_todos_remain() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -240,7 +240,7 @@ fn test_finish_turn_auto_pokes_again_when_todos_remain() {
 
 #[test]
 fn test_finish_turn_auto_poke_queues_confidence_summary_when_todos_done() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -390,7 +390,7 @@ fn test_todo_confidence_summary_hidden_queue_is_not_user_prompt() {
 
 #[test]
 fn test_finish_turn_without_auto_poke_does_not_queue_confidence_summary() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -425,7 +425,7 @@ fn test_finish_turn_without_auto_poke_does_not_queue_confidence_summary() {
 
 #[test]
 fn test_finish_turn_auto_poke_preserves_visible_turn_started() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,
@@ -458,7 +458,7 @@ fn test_finish_turn_auto_poke_preserves_visible_turn_started() {
 
 #[test]
 fn test_auto_poke_budget_resets_when_the_agent_completes_todos() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         let todos = |statuses: &[(&str, &str)]| -> Vec<crate::todo::TodoItem> {
             statuses
@@ -522,7 +522,7 @@ fn test_auto_poke_budget_resets_when_the_agent_completes_todos() {
 
 #[test]
 fn test_auto_poke_stops_after_consecutive_no_progress_pokes() {
-    with_temp_alphacode_home(|| {
+    with_temp_megacode_home(|| {
         let mut app = create_test_app();
         crate::todo::save_todos(
             &app.session.id,

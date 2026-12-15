@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum DecisionMode {
-    /// Decision Plane is completely disabled. Existing AlphaCode behavior preserved.
+    /// Decision Plane is completely disabled. Existing MegaCode behavior preserved.
     Off,
     /// Decision Plane runs but cannot influence behavior. Records only.
     #[default]
@@ -138,13 +138,13 @@ impl DecisionConfig {
     }
 
     /// Convert from the config-types DecisionPlaneConfig.
-    pub fn from_config_types(cfg: &crate::alphacode_config_types::DecisionPlaneConfig) -> Self {
+    pub fn from_config_types(cfg: &crate::megacode_config_types::DecisionPlaneConfig) -> Self {
         Self {
             mode: match cfg.mode {
-                crate::alphacode_config_types::DecisionPlaneMode::Off => DecisionMode::Off,
-                crate::alphacode_config_types::DecisionPlaneMode::Observe => DecisionMode::Observe,
-                crate::alphacode_config_types::DecisionPlaneMode::Shadow => DecisionMode::Shadow,
-                crate::alphacode_config_types::DecisionPlaneMode::Active => DecisionMode::Active,
+                crate::megacode_config_types::DecisionPlaneMode::Off => DecisionMode::Off,
+                crate::megacode_config_types::DecisionPlaneMode::Observe => DecisionMode::Observe,
+                crate::megacode_config_types::DecisionPlaneMode::Shadow => DecisionMode::Shadow,
+                crate::megacode_config_types::DecisionPlaneMode::Active => DecisionMode::Active,
             },
             provider: cfg.provider.clone(),
             model: cfg.model.clone(),

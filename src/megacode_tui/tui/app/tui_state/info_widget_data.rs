@@ -4,7 +4,7 @@ use super::*;
 impl App {
     pub(super) fn info_widget_data_for_display(
         &self,
-    ) -> crate::alphacode_tui::tui::info_widget::InfoWidgetData {
+    ) -> crate::megacode_tui::tui::info_widget::InfoWidgetData {
         let session_id = if self.is_remote {
             self.remote_session_id.as_deref()
         } else {
@@ -14,7 +14,7 @@ impl App {
         let todo_snapshot = super::super::helpers::gather_session_todo_snapshot(session_id);
         let (todos, todo_goals) = if todos_are_swarm_plan {
             (
-                crate::alphacode_tui::tui::info_widget::swarm_plan_todos(&self.swarm_plan_items),
+                crate::megacode_tui::tui::info_widget::swarm_plan_todos(&self.swarm_plan_items),
                 Vec::new(),
             )
         } else {
@@ -175,7 +175,7 @@ impl App {
                         .count() as u32;
                     Some((done, running, total))
                 };
-                Some(crate::alphacode_tui::tui::info_widget::SwarmInfo {
+                Some(crate::megacode_tui::tui::info_widget::SwarmInfo {
                     session_count,
                     subagent_status,
                     client_count,
@@ -190,7 +190,7 @@ impl App {
                     focused: self.swarm_panel_focused,
                     plan_progress,
                     spinner_frame: (self.animation_elapsed()
-                        * crate::alphacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
+                        * crate::megacode_tui_render::swarm_gallery::STRIP_SPINNER_FPS)
                         as usize,
                     managed_members,
                 })
@@ -208,7 +208,7 @@ impl App {
             let (running_count, running_tasks, progress) = bg_manager.running_snapshot();
 
             if running_count > 0 {
-                Some(crate::alphacode_tui::tui::info_widget::BackgroundInfo {
+                Some(crate::megacode_tui::tui::info_widget::BackgroundInfo {
                     running_count,
                     running_tasks,
                     progress_summary: progress.as_ref().map(|progress| progress.label.clone()),
@@ -235,7 +235,7 @@ impl App {
 
         // Get active mermaid diagrams - only for margin mode (pinned mode uses dedicated pane)
         let diagrams = if self.diagram_mode == crate::config::DiagramDisplayMode::Margin {
-            crate::alphacode_tui::tui::mermaid::get_active_diagrams()
+            crate::megacode_tui::tui::mermaid::get_active_diagrams()
         } else {
             Vec::new()
         };
@@ -254,14 +254,14 @@ impl App {
 
         let workspace_animation_tick = self.app_started.elapsed().as_millis() as u64 / 180;
 
-        let compaction_info = if !self.is_remote && self.provider.uses_alphacode_compaction() {
+        let compaction_info = if !self.is_remote && self.provider.uses_megacode_compaction() {
             let compaction = self.registry.compaction();
             compaction.try_read().ok().and_then(|manager| {
                 let compacted_messages = manager.compacted_count();
                 let summary_chars = manager.summary_chars();
                 let is_compacting = manager.is_compacting();
                 (is_compacting || compacted_messages > 0 || summary_chars > 0).then(|| {
-                    crate::alphacode_tui::tui::info_widget::CompactionInfo {
+                    crate::megacode_tui::tui::info_widget::CompactionInfo {
                         is_compacting,
                         compacted_messages,
                         active_messages: manager.active_messages_count(),
@@ -274,7 +274,7 @@ impl App {
             None
         };
 
-        crate::alphacode_tui::tui::info_widget::InfoWidgetData {
+        crate::megacode_tui::tui::info_widget::InfoWidgetData {
             todos,
             todo_goals,
             todos_are_swarm_plan,
@@ -304,10 +304,10 @@ impl App {
                     .filter(|_| self.is_remote)
                     .and_then(|version| version.split_whitespace().next())
                     .filter(|version| !version.chars().any(char::is_control));
-                let local = crate::alphacode_build_meta::version()
+                let local = crate::megacode_build_meta::version()
                     .split_whitespace()
                     .next()
-                    .unwrap_or(crate::alphacode_build_meta::semver());
+                    .unwrap_or(crate::megacode_build_meta::semver());
                 Some(match live_server {
                     Some(version) => version.to_owned(),
                     None if self.is_remote => format!("{local} client"),
@@ -346,7 +346,7 @@ impl App {
             observed_context_tokens: self.current_stream_context_tokens(),
             cache_hit_info: None,
             compaction_info,
-            is_compacting: if !self.is_remote && self.provider.uses_alphacode_compaction() {
+            is_compacting: if !self.is_remote && self.provider.uses_megacode_compaction() {
                 let compaction = self.registry.compaction();
                 compaction
                     .try_read()

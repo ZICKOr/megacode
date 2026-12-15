@@ -1,5 +1,5 @@
 use super::*;
-use crate::alphacode_tui::tui::TuiState as _;
+use crate::megacode_tui::tui::TuiState as _;
 use std::cell::RefCell;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -68,7 +68,7 @@ fn trunc_for_ribbon(text: String, max_chars: usize) -> String {
     format!("{clipped}…")
 }
 
-impl crate::alphacode_tui::tui::TuiState for App {
+impl crate::megacode_tui::tui::TuiState for App {
     fn display_messages(&self) -> &[DisplayMessage] {
         &self.display_messages
     }
@@ -116,7 +116,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         let images = self.side_pane_images();
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         for image in &images {
-            crate::alphacode_tui::tui::hash_rendered_image_signature_fields(image, &mut hasher);
+            crate::megacode_tui::tui::hash_rendered_image_signature_fields(image, &mut hasher);
         }
         let signature = (images.len(), hasher.finish());
         self.side_pane_images_signature_cache.set(Some(signature));
@@ -343,7 +343,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         self.command_suggestion_selected
     }
 
-    fn prompt_history_search(&self) -> Option<crate::alphacode_tui::tui::PromptHistorySearchView> {
+    fn prompt_history_search(&self) -> Option<crate::megacode_tui::tui::PromptHistorySearchView> {
         self.prompt_history_search_view()
     }
 
@@ -353,7 +353,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
             .map(|state| state.query_cursor)
     }
 
-    fn transcript_search(&self) -> Option<crate::alphacode_tui::tui::TranscriptSearchView> {
+    fn transcript_search(&self) -> Option<crate::megacode_tui::tui::TranscriptSearchView> {
         self.transcript_search_view()
     }
 
@@ -365,7 +365,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
 
     fn transcript_search_index(
         &self,
-    ) -> Option<&std::cell::RefCell<crate::alphacode_tui::tui::TranscriptSearchIndex>> {
+    ) -> Option<&std::cell::RefCell<crate::megacode_tui::tui::TranscriptSearchIndex>> {
         self.transcript_search.as_ref().map(|state| &state.index)
     }
 
@@ -416,7 +416,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         };
         let todos_are_swarm_plan = self.swarm_enabled && !self.swarm_plan_items.is_empty();
         let todos = if todos_are_swarm_plan {
-            crate::alphacode_tui::tui::info_widget::swarm_plan_todos(&self.swarm_plan_items)
+            crate::megacode_tui::tui::info_widget::swarm_plan_todos(&self.swarm_plan_items)
         } else {
             super::helpers::gather_session_todo_snapshot(session_id).todos
         };
@@ -460,7 +460,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         // spend the first warm-up window rerendering large static transcripts at idle FPS.
         if !self.display_messages.is_empty() && !self.is_processing {
             return Some(
-                crate::alphacode_tui::tui::REDRAW_DEEP_IDLE_AFTER
+                crate::megacode_tui::tui::REDRAW_DEEP_IDLE_AFTER
                     + std::time::Duration::from_secs(1),
             );
         }
@@ -491,7 +491,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
     }
 
     fn session_compaction_count(&self) -> usize {
-        if self.is_remote || !self.provider.uses_alphacode_compaction() {
+        if self.is_remote || !self.provider.uses_megacode_compaction() {
             return 0;
         }
         self.registry
@@ -549,7 +549,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
                 return None;
             }
             crate::registry::find_server_by_socket_sync(
-                &crate::alphacode_app_core::server::socket_path(),
+                &crate::megacode_app_core::server::socket_path(),
             )
             .map(|info| info.name)
         })
@@ -561,7 +561,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
                 return None;
             }
             crate::registry::find_server_by_socket_sync(
-                &crate::alphacode_app_core::server::socket_path(),
+                &crate::megacode_app_core::server::socket_path(),
             )
             .map(|info| info.icon)
         })
@@ -576,7 +576,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         // even before the first history event arrives.
         self.remote_server_version.clone().or_else(|| {
             crate::registry::find_server_by_socket_sync(
-                &crate::alphacode_app_core::server::socket_path(),
+                &crate::megacode_app_core::server::socket_path(),
             )
             .map(|info| info.version)
             .filter(|version| !version.trim().is_empty())
@@ -593,7 +593,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
 
     fn status_notice(&self) -> Option<String> {
         if !self.is_remote
-            && self.provider.uses_alphacode_compaction()
+            && self.provider.uses_megacode_compaction()
             && let Ok(manager) = self.registry.compaction().try_read()
             && manager.is_compacting()
         {
@@ -669,7 +669,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         self.stashed_input.is_some()
     }
 
-    fn context_snapshot(&self) -> crate::alphacode_tui::tui::ContextSnapshot {
+    fn context_snapshot(&self) -> crate::megacode_tui::tui::ContextSnapshot {
         self.context_snapshot_for_display()
     }
 
@@ -704,7 +704,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         }
     }
 
-    fn info_widget_data(&self) -> crate::alphacode_tui::tui::info_widget::InfoWidgetData {
+    fn info_widget_data(&self) -> crate::megacode_tui::tui::info_widget::InfoWidgetData {
         self.info_widget_data_for_display()
     }
 
@@ -714,7 +714,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
 
     fn workspace_map_rows(
         &self,
-    ) -> Vec<crate::alphacode_tui::tui::workspace_map::VisibleWorkspaceRow> {
+    ) -> Vec<crate::megacode_tui::tui::workspace_map::VisibleWorkspaceRow> {
         let session_id = if self.is_remote {
             self.remote_session_id.as_deref()
         } else {
@@ -757,18 +757,18 @@ impl crate::alphacode_tui::tui::TuiState for App {
         self.centered
     }
 
-    fn auth_status(&self) -> crate::alphacode_base::auth::AuthStatus {
+    fn auth_status(&self) -> crate::megacode_base::auth::AuthStatus {
         // Render path: never pay a cold credential probe on the frame thread.
         // A TTL lapse serves the previous snapshot and refreshes in the
         // background; the auth generation bump repaints the header when the
         // refreshed snapshot differs.
-        crate::alphacode_base::auth::AuthStatus::check_fast_nonblocking()
+        crate::megacode_base::auth::AuthStatus::check_fast_nonblocking()
     }
 
     fn active_dual_credential(
         &self,
-        provider: crate::alphacode_provider_core::ActiveProvider,
-    ) -> Option<crate::alphacode_base::auth::ActiveCredential> {
+        provider: crate::megacode_provider_core::ActiveProvider,
+    ) -> Option<crate::megacode_base::auth::ActiveCredential> {
         // Reuse the same resolution the info widget uses so the header tag and
         // the widget's auth line can never disagree.
         let route = self.widget_route_info(None);
@@ -952,7 +952,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
     fn image_expand_level(
         &self,
         image_id: u64,
-    ) -> crate::alphacode_tui::tui::ui::inline_image_ui::ImageExpandLevel {
+    ) -> crate::megacode_tui::tui::ui::inline_image_ui::ImageExpandLevel {
         self.expanded_images
             .get(&image_id)
             .copied()
@@ -986,11 +986,11 @@ impl crate::alphacode_tui::tui::TuiState for App {
     }
     fn inline_interactive_state(
         &self,
-    ) -> Option<&crate::alphacode_tui::tui::InlineInteractiveState> {
+    ) -> Option<&crate::megacode_tui::tui::InlineInteractiveState> {
         self.inline_interactive_state.as_ref()
     }
 
-    fn inline_view_state(&self) -> Option<&crate::alphacode_tui::tui::InlineViewState> {
+    fn inline_view_state(&self) -> Option<&crate::megacode_tui::tui::InlineViewState> {
         self.inline_view_state.as_ref()
     }
 
@@ -1018,31 +1018,31 @@ impl crate::alphacode_tui::tui::TuiState for App {
 
     fn config_overlay(
         &self,
-    ) -> Option<&crate::alphacode_tui::tui::config_overlay::ConfigOverlayState> {
+    ) -> Option<&crate::megacode_tui::tui::config_overlay::ConfigOverlayState> {
         self.config_overlay.as_ref()
     }
 
     fn session_picker_overlay(
         &self,
-    ) -> Option<&RefCell<crate::alphacode_tui::tui::session_picker::SessionPicker>> {
+    ) -> Option<&RefCell<crate::megacode_tui::tui::session_picker::SessionPicker>> {
         self.session_picker_overlay.as_ref()
     }
 
     fn login_picker_overlay(
         &self,
-    ) -> Option<&RefCell<crate::alphacode_tui::tui::login_picker::LoginPicker>> {
+    ) -> Option<&RefCell<crate::megacode_tui::tui::login_picker::LoginPicker>> {
         self.login_picker_overlay.as_ref()
     }
 
     fn account_picker_overlay(
         &self,
-    ) -> Option<&RefCell<crate::alphacode_tui::tui::account_picker::AccountPicker>> {
+    ) -> Option<&RefCell<crate::megacode_tui::tui::account_picker::AccountPicker>> {
         self.account_picker_overlay.as_ref()
     }
 
     fn usage_overlay(
         &self,
-    ) -> Option<&RefCell<crate::alphacode_tui::tui::usage_overlay::UsageOverlay>> {
+    ) -> Option<&RefCell<crate::megacode_tui::tui::usage_overlay::UsageOverlay>> {
         self.usage_overlay.as_ref()
     }
 
@@ -1058,7 +1058,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         self.app_started.elapsed().as_millis() as u64
     }
 
-    fn copy_badge_ui(&self) -> crate::alphacode_tui::tui::CopyBadgeUiState {
+    fn copy_badge_ui(&self) -> crate::megacode_tui::tui::CopyBadgeUiState {
         self.copy_badge_ui.clone()
     }
 
@@ -1066,11 +1066,11 @@ impl crate::alphacode_tui::tui::TuiState for App {
         self.copy_selection_mode
     }
 
-    fn copy_selection_range(&self) -> Option<crate::alphacode_tui::tui::CopySelectionRange> {
+    fn copy_selection_range(&self) -> Option<crate::megacode_tui::tui::CopySelectionRange> {
         self.normalized_copy_selection()
     }
 
-    fn copy_selection_status(&self) -> Option<crate::alphacode_tui::tui::CopySelectionStatus> {
+    fn copy_selection_status(&self) -> Option<crate::megacode_tui::tui::CopySelectionStatus> {
         if !self.copy_selection_mode {
             return None;
         }
@@ -1081,13 +1081,13 @@ impl crate::alphacode_tui::tui::TuiState for App {
         // the whole transcript text repeatedly).
         let (selected_chars, selected_lines) = self
             .normalized_copy_selection()
-            .and_then(crate::alphacode_tui::tui::ui::copy_selection_metrics)
+            .and_then(crate::megacode_tui::tui::ui::copy_selection_metrics)
             .unwrap_or((0, 0));
         let has_selection = selected_chars > 0;
-        Some(crate::alphacode_tui::tui::CopySelectionStatus {
+        Some(crate::megacode_tui::tui::CopySelectionStatus {
             pane: self
                 .current_copy_selection_pane()
-                .unwrap_or(crate::alphacode_tui::tui::CopySelectionPane::Chat),
+                .unwrap_or(crate::megacode_tui::tui::CopySelectionPane::Chat),
             has_action: has_selection,
             selected_chars,
             selected_lines: if has_selection {
@@ -1107,7 +1107,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         App::onboarding_welcome_active(self)
     }
 
-    fn onboarding_welcome_kind(&self) -> crate::alphacode_tui::tui::OnboardingWelcomeKind {
+    fn onboarding_welcome_kind(&self) -> crate::megacode_tui::tui::OnboardingWelcomeKind {
         App::onboarding_welcome_kind(self)
     }
 
@@ -1115,7 +1115,7 @@ impl crate::alphacode_tui::tui::TuiState for App {
         App::suggestion_prompts(self)
     }
 
-    fn cache_ttl_status(&self) -> Option<crate::alphacode_tui::tui::CacheTtlInfo> {
+    fn cache_ttl_status(&self) -> Option<crate::megacode_tui::tui::CacheTtlInfo> {
         let last_completed = self.last_api_completed?;
         let provider = self.provider_name();
         let model = self.provider_model();
@@ -1125,10 +1125,10 @@ impl crate::alphacode_tui::tui::TuiState for App {
             return None;
         }
         let ttl_secs =
-            crate::alphacode_tui::tui::cache_ttl_for_provider_model(provider, Some(&model))?;
+            crate::megacode_tui::tui::cache_ttl_for_provider_model(provider, Some(&model))?;
         let elapsed = last_completed.elapsed().as_secs();
         let remaining = ttl_secs.saturating_sub(elapsed);
-        Some(crate::alphacode_tui::tui::CacheTtlInfo {
+        Some(crate::megacode_tui::tui::CacheTtlInfo {
             remaining_secs: remaining,
             ttl_secs,
             is_cold: remaining == 0,

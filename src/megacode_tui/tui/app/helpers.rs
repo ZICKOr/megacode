@@ -3,9 +3,9 @@
 mod clipboard_helper;
 pub(crate) mod model_names;
 
-use crate::alphacode_tui::todo::TodoItem;
-use crate::alphacode_tui::tui::info_widget::{AmbientWidgetData, GitInfo, MemoryInfo};
-use crate::alphacode_tui::tui::session_picker::ResumeTarget;
+use crate::megacode_tui::todo::TodoItem;
+use crate::megacode_tui::tui::info_widget::{AmbientWidgetData, GitInfo, MemoryInfo};
+use crate::megacode_tui::tui::session_picker::ResumeTarget;
 use crossterm::event::{KeyCode, KeyModifiers};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -15,7 +15,7 @@ use std::time::Duration;
 // from it. This module used to define a private copy which had already
 // diverged (it took the socket path through a different module and emitted a
 // second, lowercase product name in the fallback label).
-use crate::alphacode_app_core::session_launch::resumed_window_title;
+use crate::megacode_app_core::session_launch::resumed_window_title;
 
 type AmbientInfoCacheEntry = (std::time::Instant, bool, Option<AmbientWidgetData>, bool);
 
@@ -126,16 +126,16 @@ pub(crate) fn invalidate_ambient_info_cache() {
 /// Open a file/URL with the system opener, unless suppressed.
 ///
 /// Every TUI-initiated `open::that_detached` must go through here: it honors
-/// NO_BROWSER/ALPHACODE_NO_BROWSER and refuses to open anything from test binaries
+/// NO_BROWSER/MEGACODE_NO_BROWSER and refuses to open anything from test binaries
 /// (`browser_suppressed` detects the test harness), so `cargo test` runs never
 /// pop browser windows, image viewers, or OAuth pages on the developer's
 /// desktop.
 pub(crate) fn open_path_or_url_detached(
     target: impl AsRef<std::ffi::OsStr>,
 ) -> std::io::Result<()> {
-    if crate::alphacode_base::auth::browser_suppressed(false) {
+    if crate::megacode_base::auth::browser_suppressed(false) {
         return Err(std::io::Error::other(
-            "opening files/URLs is suppressed (NO_BROWSER/ALPHACODE_NO_BROWSER or test harness)",
+            "opening files/URLs is suppressed (NO_BROWSER/MEGACODE_NO_BROWSER or test harness)",
         ));
     }
     open::that_detached(target)
@@ -151,7 +151,7 @@ pub(super) struct CachedContextSnapshot {
     pub compaction_count: usize,
     pub compaction_summary_chars: usize,
     pub is_compacting: bool,
-    pub snapshot: crate::alphacode_tui::tui::ContextSnapshot,
+    pub snapshot: crate::megacode_tui::tui::ContextSnapshot,
 }
 
 pub(super) fn extract_bracketed_system_message(message: &str) -> Option<String> {
@@ -166,7 +166,7 @@ pub(super) fn extract_bracketed_system_message(message: &str) -> Option<String> 
 }
 
 pub(super) fn launch_client_executable() -> PathBuf {
-    crate::build::client_update_candidate(crate::alphacode_selfdev_types::client_selfdev_requested())
+    crate::build::client_update_candidate(crate::megacode_selfdev_types::client_selfdev_requested())
         .map(|(path, _label)| path)
         .or_else(|| std::env::current_exe().ok())
         .unwrap_or_else(|| PathBuf::from("megacode"))
@@ -234,20 +234,20 @@ pub(super) fn ctrl_bracket_fallback_to_esc(_code: &mut KeyCode, _modifiers: &mut
 /// Defaults to the per-user runtime dir rather than the shared temp dir:
 /// `std::env::temp_dir()` is world-writable and (on Windows) shared between
 /// all sessions of a user, so any local process could inject debug commands
-/// into the TUI. `ALPHACODE_DEBUG_CMD_PATH` still wins for tester harnesses.
+/// into the TUI. `MEGACODE_DEBUG_CMD_PATH` still wins for tester harnesses.
 pub(super) fn debug_cmd_path() -> PathBuf {
-    if let Ok(path) = std::env::var("ALPHACODE_DEBUG_CMD_PATH") {
+    if let Ok(path) = std::env::var("MEGACODE_DEBUG_CMD_PATH") {
         return PathBuf::from(path);
     }
-    crate::storage::runtime_dir().join("alphacode_debug_cmd")
+    crate::storage::runtime_dir().join("megacode_debug_cmd")
 }
 
 /// Debug response file path (see [`debug_cmd_path`] for the isolation notes).
 pub(super) fn debug_response_path() -> PathBuf {
-    if let Ok(path) = std::env::var("ALPHACODE_DEBUG_RESPONSE_PATH") {
+    if let Ok(path) = std::env::var("MEGACODE_DEBUG_RESPONSE_PATH") {
         return PathBuf::from(path);
     }
-    crate::storage::runtime_dir().join("alphacode_debug_response")
+    crate::storage::runtime_dir().join("megacode_debug_response")
 }
 
 /// Whether `error` says the input/context window overflowed.
@@ -255,7 +255,7 @@ pub(super) fn is_context_limit_error(error: &str) -> bool {
     if crate::provider::openai_request::is_openai_encrypted_content_too_large_error(error) {
         return true;
     }
-    crate::alphacode_provider_core::error_classification::is_context_limit_error(error)
+    crate::megacode_provider_core::error_classification::is_context_limit_error(error)
 }
 
 /// Whether `error` is a provider HTTP 413 "request too large" / payload-size
@@ -315,7 +315,7 @@ pub(super) fn inferred_reasoning_efforts(
     provider_name: Option<&str>,
     model_name: Option<&str>,
 ) -> Vec<&'static str> {
-    crate::alphacode_provider_core::inferred_reasoning_efforts(provider_name, model_name)
+    crate::megacode_provider_core::inferred_reasoning_efforts(provider_name, model_name)
 }
 
 pub(super) fn effort_bar(index: usize, total: usize) -> String {
@@ -567,7 +567,7 @@ pub(super) fn gather_session_goal(
     // Even a cold lookup runs away from the event loop. Never hold the cache
     // lock while reading the goal store (which may live on a slow volume).
     if std::thread::Builder::new()
-        .name("alphacode-goal-widget".into())
+        .name("megacode-goal-widget".into())
         .spawn(move || {
             let goal = fetch(&session_id, working_dir.as_deref());
             if let Ok(mut cache) = CACHE.lock()
@@ -690,7 +690,7 @@ fn gather_memory_info_inner(working_dir: Option<String>) -> Option<MemoryInfo> {
         None
     };
 
-    use crate::alphacode_tui::memory::MemoryManager;
+    use crate::megacode_tui::memory::MemoryManager;
 
     // Scope the manager to the session working dir so the project count reads
     // the same projects/<hash>.json store the memory tool writes (issue #491).
@@ -725,7 +725,7 @@ fn gather_memory_info_inner(working_dir: Option<String>) -> Option<MemoryInfo> {
     };
 
     let total_count = project_count + global_count;
-    let (graph_nodes, graph_edges) = crate::alphacode_tui::tui::info_widget::build_graph_topology(
+    let (graph_nodes, graph_edges) = crate::megacode_tui::tui::info_widget::build_graph_topology(
         project_graph.as_ref(),
         global_graph.as_ref(),
     );
@@ -897,7 +897,7 @@ pub(crate) fn format_countdown_until(target: chrono::DateTime<chrono::Utc>) -> S
 }
 
 fn gather_git_info_inner() -> Option<GitInfo> {
-    let output = crate::alphacode_base::platform::helper_command("git")
+    let output = crate::megacode_base::platform::helper_command("git")
         .args([
             "--no-optional-locks",
             "status",

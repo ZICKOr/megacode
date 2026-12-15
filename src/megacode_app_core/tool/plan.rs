@@ -1,5 +1,5 @@
-use crate::alphacode_tool_core::{Tool, ToolContext};
-use crate::alphacode_tool_types::ToolOutput;
+use crate::megacode_tool_core::{Tool, ToolContext};
+use crate::megacode_tool_types::ToolOutput;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -200,7 +200,7 @@ impl Tool for PlanModeTool {
                 }
 
                 let mut command = tokio::process::Command::new("rg");
-                crate::alphacode_base::platform::hide_helper_console(command.as_std_mut());
+                crate::megacode_base::platform::hide_helper_console(command.as_std_mut());
                 command.args([
                     "--line-number",
                     "--no-heading",
@@ -258,7 +258,7 @@ impl Tool for PlanModeTool {
                         Ok(ToolOutput::new(format!(
                             "Search failed ({}): {}",
                             out.status,
-                            crate::alphacode_core::util::truncate_str(detail.trim(), 800)
+                            crate::megacode_core::util::truncate_str(detail.trim(), 800)
                         )))
                     }
                     Err(error) => Ok(ToolOutput::new(format!("Search error: {error}"))),

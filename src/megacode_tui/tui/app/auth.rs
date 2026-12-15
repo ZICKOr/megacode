@@ -22,7 +22,7 @@ Please avoid sharing passwords, API keys, personal information, or confidential 
 
 impl App {
     fn open_auth_browser(url: &str) -> bool {
-        // Honors --no-browser/NO_BROWSER/ALPHACODE_NO_BROWSER and never opens real
+        // Honors --no-browser/NO_BROWSER/MEGACODE_NO_BROWSER and never opens real
         // browser windows from test binaries (login flows are exercised by TUI
         // tests; without this guard a test run pops OAuth pages on the
         // developer's desktop).
@@ -40,7 +40,8 @@ impl App {
             crate::telemetry::record_auth_surface_blocked_reason(
                 provider_id,
                 "oauth",
-                crate::alphacode_base::auth::login_diagnostics::AuthFailureReason::BrowserOpenFailed.label(),
+                crate::megacode_base::auth::login_diagnostics::AuthFailureReason::BrowserOpenFailed
+                    .label(),
             );
             notices.push("This machine could not open a browser automatically.".to_string());
         }
@@ -48,7 +49,7 @@ impl App {
             crate::telemetry::record_auth_surface_blocked_reason(
                 provider_id,
                 "oauth",
-                crate::alphacode_base::auth::login_diagnostics::AuthFailureReason::CallbackPortUnavailable.label(),
+                crate::megacode_base::auth::login_diagnostics::AuthFailureReason::CallbackPortUnavailable.label(),
             );
             if let Some(target) = callback_target {
                 notices.push(format!(
@@ -71,10 +72,10 @@ impl App {
         notices.join("\n")
     }
 
-    pub(super) fn show_alphacode_subscription_status(&mut self) {
+    pub(super) fn show_megacode_subscription_status(&mut self) {
         let configured_key = crate::subscription_catalog::configured_api_key().is_some();
         let configured_base = crate::subscription_catalog::configured_api_base()
-            .unwrap_or_else(|| crate::subscription_catalog::DEFAULT_ALPHACODE_API_BASE.to_string());
+            .unwrap_or_else(|| crate::subscription_catalog::DEFAULT_MEGACODE_API_BASE.to_string());
         let runtime_mode = crate::subscription_catalog::is_runtime_mode_enabled();
         let cached_tier = crate::subscription_catalog::cached_tier();
 
@@ -118,8 +119,7 @@ impl App {
             } else {
                 ""
             };
-            let tier_suffix = if model.min_tier == crate::subscription_catalog::AlphacodeTier::Plus
-            {
+            let tier_suffix = if model.min_tier == crate::subscription_catalog::MegacodeTier::Plus {
                 String::new()
             } else {
                 format!(" [{}]", model.min_tier.display_name())
@@ -136,7 +136,7 @@ impl App {
         }
 
         message.push_str("\nTiers\n\n");
-        for tier in crate::subscription_catalog::AlphacodeTier::ALL
+        for tier in crate::subscription_catalog::MegacodeTier::ALL
             .iter()
             .copied()
         {
@@ -220,12 +220,12 @@ impl App {
     }
 
     pub(super) fn show_auth_status(&mut self) {
-        let status = crate::alphacode_base::auth::AuthStatus::check();
-        let validation = crate::alphacode_base::auth::validation::load_all();
-        let icon = |state: crate::alphacode_base::auth::AuthState| match state {
-            crate::alphacode_base::auth::AuthState::Available => "ok",
-            crate::alphacode_base::auth::AuthState::Expired => "needs attention",
-            crate::alphacode_base::auth::AuthState::NotConfigured => "not configured",
+        let status = crate::megacode_base::auth::AuthStatus::check();
+        let validation = crate::megacode_base::auth::validation::load_all();
+        let icon = |state: crate::megacode_base::auth::AuthState| match state {
+            crate::megacode_base::auth::AuthState::Available => "ok",
+            crate::megacode_base::auth::AuthState::Expired => "needs attention",
+            crate::megacode_base::auth::AuthState::NotConfigured => "not configured",
         };
         let providers = crate::provider_catalog::auth_status_login_providers();
         let mut rows: Vec<[String; 6]> = vec![[
@@ -250,7 +250,7 @@ impl App {
                 assessment.health_summary(),
                 validation
                     .get(provider.id)
-                    .map(crate::alphacode_base::auth::validation::format_record_label)
+                    .map(crate::megacode_base::auth::validation::format_record_label)
                     .unwrap_or_else(|| "not validated".to_string()),
             ]);
         }
@@ -271,7 +271,7 @@ impl App {
             message.push_str(line.trim_end());
             message.push('\n');
         }
-        let oauth_accounts = crate::alphacode_base::auth::connected_oauth_accounts();
+        let oauth_accounts = crate::megacode_base::auth::connected_oauth_accounts();
         if !oauth_accounts.is_empty() {
             message.push_str("\nSigned-in OAuth accounts:\n");
             for acc in oauth_accounts {
@@ -317,16 +317,16 @@ impl App {
         &mut self,
         provider: crate::provider_catalog::LoginProviderDescriptor,
     ) {
-        use crate::alphacode_tui::provider_catalog::LoginProviderTarget;
+        use crate::megacode_tui::provider_catalog::LoginProviderTarget;
 
-        if matches!(provider.target, LoginProviderTarget::Alphacode) {
-            self.start_alphacode_account_logout();
+        if matches!(provider.target, LoginProviderTarget::Megacode) {
+            self.start_megacode_account_logout();
             return;
         }
 
-        match crate::alphacode_base::auth::logout_login_provider(provider, None) {
+        match crate::megacode_base::auth::logout_login_provider(provider, None) {
             Ok(message) => {
-                crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+                crate::megacode_base::auth::AuthStatus::invalidate_cache();
                 self.push_display_message(DisplayMessage::system(message));
                 self.set_status_notice(format!("Logout: {}", provider.display_name));
             }
@@ -344,12 +344,12 @@ impl App {
         let mut summary: Vec<String> = Vec::new();
         let mut errors: Vec<String> = Vec::new();
 
-        match crate::alphacode_base::auth::claude::clear_accounts() {
+        match crate::megacode_base::auth::claude::clear_accounts() {
             Ok(removed) if removed > 0 => summary.push(format!("{} Anthropic account(s)", removed)),
             Ok(_) => {}
             Err(err) => errors.push(format!("Anthropic: {}", err)),
         }
-        match crate::alphacode_base::auth::codex::clear_accounts() {
+        match crate::megacode_base::auth::codex::clear_accounts() {
             Ok(removed) if removed > 0 => summary.push(format!("{} OpenAI account(s)", removed)),
             Ok(_) => {}
             Err(err) => errors.push(format!("OpenAI: {}", err)),
@@ -359,18 +359,18 @@ impl App {
             &mut summary,
             &mut errors,
             "MegaCode subscription API key",
-            crate::subscription_catalog::ALPHACODE_API_KEY_ENV,
-            crate::subscription_catalog::ALPHACODE_ENV_FILE,
+            crate::subscription_catalog::MEGACODE_API_KEY_ENV,
+            crate::subscription_catalog::MEGACODE_ENV_FILE,
         );
         for env_key in [
-            crate::subscription_catalog::ALPHACODE_API_BASE_ENV,
-            crate::subscription_catalog::ALPHACODE_ACCOUNT_ID_ENV,
-            crate::subscription_catalog::ALPHACODE_ACCOUNT_EMAIL_ENV,
-            crate::subscription_catalog::ALPHACODE_TIER_ENV,
+            crate::subscription_catalog::MEGACODE_API_BASE_ENV,
+            crate::subscription_catalog::MEGACODE_ACCOUNT_ID_ENV,
+            crate::subscription_catalog::MEGACODE_ACCOUNT_EMAIL_ENV,
+            crate::subscription_catalog::MEGACODE_TIER_ENV,
         ] {
             if let Err(err) = crate::provider_catalog::save_env_value_to_env_file(
                 env_key,
-                crate::subscription_catalog::ALPHACODE_ENV_FILE,
+                crate::subscription_catalog::MEGACODE_ENV_FILE,
                 None,
             ) {
                 errors.push(format!("MegaCode subscription {}: {}", env_key, err));
@@ -409,12 +409,12 @@ impl App {
             &mut summary,
             &mut errors,
             "Azure OpenAI API key",
-            crate::alphacode_base::auth::azure::API_KEY_ENV,
-            crate::alphacode_base::auth::azure::ENV_FILE,
+            crate::megacode_base::auth::azure::API_KEY_ENV,
+            crate::megacode_base::auth::azure::ENV_FILE,
         );
         if let Err(err) = crate::provider_catalog::save_env_value_to_env_file(
-            crate::alphacode_base::auth::azure::USE_ENTRA_ENV,
-            crate::alphacode_base::auth::azure::ENV_FILE,
+            crate::megacode_base::auth::azure::USE_ENTRA_ENV,
+            crate::megacode_base::auth::azure::ENV_FILE,
             None,
         ) {
             errors.push(format!("Azure OpenAI Entra config: {}", err));
@@ -439,46 +439,46 @@ impl App {
                 ));
             }
         }
-        let cursor_configured = crate::alphacode_base::auth::cursor::load_api_key().is_ok();
-        match crate::alphacode_base::auth::cursor::clear_api_key() {
+        let cursor_configured = crate::megacode_base::auth::cursor::load_api_key().is_ok();
+        match crate::megacode_base::auth::cursor::clear_api_key() {
             Ok(()) if cursor_configured => summary.push("Cursor API key".to_string()),
             Ok(()) => {}
             Err(err) => errors.push(format!("Cursor API key: {}", err)),
         }
-        let antigravity_configured = crate::alphacode_base::auth::antigravity::tokens_path()
+        let antigravity_configured = crate::megacode_base::auth::antigravity::tokens_path()
             .map(|p| p.exists())
             .unwrap_or(false);
-        match crate::alphacode_base::auth::antigravity::clear_tokens() {
+        match crate::megacode_base::auth::antigravity::clear_tokens() {
             Ok(()) if antigravity_configured => summary.push("Antigravity".to_string()),
             Ok(()) => {}
             Err(err) => errors.push(format!("Antigravity: {}", err)),
         }
-        let google_configured = crate::alphacode_base::auth::google::tokens_path()
+        let google_configured = crate::megacode_base::auth::google::tokens_path()
             .map(|p| p.exists())
             .unwrap_or(false);
-        match crate::alphacode_base::auth::google::clear_tokens() {
+        match crate::megacode_base::auth::google::clear_tokens() {
             Ok(()) if google_configured => summary.push("Google / Gmail".to_string()),
             Ok(()) => {}
             Err(err) => errors.push(format!("Google / Gmail: {}", err)),
         }
         let copilot_hosts =
-            crate::alphacode_base::auth::copilot::ExternalCopilotAuthSource::HostsJson.path();
+            crate::megacode_base::auth::copilot::ExternalCopilotAuthSource::HostsJson.path();
         let copilot_configured = copilot_hosts.exists();
-        match crate::alphacode_base::auth::copilot::clear_tokens() {
+        match crate::megacode_base::auth::copilot::clear_tokens() {
             Ok(()) if copilot_configured => summary.push("GitHub Copilot".to_string()),
             Ok(()) => {}
             Err(err) => errors.push(format!("GitHub Copilot: {}", err)),
         }
-        let gemini_configured = crate::alphacode_base::auth::gemini::tokens_path()
+        let gemini_configured = crate::megacode_base::auth::gemini::tokens_path()
             .map(|p| p.exists())
             .unwrap_or(false);
-        match crate::alphacode_base::auth::gemini::clear_tokens() {
+        match crate::megacode_base::auth::gemini::clear_tokens() {
             Ok(()) if gemini_configured => summary.push("Gemini".to_string()),
             Ok(()) => {}
             Err(err) => errors.push(format!("Gemini: {}", err)),
         }
 
-        crate::alphacode_base::auth::AuthStatus::invalidate_cache();
+        crate::megacode_base::auth::AuthStatus::invalidate_cache();
 
         let message = if summary.is_empty() {
             "No automated logins to clear.".to_string()
@@ -557,7 +557,7 @@ impl App {
                     }
                 }
             }
-            crate::provider_catalog::LoginProviderTarget::Alphacode => self.start_alphacode_login(),
+            crate::provider_catalog::LoginProviderTarget::Megacode => self.start_megacode_login(),
             crate::provider_catalog::LoginProviderTarget::Claude => self.start_claude_login(),
             crate::provider_catalog::LoginProviderTarget::ClaudeApiKey => {
                 self.start_anthropic_api_key_login()
@@ -598,7 +598,7 @@ impl App {
                 self.set_status_notice("Login: connecting Muse.ai...");
                 let task = async move {
                     let captured =
-                        crate::alphacode_muse::login::capture_from_browser("muse-login").await;
+                        crate::megacode_muse::login::capture_from_browser("muse-login").await;
                     let (success, message) = match captured {
                         Ok(true) => (
                             true,

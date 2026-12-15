@@ -26,7 +26,7 @@
 //! All math is in Oklab, a perceptually uniform space, so "distance" and
 //! "lightness" match what the eye actually reports.
 
-use crate::alphacode_tui_style::palette::{ALL_ROLES, Palette, Role, to_hex};
+use crate::megacode_tui_style::palette::{ALL_ROLES, Palette, Role, to_hex};
 
 mod generate;
 pub mod graph;
@@ -317,7 +317,7 @@ pub fn analyze(palette: &Palette, background: (u8, u8, u8)) -> HarmonyReport {
 /// Convenience wrapper: analyze the active palette against the active theme's
 /// conventional background.
 pub fn analyze_active() -> HarmonyReport {
-    let background = if crate::alphacode_tui_style::theme_mode::is_light_theme() {
+    let background = if crate::megacode_tui_style::theme_mode::is_light_theme() {
         (255, 255, 255)
     } else {
         (18, 18, 18)
@@ -939,7 +939,7 @@ mod tests {
 #[cfg(test)]
 pub(crate) mod calibration {
     use super::*;
-    use crate::alphacode_tui_style::palette::parse_hex;
+    use crate::megacode_tui_style::palette::parse_hex;
 
     const DARK_BG: (u8, u8, u8) = (18, 18, 18);
 
