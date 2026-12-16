@@ -118,7 +118,7 @@ bytes = "1"
 webpki-roots = "1"
 walkdir = "2"
 wait-timeout = "0.2"
-xa11y = "0.9"
+xa11y = "0.16"
 # Publishing: a version requirement is mandatory next to `path`
 # (cargo rejects path-only deps). `megagrep` lives in-repo alongside
 # this crate, so the two stay version-locked while vendored here.
