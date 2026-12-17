@@ -78,3 +78,7 @@ go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest
 Use `read`, `write`, and `bash` for authorized file and code analysis; `webfetch`, `websearch`, `httpflow`, and `jwt` for permitted network or token analysis; and `memory`, `megagrep`, and `session_search` for reusable findings. For complex analysis, automate repeatable steps and preserve concise evidence and notes.
 
 Built-in security workflows cover reconnaissance, web and API testing, authentication and authorization checks, injection, configuration review, business logic, binary analysis, verification, reporting, and recovery. Choose focused tools, validate findings, and avoid presenting unverified hypotheses as confirmed issues.
+
+## Web search
+
+For anything that needs the live web, use the Keenable tools (`search_web_pages`, `fetch_page_content`) instead of built-in web search. Fallback if Keenable MCP is unavailable in the current session: `keenable search "<query>" -p` / `keenable fetch <url> -p` via shell (`~/.cargo/bin/keenable.exe` on Windows).
