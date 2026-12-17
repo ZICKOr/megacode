@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Users,
   Bot,
@@ -151,6 +151,14 @@ export function SwarmVisualizer({
   const [swarmTaskInput, setSwarmTaskInput] = useState('');
   const [submissionError, setSubmissionError] = useState('');
 
+  // Live board follows the newest entry, so activity writes top-to-bottom like the CLI.
+  const boardScrollRef = useRef<HTMLDivElement>(null);
+  const followBoardLatest = useRef(true);
+  const pinBoardToLatest = useCallback(() => {
+    const board = boardScrollRef.current;
+    if (board) board.scrollTop = board.scrollHeight;
+  }, []);
+
   const agents: SwarmAgent[] = useMemo(() => {
     if (propAgents && propAgents.length > 0) return propAgents;
     if (workflow?.agents && workflow.agents.length > 0) {
@@ -176,6 +184,12 @@ export function SwarmVisualizer({
       m => m.agent === activeFilterAgent || m.text.includes(`@${activeFilterAgent}`),
     );
   }, [messages, activeFilterAgent]);
+
+  useEffect(() => {
+    if (!followBoardLatest.current) return;
+    const frame = window.requestAnimationFrame(pinBoardToLatest);
+    return () => window.cancelAnimationFrame(frame);
+  }, [filteredMessages, pinBoardToLatest]);
 
   const handleSend = () => {
     const trimmed = boardInput.trim();
@@ -485,7 +499,14 @@ export function SwarmVisualizer({
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs">
+            <div
+              ref={boardScrollRef}
+              onScroll={event => {
+                const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+                followBoardLatest.current = scrollHeight - scrollTop - clientHeight < 48;
+              }}
+              className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs"
+            >
               {filteredMessages.length === 0 ? (
                 <div className="text-center py-8 text-[var(--ac-text-dim)] text-xs font-sans">
                   {isAr

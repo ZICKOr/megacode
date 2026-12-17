@@ -1254,12 +1254,36 @@ const MessageBubble = React.memo(function MessageBubble({
           )}
         </div>
 
+        {/* Turn order mirrors the CLI: reasoning first, then tool activity, then the final answer. */}
+
         {/* Collapsible Thinking Process Card from structured live_thinking or <thinking> tags */}
         {structuredThinking && (
           <ThinkingProcessCard thinking={structuredThinking} isThinking={message.thinking ? Boolean(message.thinkingActive) : extracted.active} />
         )}
 
-        {/* Bubble or Error Alert Card */}
+        {/* Structured Tool calls */}
+        {message.toolCalls && message.toolCalls.length > 0 && (
+          <ToolCallsCard
+            toolCalls={message.toolCalls}
+            defaultExpanded={Boolean(message.isStreaming) || message.toolCalls.some(tc => tc.status === 'running' || tc.status === 'error')}
+          />
+        )}
+
+        {/* Structured Generated Images / Side-Pane Visuals */}
+        {images.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-1">
+            {images.map((src, idx) => /^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(src) ? (
+              <img key={idx} src={src} alt={isAr ? `صورة ${idx + 1}` : `Image ${idx + 1}`} loading="lazy"
+                className="w-auto max-h-80 max-w-full rounded-xl border border-[var(--ac-border)] object-contain" />
+            ) : workingDir && isMediaFile(src) && !/^\w+:\/\//.test(src) ? (
+              <div key={idx} className="w-full overflow-hidden rounded-xl border border-[var(--ac-border)]">
+                <WorkspaceMedia path={src} workingDir={workingDir} />
+              </div>
+            ) : null)}
+          </div>
+        )}
+
+        {/* Bubble or Error Alert Card: the written result always closes the turn. */}
         {isErrorBanner ? (
           <ErrorAlertCard
             rawContent={cleanContent}
@@ -1315,28 +1339,6 @@ const MessageBubble = React.memo(function MessageBubble({
               )}
             </div>
           )
-        )}
-
-        {/* Structured Generated Images / Side-Pane Visuals */}
-        {images.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-1">
-            {images.map((src, idx) => /^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(src) ? (
-              <img key={idx} src={src} alt={isAr ? `صورة ${idx + 1}` : `Image ${idx + 1}`} loading="lazy"
-                className="w-auto max-h-80 max-w-full rounded-xl border border-[var(--ac-border)] object-contain" />
-            ) : workingDir && isMediaFile(src) && !/^\w+:\/\//.test(src) ? (
-              <div key={idx} className="w-full overflow-hidden rounded-xl border border-[var(--ac-border)]">
-                <WorkspaceMedia path={src} workingDir={workingDir} />
-              </div>
-            ) : null)}
-          </div>
-        )}
-
-        {/* Structured Tool calls */}
-        {message.toolCalls && message.toolCalls.length > 0 && (
-          <ToolCallsCard
-            toolCalls={message.toolCalls}
-            defaultExpanded={Boolean(message.isStreaming) || message.toolCalls.some(tc => tc.status === 'running' || tc.status === 'error')}
-          />
         )}
         {message.completed && (
           <div className="mt-2 text-xs text-[var(--ac-text-muted)]" role="status">

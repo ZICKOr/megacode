@@ -705,16 +705,16 @@ fn test_download_asset_with_resume_unknown_total_and_monotonic_progress() {
 #[test]
 fn blocking_update_outcome_message_shows_version_transition() {
     let updated = BlockingUpdateOutcome::Updated {
-        from: "v1.1.40".to_string(),
-        to: "v1.1.41".to_string(),
+        from: "v1.1.41".to_string(),
+        to: "v1.1.42".to_string(),
     };
     assert_eq!(
         updated.message(),
-        "Updated v1.1.40 → v1.1.41. Restart MegaCode to use the new version."
+        "Updated v1.1.41 → v1.1.42. Restart MegaCode to use the new version."
     );
 
     let current = BlockingUpdateOutcome::UpToDate {
-        current: "v1.1.41".to_string(),
+        current: "v1.1.42".to_string(),
     };
-    assert_eq!(current.message(), "Already up to date (v1.1.41)");
+    assert_eq!(current.message(), "Already up to date (v1.1.42)");
 }

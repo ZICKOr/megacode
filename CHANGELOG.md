@@ -4,6 +4,21 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.42]
+
+### Changed
+
+- Desktop UI assistant turns now mirror the CLI transcript order: thinking
+  process and live tool activity render first, and the written answer closes
+  the turn instead of appearing above the process field.
+- Swarm activity board follows the newest message so live writing flows
+  top-to-bottom in the desktop UI.
+
+### Fixed
+
+- Desktop accessibility error mapping for `xa11y` 0.16 (stale-element and
+  non-exhaustive platform error fields).
+
 ## [1.1.35]
 
 ### Fixed
