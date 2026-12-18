@@ -122,6 +122,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
 
   // Workspace Directory State
   const [workspaceDir, setWorkspaceDir] = useState<string>(bridge.getActiveWorkingDir());
+  const [deviceUrl, setDeviceUrl] = useState('');
   const [customWorkspace, setCustomWorkspace] = useState('');
   const beginAccountsRead = useRequestEpoch();
   const beginProvidersRead = useRequestEpoch();
@@ -462,6 +463,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
     { id: 'doctor', labelEn: 'Doctor & Usage', labelAr: 'التشخيص والاستهلاك', icon: <Stethoscope size={15} /> },
     { id: 'memory', labelEn: 'Memory & Schedule', labelAr: 'الذاكرة والجدولة', icon: <Brain size={15} /> },
     { id: 'workspace', labelEn: 'Workspace & Repo', labelAr: 'بيئة العمل', icon: <FolderOpen size={15} /> },
+    { id: 'device', labelEn: 'Device Connect', labelAr: 'ربط الجهاز', icon: <span style={{fontSize:13}}>📱</span> },
     { id: 'appearance', labelEn: 'Appearance & UI', labelAr: 'المظهر والخطوط', icon: <Sun size={15} /> },
   ];
 
@@ -1705,6 +1707,57 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                       {folderPickerError || workspaceError}
                     </p>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* Section: Device Connect */}
+            {section === 'device' && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--ac-text)]">{isAr ? 'ربط الجهاز' : 'Device Connect'}</h3>
+                  <p className="text-xs text-[var(--ac-text-muted)] mt-0.5">
+                    {isAr ? 'اربط تطبيق MegaCode على الهاتف بالكمبيوتر عبر الإنترنت' : 'Connect the MegaCode phone app to this PC over the internet'}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl border space-y-4" style={{ background: 'var(--ac-bg-surface)', borderColor: 'var(--ac-border)' }}>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ac-text-muted)] mb-1.5 uppercase tracking-wider">
+                      {isAr ? 'رابط ngrok / Tailscale العام' : 'Public URL (ngrok / Tailscale)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={deviceUrl}
+                      onChange={(e) => setDeviceUrl(e.target.value)}
+                      placeholder="https://xxxx.ngrok.app"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs font-mono outline-none text-[var(--ac-text)]"
+                      style={{ background: 'var(--ac-bg-canvas)', border: '1px solid var(--ac-border)' }}
+                    />
+                    <p className="text-[11px] text-[var(--ac-text-muted)] mt-2">
+                      {isAr ? 'شغّل أولاً: ngrok http 19750 ثم الصق الرابط هنا' : 'First run: ngrok http 19750, then paste the URL here.'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ac-text-muted)] mb-1.5 uppercase tracking-wider">
+                      {isAr ? 'الأمر' : 'Command'}
+                    </label>
+                    <div className="flex gap-2">
+                      <input type="text" readOnly
+                        value={deviceUrl.trim() ? `megacode device-connect --url ${deviceUrl.trim()}` : 'megacode device-connect --url https://xxxx.ngrok.app'}
+                        className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs font-mono outline-none text-[var(--ac-text)]"
+                        style={{ background: 'var(--ac-bg-canvas)', border: '1px solid var(--ac-border)' }} />
+                      <button
+                        onClick={() => navigator.clipboard.writeText(deviceUrl.trim() ? `megacode device-connect --url ${deviceUrl.trim()}` : 'megacode device-connect --url https://xxxx.ngrok.app')}
+                        className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--ac-control)] hover:bg-[var(--ac-control-hover)] text-[var(--ac-text)] border border-[var(--ac-border)] cursor-pointer shrink-0">
+                        {isAr ? 'نسخ' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-xs text-[var(--ac-text-muted)] space-y-1">
+                    <p>{isAr ? '1. شغّل الأمر في الطرفية على الكمبيوتر' : '1. Run the command in a terminal on this PC.'}</p>
+                    <p>{isAr ? '2. سيظهر رمز QR في الطرفية' : '2. A QR code will appear in the terminal.'}</p>
+                    <p>{isAr ? '3. افتح تطبيق MegaCode على الهاتف واضغط Scan QR Code' : '3. Open the MegaCode APK on your phone and tap Scan QR Code.'}</p>
+                  </div>
                 </div>
               </div>
             )}
