@@ -141,24 +141,21 @@ megacode gui --web # open the same UI in your default browser
 
 ## MegaCode on Android (WebView APK + Termux)
 
-### Option 1: Megacode-branded APK (recommended)
-
-Download `megacode-mobile-android.apk` from the latest release and install it
-(enable "Install unknown apps" in Settings → Apps → Special access). Then:
+### Option 1: Build the APK locally (requires Android SDK/Gradle)
 
 ```bash
-# Termux on the phone
-pkg install -y rust clang git
-curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
+# Install Android command-line tools (once)
+wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+unzip commandlinetools-linux-11076708_latest.zip -d cmdline-tools
+yes | cmdline-tools/bin/sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+yes | cmdline-tools/bin/sdkmanager --licenses
 
-# Start the web GUI (auto-selects a stable port 19731-19741)
-megacode gui --web
+# Build the APK
+./gradlew assembleRelease
+# Output: app/build/outputs/apk/release/app-release.apk
 ```
 
-The APK connects automatically to `http://127.0.0.1:<port>` and shows
-sessions, chat history, and tools in a native-feeling interface.
-
-### Option 2: OpenCode Mobile (upstream APK)
+### Option 2: Use OpenCode Mobile app with the bridge
 
 Or use the upstream [OpenCode Mobile](https://getopencode.app/docs/getting-started)
 app and the `mobile-serve` bridge (see below).

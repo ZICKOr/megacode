@@ -8,10 +8,21 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Android APK** (`megacode-mobile-android.apk`) — a thin WebView wrapper for the
+- **Android APK build** (`android/` Gradle project) — a thin WebView wrapper for the
   desktop web GUI (`megacode gui --web`). Run `megacode gui --web` in Termux,
   the APK auto-probes ports 19731-19741 and connects to the local server for
   a native code-on-phone experience.
+
+  **Note:** The APK asset requires Android SDK 35 to build. Local build:
+
+  ```bash
+  ./gradlew assembleRelease   # in the android/ directory
+  ```
+
+### Fixed
+
+- Chat delete race condition in desktop GUI: `deletedChatIds` now marked before
+  `bridge.deleteChat()` to prevent re-add via `fetchStoredSessions` callback.
 
 ## [1.1.43]
 
