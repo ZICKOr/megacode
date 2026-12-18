@@ -9,50 +9,67 @@ permissions:
   contents: write
 
 env:
-  ANDROID_HOME: /opt/android-sdk
+  ANDROID_HOME: $HOME/android-sdk
+  ANDROID_SDK_ROOT: $HOME/android-sdk
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/android-actions/setup-java:temurin-17
     steps:
       - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Android SDK
+        uses: actions/cache@v4
+        with:
+          path: $ANDROID_HOME
+          key: android-sdk-35
+          restore-keys: |
+            android-sdk-
 
       - name: Install Android SDK
         run: |
           mkdir -p $ANDROID_HOME
-          curl -fL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o ct.zip
-          unzip -q ct.zip -d $ANDROID_HOME/cmdline-tools
-          mkdir -p $ANDROID_HOME/cmdline-tools/latest
-          mv $ANDROID_HOME/cmdline-tools/tools/* $ANDROID_HOME/cmdline-tools/latest/ 2>/dev/null || mv $ANDROID_HOME/cmdline-tools/* $ANDROID_HOME/cmdline-tools/latest/
-          rm -rf ct.zip $ANDROID_HOME/cmdline-tools/tmp
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" --sdk_root=$ANDROID_HOME
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses --sdk_root=$ANDROID_HOME
+          if [ ! -d "$ANDROID_HOME/cmdline-tools" ]; then
+            curl -fL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o ct.zip
+            unzip -q ct.zip -d "$ANDROID_HOME/cmdline-tools"
+            rm -f ct.zip
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            --sdk_root="$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" --licenses --sdk_root="$ANDROID_HOME"
         timeout-minutes: 10
-        env:
-          ANDROID_HOME: /opt/android-sdk
-          ANDROID_SDK_ROOT: /opt/android-sdk
 
       - name: Build release APK
         working-directory: android
-        env:
-          ANDROID_HOME: /opt/android-sdk
-          ANDROID_SDK_ROOT: /opt/android-sdk
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --no-daemon
 
       - name: Find APK
         run: |
-          ls -la app/build/outputs/apk/release/
-          APK_PATH=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          ls -la android/app/build/outputs/apk/release/
+          APK_PATH=$(ls android/app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
           if [ -z "$APK_PATH" ]; then
             echo "No APK found"
             exit 1
           fi
-          echo "APK_PATH=$APK_PATH" >> $GITHUB_ENV
           cp "$APK_PATH" megacode-mobile-android.apk
+          echo "Built: $(ls -la megacode-mobile-android.apk)"
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: megacode-mobile-android
+          path: megacode-mobile-android.apk
 
       - name: Attach APK to release
         if: startsWith(github.ref, 'refs/tags/')
