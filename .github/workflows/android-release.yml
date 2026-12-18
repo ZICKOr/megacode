@@ -25,6 +25,7 @@ jobs:
         with:
           api-level: 35
           build-tools: 35.0.0
+          cmdline-tools: latest
 
       - name: Locate SDK
         run: echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
