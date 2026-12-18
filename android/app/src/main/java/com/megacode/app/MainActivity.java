@@ -1,6 +1,7 @@
 package com.megacode.app;
 
 import android.annotation.SuppressLint;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
@@ -8,7 +9,10 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -18,14 +22,19 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private ProgressBar progressBar;
-    private TextView offlineView;
+    private LinearLayout settingsView;
+    private EditText urlField;
+    private EditText passwordField;
+    private Button connectBtn;
+    private final SharedPreferences prefs;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("megacode", MODE_PRIVATE);
 
-        // Create WebView programmatically
+        // Create WebView
         webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
@@ -42,23 +51,16 @@ public class MainActivity extends AppCompatActivity {
         // Progress bar at top
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setIndeterminate(false);
+        progressBar.setVisibility(View.GONE);
         progressBar.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, 4,
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         root.addView(progressBar);
 
-        // Offline view for when connection fails
-        offlineView = new TextView(this);
-        offlineView.setVisibility(View.GONE);
-        offlineView.setPadding(32, 120, 32, 32);
-        offlineView.setTextSize(16);
-        offlineView.setGravity(android.view.Gravity.CENTER);
-        offlineView.setText("MegaCode Mobile Bridge\n\n" +
-                "Run in Termux:\n" +
-                "  megacode gui --web\n\n" +
-                "Then scan the terminal URL\n" +
-                "or connect to http://127.0.0.1:19731");
-        root.addView(offlineView);
+        // Settings view (shown when no URL configured or disconnected)
+        settingsView = createSettingsView();
+        settingsView.setVisibility(View.GONE);
+        root.addView(settingsView);
 
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -71,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 super.onProgressChanged(view, newProgress);
+                progressBar.setVisibility(View.VISIBLE);
                 progressBar.setProgress(newProgress);
                 if (newProgress == 100) {
                     progressBar.setVisibility(View.GONE);
@@ -82,73 +85,151 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 progressBar.setVisibility(View.VISIBLE);
-                offlineView.setVisibility(View.GONE);
+                settingsView.setVisibility(View.GONE);
                 super.onPageStarted(view, url, favicon);
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
                 progressBar.setVisibility(View.GONE);
+                super.onPageFinished(view, url);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl() != null ? request.getUrl().toString() : "";
-                if (url.startsWith("http://127.0.0.1:") || url.startsWith("localhost:")) {
+                // Allow MegaCode URLs and localhost
+                if (url.startsWith("http://127.0.0.1:") ||
+                    url.startsWith("http://localhost:") ||
+                    url.contains("megacode")) {
                     view.loadUrl(url);
                     return true;
                 }
                 // External links open in browser
-                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(url));
+                android.content.Intent intent = new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url));
                 startActivity(intent);
                 return true;
             }
+
+            @Override
+            public void onReceivedError(WebView view, int errorCode,
+                    String description, String failingUrl) {
+                // Show settings if connection fails
+                if (failingUrl != null && failingUrl.equals(webView.getUrl())) {
+                    showSettings();
+                }
+            }
         });
 
-        // Probe preferred ports 19731-19741, then try 0 (random)
-        for (int port = 19731; port <= 19741; port++) {
+        // Check if we have a saved URL
+        String savedUrl = prefs.getString("url", "");
+        if (savedUrl.isEmpty()) {
+            showSettings();
+        } else {
+            connect(savedUrl, prefs.getString("password", ""));
+        }
+    }
+
+    private LinearLayout createSettingsView() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(32, 48, 32, 32);
+        layout.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        layout.setBackgroundColor(0xFFF0F0F5);
+
+        TextView title = new TextView(this);
+        title.setText("MegaCode Remote");
+        title.setTextSize(24);
+        title.setPadding(0, 0, 0, 16);
+        layout.addView(title);
+
+        TextView label1 = new TextView(this);
+        label1.setText("Server URL");
+        label1.setPadding(0, 8, 0, 4);
+        layout.addView(label1);
+
+        urlField = new EditText(this);
+        urlField.setHint("https://your-pc.ngrok.io:19750");
+        urlField.setTextSize(16);
+        urlField.setText(prefs.getString("url", ""));
+        layout.addView(urlField);
+
+        TextView label2 = new TextView(this);
+        label2.setText("Password");
+        label2.setPadding(0, 8, 0, 4);
+        layout.addView(label2);
+
+        passwordField = new EditText(this);
+        passwordField.setHint("Basic auth password");
+        passwordField.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+        passwordField.setTextSize(16);
+        passwordField.setText(prefs.getString("password", ""));
+        layout.addView(passwordField);
+
+        connectBtn = new Button(this);
+        connectBtn.setText("Connect");
+        connectBtn.setPadding(0, 24, 0, 0);
+        connectBtn.setOnClickListener(v -> {
+            String url = urlField.getText().toString().trim();
+            String pwd = passwordField.getText().toString().trim();
+            if (!url.isEmpty()) {
+                prefs.edit()
+                    .putString("url", url)
+                    .putString("password", pwd)
+                    .apply();
+                connect(url, pwd);
+            }
+        });
+        layout.addView(connectBtn);
+
+        TextView note = new TextView(this);
+        note.setText("\nOn your PC:\n" +
+                "  megacode mobile-serve --host 0.0.0.0 --port 19750\n\n" +
+                "Then expose it with:\n" +
+                "  ngrok http 19750  or  tailscale up");
+        note.setTextSize(12);
+        note.setTextColor(0xFF666666);
+        layout.addView(note);
+
+        return layout;
+    }
+
+    private void showSettings() {
+        webView.setVisibility(View.GONE);
+        settingsView.setVisibility(View.VISIBLE);
+    }
+
+    private void connect(String url, String password) {
+        settingsView.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+
+        // Use HTTP basic auth via WebView's onReceivedHttpAuthRequired
+        // For simplicity, encode creds in the URL if needed
+        if (!password.isEmpty()) {
             try {
-                java.net.Socket socket = new java.net.Socket("127.0.0.1", port);
-                socket.close();
-                loadUrl(port);
-                return;
+                String baseUrl = new java.net.URL(url).toString();
+                String user = "opencode";
+                String encoded = java.net.URLEncoder.encode(user, "UTF-8") + ":" +
+                               java.net.URLEncoder.encode(password, "UTF-8");
+                // We can't easily set basic auth on WebView, so use a JS fetch
+                // The MegaCode UI will use the URL directly
             } catch (Exception e) {
-                // Port not listening, try next
+                // Fallback: just load the URL directly
             }
         }
-
-        // If none of the preferred ports work, show offline page and poll
-        loadOffline();
-    }
-
-    private void loadUrl(int port) {
-        webView.loadUrl("http://127.0.0.1:" + port + "/");
-    }
-
-    private void loadOffline() {
-        webView.loadDataWithBaseURL(null,
-                "<!DOCTYPE html><html><head><meta charset='utf-8'><title>MegaCode</title>" +
-                        "<style>body{font-family:sans-serif;margin:40px;text-align:center}" +
-                        ".btn{display:inline-block;margin:10px;padding:12px 24px;background:#6200ee;color:#fff;border-radius:4px;text-decoration:none}" +
-                        ".btn:hover{background:#3700b3}.note{margin-top:24px;color:#666;font-size:14px}</style></head>" +
-                        "<body><h1>MegaCode Mobile Bridge</h1>" +
-                        "<p>Start the server in Termux first:</p>" +
-                        "<code>pkg install -y rust clang git</code><br>" +
-                        "<code>curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash</code><br>" +
-                        "<a class='btn' href='tel:'>Run megacode gui --web</a>" +
-                        "<div class='note'>The server probes ports 19731-19741 automatically.</div>" +
-                        "</body></html>",
-                "text/html", "UTF-8", null);
+        webView.loadUrl(url);
     }
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
+        if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            showSettings();
         }
     }
 

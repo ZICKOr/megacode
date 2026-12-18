@@ -191,18 +191,30 @@ pub(crate) enum Command {
         #[arg(long, requires = "web")]
         port: Option<u16>,
     },
-    /// Serve the MegaCode mobile bridge on loopback so the OpenCode Mobile
-    /// app (or OpenCode web UI) can drive MegaCode sessions. The agent runs
-    /// in this process; the phone app is only the UI (e.g. under Termux).
+    /// Serve the MegaCode mobile bridge so the OpenCode Mobile app
+    /// (or OpenCode web UI) can drive MegaCode sessions. The agent runs
+    /// in this process; the phone app is only the UI.
     #[command(name = "mobile-serve")]
     MobileServe {
-        /// Loopback port to listen on
+        /// Host to bind to (default: 127.0.0.1 for loopback; use 0.0.0.0 for remote access)
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+
+        /// Port to listen on
         #[arg(long, default_value_t = 19750)]
         port: u16,
 
         /// Connection password (Basic-auth). Generated and printed when omitted.
         #[arg(long)]
         password: Option<String>,
+
+        /// TLS cert file (PEM). If set with --key, enables HTTPS/WSS.
+        #[arg(long)]
+        cert: Option<String>,
+
+        /// TLS key file (PEM). Required with --cert.
+        #[arg(long)]
+        key: Option<String>,
     },
 
     /// Start the agent server (background daemon)

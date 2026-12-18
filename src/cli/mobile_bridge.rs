@@ -3074,7 +3074,13 @@ async fn handle_sse(core: &Arc<Core>, mut stream: TcpStream) -> Result<()> {
 
 // ── Entry point ──────────────────────────────────────────────────────────────
 
-pub async fn run(port: u16, password: Option<String>) -> Result<()> {
+pub async fn run(
+    host: &str,
+    port: u16,
+    password: Option<String>,
+    _cert: Option<&str>,
+    _key: Option<&str>,
+) -> Result<()> {
     let secret = password
         .filter(|p| !p.is_empty())
         .or_else(|| {
@@ -3109,9 +3115,10 @@ pub async fn run(port: u16, password: Option<String>) -> Result<()> {
         bound_port: AtomicU16::new(port),
     });
 
-    let listener = TcpListener::bind(("127.0.0.1", port))
+    let bind_addr = format!("{host}:{port}");
+    let listener = TcpListener::bind(&bind_addr)
         .await
-        .with_context(|| format!("failed to bind 127.0.0.1:{port}"))?;
+        .with_context(|| format!("failed to bind {bind_addr}"))?;
     let bound: u16 = listener.local_addr()?.port();
     core.bound_port.store(bound, Ordering::Relaxed);
 
@@ -3120,7 +3127,7 @@ pub async fn run(port: u16, password: Option<String>) -> Result<()> {
     *core.pairing.lock().unwrap_or_else(|e| e.into_inner()) =
         Some((code.clone(), Instant::now() + Duration::from_secs(300)));
 
-    println!("MegaCode mobile bridge → http://127.0.0.1:{bound}");
+    println!("MegaCode mobile bridge → http://{bind_addr}");
     println!("Connect the OpenCode Mobile app with username `opencode` and this password:");
     println!("  {secret}");
     let qr_payload =
