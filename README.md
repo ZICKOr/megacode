@@ -155,10 +155,23 @@ yes | cmdline-tools/bin/sdkmanager --licenses
 # Output: app/build/outputs/apk/release/app-release.apk
 ```
 
-### Option 2: Use OpenCode Mobile app with the bridge
+### Option 2: Use OpenSource Mobile app with the bridge
 
 Or use the upstream [OpenCode Mobile](https://getopencode.app/docs/getting-started)
 app and the `mobile-serve` bridge (see below).
+
+### Termux installation
+
+```bash
+# Termux on the phone
+pkg install -y rust python clang git
+
+# Install MegaCode
+curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
+
+# Start the web GUI (auto-selects a stable port 19731-19741)
+megacode gui --web
+```
 
 ---
 

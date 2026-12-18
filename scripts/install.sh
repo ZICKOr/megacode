@@ -13,7 +13,7 @@
 # TERMUX NOTE: The installer builds natively on Android so MegaCode uses
 # Android's Bionic resolver. A Linux musl prebuilt can start but fail DNS
 # lookups because Android does not provide /etc/resolv.conf. The build needs:
-#   pkg install -y rust git clang pkg-config libxkbcommon
+#   pkg install -y rust git clang python pkg-config libxkbcommon
 # and typically takes 5-30 minutes on a modern phone.
 #
 # What it does:
@@ -104,7 +104,7 @@ falls back to building from source.
 
 On Termux (Android) the installer builds from source to use Android's DNS
 resolver. Use --source-only to explicitly try a Linux prebuilt.
-Termux prerequisites for the source build: pkg install -y rust git clang.
+Termux prerequisites for the source build: pkg install -y rust git clang python.
 
 Flags:
   --version <v>     Release tag to install (default: latest)
