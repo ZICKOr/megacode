@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+env:
+  ANDROID_SDK_ROOT: ~/android-sdk
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,18 +23,18 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 35
-          build-tools: 35.0.0
-          cmdline-tools: latest
-
-      - name: Locate SDK
-        run: echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+      - name: Install Android SDK
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" --sdk_root="$ANDROID_SDK_ROOT" --no_https --use_bundle_installed
+          yes | sdkmanager --licenses --sdk_root="$ANDROID_SDK_ROOT"
+        timeout-minutes: 10
 
       - name: Build release APK
         working-directory: android
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
@@ -52,7 +55,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Wait up to 5 minutes for the release to exist (created by release.yml)
           for i in $(seq 1 20); do
             if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
               break
