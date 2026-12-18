@@ -142,12 +142,6 @@ pub(in crate::megacode_tui::tui::app) fn copy_to_clipboard_status(
             if clipboard_helper::copy_via_clipboard_helper("wl-copy", &[], text) {
                 return ClipboardWriteResult::Copied;
             }
-            // X11: prefer xclip/xsel over arboard. arboard's X11 backend sets the
-            // selection on a connection it owns and then closes it when the
-            // `Clipboard` is dropped, so the selection owner disappears and the
-            // clipboard silently reverts (issue #684) even though `set_text`
-            // returned Ok. xclip and xsel fork a background process that keeps
-            // owning the selection until a paste, which is what users expect.
             if clipboard_helper::copy_via_clipboard_helper(
                 "xclip",
                 &["-selection", "clipboard"],
@@ -162,11 +156,17 @@ pub(in crate::megacode_tui::tui::app) fn copy_to_clipboard_status(
             ) {
                 return ClipboardWriteResult::Copied;
             }
-            if arboard::Clipboard::new()
-                .and_then(|mut cb| cb.set_text(text.to_string()))
-                .is_ok()
+            // arboard provides a native clipboard on Linux, but on Android
+            // it lacks proper bindings, so skip it and go straight to OSC 52.
+            #[cfg(not(target_os = "android"))]
             {
-                return ClipboardWriteResult::Copied;
+                use arboard::Clipboard;
+                if Clipboard::new()
+                    .and_then(|mut cb| cb.set_text(text.to_string()))
+                    .is_ok()
+                {
+                    return ClipboardWriteResult::Copied;
+                }
             }
             terminal_clipboard_result(copy_to_clipboard_osc52(text))
         }
@@ -299,12 +299,16 @@ pub(in crate::megacode_tui::tui::app) fn clipboard_image() -> Option<(String, St
     }
 
     // Fallback: arboard (works on X11/XWayland and macOS via NSPasteboard)
-    if let Ok(mut clipboard) = arboard::Clipboard::new()
-        && let Ok(img) = clipboard.get_image()
-        && let Some(png_data) = encode_rgba_as_png(img.width, img.height, &img.bytes)
+    // Skip on Android where arboard has no bindings.
+    #[cfg(not(target_os = "android"))]
     {
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&png_data);
-        return Some(("image/png".to_string(), b64));
+        if let Ok(mut clipboard) = arboard::Clipboard::new()
+            && let Ok(img) = clipboard.get_image()
+            && let Some(png_data) = encode_rgba_as_png(img.width, img.height, &img.bytes)
+        {
+            let b64 = base64::engine::general_purpose::STANDARD.encode(&png_data);
+            return Some(("image/png".to_string(), b64));
+        }
     }
 
     None

@@ -85,20 +85,29 @@ where
 }
 
 pub(super) fn read_clipboard_text() -> Option<String> {
+    // arboard has no Android bindings; skip to wl-paste on Linux.
+    #[cfg(not(target_os = "android"))]
     let text = arboard::Clipboard::new()
         .and_then(|mut clipboard| clipboard.get_text())
         .ok();
 
-    // arboard can read Wayland directly when the compositor exposes data
-    // control. Keep wl-paste for compositors and MIME types it cannot read.
-    #[cfg(target_os = "linux")]
-    if text.as_ref().is_none_or(|text| text.trim().is_empty())
-        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+    #[cfg(not(target_os = "android"))]
     {
-        return read_wayland_clipboard_text().or(text);
-    }
+        // arboard can read Wayland directly when the compositor exposes data
+        // control. Keep wl-paste for compositors and MIME types it cannot read.
+        #[cfg(target_os = "linux")]
+        if text.as_ref().is_none_or(|text| text.trim().is_empty())
+            && std::env::var_os("WAYLAND_DISPLAY").is_some()
+        {
+            return read_wayland_clipboard_text().or(text);
+        }
 
-    text
+        text
+    }
+    #[cfg(target_os = "android")]
+    {
+        None
+    }
 }
 
 #[cfg(target_os = "linux")]

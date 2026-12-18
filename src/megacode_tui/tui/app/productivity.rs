@@ -98,6 +98,7 @@ impl App {
 ///
 /// On Wayland we use `wl-copy -t image/png`; otherwise fall back to `xclip`,
 /// then arboard (which expects raw RGBA, so we decode the PNG for it).
+/// On Android, arboard has no bindings so skip to OSC 52 later.
 fn copy_image_to_clipboard(path: &Path, png: &[u8]) -> bool {
     // Wayland: wl-copy from a file is most reliable.
     if std::env::var_os("WAYLAND_DISPLAY").is_some() && copy_image_wl(png) {
@@ -110,7 +111,15 @@ fn copy_image_to_clipboard(path: &Path, png: &[u8]) -> bool {
     }
 
     // Cross-platform fallback via arboard (needs decoded RGBA pixels).
-    copy_image_arboard(png)
+    // On Android, arboard has no bindings so this returns false.
+    #[cfg(not(target_os = "android"))]
+    {
+        copy_image_arboard(png)
+    }
+    #[cfg(target_os = "android")]
+    {
+        false
+    }
 }
 
 fn copy_image_wl(png: &[u8]) -> bool {
@@ -145,6 +154,7 @@ fn copy_image_xclip(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(not(target_os = "android"))]
 fn copy_image_arboard(png: &[u8]) -> bool {
     let Ok(decoded) = image::load_from_memory(png) else {
         return false;
@@ -159,4 +169,9 @@ fn copy_image_arboard(png: &[u8]) -> bool {
     arboard::Clipboard::new()
         .and_then(|mut cb| cb.set_image(img))
         .is_ok()
+}
+
+#[cfg(target_os = "android")]
+fn copy_image_arboard(_png: &[u8]) -> bool {
+    false
 }
