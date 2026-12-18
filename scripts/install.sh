@@ -104,7 +104,15 @@ falls back to building from source.
 
 On Termux (Android) the installer builds from source to use Android's DNS
 resolver. Use --source-only to explicitly try a Linux prebuilt.
-Termux prerequisites for the source build: pkg install -y rust git clang python.
+
+Termux prerequisites for the source build: pkg install -y rust python clang git.
+
+**Workarounds for build issues on device:**
+
+- Large crates may crash rustc with SIGSEGV due to stack limits. Set:
+  `export RUST_MIN_STACK=16777216` before running the install script.
+- If the build fails, try `pkg install -y clang` (in addition to rust) for
+  better codegen, or use a Linux prebuilt via `--source-only`.
 
 Flags:
   --version <v>     Release tag to install (default: latest)

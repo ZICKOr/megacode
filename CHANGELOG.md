@@ -23,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - Chat delete race condition in desktop GUI: `deletedChatIds` now marked before
   `bridge.deleteChat()` to prevent re-add via `fetchStoredSessions` callback.
+- Termux install script now mentions `RUST_MIN_STACK` workaround for large
+  crate builds that crash rustc with SIGSEGV due to stack limits.
 
 ## [1.1.43]
 

@@ -166,12 +166,18 @@ app and the `mobile-serve` bridge (see below).
 # Termux on the phone
 pkg install -y rust python clang git
 
+# Optional: increase rustc stack limit for large crates
+export RUST_MIN_STACK=16777216
+
 # Install MegaCode
 curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
 
 # Start the web GUI (auto-selects a stable port 19731-19741)
-megacode gui --web
+megacode gui --web    # or megacode mobile-serve
 ```
+
+**If build crashes with SIGSEGV:** the stack is too small for rustc.
+Set `RUST_MIN_STACK=16777216` before running the install script.
 
 ---
 
