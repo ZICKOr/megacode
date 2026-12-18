@@ -9,32 +9,36 @@ permissions:
   contents: write
 
 env:
-  ANDROID_SDK_ROOT: ~/android-sdk
+  ANDROID_HOME: /opt/android-sdk
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/android-actions/setup-java:temurin-17
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
       - name: Install Android SDK
         run: |
-          mkdir -p "$ANDROID_SDK_ROOT"
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" --sdk_root="$ANDROID_SDK_ROOT" --no_https --use_bundle_installed
-          yes | sdkmanager --licenses --sdk_root="$ANDROID_SDK_ROOT"
+          mkdir -p $ANDROID_HOME
+          curl -fL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o ct.zip
+          unzip -q ct.zip -d $ANDROID_HOME/cmdline-tools
+          mkdir -p $ANDROID_HOME/cmdline-tools/latest
+          mv $ANDROID_HOME/cmdline-tools/tools/* $ANDROID_HOME/cmdline-tools/latest/ 2>/dev/null || mv $ANDROID_HOME/cmdline-tools/* $ANDROID_HOME/cmdline-tools/latest/
+          rm -rf ct.zip $ANDROID_HOME/cmdline-tools/tmp
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" --sdk_root=$ANDROID_HOME
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses --sdk_root=$ANDROID_HOME
         timeout-minutes: 10
+        env:
+          ANDROID_HOME: /opt/android-sdk
+          ANDROID_SDK_ROOT: /opt/android-sdk
 
       - name: Build release APK
         working-directory: android
         env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_HOME: /opt/android-sdk
+          ANDROID_SDK_ROOT: /opt/android-sdk
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
