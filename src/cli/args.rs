@@ -614,7 +614,7 @@ pub(crate) enum Command {
         no_tool_smoke: bool,
 
         /// Custom smoke prompt (default asks for AUTH_TEST_OK)
-        #[arg(long)]
+        #[arg(long = "smoke-prompt")]
         prompt: Option<String>,
 
         /// Emit JSON report instead of human-readable output

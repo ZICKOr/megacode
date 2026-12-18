@@ -46,12 +46,7 @@ pub const MEGACODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescri
     auth_kind: LoginProviderAuthKind::ApiKey,
     auth_state_key: LoginProviderAuthStateKey::Megacode,
     auth_status_method: "API key",
-    aliases: &[
-        "subscription",
-        "megacode-subscription",
-        "megacode",
-        "megacode-subscription",
-    ],
+    aliases: &["subscription", "megacode-subscription"],
     menu_detail: "curated MegaCode subscription models",
     recommended: false,
     target: LoginProviderTarget::Megacode,
