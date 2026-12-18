@@ -4,6 +4,17 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.43]
+
+### Added
+
+- `megacode mobile-serve` — a mobile bridge (OpenCode-2 wire protocol) on loopback
+  (default port 19750) so the OpenCode Mobile APK / OpenCode web UI can drive
+  MegaCode sessions: pairing QR + Basic auth, sessions, live SSE streaming,
+  approvals as forms, files, VCS diffs, slash commands, and a terminal tab.
+  On Android it runs inside Termux; the APK stays the UI. See
+  `docs/engineering/opencode2-endpoints.md` for the protocol spec.
+
 ## [1.1.42]
 
 ### Changed

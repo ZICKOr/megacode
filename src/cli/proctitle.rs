@@ -15,6 +15,7 @@ pub(crate) fn initial_title(args: &Args) -> String {
     match &args.command {
         Some(Command::Gui { .. }) => "megacode gui".to_string(),
         Some(Command::Serve { .. }) => "megacode:server".to_string(),
+        Some(Command::MobileServe { .. }) => "megacode mobile-serve".to_string(),
         Some(Command::Acp) => "megacode acp".to_string(),
         Some(Command::Server { .. }) => "megacode server".to_string(),
         Some(Command::Connect) => "megacode:client".to_string(),

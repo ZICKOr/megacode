@@ -11,6 +11,7 @@ pub mod free;
 pub mod github;
 pub mod gui;
 pub mod hot_exec;
+pub mod mobile_bridge;
 pub mod login;
 pub mod output;
 pub mod proctitle;

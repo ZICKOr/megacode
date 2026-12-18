@@ -139,6 +139,41 @@ megacode gui --web # open the same UI in your default browser
 
 ---
 
+## MegaCode on Android (OpenCode app + Termux)
+
+MegaCode has no APK of its own — Android apps cannot spawn the shell and git
+processes the agent needs. Instead, run MegaCode itself on the phone (in
+[Termux](https://termux.dev)) and use the existing
+[OpenCode Mobile](https://getopencode.app/docs/getting-started) app as the
+touch UI. Sessions, files, and tools stay on your phone.
+
+```bash
+# Termux on the phone
+pkg install -y rust clang git
+curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
+termux-wake-lock   # keep MegaCode alive in the background (optional but recommended)
+
+# Start the OpenCode-compatible bridge (loopback only)
+megacode mobile-serve
+```
+
+The bridge prints a connection password and a pairing QR code (valid 5
+minutes). In the OpenCode Mobile app, either scan the QR or add a manual
+connection: server URL `http://127.0.0.1:19750`, username `opencode`, password
+as printed. Sessions created in the app run through the same agent engine as
+the TUI and desktop GUI — including sessions started elsewhere, which appear
+in the app's session list.
+
+Notes and limits: `--port` / `--password` override the defaults (port 19750,
+generated password; or set `MEGACODE_MOBILE_PASSWORD`). Approval prompts
+from the agent arrive in the app as input forms. The terminal tab runs a
+pipe-backed shell (basic commands work; full-screen interactive programs do
+not). Experimental OpenCode surfaces (jobs, automations, usage limits,
+artifacts) are not bridged yet. Protocol details:
+`docs/engineering/opencode2-endpoints.md`.
+
+---
+
 ## Quick Start & Build from Source
 
 ### Prerequisites

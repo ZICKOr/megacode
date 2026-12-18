@@ -578,6 +578,7 @@ fn background_update_skip_reason(args: &Args) -> &'static str {
             Command::Update
                 | Command::Uninstall
                 | Command::Serve { .. }
+                | Command::MobileServe { .. }
                 | Command::Acp
                 | Command::Gui { .. }
         )
@@ -599,6 +600,7 @@ fn should_spawn_background_update_check(args: &Args) -> bool {
             Some(Command::Update)
                 | Some(Command::Uninstall)
                 | Some(Command::Serve { .. })
+                | Some(Command::MobileServe { .. })
                 | Some(Command::Acp)
                 | Some(Command::Gui { .. })
         )
@@ -632,6 +634,7 @@ fn maybe_reexec_to_fresher_binary(args: &Args) -> Result<()> {
             Some(Command::Update)
                 | Some(Command::Uninstall)
                 | Some(Command::Serve { .. })
+                | Some(Command::MobileServe { .. })
                 | Some(Command::Acp)
         )
     {

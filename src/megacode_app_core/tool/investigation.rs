@@ -25,7 +25,7 @@ fn normalized_headers(input: &Value) -> serde_json::Map<String, Value> {
 }
 
 static HUNT_POOL: std::sync::LazyLock<crate::megacode_security_core::probe_runtime::ProbePool> =
-    std::sync::LazyLock::new(|| crate::megacode_security_core::probe_runtime::ProbePool::default());
+    std::sync::LazyLock::new(crate::megacode_security_core::probe_runtime::ProbePool::default);
 
 pub struct InvestigationTool {
     tools: Weak<RwLock<std::collections::HashMap<String, Arc<dyn Tool>>>>,

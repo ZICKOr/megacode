@@ -171,6 +171,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                     .await?;
             }
         }
+        Some(Command::MobileServe { port, password }) => {
+            super::mobile_bridge::run(port, password).await?;
+        }
         Some(Command::Serve {
             temporary_server,
             owner_pid,

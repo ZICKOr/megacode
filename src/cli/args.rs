@@ -188,6 +188,20 @@ pub(crate) enum Command {
         #[arg(long, conflicts_with_all = ["once", "bridge"])]
         web: bool,
     },
+    /// Serve the MegaCode mobile bridge on loopback so the OpenCode Mobile
+    /// app (or OpenCode web UI) can drive MegaCode sessions. The agent runs
+    /// in this process; the phone app is only the UI (e.g. under Termux).
+    #[command(name = "mobile-serve")]
+    MobileServe {
+        /// Loopback port to listen on
+        #[arg(long, default_value_t = 19750)]
+        port: u16,
+
+        /// Connection password (Basic-auth). Generated and printed when omitted.
+        #[arg(long)]
+        password: Option<String>,
+    },
+
     /// Start the agent server (background daemon)
     Serve {
         /// Internal: mark this server as temporary so it can self-clean when its owner exits.
