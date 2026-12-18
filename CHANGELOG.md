@@ -4,6 +4,21 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.45]
+
+### Added
+
+- **`megacode device-connect`** — one-command phone pairing: starts the remote
+  bridge, prompts for your ngrok/Tailscale URL, and prints a QR code for the
+  MegaCode APK to scan.
+- **MegaCode Android APK** (`megacode-mobile-android.apk`) — WebView wrapper
+  with QR scanner, server URL settings, and auto-connect. No Termux required;
+  connect to a MegaCode instance running on your PC.
+
+### Changed
+
+- `mobile-serve` now supports `--host 0.0.0.0` for remote access.
+
 ## [1.1.44]
 
 ### Added
