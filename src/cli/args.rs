@@ -217,6 +217,24 @@ pub(crate) enum Command {
         key: Option<String>,
     },
 
+    /// Connect a phone to MegaCode running on this PC.
+    /// Starts the mobile bridge, asks for your ngrok/Tailscale URL,
+    /// and shows a QR code for the phone to scan.
+    #[command(name = "device-connect")]
+    DeviceConnect {
+        /// Port the bridge listens on
+        #[arg(long, default_value_t = 19750)]
+        port: u16,
+
+        /// Pre-set the public URL (skips prompt, use with ngrok/Tailscale)
+        #[arg(long)]
+        url: Option<String>,
+
+        /// Connection password (auto-generated when omitted)
+        #[arg(long)]
+        password: Option<String>,
+    },
+
     /// Start the agent server (background daemon)
     Serve {
         /// Internal: mark this server as temporary so it can self-clean when its owner exits.

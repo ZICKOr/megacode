@@ -10,7 +10,8 @@ export type SettingsSection =
   | 'doctor'
   | 'memory'
   | 'workspace'
-  | 'appearance';
+  | 'appearance'
+  | 'device';
 
 interface AppCtx {
   theme: Theme;

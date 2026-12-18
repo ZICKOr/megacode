@@ -12,6 +12,7 @@ pub mod github;
 pub mod gui;
 pub mod hot_exec;
 pub mod login;
+pub mod device_connect;
 pub mod mobile_bridge;
 pub mod output;
 pub mod proctitle;

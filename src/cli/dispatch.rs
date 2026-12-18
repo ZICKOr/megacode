@@ -189,6 +189,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         }) => {
             super::mobile_bridge::run(&host, port, password, cert.as_deref(), key.as_deref()).await?;
         }
+        Some(Command::DeviceConnect { port, url, password }) => {
+            super::device_connect::run(port, url, password).await?;
+        }
         Some(Command::Serve {
             temporary_server,
             owner_pid,

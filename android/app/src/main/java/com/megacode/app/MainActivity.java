@@ -17,6 +17,12 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.zxing.integration.ScanBoxView;
+import com.google.zxing.integration.ScanConfiguration;
+import com.journeyapps.barcodescanner.DecoratedBarcodeView;
+import com.journeyapps.barcodescanner.BarcodeCallback;
+import com.journeyapps.barcodescanner.BarcodeResult;
+import com.google.zxing.Result;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -138,7 +144,7 @@ public class MainActivity extends AppCompatActivity {
         layout.setPadding(32, 48, 32, 32);
         layout.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT));
+                FrameLayout.LayoutParams.MATCH_PARENT));
         layout.setBackgroundColor(0xFFF0F0F5);
 
         TextView title = new TextView(this);
@@ -147,9 +153,15 @@ public class MainActivity extends AppCompatActivity {
         title.setPadding(0, 0, 0, 16);
         layout.addView(title);
 
+        // Scan QR button
+        Button scanBtn = new Button(this);
+        scanBtn.setText("Scan QR Code");
+        scanBtn.setOnClickListener(v -> startQrScan());
+        layout.addView(scanBtn);
+
         TextView label1 = new TextView(this);
-        label1.setText("Server URL");
-        label1.setPadding(0, 8, 0, 4);
+        label1.setText("Or enter server URL");
+        label1.setPadding(0, 16, 0, 4);
         layout.addView(label1);
 
         urlField = new EditText(this);
@@ -172,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
 
         connectBtn = new Button(this);
         connectBtn.setText("Connect");
-        connectBtn.setPadding(0, 24, 0, 0);
+        connectBtn.setPadding(0, 16, 0, 0);
         connectBtn.setOnClickListener(v -> {
             String url = urlField.getText().toString().trim();
             String pwd = passwordField.getText().toString().trim();
@@ -188,14 +200,79 @@ public class MainActivity extends AppCompatActivity {
 
         TextView note = new TextView(this);
         note.setText("\nOn your PC:\n" +
-                "  megacode mobile-serve --host 0.0.0.0 --port 19750\n\n" +
-                "Then expose it with:\n" +
-                "  ngrok http 19750  or  tailscale up");
+                "  megacode device-connect\n\n" +
+                "Then scan the QR code above with this app,\n" +
+                "or enter the ngrok URL manually.");
         note.setTextSize(12);
         note.setTextColor(0xFF666666);
         layout.addView(note);
 
         return layout;
+    }
+
+    private DecoratedBarcodeView barcodeView;
+
+    private void startQrScan() {
+        // Create a DecoratedBarcodeView programmatically
+        barcodeView = new DecoratedBarcodeView(this);
+        barcodeView.setOrientationLocked(true);
+        barcodeView.getOverlayLayout().setScrimColor(0x80000000);
+        barcodeView.setTorchEnabled(false);
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT);
+        ((View)barcodeView).setLayoutParams(params);
+        ((View)barcodeView).setVisibility(View.VISIBLE);
+
+        // Add it to the root layout
+        View root = findViewById(android.R.id.content);
+        FrameLayout frame = (FrameLayout) root;
+        if (frame != null) {
+            frame.addView((View) barcodeView, frame.getChildCount() - 1);
+        }
+
+        barcodeView.decodeSingle(new BarcodeCallback() {
+            @Override
+            public void barcodeResult(BarcodeResult result) {
+                handleQrResult(result.getDisplayText());
+            }
+
+            @Override
+            public void possibleResultLayout() {}
+        });
+    }
+
+    private void handleQrResult(String qrText) {
+        // Remove barcode view
+        if (barcodeView != null && barcodeView.getParent() != null) {
+            ((android.view.ViewGroup) barcodeView.getParent()).removeView(barcodeView);
+            barcodeView = null;
+        }
+
+        // QR payload is JSON: {"code":"123456","urls":["http://127.0.0.1:19750"]}
+        // Or a plain URL like https://abc123.ngrok.io:19750
+        String url = qrText;
+        String password = "";
+
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject(qrText);
+            if (obj.has("urls") && obj.getJSONArray("urls").length() > 0) {
+                url = obj.getJSONArray("urls").getString(0);
+            }
+            if (obj.has("code")) {
+                password = obj.getString("code");
+            }
+        } catch (Exception e) {
+            // Not JSON, assume it's a plain URL
+        }
+
+        prefs.edit()
+            .putString("url", url)
+            .putString("password", password)
+            .apply();
+
+        connect(url, password);
     }
 
     private void showSettings() {
