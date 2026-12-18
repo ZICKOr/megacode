@@ -187,6 +187,9 @@ pub(crate) enum Command {
         /// Open the web GUI in the default browser (served on localhost).
         #[arg(long, conflicts_with_all = ["once", "bridge"])]
         web: bool,
+        /// Loopback port for the web GUI (with --web); default picks a stable port
+        #[arg(long, requires = "web")]
+        port: Option<u16>,
     },
     /// Serve the MegaCode mobile bridge on loopback so the OpenCode Mobile
     /// app (or OpenCode web UI) can drive MegaCode sessions. The agent runs

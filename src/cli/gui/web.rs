@@ -930,7 +930,7 @@ async fn bind_gui_listener() -> Result<TcpListener> {
         .context("failed to bind localhost port")
 }
 
-pub async fn run(no_update: bool, open_browser: bool) -> Result<()> {
+pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Result<()> {
     // Linux uses the same local workbench in the system browser without
     // requiring GTK/WebKit development packages in CLI installations.
     let open_browser = open_browser || cfg!(target_os = "linux");
@@ -950,7 +950,12 @@ pub async fn run(no_update: bool, open_browser: bool) -> Result<()> {
     }
 
     // Prefer a stable loopback port so WebView2 keeps localStorage/origin state across restarts.
-    let listener = bind_gui_listener().await?;
+    let listener = match port {
+        Some(port) => TcpListener::bind(("127.0.0.1", port))
+            .await
+            .with_context(|| format!("failed to bind 127.0.0.1:{port}"))?,
+        None => bind_gui_listener().await?,
+    };
     let addr: SocketAddr = listener.local_addr()?;
     let bound_port = addr.port();
     let url = format!("http://127.0.0.1:{bound_port}");

@@ -158,17 +158,26 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     }
 
     if args.gui && !matches!(args.command, Some(Command::Gui { .. })) {
-        return super::gui::web::run(args.no_update || args.quiet || !args.auto_update, false)
+        return super::gui::web::run(args.no_update || args.quiet || !args.auto_update, false, None)
             .await;
     }
 
     match args.command {
-        Some(Command::Gui { once, bridge, web }) => {
+        Some(Command::Gui {
+            once,
+            bridge,
+            web,
+            port,
+        }) => {
             if once || bridge {
                 super::gui::run_bridge(once).await?;
             } else {
-                super::gui::web::run(args.no_update || args.quiet || !args.auto_update, web)
-                    .await?;
+                super::gui::web::run(
+                    args.no_update || args.quiet || !args.auto_update,
+                    web,
+                    port,
+                )
+                .await?;
             }
         }
         Some(Command::MobileServe { port, password }) => {

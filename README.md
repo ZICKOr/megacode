@@ -139,38 +139,57 @@ megacode gui --web # open the same UI in your default browser
 
 ---
 
-## MegaCode on Android (OpenCode app + Termux)
+## MegaCode on Android (WebView APK + Termux)
 
-MegaCode has no APK of its own — Android apps cannot spawn the shell and git
-processes the agent needs. Instead, run MegaCode itself on the phone (in
-[Termux](https://termux.dev)) and use the existing
-[OpenCode Mobile](https://getopencode.app/docs/getting-started) app as the
-touch UI. Sessions, files, and tools stay on your phone.
+### Option 1: Megacode-branded APK (recommended)
+
+Download `megacode-mobile-android.apk` from the latest release and install it
+(enable "Install unknown apps" in Settings → Apps → Special access). Then:
 
 ```bash
 # Termux on the phone
 pkg install -y rust clang git
 curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
-termux-wake-lock   # keep MegaCode alive in the background (optional but recommended)
 
-# Start the OpenCode-compatible bridge (loopback only)
-megacode mobile-serve
+# Start the web GUI (auto-selects a stable port 19731-19741)
+megacode gui --web
 ```
 
-The bridge prints a connection password and a pairing QR code (valid 5
-minutes). In the OpenCode Mobile app, either scan the QR or add a manual
-connection: server URL `http://127.0.0.1:19750`, username `opencode`, password
-as printed. Sessions created in the app run through the same agent engine as
-the TUI and desktop GUI — including sessions started elsewhere, which appear
-in the app's session list.
+The APK connects automatically to `http://127.0.0.1:<port>` and shows
+sessions, chat history, and tools in a native-feeling interface.
 
-Notes and limits: `--port` / `--password` override the defaults (port 19750,
-generated password; or set `MEGACODE_MOBILE_PASSWORD`). Approval prompts
-from the agent arrive in the app as input forms. The terminal tab runs a
-pipe-backed shell (basic commands work; full-screen interactive programs do
-not). Experimental OpenCode surfaces (jobs, automations, usage limits,
-artifacts) are not bridged yet. Protocol details:
-`docs/engineering/opencode2-endpoints.md`.
+### Option 2: OpenCode Mobile (upstream APK)
+
+Or use the upstream [OpenCode Mobile](https://getopencode.app/docs/getting-started)
+app and the `mobile-serve` bridge (see below).
+
+---
+
+## Mobile Bridge (`megacode mobile-serve`)
+
+When using the OpenCode Mobile APK (or the web UI from another device), run:
+
+```bash
+megacode mobile-serve       # defaults to 127.0.0.1:19750
+megacode mobile-serve --port 19750 --password secret
+```
+
+The bridge prints a QR code and connection details:
+
+```
+MegaCode mobile bridge
+URL: http://127.0.0.1:19750
+Username: opencode
+Password: <generated>
+Pairing QR: <unicode QR>
+```
+
+- **QR code**: Scan it in the OpenCode Mobile app (pairing valid 5 minutes)
+- **Manual connection**: `http://127.0.0.1:19750`, user `opencode`, the printed password
+- **Protocol**: OpenCode-2 wire protocol (see `docs/engineering/opencode2-endpoints.md`)
+
+The bridge spawns `megacode gui --bridge` internally, so sessions are shared
+with the TUI and desktop GUI.
 
 ---
 

@@ -4,6 +4,15 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.44]
+
+### Added
+
+- **Android APK** (`megacode-mobile-android.apk`) — a thin WebView wrapper for the
+  desktop web GUI (`megacode gui --web`). Run `megacode gui --web` in Termux,
+  the APK auto-probes ports 19731-19741 and connects to the local server for
+  a native code-on-phone experience.
+
 ## [1.1.43]
 
 ### Added

@@ -1017,9 +1017,11 @@ export default function App() {
     userInteractedRef.current = true;
     pendingChatDeletes.current.add(id);
     setSessionActionError('');
+    // Pre-mark as deleted so the fetchStoredSessions callback that
+    // trigger from deleteChat doesn't re-add it from the server.
+    if (id !== '__companion__') deletedChatIds.current.add(id);
     try {
       const result = await bridge.deleteChat(id);
-      if (id !== '__companion__') deletedChatIds.current.add(id);
       const previousOwned = ownedSessionIdRef.current;
       if (result.reset_owned) ownedSessionIdRef.current = '';
       setPinnedChats(prev => {
