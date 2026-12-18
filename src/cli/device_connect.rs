@@ -1,4 +1,7 @@
+use std::io::Write;
+
 use anyhow::{bail, Context, Result};
+use rand::Rng;
 
 pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Result<()> {
     let ngrok_url = if let Some(ref url) = url {
@@ -28,7 +31,7 @@ pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Re
 
     // Spawn the bridge as a child process
     let host = "0.0.0.0";
-    let child = tokio::process::Command::new(std::env::current_exe()?)
+    let mut child = tokio::process::Command::new(std::env::current_exe()?)
         .arg("mobile-serve")
         .arg("--host").arg(host)
         .arg("--port").arg(port.to_string())
@@ -82,7 +85,8 @@ pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Re
 
 fn generate_password() -> String {
     const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut rng = rand::rng();
     (0..16)
-        .map(|_| CHARS[(rand::random::<u8>() as usize % CHARS.len())] as char)
+        .map(|_| CHARS[rng.random_range(0..CHARS.len())] as char)
         .collect()
 }
