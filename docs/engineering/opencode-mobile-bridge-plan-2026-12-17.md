@@ -1,17 +1,17 @@
-# OpenCode Mobile Bridge Plan — run MegaCode sessions from the OpenCode APK
+# OpenCode Mobile Bridge Plan — run Megacode sessions from the OpenCode client
 
 Date: 2026-12-17. Status: proposed, not started.
 
 ## Goal
 
-Use the existing OpenCode Mobile APK (arm64-v8a, `alvarolorentedev/opencode-mobile`) as the
-mobile UI for MegaCode. The agent runs on-device in Termux (`megacode` source build, already
-supported by `scripts/install.sh`); the APK connects to a new OpenCode-2-compatible bridge
-served by MegaCode and drives the same sessions (prompt, stream, permissions, files, terminal).
+Use the existing OpenCode Mobile client (`alvarolorentedev/opencode-mobile`) as the
+mobile UI for Megacode. The agent runs on-device in Termux (`megacode` source build, already
+supported by `scripts/install.sh`); the client connects to an OpenCode-2-compatible bridge
+served by Megacode and drives the same sessions (prompt, stream, permissions, files, terminal).
 
 ## Research findings (2026-12-17)
 
-- APK primary contract: OpenCode 2 native `/api` surface, SDK `@opencode/client` 2.4.2.
+- Client primary contract: OpenCode 2 native `/api` surface, SDK `@opencode/client` 2.4.2.
   Basic auth, fixed username `opencode`, password is configured password or a
   `/auth/connect/<code>` → `{token}` pairing token.
 - Probe set: `GET /api/info`, `/api/health`, `/global/health` (concurrent; v1-vs-v2 detection).
@@ -31,7 +31,7 @@ served by MegaCode and drives the same sessions (prompt, stream, permissions, fi
 ## Architecture
 
 ```
-OpenCode Mobile APK  ──HTTP/SSE/WS (Basic auth)──►  megacode mobile-serve  (Termux, 127.0.0.1)
+OpenCode Mobile client ──HTTP/SSE/WS (Basic auth)──► megacode mobile-serve (Termux, 127.0.0.1)
    (existing app, unmodified)                            (new bridge subcommand)
                                                           │
                                                           └─► megacode_app_core agent + gui db (sessions, messages)
@@ -48,9 +48,9 @@ One new subcommand, one new module, no changes to existing GUI/TUI behavior.
    request/response JSON, error codes), event names + payload shapes, cursor semantics,
    pty WS frame protocol, advertised version string to report (must be ≥2.3.0 for
    fs.write/session-wait, ≤ the app's installed SDK 2.4.2 features).
-3. Pin target OpenCode release + APK release; record the floor in the spec.
+3. Pin target OpenCode release + client version; record the floor in the spec.
 
-### Phase 2 — Bridge implementation (~5–10 days) — implemented 2026-12-17 in `src/cli/mobile_bridge.rs` (`megacode mobile-serve`, default port 19750); verified 2026-12-18 — clippy clean, 5 unit tests pass, live smoke (auth/info/session CRUD incl. stored-session merge/fs/shell/SSE + a real agent turn through the GUI bridge) passed on this machine. Remaining: on-device Termux + APK pairing test (Phase 3). Notable simplifications vs this plan: PTY is pipe-backed (no kernel PTY; full-screen apps degrade); agent approvals surface as input forms, `GET /api/permission/request` stays empty to avoid duplicate UI; transcript history for stored sessions is synthesized from the GUI transcript (last 40 messages).
+### Phase 2 — Bridge implementation (~5–10 days) — implemented 2026-12-17 in `src/cli/mobile_bridge.rs` (`megacode mobile-serve`, default port 19750); verified 2026-12-18 — clippy clean, 5 unit tests pass, live smoke (auth/info/session CRUD incl. stored-session merge/fs/shell/SSE + a real agent turn through the GUI bridge) passed on this machine. Remaining: on-device Termux + client pairing test (Phase 3). Notable simplifications vs this plan: PTY is pipe-backed (no kernel PTY; full-screen apps degrade); agent approvals surface as input forms, `GET /api/permission/request` stays empty to avoid duplicate UI; transcript history for stored sessions is synthesized from the GUI transcript (last 40 messages).
 New module `src/cli/opencode_bridge/` (or `src/megacode_opencode/`), subcommand
 `megacode mobile-serve [--port 19750]`.
 
@@ -95,7 +95,7 @@ trust; same boundary as the GUI bridge).
 - Port `self-test.mjs` route-by-route assertions into a Rust integration test that
   exercises the bridge (same fixtures, real HTTP client).
 - `cargo test --lib` for the new module; strict gates per AGENTS.md.
-- Real-device smoke: APK ↔ bridge on a Termux phone: connect (QR), list/create
+- Real-device smoke: mobile client ↔ bridge on a Termux phone: connect (QR), list/create
   session, prompt + live stream, permission reply, file open, terminal tab.
 
 ### Phase 3 — On-device packaging + keep-alive (~0.5 day + device testing)
@@ -104,14 +104,14 @@ trust; same boundary as the GUI bridge).
   later if it proves out.
 - Keep agent alive in background: `termux-wake-lock` + Termux:API notification
   plugin; document a one-liner `termux-setup-service` launch (Termux runs megacode as a
-  service, APK stays the UI).
-- Docs: short "MegaCode on Android" page in README (APK + Termux + bridge + QR).
+  service, client stays the UI).
+- Docs: short "Megacode on Termux" page in README (Termux + bridge + QR).
 
 ## Risks
 - **Event payload fidelity** is the top risk: the app reconciles live transcripts
   against native record shapes; a subtle mismatch breaks live view (history reads still
   work). Mitigated by fake-server self-test as oracle + early real-device smoke.
-- **Protocol drift**: pin OpenCode 2 release + APK release; revisit on upstream bump.
+- **Protocol drift**: pin OpenCode 2 release + client version; revisit on upstream bump.
 - **PTY on Termux**: cursor-resume WS frames must match `terminal.mjs` exactly;
   worst case the terminal tab degrades (rest of the app still works).
 - **Background limits**: Android may suspend Termux under aggressive battery modes;
@@ -120,7 +120,7 @@ trust; same boundary as the GUI bridge).
   the boundary (same threat model as `--gui --web`).
 
 ## Skipped / out of scope
-- Custom APK (no Gradle/JNI work).
+- Custom mobile client (no Gradle/JNI work).
 - OpenCode 1 compat layer (v1 is legacy; app defaults to v2).
 - Experimental surfaces (jobs/usage/artifacts/automations/media/client-mcp/export):
   404 until genuinely needed.

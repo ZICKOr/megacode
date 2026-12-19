@@ -710,7 +710,7 @@ fn blocking_update_outcome_message_shows_version_transition() {
     };
     assert_eq!(
         updated.message(),
-        "Updated v1.1.41 → v1.1.42. Restart MegaCode to use the new version."
+        "Updated v1.1.41 → v1.1.42. Restarting with the new version now."
     );
 
     let current = BlockingUpdateOutcome::UpToDate {

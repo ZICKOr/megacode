@@ -803,6 +803,7 @@ impl App {
             super::handterm_native_scroll::HandtermNativeScrollClient::connect_from_env();
         // Subscribe to bus for background task completion notifications
         let mut bus_receiver = Bus::global().subscribe();
+        self.show_post_restart_update_notice();
         if let Some(status) = Bus::global().latest_update_status() {
             self.handle_update_status(status);
         }

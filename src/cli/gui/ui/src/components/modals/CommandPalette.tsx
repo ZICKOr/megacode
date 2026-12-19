@@ -608,7 +608,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
         id: 'sys-theme',
         nameEn: 'Toggle Theme (Dark / Light)',
         nameAr: 'تبديل المظهر (داكن / فاتح)',
-        descEn: 'Switch between MegaCode Midnight Cobalt and Light palettes',
+        descEn: 'Switch between Megacode Midnight Cobalt and Light palettes',
         descAr: 'التبديل بين المظهر الداكن والفاتح',
         category: 'System',
         icon: <Sun size={15} className="text-[var(--ac-warning)]" />,
@@ -922,7 +922,7 @@ export function CommandPalette({ onClose, onNewChat, onExecuteCommand, onQuickOp
 
           <div className="flex items-center gap-1.5 text-[11px] text-[var(--ac-text-muted)] font-mono">
             <Sparkles size={12} className="text-[var(--ac-gold)]" />
-            <span>MegaCode</span>
+            <span>Megacode</span>
           </div>
         </div>
       </div>

@@ -255,7 +255,7 @@ fn pinned_banner_stays_in_place_through_the_first_prompt() {
             let rendered = banner.join("\n");
             assert!(rendered.contains("GPT-5.2"), "{rendered}");
             if height >= 24 {
-                assert!(rendered.contains("◆ MegaCode"), "{rendered}");
+                assert!(rendered.contains("◆ Megacode"), "{rendered}");
                 assert!(rendered.contains("Test Provider"), "{rendered}");
                 assert!(rendered.contains("-workspace"), "{rendered}");
                 // The pinned band is the wordmark (block art plus its
@@ -264,10 +264,10 @@ fn pinned_banner_stays_in_place_through_the_first_prompt() {
                 let wordmark_rows = crate::megacode_brand::WORDMARK_BLOCK.len() + 1;
                 assert_eq!(banner.len(), wordmark_rows + 3);
                 assert!(banner[0].contains(crate::megacode_brand::WORDMARK_BLOCK[0].trim()));
-                assert!(banner[wordmark_rows].contains("MegaCode"));
+                assert!(banner[wordmark_rows].contains("Megacode"));
                 assert!(banner[wordmark_rows + 2].starts_with('─'));
             } else {
-                assert!(rendered.contains("MegaCode"), "{rendered}");
+                assert!(rendered.contains("Megacode"), "{rendered}");
                 assert!(rendered.contains("Test Provid…"), "{rendered}");
             }
             if let Some(first) = &first_banner {

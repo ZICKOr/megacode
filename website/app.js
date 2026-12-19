@@ -2,7 +2,7 @@ const INSTALL_OPTIONS = {
   windows: {
     command:
       'irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 | iex',
-    note: 'Installs megacode CLI, updates PATH, and adds the MegaCode Desktop app shortcut. Launch GUI anytime with megacode --gui.',
+    note: 'Installs the Megacode CLI, updates PATH, and adds the Megacode desktop shortcut. Launch the desktop UI with megacode --gui.',
   },
   unix: {
     command:
@@ -36,10 +36,10 @@ Logged in to GitHub as @ZICKOr (repo, read:user, workflow)
 Agent git auto-auth: active via ephemeral GIT_CONFIG headers
 Free router github-models: ready`,
   desktop: `$ megacode --gui
-Opening MegaCode Desktop (WebView2 / WKWebView)...
+Opening Megacode Desktop...
   Workspace:  D:\\my-project
   Tabs ready: Chat | Files | Diffs | Terminal
-  Shortcuts:  Start Menu & Desktop linked via MegaCode.Desktop.exe`,
+  Shortcuts:  Start Menu & Desktop`,
 };
 
 const header = document.getElementById('top-nav');

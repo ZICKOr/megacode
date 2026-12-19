@@ -1,5 +1,5 @@
-// MegaCode Tools Registry
-// Comprehensive catalog of 51+ MegaCode tools categorized into 5 domains:
+// Megacode Tools Registry
+// Comprehensive catalog of 51+ Megacode tools categorized into 5 domains:
 // 'core', 'terminal', 'intelligence', 'web', 'security'
 
 export type ToolCategory = 'core' | 'terminal' | 'intelligence' | 'web' | 'security';

@@ -203,7 +203,7 @@ export function Composer({
     && hasDraft && !isTooLarge && !readingFiles && !hasUnsupportedImages;
   const attachmentLabel = isAr ? 'إرفاق ملفات' : 'Attach files';
 
-  // Sync real models & capabilities from MegaCode engine
+  // Sync real models & capabilities from Megacode engine
   useEffect(() => {
     const offStatus = bridge.onStatus(setConnection);
     const offModel = bridge.onModelInfo(setModelInfo);
@@ -366,7 +366,7 @@ ${detail.prompt}` : detail.prompt;
     if (!ta) return;
     const frame = window.requestAnimationFrame(() => {
       ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
+      ta.style.height = Math.min(ta.scrollHeight, 240) + 'px';
     });
     return () => window.cancelAnimationFrame(frame);
   }, [text]);
@@ -577,7 +577,7 @@ ${detail.prompt}` : detail.prompt;
   const modelStatus = connection === 'disconnected'
     ? (isAr ? 'غير متصل بالمحرك' : 'Engine disconnected')
     : connection === 'connecting'
-      ? (isAr ? 'جارٍ الاتصال بـ ميجاكود' : 'Connecting to MegaCode…')
+      ? (isAr ? 'جارٍ الاتصال بـ Megacode' : 'Connecting to Megacode…')
     : modelInfo.catalogAvailable === undefined
       ? (isAr ? 'جاري تحميل النماذج…' : 'Loading models…')
       : !modelInfo.catalogAvailable
@@ -739,7 +739,7 @@ ${detail.prompt}` : detail.prompt;
         className="ac-composer-editor rounded-3xl overflow-visible transition-all"
         style={{
           background: 'var(--ac-bg-surface)',
-          border: 'none',
+          border: '1px solid var(--ac-border)',
           boxShadow: 'var(--ac-composer-glow)',
         }}
       >
@@ -934,7 +934,7 @@ ${detail.prompt}` : detail.prompt;
               borderColor: 'var(--ac-border-glow)',
               color: 'var(--ac-gold)',
             }}
-            title={isAr ? 'تصفح أدوات ومهارات ميجاكود (Ctrl+T)' : 'Browse MegaCode Tools & Skills (Ctrl+T)'}
+            title={isAr ? 'تصفح أدوات ومهارات Megacode (Ctrl+T)' : 'Browse Megacode Tools & Skills (Ctrl+T)'}
           >
             <Wrench size={11} />
             <span>{toolCount > 0 ? `${toolCount} ${isAr ? 'أداة' : 'Tools'}` : (isAr ? 'الأدوات' : 'Tools')}</span>
@@ -1034,16 +1034,16 @@ ${detail.prompt}` : detail.prompt;
                   ? 'اسأل عن مشروعك أو صف المهمة…'
                   : 'Ask about your project or describe a task…'
             }
-            rows={1}
+            rows={2}
             className={cn(
-              'w-full bg-transparent text-sm outline-none resize-none leading-relaxed',
+              'ac-composer-textarea w-full bg-transparent text-sm outline-none resize-none leading-relaxed',
               'placeholder:text-[var(--ac-text-dim)]',
               !hasWorkspace && 'opacity-50 cursor-not-allowed'
             )}
               style={{
               color: 'var(--ac-text)',
-              minHeight: '42px',
-              maxHeight: '200px',
+              minHeight: '68px',
+              maxHeight: '240px',
               fontFamily: 'var(--ac-font-ui)',
             }}
           />

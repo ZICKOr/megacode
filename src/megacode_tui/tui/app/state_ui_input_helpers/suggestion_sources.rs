@@ -484,7 +484,7 @@ impl App {
             // Descriptions come straight from the preset catalog so the picker
             // cannot drift from the themes that actually exist.
             let mut suggestions: Vec<(String, &'static str)> =
-                vec![("/theme off".into(), "Restore Royal Gold")];
+                vec![("/theme off".into(), "Restore Aurora Pro")];
             suggestions.extend(
                 crate::megacode_tui_style::PRESETS
                     .iter()

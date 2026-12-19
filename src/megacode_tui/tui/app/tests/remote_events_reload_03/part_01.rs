@@ -448,6 +448,7 @@ fn test_same_session_fast_path_disabled_when_reload_needs_server_history() {
 
 #[test]
 fn test_reload_persisted_background_tasks_note_mentions_running_task() {
+    let _guard = crate::storage::lock_test_env();
     let session_id = crate::id::new_id("ses_bg_note");
     let manager = crate::background::global();
     let info = manager.reserve_task_info();
@@ -751,7 +752,10 @@ fn test_handle_server_event_history_restores_active_resume_processing_state() {
         &mut remote,
     );
 
-    assert!(needs_redraw, "resumed session history must redraw immediately");
+    assert!(
+        needs_redraw,
+        "resumed session history must redraw immediately"
+    );
     assert!(app.is_processing());
     assert!(app.processing_started.is_some());
     assert!(app.time_since_activity().is_some());
@@ -873,4 +877,3 @@ fn test_remote_swarm_status_does_not_clobber_newer_session_history_on_disk() {
         crate::megacode_core::env::remove_var("MEGACODE_HOME");
     }
 }
-

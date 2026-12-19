@@ -103,10 +103,10 @@ pub fn configured_palette() -> (crate::megacode_tui_style::Palette, Vec<String>)
     let mut problems = Vec::new();
 
     let preset = display.preset.trim();
-    let base = if preset.is_empty()
-        || crate::megacode_tui_style::presets::preset_by_id(preset)
-            .is_some_and(|seed| seed.id == "royal-gold")
-    {
+    let preset_seed = crate::megacode_tui_style::presets::preset_by_id(preset);
+    let base = if preset.is_empty() || preset_seed.is_some_and(|seed| seed.id == "aurora-pro") {
+        aurora_pro_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
+    } else if preset_seed.is_some_and(|seed| seed.id == "royal-gold") {
         royal_gold_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
     } else {
         // Moods (e.g. "calm") resolve like presets; `resolve_palette` handles
@@ -117,7 +117,7 @@ pub fn configured_palette() -> (crate::megacode_tui_style::Palette, Vec<String>)
                 problems.push(format!(
                     "display.preset: unknown theme '{preset}' (run /theme to list presets)"
                 ));
-                royal_gold_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
+                aurora_pro_palette(crate::megacode_tui_style::theme_mode::is_light_theme())
             }
         }
     };
@@ -135,6 +135,15 @@ pub fn configured_palette() -> (crate::megacode_tui_style::Palette, Vec<String>)
     );
 
     (palette, problems)
+}
+
+fn aurora_pro_palette(light: bool) -> crate::megacode_tui_style::Palette {
+    use crate::megacode_tui_style::presets::{AURORA_PRO, AURORA_PRO_LIGHT};
+    if light {
+        AURORA_PRO_LIGHT.palette()
+    } else {
+        AURORA_PRO.palette()
+    }
 }
 
 fn royal_gold_palette(light: bool) -> crate::megacode_tui_style::Palette {

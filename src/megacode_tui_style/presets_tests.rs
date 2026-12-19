@@ -465,6 +465,25 @@ fn royal_gold_stays_readable_on_dark_and_light_surfaces() {
                 seed.id
             );
         }
+
+        assert!(
+            contrast(seed.fg, seed.surface_alt) >= 4.5,
+            "{} has insufficient selected-row contrast",
+            seed.id
+        );
+    }
+}
+
+#[test]
+fn aurora_pro_stays_readable_on_dark_and_light_surfaces() {
+    for seed in [super::AURORA_PRO, super::AURORA_PRO_LIGHT] {
+        for foreground in [seed.fg, seed.fg_muted, seed.accent] {
+            assert!(
+                contrast(foreground, seed.surface) >= 4.5,
+                "{} has insufficient text contrast",
+                seed.id
+            );
+        }
         assert!(
             contrast(seed.fg, seed.surface_alt) >= 4.5,
             "{} has insufficient selected-row contrast",

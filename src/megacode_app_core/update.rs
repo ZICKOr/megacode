@@ -607,7 +607,7 @@ impl BlockingUpdateOutcome {
         match self {
             Self::UpToDate { current } => format!("Already up to date ({current})"),
             Self::Updated { from, to } => {
-                format!("Updated {from} → {to}. Restart MegaCode to use the new version.")
+                format!("Updated {from} → {to}. Restarting with the new version now.")
             }
         }
     }

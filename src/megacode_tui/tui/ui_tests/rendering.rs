@@ -217,7 +217,7 @@ fn compact_header_shows_the_provider_when_the_short_model_leaves_room() {
     terminal.draw(|frame| draw_inner(frame, &state)).unwrap();
     let buffer = terminal.backend().buffer();
     let row: String = (0..29).map(|x| buffer[(x, 0)].symbol()).collect();
-    assert!(row.contains("MegaCode · GPT-4o · Gateway"), "{row}");
+    assert!(row.contains("Megacode · GPT-4o · Gateway"), "{row}");
 }
 
 #[test]

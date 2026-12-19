@@ -181,7 +181,7 @@ export function HeaderBar({
               {t('appTitle')}
             </span>
             <span className="text-[10px] font-medium tracking-wide" style={{ color: 'var(--ac-text-muted)' }}>
-              By ZIED BOUGHDIR 2026
+              By ZIEDEV2026
             </span>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function HeaderBar({
             color: 'var(--ac-gold)',
           }}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold transition-all border shrink-0 cursor-pointer hover:brightness-110 shadow-sm"
-          title={isAr ? 'تصفح أدوات ومهارات ميجاكود (Ctrl+T)' : 'Browse MegaCode Tools & Skills (Ctrl+T)'}
+          title={isAr ? 'تصفح أدوات ومهارات Megacode (Ctrl+T)' : 'Browse Megacode Tools & Skills (Ctrl+T)'}
         >
           <Wrench size={13} style={{ color: 'var(--ac-gold)' }} />
           <span className="hidden lg:inline">{isAr ? 'كتالوج الأدوات' : 'Tools'}</span>

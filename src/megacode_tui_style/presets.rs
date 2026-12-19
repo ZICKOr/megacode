@@ -279,7 +279,7 @@ pub fn resolve_palette(id: &str) -> Option<Palette> {
         .map(ThemeSeed::palette)
 }
 
-/// MegaCode's default look: warm gold accents on quiet charcoal surfaces.
+/// Warm gold accents on quiet charcoal surfaces.
 pub const ROYAL_GOLD: ThemeSeed = ThemeSeed {
     id: "royal-gold",
     display_name: "Royal Gold",
@@ -346,7 +346,8 @@ pub const MEGACODE: ThemeSeed = ThemeSeed {
 
 // Phase 1b: three branded themes. Same hex resolution as existing presets,
 // but tuned for a quieter, more deliberate look than the 39 community themes.
-// These remain available as explicit alternatives to Royal Gold.
+// The calm teal palette is the default; these remain available as explicit
+// alternatives alongside Royal Gold.
 
 /// Premium, dark, teal-on-graphite. The brand gradient survives, but only as
 /// the focus ring on the active element. Body text is one near-white; accent
@@ -370,6 +371,28 @@ pub const AURORA_PRO: ThemeSeed = ThemeSeed {
     blue: (115, 165, 252),
     magenta: (192, 152, 252),
     accent: (125, 222, 210),
+};
+
+/// Readable counterpart for terminals with a light background.
+pub const AURORA_PRO_LIGHT: ThemeSeed = ThemeSeed {
+    id: "aurora-pro-light",
+    display_name: "Aurora Pro Light",
+    description: "Premium light with slate surfaces and a restrained teal accent",
+    is_dark: false,
+    fg: (36, 44, 60),
+    fg_muted: (75, 89, 109),
+    fg_subtle: (103, 116, 137),
+    surface: (249, 250, 253),
+    surface_alt: (231, 237, 245),
+    border: (122, 139, 163),
+    red: (166, 54, 67),
+    orange: (152, 83, 30),
+    yellow: (126, 91, 20),
+    green: (39, 117, 77),
+    cyan: (20, 114, 112),
+    blue: (48, 93, 168),
+    magenta: (116, 72, 155),
+    accent: (20, 114, 112),
 };
 
 /// Pure black background, white text, single warm-amber accent. Editorial,

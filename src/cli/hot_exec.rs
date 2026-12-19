@@ -301,6 +301,13 @@ pub fn hot_update(session_id: &str) -> Result<()> {
                     cmd.arg("--resume")
                         .arg(session_id)
                         .arg("--no-update")
+                        .env(
+                            "MEGACODE_POST_UPDATE_NOTICE",
+                            format!(
+                                "Updated {} → {}. The new version is now running.",
+                                current, release.tag_name
+                            ),
+                        )
                         .current_dir(&cwd);
                     let err = crate::platform::replace_process_wait(&mut cmd);
                     return Err(anyhow::anyhow!("Failed to exec {:?}: {}", exe, err));

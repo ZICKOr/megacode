@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# install.ps1 -- PowerShell installer for MegaCode (Windows)
+# install.ps1 -- PowerShell installer for MEGACODE (Windows)
 #
 # QUICK INSTALL (default settings):
 #   irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 | iex
@@ -734,24 +734,12 @@ function Get-MegacodeReleaseStage {
     [string]$WorkDir
   )
 
-  # Work out where to download from. For 'latest' the API gives a concrete tag
-  # for nicer messages; if the API is rate limited (60/hour unauthenticated)
-  # GitHub's /releases/latest/download redirect needs no API call at all.
+  # GitHub's latest-release download redirect avoids a separate API request and
+  # its unauthenticated rate limit. The installed binary reports its exact version.
   $candidates = @()
   if ($Version -eq 'latest') {
-    Write-MegacodeInfo "Resolving latest release from $Repo ..."
-    $tag = $null
-    try {
-      $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" `
-              -UserAgent 'megacode-installer' -TimeoutSec 20 -ErrorAction Stop
-      if ($rel -and $rel.tag_name) { $tag = [string]$rel.tag_name }
-    } catch { $tag = $null }
-    if ($tag) {
-      Write-MegacodeInfo "Latest release: $tag"
-      $candidates += [pscustomobject]@{ Tag = $tag; Base = "https://github.com/$Repo/releases/download/$tag" }
-    } else {
-      $candidates += [pscustomobject]@{ Tag = 'latest'; Base = "https://github.com/$Repo/releases/latest/download" }
-    }
+    Write-MegacodeInfo "Using the latest published release from $Repo ..."
+    $candidates += [pscustomobject]@{ Tag = 'latest'; Base = "https://github.com/$Repo/releases/latest/download" }
   } else {
     $candidates += [pscustomobject]@{ Tag = $Version; Base = "https://github.com/$Repo/releases/download/$Version" }
     # Accept `1.2.3` as well as `v1.2.3`.
@@ -1002,7 +990,7 @@ function New-MegacodeShortcut {
     [Parameter(Mandatory)][string]$LinkPath,
     [Parameter(Mandatory)][string]$HostPath,
     [Parameter(Mandatory)][string]$CliExe,
-    [string]$Description = 'MegaCode - AI coding agent & desktop workspace'
+    [string]$Description = 'Megacode - AI coding agent & desktop workspace'
   )
 
   try {
@@ -1073,14 +1061,14 @@ function Install-MegacodeShortcuts {
   Set-MegacodeAppUserModelId -ExePath $hostExe
   Set-MegacodeAppUserModelId -ExePath $cliExe
 
-  $startMenu = Join-Path (Get-MegacodeStartMenuPrograms) 'MegaCode'
+  $startMenu = Join-Path (Get-MegacodeStartMenuPrograms) 'Megacode'
   $made = @()
-  $lnk = New-MegacodeShortcut -LinkPath (Join-Path $startMenu 'MegaCode.lnk') -HostPath $hostExe -CliExe $cliExe
+  $lnk = New-MegacodeShortcut -LinkPath (Join-Path $startMenu 'Megacode.lnk') -HostPath $hostExe -CliExe $cliExe
   if ($lnk) { $made += $lnk }
 
   if (-not $NoDesktop) {
     $desktop = Get-MegacodeDesktopDirectory
-    $lnk = New-MegacodeShortcut -LinkPath (Join-Path $desktop 'MegaCode.lnk') -HostPath $hostExe -CliExe $cliExe
+    $lnk = New-MegacodeShortcut -LinkPath (Join-Path $desktop 'Megacode.lnk') -HostPath $hostExe -CliExe $cliExe
     if ($lnk) { $made += $lnk }
   }
 
@@ -1256,8 +1244,8 @@ function Invoke-MegacodeInstall {
 
   # --- Summary -------------------------------------------------------------------
   Write-Host ''
-  Write-Host '  MEGACODE' -ForegroundColor Cyan
-  Write-Host '  By ZIED BOUGHDIR 2026' -ForegroundColor DarkGray
+  Write-Host '  Megacode' -ForegroundColor Cyan
+  Write-Host '    By ZIEDEV2026' -ForegroundColor DarkGray
   if ($PathDryRun) {
     Write-Host '  Installation complete - PATH dry run' -ForegroundColor Yellow
   } else {
@@ -1291,7 +1279,7 @@ function Invoke-MegacodeInstall {
 
     if ((Test-MegacodeWindows) -and (Test-Path -LiteralPath (Join-Path $binDir 'MegaCode.Desktop.exe'))) {
       Write-Host '  Desktop app' -ForegroundColor White
-      Write-Host '    Open "MegaCode" from the Start menu or the Desktop shortcut.' -ForegroundColor DarkGray
+      Write-Host '    Open "Megacode" from the Start menu or the Desktop shortcut.' -ForegroundColor DarkGray
       Write-Host '    Taskbar: right-click that entry and choose "Pin to taskbar"' -ForegroundColor DarkGray
       Write-Host '    (Windows does not let installers pin automatically).' -ForegroundColor DarkGray
       Write-Host ''

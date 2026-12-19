@@ -170,7 +170,7 @@ export function ConversationView({
     const result = await copySessionMarkdown(async () => {
       const markdown = await bridge.copySession();
       return markdown || messages
-        .map(m => `## ${m.role === 'user' ? 'You' : 'MegaCode'}\n\n${m.content}`)
+        .map(m => `## ${m.role === 'user' ? 'You' : 'Megacode'}\n\n${m.content}`)
         .join('\n\n---\n\n');
     }, copyTextToClipboard);
     if (result === 'copied') {
@@ -713,7 +713,7 @@ export function ConversationView({
                     className="text-[11px] font-semibold tracking-wider uppercase mb-0.5"
                     style={{ color: 'var(--ac-gold)' }}
                   >
-                    MegaCode · By ZIED BOUGHDIR 2026
+                    Megacode · By ZIEDEV2026
                   </p>
                   <h1 className="ac-chat-welcome-title">
                     {effectiveHasWorkspace ? (isAr ? 'محادثة جديدة' : 'Start a conversation') : (isAr ? 'افتح مساحة عمل' : 'Open a workspace')}
@@ -1247,8 +1247,8 @@ const MessageBubble = React.memo(function MessageBubble({
             </button>
           )}
           {message.isStreaming && (
-            <span className="text-xs flex items-center gap-1 font-medium" style={{ color: 'var(--ac-gold)' }}>
-              <Sparkles size={11} className="animate-spin" />
+            <span className="ac-response-indicator text-xs flex items-center gap-1 font-medium" style={{ color: 'var(--ac-gold)' }}>
+              <Sparkles size={11} className="ac-response-sparkle" />
               {t('thinking')}
             </span>
           )}
@@ -1318,8 +1318,8 @@ const MessageBubble = React.memo(function MessageBubble({
                   {message.isStreaming && (
                     <span
                       aria-hidden="true"
-                      className="inline-block w-2 h-4 ms-1 align-middle rounded-xs"
-                      style={{ background: 'var(--ac-gold)', animation: 'copyPulse 0.7s ease infinite' }}
+                      className="ac-streaming-caret inline-block w-2 h-4 ms-1 align-middle rounded-xs"
+                      style={{ background: 'var(--ac-gold)' }}
                     />
                   )}
                 </>
@@ -1333,7 +1333,7 @@ const MessageBubble = React.memo(function MessageBubble({
                   <span>
                     {structuredThinking
                       ? isAr ? 'يفكر في الإجابة…' : 'Thinking…'
-                      : isAr ? 'جاري التحضير والكتابة…' : 'MegaCode is typing…'}
+                      : isAr ? 'جاري التحضير والكتابة…' : 'Megacode is typing…'}
                   </span>
                 </div>
               )}

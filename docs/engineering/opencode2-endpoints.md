@@ -3,12 +3,12 @@
 Phase 1 output of the OpenCode Mobile bridge plan (see
 `opencode-mobile-bridge-plan-2026-12-17.md`). This spec is the build contract
 for the Rust bridge: the minimal OpenCode-2-compatible server surface that lets
-the OpenCode Mobile APK drive MegaCode sessions.
+the OpenCode Mobile client drives Megacode sessions.
 
 ## Sources (pinned)
 
 - Client: `alvarolorentedev/opencode-mobile` @ `45904408` (2026-12-17),
-  `@opencode/client` **2.4.2**. APK: arm64-v8a, GitHub releases / Play.
+  `@opencode/client` **2.4.2**.
 - Protocol reference (ground truth, re-fetch at build time):
   - `tests/fake-opencode/server.mjs` — deterministic native-v2 fake server.
   - `tests/fake-opencode/{state,session-helpers,fixtures,terminal,workspace}.mjs`
@@ -29,7 +29,7 @@ the OpenCode Mobile APK drive MegaCode sessions.
   The TUI prints a scannable QR encoding `{"code","urls"}` JSON (the app's
   `pairing.ts` accepts current `{code, urls}` payloads and older
   `{urls, username, password}` shapes; URLs must be reachable from the phone —
-  loopback is fine here since APK and bridge share the device).
+  loopback is fine here since the client and bridge share the device).
 - CORS: every JSON response carries `Access-Control-Allow-Origin: *` plus
   `Access-Control-Allow-Headers: Content-Type, Authorization, x-opencode-ticket`
   and `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS`;
@@ -256,7 +256,7 @@ default model on 404), Cloud Link `/_cloudlink/*` and `v1/*` control plane,
 - `prompt` 5xx/timeout = uncertain (app keeps input, no replay); definite
   4xx keeps input too but is terminal.
 
-## MegaCode mapping notes (Phase 2 reference)
+## Megacode mapping notes (Phase 2 reference)
 
 - Sessions/messages → `cli/gui/db.rs` SQLite + `chat_lifecycle` /
   `session_operations`; OpenCode record types synthesized at the boundary
@@ -280,6 +280,6 @@ default model on 404), Cloud Link `/_cloudlink/*` and `v1/*` control plane,
 
 Port `tests/fake-opencode/self-test.mjs` checks into a Rust integration
 test against the running bridge (HTTP client + SSE reader + WS client,
-loopback fixture). Real-device smoke: APK manual connection
+loopback fixture). Real-device smoke: mobile client manual connection
 (`127.0.0.1:<port>`, user `opencode`, password or scanned QR) → list/create
 session → prompt + live stream → permission reply → file open → terminal.

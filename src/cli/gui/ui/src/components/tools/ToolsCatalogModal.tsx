@@ -131,7 +131,7 @@ export function ToolsCatalogModal({
         id,
         name: meta?.name || (isMcp ? `${serverName}: ${toolClean}` : id),
         category: meta?.category || (desc.category as ToolCategory) || inferCategory(id),
-        descriptionEn: desc.description || meta?.descriptionEn || (isMcp ? `Tool provided by MCP server '${serverName}'.` : `MegaCode runtime tool '${id}'.`),
+        descriptionEn: desc.description || meta?.descriptionEn || (isMcp ? `Tool provided by MCP server '${serverName}'.` : `Megacode runtime tool '${id}'.`),
         descriptionAr: meta?.descriptionAr || desc.description || `أداة حية موفرة من محرك ميجاكود (${id}).`,
         riskLevel: meta?.riskLevel || (['bash', 'sqlmap', 'nmap', 'write', 'edit'].includes(id.toLowerCase()) ? 'caution' : 'safe'),
         iconName: meta?.iconName || (isMcp ? 'Database' : 'Cpu'),

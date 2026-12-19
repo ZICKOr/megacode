@@ -237,17 +237,17 @@ mod tests {
                 Some("megacode Octopus"),
                 false
             ),
-            "🐙 MegaCode \u{00b7} resume window title"
+            "🐙 Megacode \u{00b7} resume window title"
         );
         // With no explicit title the fallback label still rides behind the
         // brand, so the window never loses its identity.
         assert_eq!(
             terminal_window_title("🐙", None, Some("Octopus"), false),
-            "🐙 MegaCode \u{00b7} Octopus"
+            "🐙 Megacode \u{00b7} Octopus"
         );
         assert_eq!(
             terminal_window_title("🐙", None, None, false),
-            "🐙 MegaCode"
+            "🐙 Megacode"
         );
         assert_eq!(
             terminal_window_title(
@@ -256,7 +256,7 @@ mod tests {
                 Some("megacode Octopus"),
                 true
             ),
-            "🐙 MegaCode \u{00b7} resume window title [self-dev]"
+            "🐙 Megacode \u{00b7} resume window title [self-dev]"
         );
         // Window chrome must never fall back to the lowercase slug.
         assert!(!terminal_window_title("", Some("x"), None, false).contains("megacode"));
@@ -291,8 +291,8 @@ mod tests {
     fn window_title_names_the_product_once_and_in_branded_case() {
         let label = terminal_fallback_label(Some("megacode"), "Fox");
         let title = terminal_window_title("", None, Some(&label), false);
-        assert_eq!(title, "MegaCode \u{00b7} Fox");
-        assert_eq!(title.matches("MegaCode").count(), 1, "brand appears once");
+        assert_eq!(title, "Megacode \u{00b7} Fox");
+        assert_eq!(title.matches("Megacode").count(), 1, "brand appears once");
         assert!(
             !title.contains("megacode"),
             "window chrome must not use the slug: {title:?}"

@@ -1,6 +1,16 @@
 use super::*;
 
 impl App {
+    pub(super) fn show_post_restart_update_notice(&mut self) {
+        const NOTICE_ENV: &str = "MEGACODE_POST_UPDATE_NOTICE";
+        let Ok(notice) = std::env::var(NOTICE_ENV) else {
+            return;
+        };
+        crate::megacode_core::env::remove_var(NOTICE_ENV);
+        self.set_status_notice(notice.clone());
+        self.push_display_message(DisplayMessage::system(notice).with_title("Update complete"));
+    }
+
     fn client_maintenance_busy_message(
         current: crate::bus::ClientMaintenanceAction,
         requested: crate::bus::ClientMaintenanceAction,

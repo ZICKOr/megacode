@@ -1,7 +1,7 @@
 // MegaCode – Arabic translations (العربية)
 export const ar = {
   // App
-  appTitle: 'ميجاكود',
+  appTitle: 'Megacode',
   appSubtitle: 'مساعد البرمجة بالذكاء الاصطناعي',
 
   // Header

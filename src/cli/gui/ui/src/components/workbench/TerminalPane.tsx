@@ -182,7 +182,7 @@ export function TerminalPane({
           const doc = await bridge.runDoctor();
           const checksStr = doc.checks.map(c => `[${c.status.toUpperCase()}] ${c.label}: ${c.detail}`).join('\n');
           const reconStr = doc.recon_tools.map(r => `[${r.present ? 'OK' : 'MISSING'}] ${r.binary}${r.path ? ` (${r.path})` : ''} — ${r.purpose}`).join('\n');
-          stdout = `MegaCode ${doc.version}\n\nChecks:\n${checksStr}\n\nRecon Toolchain:\n${reconStr}`;
+          stdout = `Megacode ${doc.version}\n\nChecks:\n${checksStr}\n\nRecon Toolchain:\n${reconStr}`;
         } else if (trimmed === '/usage' || trimmed === '/info') {
           const usage = await bridge.fetchUsage();
           stdout = JSON.stringify(usage, null, 2);
@@ -370,7 +370,7 @@ export function TerminalPane({
           <p className="text-[var(--ac-text-muted)]">
             {isAr
               ? 'نفّذ أوامر النظام مثل git status هنا. لإرسال رسالة إلى ميجاكود، افتح المحادثة.'
-              : 'Run shell commands such as git status here. To message MegaCode, open Chat.'}
+              : 'Run shell commands such as git status here. To message Megacode, open Chat.'}
           </p>
         )}
         {history.map(item => (

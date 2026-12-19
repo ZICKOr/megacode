@@ -205,13 +205,20 @@ impl Bridge {
             }
             "/update" => {
                 match tokio::task::spawn_blocking(crate::update::run_update_blocking).await {
-                    Ok(Ok(outcome)) => json!({
-                        "ok": true,
-                        "action": "slash_command",
-                        "command": cmd,
-                        "kind": "update",
-                        "data": outcome.message(),
-                    }),
+                    Ok(Ok(outcome)) => {
+                        let restart_required = matches!(
+                            &outcome,
+                            crate::update::BlockingUpdateOutcome::Updated { .. }
+                        );
+                        json!({
+                            "ok": true,
+                            "action": "slash_command",
+                            "command": cmd,
+                            "kind": "update",
+                            "restart_required": restart_required,
+                            "data": outcome.message(),
+                        })
+                    }
                     Ok(Err(error)) => json!({
                         "ok": false,
                         "action": "slash_command",

@@ -840,14 +840,14 @@ fn configure_windows_desktop(root: &Path, info: &BuildInfo) {
         rc.push_str(&format!("PRODUCTVERSION {version_csv}\n"));
         rc.push_str("FILEOS 0x40004\nFILETYPE 1\nBEGIN\n");
         rc.push_str("BLOCK \"StringFileInfo\"\nBEGIN\nBLOCK \"040904b0\"\nBEGIN\n");
-        rc.push_str("VALUE \"FileDescription\", \"MegaCode - Terminal coding agent\\0\"\n");
-        rc.push_str("VALUE \"ProductName\", \"MegaCode\\0\"\n");
-        rc.push_str("VALUE \"CompanyName\", \"MegaCode\\0\"\n");
+        rc.push_str("VALUE \"FileDescription\", \"Megacode - Terminal coding agent\\0\"\n");
+        rc.push_str("VALUE \"ProductName\", \"Megacode\\0\"\n");
+        rc.push_str("VALUE \"CompanyName\", \"ZIEDEV2026\\0\"\n");
         // Empty LegalCopyright is itself an "unattributed binary" signal, and it
         // leaves Explorer's Properties dialog incomplete for anyone verifying a
         // downloaded release. scripts/verify-pe-metadata.py fails the build if a
         // shipped PE is missing it.
-        rc.push_str("VALUE \"LegalCopyright\", \"Copyright (c) 2026 ZieDev2026\\0\"\n");
+        rc.push_str("VALUE \"LegalCopyright\", \"Copyright (c) 2026 ZIEDEV2026\\0\"\n");
         rc.push_str("VALUE \"OriginalFilename\", \"megacode.exe\\0\"\n");
         rc.push_str(&format!("VALUE \"FileVersion\", \"{version_dotted}\\0\"\n"));
         rc.push_str(&format!(
@@ -899,10 +899,10 @@ fn compile_windows_gui_host(
     fs::write(
         &metadata_source,
         format!(
-            "[assembly: System.Reflection.AssemblyTitle(\"MegaCode Desktop\")]\n\
-             [assembly: System.Reflection.AssemblyProduct(\"MegaCode\")]\n\
-             [assembly: System.Reflection.AssemblyCompany(\"MegaCode\")]\n\
-             [assembly: System.Reflection.AssemblyCopyright(\"Copyright (c) 2026 ZieDev2026\")]\n\
+            "[assembly: System.Reflection.AssemblyTitle(\"Megacode\")]\n\
+             [assembly: System.Reflection.AssemblyProduct(\"Megacode\")]\n\
+             [assembly: System.Reflection.AssemblyCompany(\"ZIEDEV2026\")]\n\
+             [assembly: System.Reflection.AssemblyCopyright(\"Copyright (c) 2026 ZIEDEV2026\")]\n\
              [assembly: System.Reflection.AssemblyFileVersion(\"{major}.{minor}.{patch}.0\")]\n\
              [assembly: System.Reflection.AssemblyVersion(\"{major}.{minor}.{patch}.0\")]\n\
              [assembly: System.Reflection.AssemblyInformationalVersion(@\"{}\")]\n",

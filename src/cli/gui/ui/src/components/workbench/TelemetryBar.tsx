@@ -66,7 +66,7 @@ export function TelemetryBar({
     };
   }, [showCostDetails]);
 
-  // Dynamic live subscriptions directly from MegaCode Bridge
+  // Dynamic live subscriptions directly from the Megacode bridge
   const [liveMetrics, setLiveMetrics] = useState<TokenMetrics>(bridge.getTokenMetrics());
   const [liveWorkingDir, setLiveWorkingDir] = useState<string>(workingDir || bridge.getActiveWorkingDir());
   const [liveModelInfo, setLiveModelInfo] = useState<ModelInfo>(bridge.getModelInfo());

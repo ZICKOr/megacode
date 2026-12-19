@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MegaCode | Free Multi-Provider AI Coding Agent</title>
+    <title>Megacode | Open-Source Coding Agent for CLI and Desktop</title>
     <meta
       name="description"
-      content="Rust coding agent with automatic free-tier routing across 28+ providers, built-in token compression, native GitHub auth, and a desktop app."
+      content="Meet Megacode, an open-source Rust coding agent for CLI and desktop workflows, with flexible model providers and project-aware development tools."
     />
     <link rel="icon" type="image/svg+xml" href="assets/megacode-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,14 +20,15 @@
   <body>
     <header class="site-header" id="top-nav">
       <div class="nav-inner">
-        <a class="brand" href="#top" aria-label="MegaCode home">
+        <a class="brand" href="#top" aria-label="Megacode home">
           <img src="assets/megacode-mark.svg" width="26" height="26" alt="" />
           <span class="brand-text">
-            <span class="brand-name">MegaCode</span>
-            <span class="brand-byline">By ZIED BOUGHDIR 2026</span>
+            <span class="brand-name">Megacode</span>
+            <span class="brand-byline">By ZIEDEV2026</span>
           </span>
         </a>
         <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#about">About</a>
           <a href="#install">Install</a>
           <a href="#routing">Free Routing</a>
           <a href="#tokens">Token Saver</a>
@@ -42,10 +43,15 @@
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-backdrop" aria-hidden="true"></div>
         <div class="container hero-inner">
-          <h1 id="hero-heading">Code free on every model</h1>
+          <p class="hero-eyebrow"><span class="eyebrow-dot"></span> OPEN-SOURCE CODING AGENT · CLI + DESKTOP</p>
+          <h1 id="hero-heading">A coding agent that fits <span>your workflow.</span></h1>
           <p class="hero-copy">
-            Rust coding agent with automatic free-tier routing across 28+ providers, native token compression, and a built-in desktop app.
+            Megacode helps you understand, change, and ship code from your terminal or desktop. Choose your provider, keep your project in view, and stay in control of every change.
           </p>
+          <div class="hero-actions">
+            <a class="primary-cta" href="#about">Meet Megacode</a>
+            <a class="secondary-cta" href="https://github.com/ZICKOr/megacode" target="_blank" rel="noopener noreferrer">Explore the source <span aria-hidden="true">↗</span></a>
+          </div>
 
           <div class="install-dock" id="install">
             <div class="dock-top">
@@ -91,10 +97,53 @@
             </div>
 
             <div class="dock-foot">
-              <span id="install-note">Installs megacode CLI, updates PATH, and adds the MegaCode Desktop app shortcut. Launch GUI anytime with megacode --gui.</span>
+              <span id="install-note">Installs the Megacode CLI, updates PATH, and adds the Megacode app shortcut. Launch the desktop UI anytime with megacode --gui.</span>
               <span class="sr-live" id="copy-feedback" aria-live="polite"></span>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="agent-about" id="about" aria-labelledby="about-heading">
+        <div class="container about-grid">
+          <div class="about-copy">
+            <p class="section-kicker">ABOUT MEGACODE</p>
+            <h2 id="about-heading">One capable agent. Your workspace stays in view.</h2>
+            <p>
+              Megacode is an open-source coding agent built for real development work. It runs in the CLI or desktop workbench, connects to the model providers you configure, and brings project-aware tools into one focused workflow.
+            </p>
+            <p>
+              The idea is simple: make model choice flexible, keep the work visible, and let you decide what happens in your codebase.
+            </p>
+            <div class="about-tags" aria-label="Megacode highlights">
+              <span>Rust-powered</span>
+              <span>CLI first</span>
+              <span>Provider flexible</span>
+              <span>Open source</span>
+            </div>
+          </div>
+          <aside class="agent-card" aria-label="Megacode agent overview">
+            <div class="agent-card-top">
+              <span class="agent-live"><span class="eyebrow-dot"></span> READY FOR YOUR WORKSPACE</span>
+              <span class="agent-card-mark" aria-hidden="true">M</span>
+            </div>
+            <div class="agent-identity">
+              <img src="assets/megacode-mark.svg" width="48" height="48" alt="" />
+              <div>
+                <h3>Megacode</h3>
+                <p>Open-source coding agent</p>
+              </div>
+            </div>
+            <div class="agent-divider"></div>
+            <div class="agent-facts">
+              <div><span>Interface</span><strong>CLI + Desktop</strong></div>
+              <div><span>Runtime</span><strong>Rust</strong></div>
+              <div><span>Model access</span><strong>Your configured providers</strong></div>
+            </div>
+            <a class="agent-card-link" href="https://github.com/ZICKOr/megacode" target="_blank" rel="noopener noreferrer">
+              Built in the open <span aria-hidden="true">↗</span>
+            </a>
+          </aside>
         </div>
       </section>
 
@@ -103,7 +152,7 @@
           <div class="stage-frame">
             <img
               src="assets/megacode-hero.jpg"
-              alt="MegaCode multi-provider routing and terminal workbench illustration"
+              alt="Megacode multi-provider routing and terminal workbench illustration"
               loading="lazy"
             />
           </div>
@@ -111,7 +160,7 @@
           <div class="workflow-stage">
             <div class="stage-header">
               <h2 id="stage-heading">One runtime from terminal to desktop</h2>
-              <div class="segmented" role="tablist" aria-label="Inspect MegaCode workflows">
+              <div class="segmented" role="tablist" aria-label="Inspect Megacode workflows">
                 <button type="button" role="tab" class="seg-btn is-active" aria-selected="true" data-workflow="routing">
                   Free Routing
                 </button>
@@ -143,7 +192,7 @@ Active chain locked: groq -> cerebras -> nvidia-nim -> openrouter (:free)</code>
           <div class="split-text">
             <h2 id="routing-heading">Never stall on a rate limit</h2>
             <p>
-              Connect free providers directly with your API keys or add any OpenAI-compatible host in one command. MegaCode scans every endpoint with real chat checks and switches the active default immediately.
+              Connect free providers directly with your API keys or add any OpenAI-compatible host in one command. Megacode scans every endpoint with real chat checks and switches the active default immediately.
             </p>
             <ul class="clean-list">
               <li>Automatic failover across 28+ built-in free providers, Ollama, LM Studio, llama.cpp, and custom OpenAI-compatible hosts.</li>
@@ -194,14 +243,14 @@ Total context preserved  44,630 tok (68% lean)</code></pre>
             <div class="band-lead">
               <h2 id="desktop-heading">Terminal speed or native desktop window</h2>
               <p>
-                Run MegaCode in your terminal or launch the built-in React desktop workbench powered by Edge WebView2 on Windows, WKWebView on macOS, or a local loopback browser view on Linux.
+                Work in the terminal or open the desktop workbench for streaming chat, project files, diffs, and a live shell in one place.
               </p>
               <a class="primary-cta" href="#install">Install CLI &amp; Desktop</a>
             </div>
             <div class="band-points">
               <div class="point-item">
                 <h3>Single binary install</h3>
-                <p>The Windows installer includes MegaCode.Desktop.exe alongside megacode.exe and creates Start Menu and Desktop shortcuts automatically.</p>
+                <p>The Windows installer includes the desktop launcher alongside megacode.exe and creates Start Menu and Desktop shortcuts automatically.</p>
               </div>
               <div class="point-item">
                 <h3>Full workbench tabs</h3>
@@ -221,7 +270,7 @@ Total context preserved  44,630 tok (68% lean)</code></pre>
           <div class="split-text">
             <h2 id="github-heading">Sign in once and ship from any repo</h2>
             <p>
-              Authenticate via browser OAuth device flow or a personal access token. MegaCode unlocks GitHub repository workflows without ever writing secrets into .git/config.
+              Authenticate via browser OAuth device flow or a personal access token. Megacode unlocks GitHub repository workflows without ever writing secrets into .git/config.
             </p>
             <ul class="clean-list">
               <li>Automatic ephemeral GIT_CONFIG headers authenticate git clone, fetch, push, and PR creation inside agent sessions.</li>
@@ -246,9 +295,9 @@ $ megacode github pr --title "Ship desktop mode"</code></pre>
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="assets/megacode-mark.svg" width="22" height="22" alt="" />
-          <span>MegaCode</span>
+          <span>Megacode</span>
         </div>
-        <p class="footer-meta">Built in Rust · By ZIED BOUGHDIR 2026</p>
+        <p class="footer-meta">Built in Rust · By ZIEDEV2026</p>
         <div class="footer-links">
           <a href="https://github.com/ZICKOr/megacode" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/ZICKOr/megacode/releases" target="_blank" rel="noopener noreferrer">Releases</a>

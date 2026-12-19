@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use rand::Rng;
 
 pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Result<()> {
@@ -33,9 +33,12 @@ pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Re
     let host = "0.0.0.0";
     let mut child = tokio::process::Command::new(std::env::current_exe()?)
         .arg("mobile-serve")
-        .arg("--host").arg(host)
-        .arg("--port").arg(port.to_string())
-        .arg("--password").arg(&password)
+        .arg("--host")
+        .arg(host)
+        .arg("--port")
+        .arg(port.to_string())
+        .arg("--password")
+        .arg(&password)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
@@ -58,21 +61,19 @@ pub async fn run(port: u16, url: Option<String>, password: Option<String>) -> Re
     println!("\nBridge running on {ngrok_url}\n");
 
     // Generate QR code
-    let qr_payload = format!(
-        r#"{{"urls":["{ngrok_url}"],"password":"{password}"}}"#
-    );
+    let qr_payload = format!(r#"{{"urls":["{ngrok_url}"],"password":"{password}"}}"#);
     match crate::megacode_base::login_qr::render_unicode_qr(&qr_payload) {
         Ok(qr) => {
             for line in qr.lines() {
                 println!("  {line}");
             }
-            println!("\nScan with MegaCode APK, or enter manually:");
+            println!("\nScan with a compatible remote client, or enter manually:");
             println!("  URL:      {ngrok_url}");
             println!("  Password: {password}");
         }
         Err(e) => {
             eprintln!("QR failed: {e}");
-            println!("\nConnect manually in the APK:");
+            println!("\nConnect manually in a compatible remote client:");
             println!("  URL:      {ngrok_url}");
             println!("  Password: {password}");
         }

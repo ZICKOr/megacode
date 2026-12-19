@@ -1,7 +1,7 @@
 {
   "name": "megacode-ui",
   "version": "0.1.0",
-  "description": "MegaCode – Production-grade AI Chat Frontend",
+  "description": "Megacode – Production-grade AI Chat Frontend",
   "type": "module",
   "scripts": {
     "dev": "vite",

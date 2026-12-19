@@ -14,6 +14,7 @@ import { useTranslation } from './i18n/useTranslation';
 import { WifiOff } from 'lucide-react';
 import { bridge } from './services/bridge';
 import { handleDesktopClose } from './utils/windowLifecycle';
+import { useDialogA11y } from './utils/useDialogA11y';
 import type {
   ChatMessage,
   PromptImage,
@@ -59,6 +60,38 @@ const NEEDS_MANUAL_AUTH_INPUT_RE =
   /(?:callback url\s*:|authorization code\s*:|verification code\s*:|enter (?:verification |auth )?code\s*:|paste .*below)/i;
 const GREETING_ONLY_RE =
   /^(?:hi|hello|hey|yo|test|ping|اهلا|أهلا|أهلاً|هلا|مرحبا|مرحباً|السلام عليكم|سلام|ازيك|ازيكم|هاي|صباح الخير|مساء الخير)[!?.؟،\s]*$/i;
+const POST_UPDATE_NOTICE_KEY = 'megacode:post-update-notice';
+
+function hasWebSocketToken(value: unknown): value is { wsToken: string } {
+  return typeof value === 'object'
+    && value !== null
+    && 'wsToken' in value
+    && typeof value.wsToken === 'string';
+}
+
+async function waitForWebHostRestart(previousToken: string): Promise<boolean> {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 1_000);
+    try {
+      const response = await fetch('/config', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (response.ok) {
+        const config: unknown = await response.json();
+        if (hasWebSocketToken(config) && config.wsToken !== previousToken) return true;
+      }
+    } catch {
+      // The local GUI server is expected to disconnect while the updated process starts.
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 250));
+  }
+  return false;
+}
 
 function isPlaceholderChatTitle(title: string | undefined, id: string, workingDir?: string): boolean {
   const trimmed = (title || '').trim();
@@ -248,6 +281,7 @@ export default function App() {
   const [rewindSessionId, setRewindSessionId] = useState<string>();
   const [sessionActionError, setSessionActionError] = useState('');
   const [sessionActionNotice, setSessionActionNotice] = useState('');
+  const [chatDeleteConfirmation, setChatDeleteConfirmation] = useState<{ id: string; title: string } | null>(null);
   const [compacting, setCompacting] = useState(false);
   const compactPending = useRef(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -255,9 +289,38 @@ export default function App() {
   const newChatPending = useRef(false);
   const pendingChatDeletes = useRef(new Set<string>());
   const deletedChatIds = useRef(new Set<string>());
+  const closeChatDeleteConfirmation = useCallback(() => setChatDeleteConfirmation(null), []);
+  const chatDeleteDialogRef = useDialogA11y(closeChatDeleteConfirmation);
   const workspaceSwitchPending = useRef(false);
   const fileDirty = useRef(false);
   const setFileDirty = useCallback((dirty: boolean) => { fileDirty.current = dirty; }, []);
+
+  useEffect(() => {
+    try {
+      const notice = window.localStorage.getItem(POST_UPDATE_NOTICE_KEY);
+      if (notice) {
+        window.localStorage.removeItem(POST_UPDATE_NOTICE_KEY);
+        setSessionActionNotice(notice);
+      }
+    } catch (error) {
+      console.warn('Could not restore the post-update notice:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleRestartFailed = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      try {
+        window.localStorage.removeItem(POST_UPDATE_NOTICE_KEY);
+      } catch (error) {
+        console.warn('Could not clear the post-update notice:', error);
+      }
+      setSessionActionNotice('');
+      setSessionActionError(detail || 'The update was installed, but Megacode could not restart.');
+    };
+    window.addEventListener('megacode:update-restart-failed', handleRestartFailed);
+    return () => window.removeEventListener('megacode:update-restart-failed', handleRestartFailed);
+  }, []);
 
   useEffect(() => {
     const requestClose = (event: Event) => {
@@ -947,6 +1010,8 @@ export default function App() {
         return true;
       }
       if (!images?.length && content.trim().toLowerCase() === '/update') {
+        const previousHostToken =
+          (window as Window & { __MEGACODE_WS_TOKEN__?: string }).__MEGACODE_WS_TOKEN__;
         setSessionActionError('');
         setSessionActionNotice(isAr ? 'جارٍ التحقق من التحديثات…' : 'Checking for updates…');
         void bridge.executeSlashCommand('/update')
@@ -956,11 +1021,40 @@ export default function App() {
               setSessionActionError(result.error || 'Update failed');
               return;
             }
-            setSessionActionNotice(
+            const notice =
               typeof result.data === 'string'
                 ? result.data
-                : (isAr ? 'اكتمل التحديث.' : 'Update complete.'),
-            );
+                : (isAr ? 'اكتمل التحديث.' : 'Update complete.');
+            setSessionActionNotice(notice);
+            if (result.restart_required) {
+              try {
+                window.localStorage.setItem(POST_UPDATE_NOTICE_KEY, notice);
+              } catch (error) {
+                console.warn('Could not save the post-update notice:', error);
+              }
+              const ipc = (window as Window & { ipc?: { postMessage(message: string): void } }).ipc;
+              if (ipc) {
+                ipc.postMessage('restart');
+              } else if (previousHostToken) {
+                void waitForWebHostRestart(previousHostToken).then(restarted => {
+                  if (restarted) {
+                    window.location.reload();
+                    return;
+                  }
+                  window.dispatchEvent(new CustomEvent('megacode:update-restart-failed', {
+                    detail: isAr
+                      ? 'تم تثبيت التحديث، لكن خادم الواجهة لم يُعِد التشغيل. أعد تشغيل Megacode لإكمال التحديث.'
+                      : 'The update was installed, but the GUI server did not restart. Restart Megacode to finish.',
+                  }));
+                });
+              } else {
+                window.dispatchEvent(new CustomEvent('megacode:update-restart-failed', {
+                  detail: isAr
+                    ? 'تم تثبيت التحديث، لكن تعذر التحقق من إعادة تشغيل خادم الواجهة.'
+                    : 'The update was installed, but the GUI restart could not be verified.',
+                }));
+              }
+            }
           })
           .catch(error => {
             setSessionActionNotice('');
@@ -1006,13 +1100,9 @@ export default function App() {
     bridge.cancel();
   }, []);
 
-  const handleDeleteChat = useCallback(async (id: string) => {
+  const performDeleteChat = useCallback(async (id: string) => {
     const chat = chats.find(item => item.id === id);
     if (!chat || pendingChatDeletes.current.has(id)) return;
-    const shouldConfirm = id !== '__companion__' || chat.messages.length > 0;
-    if (shouldConfirm && !window.confirm(isAr
-      ? 'هل تريد حذف هذه المحادثة نهائيًا؟'
-      : 'Permanently delete this conversation?')) return;
 
     userInteractedRef.current = true;
     pendingChatDeletes.current.add(id);
@@ -1055,11 +1145,28 @@ export default function App() {
         bridge.setActiveSessionId(replacementId);
       }
     } catch (error) {
+      if (id !== '__companion__') deletedChatIds.current.delete(id);
       setSessionActionError(error instanceof Error ? error.message : String(error));
     } finally {
       pendingChatDeletes.current.delete(id);
     }
   }, [chats, createChat, isAr]);
+
+  const handleDeleteChat = useCallback((id: string) => {
+    const chat = chats.find(item => item.id === id);
+    if (!chat || pendingChatDeletes.current.has(id)) return;
+    if (id === '__companion__' && chat.messages.length === 0) {
+      void performDeleteChat(id);
+      return;
+    }
+    setChatDeleteConfirmation({ id, title: chat.title });
+  }, [chats, performDeleteChat]);
+
+  const confirmDeleteChat = useCallback(() => {
+    const confirmation = chatDeleteConfirmation;
+    setChatDeleteConfirmation(null);
+    if (confirmation) void performDeleteChat(confirmation.id);
+  }, [chatDeleteConfirmation, performDeleteChat]);
 
   const handleBookmarkChat = useCallback(async (id: string, saved: boolean, label?: string) => {
     setSessionActionError('');
@@ -1482,6 +1589,44 @@ export default function App() {
             setCommandInput(current => current?.request_id === id ? null : current);
           }}
         />
+      )}
+      {chatDeleteConfirmation && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/65 p-4" dir={dir}>
+          <div
+            ref={chatDeleteDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-chat-title"
+            aria-describedby="delete-chat-description"
+            tabIndex={-1}
+            className="w-full max-w-md rounded-2xl border border-[var(--ac-border)] bg-[var(--ac-bg-window)] p-5 shadow-2xl"
+          >
+            <h2 id="delete-chat-title" className="text-base font-bold text-[var(--ac-text)]">
+              {isAr ? 'حذف هذه المحادثة؟' : 'Delete this conversation?'}
+            </h2>
+            <p id="delete-chat-description" className="mt-2 break-words text-sm text-[var(--ac-text-muted)]">
+              {isAr
+                ? `سيؤدي هذا إلى حذف «${chatDeleteConfirmation.title}» وسجلها نهائيًا. لا يمكن التراجع عن هذا الإجراء.`
+                : `This permanently deletes “${chatDeleteConfirmation.title}” and its history. This cannot be undone.`}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeChatDeleteConfirmation}
+                className="rounded-lg border border-[var(--ac-border)] px-3 py-2 text-sm text-[var(--ac-text)] hover:bg-[var(--ac-control-hover)] cursor-pointer"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteChat}
+                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer"
+              >
+                {isAr ? 'حذف نهائي' : 'Delete permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

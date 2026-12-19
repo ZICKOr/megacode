@@ -107,6 +107,28 @@ pub enum UserEvent {
     ConfirmClose,
     CancelClose,
     Drag,
+    Restart,
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+fn spawn_updated_desktop() -> Result<()> {
+    let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
+    let (exe, _) = crate::build::client_update_candidate(is_selfdev)
+        .context("The updated MegaCode executable could not be found")?;
+    let mut args: Vec<_> = std::env::args_os().skip(1).collect();
+    if !args
+        .iter()
+        .any(|arg| arg == std::ffi::OsStr::new("--no-update"))
+    {
+        args.push("--no-update".into());
+    }
+
+    std::process::Command::new(&exe)
+        .args(args)
+        .current_dir(std::env::current_dir()?)
+        .spawn()
+        .with_context(|| format!("Could not restart MegaCode from {}", exe.display()))?;
+    Ok(())
 }
 
 #[cfg(any(windows, target_os = "macos"))]
@@ -164,7 +186,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
 
     let app_icon = load_desktop_icon();
     let mut window_builder = WindowBuilder::new()
-        .with_title("MegaCode")
+        .with_title("Megacode")
         .with_inner_size(LogicalSize::new(initial_width, initial_height))
         .with_min_inner_size(LogicalSize::new(
             480.0_f64.min(initial_width),
@@ -270,6 +292,9 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
                 "drag" => {
                     let _ = proxy_clone.send_event(UserEvent::Drag);
                 }
+                "restart" => {
+                    let _ = proxy_clone.send_event(UserEvent::Restart);
+                }
                 _ => {}
             }
         })
@@ -363,6 +388,32 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
                 drop(webview.take());
                 *control_flow = ControlFlow::Exit;
             }
+            Event::UserEvent(UserEvent::Restart) => match spawn_updated_desktop() {
+                Ok(()) => {
+                    drop(webview.take());
+                    *control_flow = ControlFlow::Exit;
+                }
+                Err(error) => {
+                    crate::logging::warn(&format!("desktop update restart failed: {error:#}"));
+                    if let Some(view) = webview.as_ref() {
+                        let message = serde_json::to_string(&format!(
+                            "The update was installed, but MegaCode could not restart: {error:#}"
+                        ))
+                        .unwrap_or_else(|_| {
+                            "\"The update was installed, but MegaCode could not restart.\""
+                                .to_string()
+                        });
+                        let script = format!(
+                            "window.dispatchEvent(new CustomEvent('megacode:update-restart-failed', {{ detail: {message} }}));"
+                        );
+                        if let Err(script_error) = view.evaluate_script(&script) {
+                            crate::logging::warn(&format!(
+                                "could not report desktop update restart failure: {script_error}"
+                            ));
+                        }
+                    }
+                }
+            },
             _ => {}
         }
     });

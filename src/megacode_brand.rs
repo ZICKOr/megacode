@@ -26,7 +26,7 @@
 
 /// Canonical product display name — the spelling every piece of user-facing
 /// chrome should use (header wordmark, splash, widget titles, window title).
-pub const DISPLAY_NAME: &str = "MegaCode";
+pub const DISPLAY_NAME: &str = "Megacode";
 
 /// Lowercase slug used where a conventional binary/sentence token is expected
 /// (`megacode`, `megacode doctor`, `megacode/octopus`).
@@ -41,8 +41,8 @@ pub const MARK: &str = "\u{25c6}"; // ◆
 /// Project homepage, shown in the header on wide terminals.
 pub const HOMEPAGE: &str = "https://github.com/ZICKOr";
 
-/// Creator byline shown under the MegaCode wordmark banner.
-pub const BYLINE: &str = "By ZIED BOUGHDIR 2026";
+/// Developer byline shown under the Megacode wordmark banner.
+pub const BYLINE: &str = "By ZIEDEV2026";
 
 /// Shared warm-gold identity used by banners, focus and session chrome.
 pub const GOLD: (u8, u8, u8) = (212, 175, 55);
@@ -51,7 +51,7 @@ pub const GOLD_SURFACE: (u8, u8, u8) = (59, 50, 30);
 
 /// Narrowest wordmark, used once the ASCII-art tiers cannot fit (roughly
 /// 12 columns and up).
-pub const WORDMARK_MINIMAL: &str = "‹ MegaCode ›";
+pub const WORDMARK_MINIMAL: &str = "‹ Megacode ›";
 
 /// Spaced-letter wordmark tier, one step wider than [`WORDMARK_MINIMAL`].
 pub const WORDMARK_MONOSPACE: &str = "M E G A C O D E";
@@ -120,7 +120,7 @@ pub const WORDMARK_LADDER: [&[&str]; 5] = [
     WORDMARK_MINIMAL_ROWS,
 ];
 
-/// `"MegaCode ◆"`-style label with the mark leading, ready to drop into a
+/// `"Megacode ◆"`-style label with the mark leading, ready to drop into a
 /// bordered widget title. Kept here so every widget title that shows the brand
 /// uses identical spacing.
 pub fn mark_label() -> String {
@@ -188,13 +188,13 @@ pub fn window_title(label: Option<&str>, is_selfdev: bool) -> String {
     }
 }
 
-/// Brand label padded for a ratatui `Block` title (`" ◆ MegaCode "`).
+/// Brand label padded for a ratatui `Block` title (`" ◆ Megacode "`).
 pub fn widget_title() -> String {
     format!(" {MARK} {DISPLAY_NAME} ")
 }
 
 /// Branded section title for a widget that shows one named section, e.g.
-/// `" ◆ MegaCode · Session "`. Keeping the section name means the widget still
+/// `" ◆ Megacode · Session "`. Keeping the section name means the widget still
 /// says what it is; the brand just rides alongside it.
 pub fn section_title(section: &str) -> String {
     let section = section.trim();
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn display_name_uses_canonical_casing() {
-        assert_eq!(DISPLAY_NAME, "MegaCode");
+        assert_eq!(DISPLAY_NAME, "Megacode");
         assert_eq!(SLUG, "megacode");
     }
 
@@ -230,14 +230,14 @@ mod tests {
 
     #[test]
     fn widget_title_is_padded_and_branded() {
-        assert_eq!(widget_title(), " \u{25c6} MegaCode ");
-        assert_eq!(mark_label(), "\u{25c6} MegaCode");
+        assert_eq!(widget_title(), " \u{25c6} Megacode ");
+        assert_eq!(mark_label(), "\u{25c6} Megacode");
     }
 
     #[test]
     fn section_title_keeps_the_section_name_after_the_brand() {
         let title = section_title("Session");
-        assert_eq!(title, " \u{25c6} MegaCode \u{00b7} Session ");
+        assert_eq!(title, " \u{25c6} Megacode \u{00b7} Session ");
         assert!(title.contains(DISPLAY_NAME));
         assert!(title.contains("Session"));
         // Fits the narrowest side-panel widget (MIN_WIDGET_WIDTH = 35) with
@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn wordmark_tiers_are_branded_and_render_their_glyphs() {
-        assert_eq!(WORDMARK_MINIMAL, "\u{2039} MegaCode \u{203a}");
+        assert_eq!(WORDMARK_MINIMAL, "\u{2039} Megacode \u{203a}");
         assert!(WORDMARK_MINIMAL.contains(DISPLAY_NAME));
         for wordmark in [WORDMARK_MINIMAL, WORDMARK_MONOSPACE] {
             assert!(
@@ -336,7 +336,7 @@ mod tests {
         // One column short of the block art falls to the compact tier.
         assert_eq!(wordmark_for(68), Some(WORDMARK_COMPACT));
         assert_eq!(wordmark_for(15), Some(WORDMARK_MONOSPACE_ROWS));
-        // `‹ MegaCode ›` is 12 cells.
+        // `‹ Megacode ›` is 12 cells.
         assert_eq!(wordmark_for(12), Some(WORDMARK_MINIMAL_ROWS));
         // Narrower than the minimal mark: no art at all, so callers can
         // degrade to a text label instead of wrapping.
@@ -473,7 +473,7 @@ mod tests {
                 "persistent chrome must not use splash art at width {width}"
             );
         }
-        // `M E G A C O D E` is 15 cells, `‹ MegaCode ›` is 12.
+        // `M E G A C O D E` is 15 cells, `‹ Megacode ›` is 12.
         assert_eq!(compact_wordmark_for(15), Some(WORDMARK_MONOSPACE_ROWS));
         assert_eq!(compact_wordmark_for(14), Some(WORDMARK_MINIMAL_ROWS));
         assert_eq!(compact_wordmark_for(11), None);
@@ -536,15 +536,15 @@ mod tests {
 
     #[test]
     fn window_title_uses_branded_spelling_and_keeps_the_label() {
-        assert_eq!(window_title(None, false), "MegaCode");
-        assert_eq!(window_title(Some("  "), false), "MegaCode");
+        assert_eq!(window_title(None, false), "Megacode");
+        assert_eq!(window_title(Some("  "), false), "Megacode");
         assert_eq!(
             window_title(Some("Release planning"), false),
-            "MegaCode \u{00b7} Release planning"
+            "Megacode \u{00b7} Release planning"
         );
         assert_eq!(
             window_title(Some("Release planning"), true),
-            "MegaCode \u{00b7} Release planning [self-dev]"
+            "Megacode \u{00b7} Release planning [self-dev]"
         );
         assert!(!window_title(Some("x"), false).contains("megacode"));
         assert!(!window_title(Some("x"), false).contains("megacode"));

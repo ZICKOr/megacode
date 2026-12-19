@@ -30,10 +30,10 @@ pub(crate) enum ProviderAuthArg {
 #[command(name = "megacode")]
 #[command(version = crate::megacode_build_meta::version())]
 #[command(
-    about = "MegaCode — AI coding workspace with free-tier routing and built-in token saving"
+    about = "Megacode — AI coding workspace with free-tier routing and built-in token saving"
 )]
 #[command(
-    after_help = "Start a session with 'megacode', manage free providers with 'megacode free status', or inspect token savings with 'megacode tokens'.\n\nAuthor:  ZieDev2026\nGitHub:  https://github.com/ZICKOr"
+    after_help = "Start a session with 'megacode', manage free providers with 'megacode free status', or inspect token savings with 'megacode tokens'.\n\nDeveloper: ZIEDEV2026\nGitHub:    https://github.com/ZICKOr"
 )]
 pub(crate) struct Args {
     /// Initial provider to use (megacode, claude, openai, openai-api, openrouter, azure, opencode, opencode-go, zai, 302ai, baseten, conifer, cortecs, comtegra, deepseek, fpt, firmware, huggingface, moonshotai, nebius, scaleway, stackit, groq, mistral, perplexity, togetherai, deepinfra, xai, grok-build, nvidia-nim, lmstudio, ollama, chutes, cerebras, alibaba-coding-plan, codecraft, unikey, openai-compatible, cursor, copilot, gemini, antigravity, google, or auto-detect). Interactive sessions can switch providers with /model.

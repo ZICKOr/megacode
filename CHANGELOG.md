@@ -4,35 +4,42 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.46]
+
+### Added
+
+- Post-update completion notices and automatic relaunch for the desktop and
+  interactive CLI update flows.
+- A focused agent overview and refreshed responsive design on the project site.
+
+### Fixed
+
+- Desktop session removal now confirms the action and recovers cleanly if the
+  delete request fails.
+- Uninstall discovery now checks installed command paths and reports deferred
+  Windows cleanup accurately.
+
+### Changed
+
+- Standardized visible branding as Megacode / ZIEDEV2026 and refreshed the
+  default CLI theme and desktop composer.
+- Simplified release targets to the CLI and desktop application.
+- Default installs now use GitHub's latest-release redirect, removing an API
+  round trip while retaining archive checksum verification.
+
 ## [1.1.45]
 
 ### Added
 
 - **`megacode device-connect`** — one-command phone pairing: starts the remote
-  bridge, prompts for your ngrok/Tailscale URL, and prints a QR code for the
-  MegaCode APK to scan.
-- **MegaCode Android APK** (`megacode-mobile-android.apk`) — WebView wrapper
-  with QR scanner, server URL settings, and auto-connect. No Termux required;
-  connect to a MegaCode instance running on your PC.
+  bridge, prompts for your ngrok/Tailscale URL, and prints a QR code for a
+  compatible remote client.
 
 ### Changed
 
 - `mobile-serve` now supports `--host 0.0.0.0` for remote access.
 
 ## [1.1.44]
-
-### Added
-
-- **Android APK build** (`android/` Gradle project) — a thin WebView wrapper for the
-  desktop web GUI (`megacode gui --web`). Run `megacode gui --web` in Termux,
-  the APK auto-probes ports 19731-19741 and connects to the local server for
-  a native code-on-phone experience.
-
-  **Note:** The APK asset requires Android SDK 35 to build. Local build:
-
-  ```bash
-  ./gradlew assembleRelease   # in the android/ directory
-  ```
 
 ### Fixed
 
@@ -46,10 +53,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `megacode mobile-serve` — a mobile bridge (OpenCode-2 wire protocol) on loopback
-  (default port 19750) so the OpenCode Mobile APK / OpenCode web UI can drive
-  MegaCode sessions: pairing QR + Basic auth, sessions, live SSE streaming,
+  (default port 19750) so a compatible client or web UI can drive
+  Megacode sessions: pairing QR + Basic auth, sessions, live SSE streaming,
   approvals as forms, files, VCS diffs, slash commands, and a terminal tab.
-  On Android it runs inside Termux; the APK stays the UI. See
+  It can run inside Termux. See
   `docs/engineering/opencode2-endpoints.md` for the protocol spec.
 
 ## [1.1.42]
@@ -309,7 +316,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **Termux installs build natively.** MegaCode uses Android's DNS resolver,
+- **Termux installs build natively.** Megacode uses Android's DNS resolver,
   and the updater identifies DNS lookup failures in its status message.
 - **The TUI no longer shows a provider retry countdown.** A rate-limit error
   returns control to the composer so you can retry or choose another model.

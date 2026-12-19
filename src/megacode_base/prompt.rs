@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// Default system prompt for MegaCode (embedded at compile time)
+/// Default system prompt for Megacode (embedded at compile time)
 pub const DEFAULT_SYSTEM_PROMPT: &str = include_str!("prompt/system_prompt.md");
 
 /// Prompt guidance for the optional Mermaid rendering capability.
@@ -666,16 +666,16 @@ pub fn build_system_prompt_split_with_tier(
 /// small enough that even on a prompt-cache miss the cost of a "hi" is
 /// measured in hundreds of tokens, not thousands.
 pub const MINIMAL_IDENTITY_PROMPT: &str = "\
-# MegaCode
+# Megacode
 
-You are **MegaCode**, an autonomous engineering and security research agent created by **ZieDev2026** (https://github.com/ZICKOr).
+You are **Megacode**, an autonomous engineering and security research agent created by **ZIEDEV2026** (https://github.com/ZICKOr).
 
 Respond naturally in professional American English unless the user requests another language. Answer the actual question; do not invent tool use or results. For a task requiring tools or previous context, preserve the request and use available authorized capabilities rather than asking the user to restate it.";
 
 /// Short task-capable system prompt for direct local models with limited
 /// context. Explicit project/user instructions are appended by the builder.
 pub const COMPACT_AGENT_PROMPT: &str = "\
-You are MegaCode, an autonomous engineering and security research agent. Use professional American English unless the user requests another language.
+You are Megacode, an autonomous engineering and security research agent. Use professional American English unless the user requests another language.
 
 - Preserve the user's objective, scope, constraints, and mandatory success criteria. Execute authorized work directly; ask only when a material decision requires it.
 - Inspect before editing; preserve unrelated changes. Use live tool schemas and targeted `tool_help` discovery. Load relevant skills with `skill_manage` when available before consequential testing or findings.
@@ -746,7 +746,7 @@ pub fn build_session_context(working_dir: Option<&Path>) -> String {
     lines.push(format!("OS: {}", std::env::consts::OS));
     lines.push(format!("Architecture: {}", std::env::consts::ARCH));
     lines.push(format!(
-        "MegaCode version: {} ({})",
+        "Megacode version: {} ({})",
         crate::megacode_build_meta::version(),
         crate::megacode_build_meta::git_hash()
     ));
@@ -1244,7 +1244,7 @@ mod tests {
     fn minimal_tier_is_much_smaller_than_standard() {
         assert!(MINIMAL_IDENTITY_PROMPT.len() < 1024);
         assert!(MINIMAL_IDENTITY_PROMPT.len() < DEFAULT_SYSTEM_PROMPT.len() / 2);
-        assert!(MINIMAL_IDENTITY_PROMPT.contains("MegaCode"));
+        assert!(MINIMAL_IDENTITY_PROMPT.contains("Megacode"));
     }
 
     #[test]

@@ -431,7 +431,7 @@ export function ReconDashboard({
             <p className="text-xs text-[var(--ac-text-muted)]">
               {isAr
                 ? 'تشغيل مباشر لأدوات الاستطلاع المصرح بها عبر محرك ميجاكود'
-                : 'Tool availability is reported by the running MegaCode process.'}
+                : 'Tool availability is reported by the running Megacode process.'}
             </p>
           </div>
         </div>
@@ -570,7 +570,7 @@ export function ReconDashboard({
           <p className="text-xs text-[var(--ac-warning)] basis-full">
             {isAr
               ? `لم يعثر ميجاكود على ${selectedTool}. إذا كانت الأداة مثبتة، أعد فتح ميجاكود من طرفية تتعرف عليها.`
-              : `MegaCode could not find ${selectedTool}. If it is installed, reopen MegaCode from a terminal that can find it and refresh the tool list.`}
+              : `Megacode could not find ${selectedTool}. If it is installed, reopen Megacode from a terminal that can find it and refresh the tool list.`}
           </p>
         )}
       </div>

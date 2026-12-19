@@ -10,7 +10,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nProvider>
       <AppProvider>
-        <PanelBoundary label="MegaCode">
+        <PanelBoundary label="Megacode">
           <App />
         </PanelBoundary>
       </AppProvider>

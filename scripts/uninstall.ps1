@@ -8,7 +8,7 @@ param(
     [switch]$KeepPath
 )
 
-# uninstall.ps1 - remove MegaCode (and legacy MegaCode files) from a Windows machine.
+# uninstall.ps1 - remove Megacode (and legacy MegaCode files) from a Windows machine.
 #
 # Invocation patterns:
 #   iwr -useb https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/uninstall.ps1 | iex
@@ -269,7 +269,7 @@ function Invoke-Uninstall {
 
     # Remove GUI shortcuts and registered AppUserModelID identities.
     if ($AppData) {
-        foreach ($brand in @('MegaCode', 'MegaCode')) {
+        foreach ($brand in @('Megacode', 'MegaCode')) {
             $guiLnk = Join-Path $AppData "Microsoft\Windows\Start Menu\Programs\$brand\$brand.lnk"
             if (Remove-IfExists -Path $guiLnk) { $foundAny = $true }
             $guiFolder = Join-Path $AppData "Microsoft\Windows\Start Menu\Programs\$brand"
@@ -284,7 +284,7 @@ function Invoke-Uninstall {
                 (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name 'Desktop' -ErrorAction Stop).Desktop)
         } catch { }
         if (-not $desktop) { $desktop = Join-Path $UserProfile 'Desktop' }
-        foreach ($deskName in @('MegaCode.lnk', 'MegaCode.lnk')) {
+        foreach ($deskName in @('Megacode.lnk', 'MegaCode.lnk')) {
             if (Remove-IfExists -Path (Join-Path $desktop $deskName)) { $foundAny = $true }
         }
     }
@@ -309,7 +309,7 @@ function Invoke-Uninstall {
     }
 
     Write-Host ""
-    Write-Host "MegaCode has been uninstalled."
+    Write-Host "Megacode has been uninstalled."
 
     if ($script:SkippedPaths.Count -gt 0) {
         Write-Host ""

@@ -1,7 +1,7 @@
-// MegaCode – English translations
+// Megacode – English translations
 export const en = {
   // App
-  appTitle: 'MegaCode',
+  appTitle: 'Megacode',
   appSubtitle: 'AI-powered coding assistant',
 
   // Header
@@ -25,7 +25,7 @@ export const en = {
   older: 'Older',
 
   // Composer
-  composerPlaceholder: 'Ask MegaCode anything…',
+  composerPlaceholder: 'Ask Megacode anything…',
   send: 'Send',
   stop: 'Stop',
   charCount: '{count} / 16,000',
@@ -43,7 +43,7 @@ export const en = {
   toolCalls: 'Tool calls',
   thinking: 'Thinking…',
   you: 'You',
-  assistant: 'MegaCode',
+  assistant: 'Megacode',
   errorResponse: 'Something went wrong. Please try again.',
 
   // Workflow panel

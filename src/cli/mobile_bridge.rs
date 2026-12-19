@@ -1,18 +1,18 @@
-//! MegaCode mobile bridge (OpenCode-2-compatible protocol) — `megacode mobile-serve`.
+//! Megacode mobile bridge (OpenCode-2-compatible protocol) — `megacode mobile-serve`.
 //!
-//! The OpenCode Mobile APK (and the OpenCode web UI) speak the OpenCode 2
+//! The OpenCode Mobile client and OpenCode web UI speak the OpenCode 2
 //! native `/api` protocol: Basic auth (`opencode:<password>`), one-shot
 //! pairing codes redeemed at `/auth/connect/<code>`, cursor-paged sessions
 //! and messages, SSE events, permission/form prompts, fs routes and PTY
 //! WebSockets. This module implements the minimal subset those clients need
 //! (see `docs/engineering/opencode2-endpoints.md`) on top of the existing
-//! `megacode gui --bridge` JSON-line protocol, so the APK drives the same
+//! `megacode gui --bridge` JSON-line protocol, so the client drives the same
 //! agent sessions the desktop GUI does. Unimplemented experimental routes
 //! return 404, which the app treats as "feature hidden".
 //!
 //! Loopback only (`127.0.0.1`), per-launch secret as the connection password,
 //! same trust boundary as `--gui --web`. The agent runs wherever `megacode`
-//! runs (desktop, Termux on the same phone, …); the APK is only the UI.
+//! runs (desktop, Termux on the same phone, …); the client is only the UI.
 
 use anyhow::{Context, Result, bail};
 use base64::{

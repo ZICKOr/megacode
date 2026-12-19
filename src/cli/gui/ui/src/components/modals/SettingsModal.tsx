@@ -1717,7 +1717,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                 <div>
                   <h3 className="text-sm font-bold text-[var(--ac-text)]">{isAr ? 'ربط الجهاز' : 'Device Connect'}</h3>
                   <p className="text-xs text-[var(--ac-text-muted)] mt-0.5">
-                    {isAr ? 'اربط تطبيق MegaCode على الهاتف بالكمبيوتر عبر الإنترنت' : 'Connect the MegaCode phone app to this PC over the internet'}
+                    {isAr ? 'اربط تطبيق Megacode على الهاتف بالكمبيوتر عبر الإنترنت' : 'Connect the Megacode phone app to this PC over the internet'}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl border space-y-4" style={{ background: 'var(--ac-bg-surface)', borderColor: 'var(--ac-border)' }}>
@@ -1727,6 +1727,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                     </label>
                     <input
                       type="text"
+                      aria-label={isAr ? 'رابط الجهاز العام' : 'Public device URL'}
                       value={deviceUrl}
                       onChange={(e) => setDeviceUrl(e.target.value)}
                       placeholder="https://xxxx.ngrok.app"
@@ -1743,6 +1744,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                     </label>
                     <div className="flex gap-2">
                       <input type="text" readOnly
+                        aria-label={isAr ? 'أمر ربط الجهاز' : 'Device connection command'}
                         value={deviceUrl.trim() ? `megacode device-connect --url ${deviceUrl.trim()}` : 'megacode device-connect --url https://xxxx.ngrok.app'}
                         className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl text-xs font-mono outline-none text-[var(--ac-text)]"
                         style={{ background: 'var(--ac-bg-canvas)', border: '1px solid var(--ac-border)' }} />
@@ -1756,7 +1758,7 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                   <div className="text-xs text-[var(--ac-text-muted)] space-y-1">
                     <p>{isAr ? '1. شغّل الأمر في الطرفية على الكمبيوتر' : '1. Run the command in a terminal on this PC.'}</p>
                     <p>{isAr ? '2. سيظهر رمز QR في الطرفية' : '2. A QR code will appear in the terminal.'}</p>
-                    <p>{isAr ? '3. افتح تطبيق MegaCode على الهاتف واضغط Scan QR Code' : '3. Open the MegaCode APK on your phone and tap Scan QR Code.'}</p>
+                    <p>{isAr ? '3. افتح تطبيق Megacode على الهاتف واضغط Scan QR Code' : '3. Open the Megacode app on your phone and tap Scan QR Code.'}</p>
                   </div>
                 </div>
               </div>

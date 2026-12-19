@@ -1,12 +1,14 @@
 //! `megacode uninstall` - remove installed launchers, builds, and user data.
 
 use anyhow::{Result, bail};
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct UninstallReport {
     pub(crate) removed: Vec<PathBuf>,
+    pub(crate) deferred: Vec<PathBuf>,
     pub(crate) skipped: Vec<PathBuf>,
 }
 
@@ -32,6 +34,12 @@ pub fn run_uninstall() -> Result<()> {
     for path in &report.removed {
         println!("Removed {}", path.display());
     }
+    for path in &report.deferred {
+        println!(
+            "Scheduled removal after this process exits: {}",
+            path.display()
+        );
+    }
     if !report.skipped.is_empty() {
         for path in &report.skipped {
             println!(
@@ -45,8 +53,12 @@ pub fn run_uninstall() -> Result<()> {
         );
     }
 
-    println!();
-    println!("MegaCode has been uninstalled.");
+    if report.deferred.is_empty() {
+        println!();
+        println!("Megacode has been uninstalled.");
+    } else {
+        println!("Megacode cleanup will finish after this process exits.");
+    }
     Ok(())
 }
 
@@ -105,6 +117,10 @@ fn collect_cleanup_paths() -> (Vec<PathBuf>, Option<PathBuf>) {
         }
     }
 
+    if let Some(path_value) = std::env::var_os("PATH") {
+        add_path_candidates(&mut paths, &path_value);
+    }
+
     #[cfg(windows)]
     {
         if let Some(local) = env_path("LOCALAPPDATA") {
@@ -115,15 +131,16 @@ fn collect_cleanup_paths() -> (Vec<PathBuf>, Option<PathBuf>) {
             push_unique(&mut paths, program_files.join("megacode"));
         }
         if let Some(appdata) = env_path("APPDATA") {
-            push_unique(
-                &mut paths,
-                appdata
+            for brand in ["Megacode", "MegaCode"] {
+                let start_menu = appdata
                     .join("Microsoft")
                     .join("Windows")
                     .join("Start Menu")
                     .join("Programs")
-                    .join("MegaCode"),
-            );
+                    .join(brand);
+                push_unique(&mut paths, start_menu.join(format!("{brand}.lnk")));
+                push_unique(&mut paths, start_menu);
+            }
             push_unique(
                 &mut paths,
                 appdata
@@ -138,11 +155,28 @@ fn collect_cleanup_paths() -> (Vec<PathBuf>, Option<PathBuf>) {
         if let Some(desktop) =
             dirs::desktop_dir().or_else(|| dirs::home_dir().map(|home| home.join("Desktop")))
         {
+            push_unique(&mut paths, desktop.join("Megacode.lnk"));
             push_unique(&mut paths, desktop.join("MegaCode.lnk"));
         }
     }
 
     (paths, launcher_dir)
+}
+
+fn add_path_candidates(paths: &mut Vec<PathBuf>, path_value: &OsStr) {
+    #[cfg(windows)]
+    let names = ["megacode.exe", "MegaCode.exe", "MegaCode.Desktop.exe"];
+    #[cfg(not(windows))]
+    let names = ["megacode"];
+
+    for directory in std::env::split_paths(path_value) {
+        for name in names {
+            let candidate = directory.join(name);
+            if fs::symlink_metadata(&candidate).is_ok() && !is_inside_git_repo(&candidate) {
+                push_unique(paths, candidate);
+            }
+        }
+    }
 }
 
 fn push_unique(paths: &mut Vec<PathBuf>, path: PathBuf) {
@@ -177,10 +211,17 @@ fn env_path(name: &str) -> Option<PathBuf> {
 }
 
 fn is_inside_git_repo(path: &Path) -> bool {
-    let mut dir = if path.is_dir() {
-        Some(path)
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else if let Ok(cwd) = std::env::current_dir() {
+        cwd.join(path)
     } else {
-        path.parent()
+        path.to_path_buf()
+    };
+    let mut dir = if absolute.is_dir() {
+        Some(absolute.as_path())
+    } else {
+        absolute.parent()
     };
     while let Some(current) = dir {
         if current.join(".git").exists() {
@@ -199,7 +240,7 @@ fn remove_path(path: &Path, report: &mut UninstallReport) {
 
     #[cfg(windows)]
     if should_defer_windows_path(path) && schedule_windows_cleanup(path, is_dir) {
-        report.removed.push(path.to_path_buf());
+        report.deferred.push(path.to_path_buf());
         return;
     }
 
@@ -216,7 +257,7 @@ fn remove_path(path: &Path, report: &mut UninstallReport) {
     } else {
         #[cfg(windows)]
         if should_defer_windows_path(path) && schedule_windows_cleanup(path, is_dir) {
-            report.removed.push(path.to_path_buf());
+            report.deferred.push(path.to_path_buf());
             return;
         }
         report.skipped.push(path.to_path_buf());
@@ -246,7 +287,10 @@ fn schedule_windows_cleanup(path: &Path, is_dir: bool) -> bool {
     } else {
         format!("Remove-Item -LiteralPath '{target}' -Force -ErrorAction SilentlyContinue")
     };
-    let script = format!("Start-Sleep -Milliseconds 1500; {remove}");
+    let owner_pid = std::process::id();
+    let script = format!(
+        "$ownerPid = {owner_pid}; while (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 100 }}; {remove}"
+    );
     crate::megacode_base::platform::helper_command("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])
         .stdin(Stdio::null())
@@ -326,5 +370,29 @@ mod tests {
         assert!(!dir.exists());
         assert_eq!(report.removed, vec![file, dir]);
         assert!(report.skipped.is_empty());
+    }
+
+    #[test]
+    fn path_candidates_include_installed_binaries_but_not_repo_builds() {
+        let temp = tempfile::tempdir().unwrap();
+        let installed_dir = temp.path().join("installed").join("bin");
+        let repo_dir = temp.path().join("repo").join("target").join("debug");
+        fs::create_dir_all(&installed_dir).unwrap();
+        fs::create_dir_all(repo_dir.join(".git")).unwrap();
+
+        #[cfg(windows)]
+        let executable_name = "megacode.exe";
+        #[cfg(not(windows))]
+        let executable_name = "megacode";
+
+        let installed = installed_dir.join(executable_name);
+        fs::write(&installed, b"binary").unwrap();
+        fs::write(repo_dir.join(executable_name), b"dev binary").unwrap();
+
+        let path_value = std::env::join_paths([&installed_dir, &repo_dir]).unwrap();
+        let mut paths = Vec::new();
+        add_path_candidates(&mut paths, &path_value);
+
+        assert_eq!(paths, vec![installed]);
     }
 }

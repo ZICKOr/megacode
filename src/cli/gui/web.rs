@@ -1,4 +1,4 @@
-//! MegaCode Desktop & Web GUI host — `megacode --gui` / `megacode gui [--web]`
+//! Megacode Desktop & Web GUI host — `megacode --gui` / `megacode gui [--web]`
 //!
 //! Serves the React `ui/dist` assets (embedded at build time when present, with
 //! fallback to `ui/dist` on disk) on a random localhost port and launches the
@@ -685,6 +685,17 @@ fn configure_bridge_command(bridge_exe: &Path, no_update: bool, open_browser: bo
     cmd
 }
 
+fn response_requires_restart(line: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(line)
+        .ok()
+        .and_then(|value| {
+            value
+                .get("restart_required")
+                .and_then(serde_json::Value::as_bool)
+        })
+        .unwrap_or(false)
+}
+
 #[allow(clippy::result_large_err)]
 async fn ws_bridge(
     stream: TcpStream,
@@ -693,6 +704,7 @@ async fn ws_bridge(
     bound_port: u16,
     open_browser: bool,
     ws_token: Arc<String>,
+    restart_tx: tokio::sync::watch::Sender<bool>,
 ) -> Result<()> {
     use futures::{SinkExt, StreamExt};
     use tokio_tungstenite::tungstenite::Message;
@@ -739,6 +751,7 @@ async fn ws_bridge(
 
     // Relay child stdout → WebSocket (one JSON line at a time)
     let (kill_tx, mut kill_rx) = tokio::sync::oneshot::channel::<()>();
+    let restart_tx = restart_tx.clone();
     tokio::spawn(async move {
         let mut line = String::new();
         loop {
@@ -746,11 +759,17 @@ async fn ws_bridge(
             match child_out.read_line(&mut line).await {
                 Ok(0) => break,
                 Ok(_) => {
+                    let restart = open_browser && response_requires_restart(line.trim_end());
                     if tx
                         .send(Message::Text(line.trim_end().to_owned().into()))
                         .await
                         .is_err()
                     {
+                        break;
+                    }
+                    if restart {
+                        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                        restart_tx.send_replace(true);
                         break;
                     }
                 }
@@ -803,6 +822,16 @@ fn is_ws_upgrade_preview(header_preview: &str) -> bool {
     is_ws_path && has_upgrade
 }
 
+#[derive(Clone)]
+struct GuiBridgeContext {
+    exe: Arc<PathBuf>,
+    no_update: bool,
+    bound_port: u16,
+    open_browser: bool,
+    ws_token: Arc<String>,
+    restart_tx: tokio::sync::watch::Sender<bool>,
+}
+
 /// Resolve once the console this process was started from is gone.
 ///
 /// A closed Windows console sends no signal, so a `--gui --web` process left
@@ -834,41 +863,76 @@ async fn wait_for_console_close() {
 async fn accept_loop(
     listener: TcpListener,
     disk_dist: Option<Arc<PathBuf>>,
-    exe: Arc<PathBuf>,
-    no_update: bool,
-    bound_port: u16,
-    open_browser: bool,
-    ws_token: Arc<String>,
+    bridge: GuiBridgeContext,
 ) {
+    let mut restart_rx = bridge.restart_tx.subscribe();
+    let mut connections = tokio::task::JoinSet::new();
     loop {
-        let Ok((stream, _addr)) = listener.accept().await else {
-            continue;
-        };
+        tokio::select! {
+            changed = restart_rx.changed() => {
+                if changed.is_ok() && *restart_rx.borrow() {
+                    connections.abort_all();
+                    while connections.join_next().await.is_some() {}
+                    return;
+                }
+            }
+            _ = connections.join_next(), if !connections.is_empty() => {}
+            accepted = listener.accept() => {
+                let Ok((stream, _addr)) = accepted else {
+                    continue;
+                };
 
-        // Peek to detect WebSocket upgrade on `/ws`
-        let mut peek_buf = [0u8; 4096];
-        let n = match stream.peek(&mut peek_buf).await {
-            Ok(n) => n,
-            Err(_) => continue,
-        };
-        let header_preview = std::str::from_utf8(&peek_buf[..n]).unwrap_or("");
+                // Peek to detect WebSocket upgrade on `/ws`
+                let mut peek_buf = [0u8; 4096];
+                let n = match stream.peek(&mut peek_buf).await {
+                    Ok(n) => n,
+                    Err(_) => continue,
+                };
+                let header_preview = std::str::from_utf8(&peek_buf[..n]).unwrap_or("");
 
-        if is_ws_upgrade_preview(header_preview) {
-            let exe2 = Arc::clone(&exe);
-            let token2 = Arc::clone(&ws_token);
-            tokio::spawn(async move {
-                ws_bridge(stream, exe2, no_update, bound_port, open_browser, token2)
-                    .await
-                    .ok();
-            });
-        } else {
-            let dist2 = disk_dist.clone();
-            let token2 = Arc::clone(&ws_token);
-            tokio::spawn(async move {
-                serve_http(stream, dist2, token2).await.ok();
-            });
+                if is_ws_upgrade_preview(header_preview) {
+                    let bridge = bridge.clone();
+                    connections.spawn(async move {
+                        ws_bridge(
+                            stream,
+                            bridge.exe,
+                            bridge.no_update,
+                            bridge.bound_port,
+                            bridge.open_browser,
+                            bridge.ws_token,
+                            bridge.restart_tx,
+                        )
+                        .await
+                        .ok();
+                    });
+                } else {
+                    let dist2 = disk_dist.clone();
+                    let token2 = Arc::clone(&bridge.ws_token);
+                    connections.spawn(async move {
+                        serve_http(stream, dist2, token2).await.ok();
+                    });
+                }
+            }
         }
     }
+}
+
+fn spawn_updated_web_host(bound_port: u16) -> Result<()> {
+    let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
+    let exe = crate::build::client_update_candidate(is_selfdev)
+        .map(|(path, _)| path)
+        .context("updated Megacode binary could not be found for GUI restart")?;
+
+    ProcCommand::new(&exe)
+        .arg("gui")
+        .arg("--web")
+        .arg("--port")
+        .arg(bound_port.to_string())
+        .arg("--no-update")
+        .env("MEGACODE_GUI_RESTART", "1")
+        .spawn()
+        .with_context(|| format!("failed to restart the GUI host with {}", exe.display()))?;
+    Ok(())
 }
 
 // ── Public entry point ────────────────────────────────────────────────────────
@@ -934,6 +998,10 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
     // Linux uses the same local workbench in the system browser without
     // requiring GTK/WebKit development packages in CLI installations.
     let open_browser = open_browser || cfg!(target_os = "linux");
+    let restarted_web_host = std::env::var_os("MEGACODE_GUI_RESTART").is_some();
+    if restarted_web_host {
+        crate::megacode_core::env::remove_var("MEGACODE_GUI_RESTART");
+    }
     if !open_browser {
         crate::cli::gui::desktop::hide_console_if_standalone();
     }
@@ -960,7 +1028,7 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
     let bound_port = addr.port();
     let url = format!("http://127.0.0.1:{bound_port}");
 
-    println!("MegaCode Desktop GUI → {url}");
+    println!("Megacode Desktop GUI → {url}");
     if !EMBEDDED_UI_ASSETS_GZIP.is_empty() {
         println!(
             "Serving UI: embedded gzip ({} asset(s), {})",
@@ -971,8 +1039,6 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
         println!("Serving UI: {}", dist.display());
     }
 
-    let exe = Arc::new(exe);
-
     // Per-launch token gating the WebSocket bridge (W-03). It reaches the
     // frontend through the served app document (cookie + injected global)
     // and the same-origin `/config` endpoint — never through the URL the
@@ -980,26 +1046,30 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
     let ws_token = Arc::new(generate_gui_token());
 
     // Spawn HTTP & WS bridge server in background
+    let (restart_tx, mut restart_rx) = tokio::sync::watch::channel(false);
+    let bridge = GuiBridgeContext {
+        exe: Arc::new(exe),
+        no_update,
+        bound_port,
+        open_browser,
+        ws_token,
+        restart_tx,
+    };
     let dist_clone = disk_dist.clone();
-    let exe_clone = Arc::clone(&exe);
-    tokio::spawn(async move {
-        accept_loop(
-            listener,
-            dist_clone,
-            exe_clone,
-            no_update,
-            bound_port,
-            open_browser,
-            ws_token,
-        )
-        .await;
+    let server_bridge = bridge.clone();
+    let server = tokio::spawn(async move {
+        accept_loop(listener, dist_clone, server_bridge).await;
     });
 
     if open_browser {
-        println!("Opening Web GUI in default browser...");
-        if let Err(e) = open::that(&url) {
-            eprintln!("Could not open browser automatically: {e}");
-            eprintln!("Open manually: {url}");
+        if restarted_web_host {
+            println!("Updated Megacode GUI host is ready at {url}");
+        } else {
+            println!("Opening Web GUI in default browser...");
+            if let Err(e) = open::that(&url) {
+                eprintln!("Could not open browser automatically: {e}");
+                eprintln!("Open manually: {url}");
+            }
         }
         // Ctrl+C is the intended way out, but closing a terminal window sends
         // no signal on Windows: the process would keep serving with no visible
@@ -1007,15 +1077,29 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
         // as well, and exit like Ctrl+C once it is gone.
         let mut ctrl_c = std::pin::pin!(tokio::signal::ctrl_c());
         let mut console_gone = std::pin::pin!(wait_for_console_close());
-        tokio::select! {
-            result = &mut ctrl_c => result?,
+        let restart_requested = tokio::select! {
+            result = &mut ctrl_c => {
+                result?;
+                false
+            }
             () = &mut console_gone => {
                 eprintln!("Console window closed; stopping the GUI bridge.");
+                false
             }
+            changed = restart_rx.changed() => changed.is_ok() && *restart_rx.borrow(),
+        };
+        if restart_requested {
+            server
+                .await
+                .context("GUI host failed while stopping for update restart")?;
+            spawn_updated_web_host(bound_port)?;
+        } else {
+            server.abort();
+            let _ = server.await;
         }
         Ok(())
     } else {
-        println!("Launching MegaCode Native Desktop Window...");
+        println!("Launching Megacode Native Desktop Window...");
         tokio::task::block_in_place(|| crate::cli::gui::desktop::run_desktop_window(&url))
     }
 }
@@ -1045,6 +1129,18 @@ mod tests {
         assert!(!is_trusted_ws_origin("null", 43210));
         assert!(!is_trusted_ws_origin("tauri://localhost", 43210));
         assert!(!is_trusted_ws_origin("", 43210));
+    }
+
+    #[test]
+    fn web_host_restarts_only_for_update_responses_that_require_it() {
+        assert!(response_requires_restart(
+            r#"{"ok":true,"restart_required":true}"#
+        ));
+        assert!(!response_requires_restart(
+            r#"{"ok":true,"restart_required":false}"#
+        ));
+        assert!(!response_requires_restart(r#"{"ok":true}"#));
+        assert!(!response_requires_restart("not-json"));
     }
 
     #[test]

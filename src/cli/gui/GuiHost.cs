@@ -33,7 +33,7 @@ internal static class GuiHost
         {
             var executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "megacode.exe");
             if (!File.Exists(executable))
-                throw new FileNotFoundException("Reinstall MegaCode to restore megacode.exe.", executable);
+                throw new FileNotFoundException("Reinstall Megacode to restore megacode.exe.", executable);
 
             var start = new ProcessStartInfo
             {
@@ -60,7 +60,7 @@ internal static class GuiHost
         }
         catch (Exception error)
         {
-            MessageBox(IntPtr.Zero, error.Message, "Could not open MegaCode Desktop", 0x10);
+            MessageBox(IntPtr.Zero, error.Message, "Could not open Megacode", 0x10);
             return 1;
         }
     }

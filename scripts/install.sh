@@ -385,30 +385,32 @@ build_candidates() {
   fi
 }
 
-# Work out where to download from. The API is only used to learn the tag; it is
-# rate limited to 60 requests/hour per IP, and the old script treated a limit
-# error as "no release" and started a 5-30 minute source build. GitHub's
-# /releases/latest/download redirect needs no API call at all.
+# Resolve the tag only for source builds that need a stable git ref.
+resolve_latest_version() {
+  [ "$VERSION" = "latest" ] || return 0
+  local api="$WORK/api.json" tag=""
+  if curl -fsSL --retry 2 --connect-timeout 15 -H 'User-Agent: megacode-installer' \
+       -o "$api" "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null; then
+    tag="$(grep -m1 '"tag_name"' "$api" \
+      | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)"
+  fi
+  case "$tag" in *[!A-Za-z0-9._+-]*) tag="" ;; esac
+  if [ -n "$tag" ]; then
+    VERSION="$tag"
+    info "Latest release: $tag"
+  else
+    warn "Could not resolve latest release tag; building from the default branch."
+  fi
+}
+
+# For binary installs, GitHub's latest-release redirect avoids a separate API
+# request and its unauthenticated rate limit.
 resolve_release_bases() {
   local root="https://github.com/$REPO/releases"
   BASES=()
   if [ "$VERSION" = "latest" ]; then
-    info "Resolving latest release from $REPO ..."
-    local api="$WORK/api.json" tag=""
-    # Download to a file first: `curl | grep -m1` made curl die of SIGPIPE.
-    if curl -fsSL --retry 2 --connect-timeout 15 -H 'User-Agent: megacode-installer' \
-         -o "$api" "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null; then
-      tag="$(grep -m1 '"tag_name"' "$api" \
-        | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)"
-    fi
-    case "$tag" in *[!A-Za-z0-9._+-]*) tag="" ;; esac
-    if [ -n "$tag" ]; then
-      VERSION="$tag"
-      BASES=("$root/download/$tag")
-      info "Latest release: $tag"
-    else
-      BASES=("$root/latest/download")
-    fi
+    info "Using the latest published release from $REPO"
+    BASES=("$root/latest/download")
   else
     BASES=("$root/download/$VERSION")
     # Accept `1.2.3` as well as `v1.2.3`.
@@ -1078,7 +1080,7 @@ main() {
   elif is_termux && [ -z "$SOURCE_ONLY" ]; then
     info "Building natively for Termux to use Android's DNS resolver."
     if [ -z "$SOURCE_REF" ]; then
-      resolve_release_bases
+      resolve_latest_version
       case "$VERSION" in
         latest) ;;
         [0-9]*) SOURCE_REF="v$VERSION" ;;

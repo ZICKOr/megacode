@@ -3,14 +3,14 @@
 <div align="center">
 
 <a href="https://github.com/ZICKOr/megacode">
-  <img src="assets/megacode-hero.jpg" alt="MegaCode — Free Multi-Provider AI Coding Agent" width="840">
+  <img src="assets/megacode-hero.jpg" alt="Megacode — Free Multi-Provider AI Coding Agent" width="840">
 </a>
 
 <br>
 
-# MegaCode: Free Multi-Provider AI Coding Agent
+# Megacode: Free Multi-Provider AI Coding Agent
 
-**Built in Rust by [ZieDev2026](https://github.com/ZICKOr). Scans and routes free-tier AI models across dozens of providers automatically, while its built-in NoBleed Token Saver cuts prompt and tool-output waste on every turn.**
+**Built in Rust by [ZIEDEV2026](https://github.com/ZICKOr). Scans and routes free-tier AI models across dozens of providers automatically, while its built-in NoBleed Token Saver cuts prompt and tool-output waste on every turn.**
 
 <br>
 
@@ -25,10 +25,10 @@
 
 ---
 
-## Why MegaCode
+## Why Megacode
 
 - **Free-Tier First (Smart Free Router)**: Connects directly to **28+ curated free-tier providers**, local inference servers (**Ollama**, **LM Studio**, **llama.cpp**), and **custom OpenAI-compatible endpoints** via API key & URL.
-- **Native GitHub Auth & Zero-Leak Git Agent**: Sign in once with `megacode github login` (browser OAuth or PAT) so MegaCode can clone, push, create repos, and open PRs on any public or private repository while automatically authenticating `git` inside agent `bash` sessions and enabling `github-models`.
+- **Native GitHub Auth & Zero-Leak Git Agent**: Sign in once with `megacode github login` (browser OAuth or PAT) so Megacode can clone, push, create repos, and open PRs on any public or private repository while automatically authenticating `git` inside agent `bash` sessions and enabling `github-models`.
 - **Always-On NoBleed Token Saver**: Compresses noisy build/git/search outputs in native Rust, spills `>16 KB` outputs to disk for targeted `recall`, reads file outlines before full slices, deduplicates repeat reads, trims verbose tool schemas, and escalates terse replies automatically under context pressure.
 - **Native Terminal UI & Desktop Workbench**: Fast Rust TUI (`megacode`) plus desktop GUI mode (`megacode --gui`).
 - **45+ Built-in Tools & Parallel Swarms**: Edit files, run tests, search codebases with fast built-in grep, automate Firefox, interact with desktop apps, orchestrate MCP servers/skills, and spawn parallel swarm workers.
@@ -37,7 +37,7 @@
 
 ## Smart Multi-Provider Free Routing
 
-MegaCode connects directly to free-tier providers and aggregates them natively inside the agent runtime — no separate proxy or JSON key export required for chat, thinking/planning, or tool execution:
+Megacode connects directly to free-tier providers and aggregates them natively inside the agent runtime — no separate proxy or JSON key export required for chat, thinking/planning, or tool execution:
 
 ```powershell
 # 1. Connect built-in providers directly with API keys (supports multi-key pools)
@@ -61,7 +61,7 @@ megacode free use auto                  # or: megacode free use groq / nvidia-ni
 
 - **Built-in Free-Tier Providers**: `gemini-api`, `groq`, `cerebras`, `nvidia-nim`, `openrouter` (`:free` models), `mistral`, `github-models`, `cloudflare-ai`, `sambanova`, `cohere`, `huggingface`, `hyperbolic`, `siliconflow`, `novita`, `llm7`, `pollinations`, `requesty`, `routeway`, `electronhub`, `airforce`, `sealion`, `typhoon`, `unorouter`, `zai`, `tokenharbor`, plus local `ollama` (`11434`), `lmstudio` (`1234`), and `dragonmeta` / `llama.cpp` (`8080`).
 - **Multi-Key Pool Rotation**: Stores multiple keys per provider and automatically rotates on `429` cooldowns.
-- **Automatic Live Failover**: If an active provider returns `401`, `402`, `403`, `404`, `413`, `429`, or `5xx` (including async streaming errors), MegaCode puts that endpoint in cooldown and immediately fails over across all verified free models (built-in and custom `baseUrl` endpoints).
+- **Automatic Live Failover**: If an active provider returns `401`, `402`, `403`, `404`, `413`, `429`, or `5xx` (including async streaming errors), Megacode puts that endpoint in cooldown and immediately fails over across all verified free models (built-in and custom `baseUrl` endpoints).
 - **Subtask Routing**: Background compaction and summary subtasks automatically route to fast configured free models.
 
 ---
@@ -87,7 +87,7 @@ megacode tokens reset
 
 ## GitHub Login & Repository Workflows
 
-Sign in to GitHub once so MegaCode can work on any public or private repository without embedding tokens in `.git/config` or leaking credentials in output:
+Sign in to GitHub once so Megacode can work on any public or private repository without embedding tokens in `.git/config` or leaking credentials in output:
 
 ```powershell
 # 1. Interactive GitHub OAuth device login (opens browser) or direct PAT login
@@ -104,7 +104,7 @@ megacode github create my-project --private
 megacode github pr --title "Implement feature"
 ```
 
-- **Zero-Leak Agent Git Auth**: When signed in, every `git` command run by the MegaCode agent (`bash` tool) automatically receives ephemeral `GIT_CONFIG_*` `http.https://github.com/.extraHeader` credentials and `GIT_TERMINAL_PROMPT=0` in process memory only — nothing is ever written to `.git/config`.
+- **Zero-Leak Agent Git Auth**: When signed in, every `git` command run by the Megacode agent (`bash` tool) automatically receives ephemeral `GIT_CONFIG_*` `http.https://github.com/.extraHeader` credentials and `GIT_TERMINAL_PROMPT=0` in process memory only — nothing is ever written to `.git/config`.
 - **Automatic `github-models` Unlock**: Logging in also writes `GITHUB_TOKEN` to `~/.megacode/github-models.env`, immediately enabling GitHub Models inside Smart Free Router rotation.
 - **TUI Check**: Inspect `/github` or `/github status` and run `/github logout` anytime inside the terminal UI.
 
@@ -112,7 +112,7 @@ megacode github pr --title "Implement feature"
 
 ## One-Line Install
 
-Install MegaCode CLI and the Desktop workbench from [zickor.github.io/megacode/#install](https://zickor.github.io/megacode/#install):
+Install the Megacode CLI and desktop workbench from [zickor.github.io/megacode/#install](https://zickor.github.io/megacode/#install):
 
 **Windows (PowerShell):**
 ```powershell
@@ -124,7 +124,7 @@ irm https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.ps1 |
 curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
 ```
 
-Both installers verify `SHA256SUMS` digests when present, configure `PATH` automatically, and create Start Menu / Desktop shortcuts (`MegaCode.Desktop.exe`) on Windows.
+Both installers verify `SHA256SUMS` digests when present, configure `PATH` automatically, and create Megacode Start Menu / Desktop shortcuts on Windows.
 
 ---
 
@@ -133,34 +133,13 @@ Both installers verify `SHA256SUMS` digests when present, configure `PATH` autom
 Launch the built-in React + WebView2 / WKWebView desktop workbench anytime:
 
 ```powershell
-megacode --gui     # native desktop window (or `MegaCode` Desktop shortcut)
+megacode --gui     # native desktop window (or Megacode Desktop shortcut)
 megacode gui --web # open the same UI in your default browser
 ```
 
 ---
 
-## MegaCode on Android (WebView APK + Termux)
-
-### Option 1: Build the APK locally (requires Android SDK/Gradle)
-
-```bash
-# Install Android command-line tools (once)
-wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-unzip commandlinetools-linux-11076708_latest.zip -d cmdline-tools
-yes | cmdline-tools/bin/sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
-yes | cmdline-tools/bin/sdkmanager --licenses
-
-# Build the APK
-./gradlew assembleRelease
-# Output: app/build/outputs/apk/release/app-release.apk
-```
-
-### Option 2: Use OpenSource Mobile app with the bridge
-
-Or use the upstream [OpenCode Mobile](https://getopencode.app/docs/getting-started)
-app and the `mobile-serve` bridge (see below).
-
-### Termux installation
+## Termux (optional)
 
 ```bash
 # Termux on the phone
@@ -169,11 +148,11 @@ pkg install -y rust python clang git
 # Optional: increase rustc stack limit for large crates
 export RUST_MIN_STACK=16777216
 
-# Install MegaCode
+# Install Megacode
 curl -fsSL https://raw.githubusercontent.com/ZICKOr/megacode/main/scripts/install.sh | bash
 
-# Start the web GUI (auto-selects a stable port 19731-19741)
-megacode gui --web    # or megacode mobile-serve
+# Start the local web GUI (auto-selects a stable port 19731-19741)
+megacode gui --web
 ```
 
 **If build crashes with SIGSEGV:** the stack is too small for rustc.
@@ -181,9 +160,9 @@ Set `RUST_MIN_STACK=16777216` before running the install script.
 
 ---
 
-## Mobile Bridge (`megacode mobile-serve`)
+## Remote Client Bridge (`megacode mobile-serve`)
 
-When using the OpenCode Mobile APK (or the web UI from another device), run:
+To connect a compatible remote client or browser, run:
 
 ```bash
 megacode mobile-serve       # defaults to 127.0.0.1:19750
@@ -193,14 +172,14 @@ megacode mobile-serve --port 19750 --password secret
 The bridge prints a QR code and connection details:
 
 ```
-MegaCode mobile bridge
+Megacode mobile bridge
 URL: http://127.0.0.1:19750
 Username: opencode
 Password: <generated>
 Pairing QR: <unicode QR>
 ```
 
-- **QR code**: Scan it in the OpenCode Mobile app (pairing valid 5 minutes)
+- **QR code**: Use it in a compatible client (pairing valid 5 minutes)
 - **Manual connection**: `http://127.0.0.1:19750`, user `opencode`, the printed password
 - **Protocol**: OpenCode-2 wire protocol (see `docs/engineering/opencode2-endpoints.md`)
 
@@ -267,6 +246,6 @@ megacode
 
 - **Config & State**: `~/.megacode/` and `MEGACODE_*` environment variables. Never commit `*.env` or `verified-free-models.json`.
 - **OAuth Callback**: OpenAI (Codex OAuth) listens on `http://localhost:1455/auth/callback` during `/login` (see [OAUTH.md](OAUTH.md)).
-- **Author**: **ZieDev2026** — [https://github.com/ZICKOr](https://github.com/ZICKOr)
+- **Developer**: **ZIEDEV2026** — [https://github.com/ZICKOr](https://github.com/ZICKOr)
 - **Repository**: [https://github.com/ZICKOr/megacode](https://github.com/ZICKOr/megacode)
 - **License**: [MIT](LICENSE)

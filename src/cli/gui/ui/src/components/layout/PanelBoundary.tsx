@@ -16,7 +16,7 @@ export class PanelBoundary extends Component<Props, { failed: boolean }> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`MegaCode panel failed: ${this.props.label}`, error, info.componentStack);
+    console.error(`Megacode panel failed: ${this.props.label}`, error, info.componentStack);
   }
 
   render() {

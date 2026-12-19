@@ -1,5 +1,5 @@
-// MegaCode Desktop Bridge Service
-// Connects directly to the real MegaCode backend engine via WebSocket JSON-line protocol.
+// Megacode Desktop Bridge Service
+// Connects directly to the real Megacode backend engine via WebSocket JSON-line protocol.
 // Zero mock data: live streaming responses, live tools execution, live sessions, live models.
 
 export type PromptImage = [mime: string, data: string];
@@ -397,6 +397,7 @@ export interface SlashCommandExecResult {
   action: string;
   command: string;
   kind?: string;
+  restart_required?: boolean;
   data?: unknown;
   error?: string;
 }
@@ -676,7 +677,7 @@ class BridgeService {
       try {
         deliver(handler);
       } catch (error) {
-        console.error('MegaCode update subscriber failed:', error);
+        console.error('Megacode update subscriber failed:', error);
       }
     }
   }
@@ -1480,7 +1481,7 @@ class BridgeService {
       }));
       if (!this.liveUpdatesSupported) this.scheduleNextPoll(60);
     } else {
-      this.failStreamingTurn('MegaCode is disconnected. Wait for it to reconnect before retrying.');
+      this.failStreamingTurn('Megacode is disconnected. Wait for it to reconnect before retrying.');
     }
 
     return userMsg;
