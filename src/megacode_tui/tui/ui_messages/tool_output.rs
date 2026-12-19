@@ -297,9 +297,11 @@ pub(super) fn render_tool_message_with_expanded_details(
         (0, 0)
     };
     let has_diff_changes = additions > 0 || deletions > 0;
-    let detail_badge = if !global_details_visible
-        && ((is_edit_tool && has_diff_changes && !is_error) || tool_key == "bash")
-    {
+    // FullInline already shows the whole diff at a fixed width; a badge would
+    // only crowd the row and clip the header.
+    let edit_diff_expandable =
+        is_edit_tool && has_diff_changes && !is_error && !diff_mode.is_full_inline();
+    let detail_badge = if !global_details_visible && (edit_diff_expandable || tool_key == "bash") {
         Some(if expanded {
             TOOL_DETAILS_COLLAPSE_BADGE
         } else if is_edit_tool {
