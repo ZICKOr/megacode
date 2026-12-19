@@ -8,6 +8,7 @@ use crate::megacode_tui::message::{
 };
 pub(super) use cache_support::get_cached_message_lines;
 pub(super) use cache_support::get_cached_message_lines_shared;
+pub(super) use cache_support::get_cached_tool_message_lines;
 use cache_support::{centered_wrap_width, left_pad_lines_for_centered_mode};
 use std::borrow::Cow;
 use unicode_width::UnicodeWidthStr;
@@ -132,6 +133,9 @@ mod tool_output;
 pub(super) use tool_output::edit_tool_inline_diff_is_expandable;
 pub(super) use tool_output::push_tool_failure_lines;
 pub(crate) use tool_output::render_tool_message;
+pub(crate) const TOOL_DIFF_EXPAND_BADGE: &str = "▸ diff";
+pub(crate) const TOOL_OUTPUT_EXPAND_BADGE: &str = "▸ output";
+pub(crate) const TOOL_DETAILS_COLLAPSE_BADGE: &str = "▾ hide";
 
 #[path = "ui_messages/discovery_cards.rs"]
 mod discovery_cards;

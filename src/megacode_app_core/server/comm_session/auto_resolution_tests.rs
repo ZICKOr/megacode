@@ -101,6 +101,51 @@ fn auto_selection_never_yields_literal_auto_model() {
 }
 
 #[test]
+fn swarm_effort_presets_map_to_levels_and_verification_mode() {
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("FAST".to_string()), "parent"),
+        (Some("low".to_string()), Some(SwarmEffortPreset::Fast))
+    );
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("balanced".to_string()), "parent"),
+        (
+            Some("medium".to_string()),
+            Some(SwarmEffortPreset::Balanced)
+        )
+    );
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("thorough".to_string()), "parent"),
+        (Some("xhigh".to_string()), Some(SwarmEffortPreset::Thorough))
+    );
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("high".to_string()), "parent"),
+        (Some("high".to_string()), None)
+    );
+}
+
+#[test]
+fn swarm_effort_inherits_coordinator_effort_unless_overridden() {
+    let session_id = "swarm-effort-inheritance-test";
+    crate::session_effort::forget_session_effort(session_id);
+    crate::session_effort::record_session_effort(session_id, Some("swarm-deep"));
+
+    assert_eq!(
+        resolve_swarm_spawn_effort(None, session_id),
+        (Some("swarm-deep".to_string()), None)
+    );
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("inherit".to_string()), session_id),
+        (Some("swarm-deep".to_string()), None)
+    );
+    assert_eq!(
+        resolve_swarm_spawn_effort(Some("low".to_string()), session_id),
+        (Some("low".to_string()), None)
+    );
+
+    crate::session_effort::forget_session_effort(session_id);
+}
+
+#[test]
 fn catalog_identity_matches_by_routable_id_then_model() {
     let routes = vec![
         route("gpt-5", "OpenAI", "openai-api", true, Some(250)),

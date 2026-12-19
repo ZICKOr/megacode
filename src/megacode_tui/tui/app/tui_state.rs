@@ -77,6 +77,10 @@ impl crate::megacode_tui::tui::TuiState for App {
         self.display_user_message_count
     }
 
+    fn expanded_tool_call_id(&self) -> Option<&str> {
+        self.expanded_tool_call_id.as_deref()
+    }
+
     fn compacted_hidden_user_prompts(&self) -> usize {
         self.compacted_history_lazy.hidden_user_prompts
     }

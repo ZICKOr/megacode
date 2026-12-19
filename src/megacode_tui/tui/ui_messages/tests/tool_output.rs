@@ -244,6 +244,10 @@ fn render_tool_message_collapses_bash_output_body_by_default() {
             .all(|line| !line.contains("build log line")),
         "raw stdout must stay hidden while details are off: {collapsed:?}"
     );
+    assert!(
+        collapsed.iter().any(|line| line.contains("▸ output")),
+        "the shell row should expose its output toggle: {collapsed:?}"
+    );
 
     // With details on, the bounded inline body (and its remainder marker)
     // comes back.

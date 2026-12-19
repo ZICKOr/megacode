@@ -2736,7 +2736,10 @@ fn format_swarm_model_list(
             detail
         ));
     }
-    out.push_str("\nAlso pass effort (none|minimal|low|medium|high|xhigh|max) to set the spawned agent's reasoning effort.");
+    out.push_str(
+        "\nAlso pass effort (fast|balanced|thorough, inherit, or none|minimal|low|medium|high|xhigh|max). \
+         Omit it to inherit the coordinator's current effort.",
+    );
     out
 }
 
@@ -2860,7 +2863,7 @@ pub(super) struct CommunicateInput {
     /// spawns. Takes precedence over agents.swarm_model config.
     #[serde(default)]
     model: Option<String>,
-    /// Reasoning effort for spawned agents (none|minimal|low|medium|high|xhigh|max).
+    /// Reasoning effort or preset for spawned agents.
     #[serde(default)]
     effort: Option<String>,
     /// Short human-readable label for a spawned agent shown in swarm UI.
@@ -3024,8 +3027,8 @@ impl Tool for CommunicateTool {
                 },
                 "effort": {
                     "type": "string",
-                    "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-                    "description": "Optional reasoning effort for spawned agents. Omit for the model default."
+                    "enum": ["inherit", "fast", "balanced", "thorough", "none", "minimal", "low", "medium", "high", "xhigh", "max"],
+                    "description": "Spawn effort: fast uses low effort, balanced uses medium, thorough uses xhigh plus explicit verification guidance. Omit or pass inherit to use the coordinator's current effort. Numeric levels override directly."
                 },
                 "session_ids": {
                     "type": "array",

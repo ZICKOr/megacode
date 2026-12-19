@@ -1651,7 +1651,11 @@ fn render_message_into(
         }
         "tool" => {
             let tool_start_line = acc.lines.len();
-            let cached = get_cached_message_lines(msg, width, app.diff_mode(), render_tool_message);
+            let expanded = msg
+                .tool_data
+                .as_ref()
+                .is_some_and(|tc| app.expanded_tool_call_id() == Some(tc.id.as_str()));
+            let cached = get_cached_tool_message_lines(msg, width, app.diff_mode(), expanded);
             if let Some(target) = tool_message_copy_target(msg, cached.len()) {
                 acc.copy_targets
                     .push(offset_copy_target(target, tool_start_line));

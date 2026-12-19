@@ -223,6 +223,10 @@ pub trait TuiState {
     // ---- Transcript ----
     fn display_messages(&self) -> &[DisplayMessage];
     fn display_user_message_count(&self) -> usize;
+    /// Tool result expanded from a clickable transcript badge, if any.
+    fn expanded_tool_call_id(&self) -> Option<&str> {
+        None
+    }
     /// Number of user prompts hidden before the first visible message because of
     /// compacted-history truncation. Used to keep prompt numbers absolute.
     fn compacted_hidden_user_prompts(&self) -> usize {

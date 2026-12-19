@@ -143,7 +143,6 @@ use memory_ui::{
     MemoryTileItem, choose_memory_tile_span, parse_memory_display_entries, plan_memory_tile,
 };
 use memory_ui::{group_into_tiles, render_memory_tiles, split_by_display_width};
-use messages::get_cached_message_lines;
 #[cfg_attr(test, allow(unused_imports))]
 pub(crate) use messages::{
     SWARM_AGENT_SNAPSHOT_TITLE, THEME_PREVIEW_TITLE, compact_swarm_await_summary,
@@ -151,6 +150,7 @@ pub(crate) use messages::{
     render_reasoning_message, render_swarm_message, render_system_message, render_tool_message,
     render_usage_message,
 };
+use messages::{get_cached_message_lines, get_cached_tool_message_lines};
 pub(crate) use output_style::adapt_buffer_for_emoji_preference;
 pub use pinned_ui::{
     SidePanelDebugStats, SidePanelMermaidProbe, SidePanelMermaidProbeRect,
@@ -2727,6 +2727,38 @@ pub(crate) fn swarm_expand_target_from_screen(column: u16, row: u16) -> Option<u
         Some(line_display_width(prefix))
     })?;
     if point.column < badge_start {
+        return None;
+    }
+    prepared.message_index_at_line(point.abs_line)
+}
+
+/// If a screen click landed on a tool result's expand/collapse badge, return
+/// its transcript message index. The message renderer keeps these badges at
+/// the end of the tool row so the rest of the output remains selectable.
+pub(crate) fn tool_details_target_from_screen(column: u16, row: u16) -> Option<usize> {
+    let point = copy_point_from_screen(column, row)?;
+    if point.pane != crate::megacode_tui::tui::CopySelectionPane::Chat {
+        return None;
+    }
+    let snapshot = copy_snapshot_for_pane(point.pane)?;
+    let prepared = match &snapshot.data {
+        CopyViewportData::ChatFrame { prepared } => prepared.clone(),
+        CopyViewportData::Dense { .. } => return None,
+    };
+    let text = snapshot.wrapped_plain_line(point.abs_line)?;
+    let (badge_start, badge_end) = [
+        messages::TOOL_DIFF_EXPAND_BADGE,
+        messages::TOOL_OUTPUT_EXPAND_BADGE,
+        messages::TOOL_DETAILS_COLLAPSE_BADGE,
+    ]
+    .iter()
+    .find_map(|badge| {
+        let start = text.rfind(badge)?;
+        let badge_start = line_display_width(&text[..start]);
+        Some((badge_start, badge_start + line_display_width(badge)))
+    })?;
+    let column = usize::from(point.column);
+    if !(badge_start..badge_end).contains(&column) {
         return None;
     }
     prepared.message_index_at_line(point.abs_line)

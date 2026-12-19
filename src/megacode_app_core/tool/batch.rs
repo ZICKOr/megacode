@@ -246,7 +246,7 @@ impl Tool for BatchTool {
     }
 
     fn description(&self) -> &str {
-        "Run multiple independent tool calls efficiently. Read-only calls run concurrently (up to 4); mutating and external-effect calls stay ordered. Use when calls do not depend on each other. Each sub-call has its own error handling."
+        "Run multiple independent tool calls efficiently. Read-only calls run concurrently (up to 10); mutating and external-effect calls stay ordered. Use when calls do not depend on each other. Each sub-call has its own error handling."
     }
 
     fn parameters_schema(&self) -> Value {

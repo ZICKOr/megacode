@@ -12,6 +12,7 @@ pub struct App {
     pub(super) session: Session,
     pub(super) display_messages: Vec<DisplayMessage>,
     pub(super) display_messages_version: u64,
+    pub(super) expanded_tool_call_id: Option<String>,
     pub(super) display_user_message_count: usize,
     pub(super) display_edit_tool_message_count: usize,
     pub(super) compacted_history_lazy: CompactedHistoryLazyState,

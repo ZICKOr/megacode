@@ -135,3 +135,108 @@ fn test_click_on_swarm_expand_badge_toggles_tldr_collapse() {
         "collapse badge click must fold the card back down"
     );
 }
+
+#[test]
+fn test_clicking_tool_badges_expands_one_process_and_toggles_it_closed() {
+    let _render_lock = scroll_render_test_lock();
+    let mut app = create_test_app();
+    let tool_message = |id: &str, output: &str| DisplayMessage {
+        role: "tool".to_string(),
+        content: output.to_string(),
+        tool_calls: Vec::new(),
+        duration_secs: None,
+        title: None,
+        tool_data: Some(crate::message::ToolCall {
+            id: id.to_string(),
+            name: "bash".to_string(),
+            input: serde_json::json!({"command": format!("run {id}")}),
+            intent: Some(format!("Run {id}")),
+            thought_signature: None,
+        }),
+    };
+    app.display_messages = vec![
+        DisplayMessage::user("run both processes"),
+        tool_message("first", "first process output\nfirst detail"),
+        tool_message("second", "second process output\nsecond detail"),
+    ];
+    app.bump_display_messages_version();
+    app.scroll_offset = 0;
+    app.auto_scroll_paused = false;
+    app.is_processing = false;
+    app.status = ProcessingStatus::Idle;
+    app.session.short_name = Some("test".to_string());
+
+    let backend = ratatui::backend::TestBackend::new(100, 30);
+    let mut terminal = ratatui::Terminal::new(backend).expect("failed to create test terminal");
+    let collapsed = render_and_snap(&app, &mut terminal);
+    assert!(!collapsed.contains("first process output"));
+    assert!(!collapsed.contains("second process output"));
+
+    let locate_badge = |terminal: &ratatui::Terminal<ratatui::backend::TestBackend>,
+                        badge: &str,
+                        occurrence: usize| {
+        let buf = terminal.backend().buffer();
+        let area = *buf.area();
+        let mut found = 0;
+        for row in 0..area.height {
+            let mut line = String::new();
+            for col in 0..area.width {
+                line.push_str(buf[(col, row)].symbol());
+            }
+            if let Some(byte) = line.find(badge) {
+                if found == occurrence {
+                    return Some((line[..byte].chars().count() as u16, row));
+                }
+                found += 1;
+            }
+        }
+        None
+    };
+    let click = |app: &mut App, col: u16, row: u16| {
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
+            MouseEventKind::Down(MouseButton::Left),
+            col,
+            row,
+            KeyModifiers::empty(),
+        ));
+        app.handle_mouse_event(crate::megacode_tui::tui::mouse_event(
+            MouseEventKind::Up(MouseButton::Left),
+            col,
+            row,
+            KeyModifiers::empty(),
+        ));
+    };
+
+    let (first_col, first_row) =
+        locate_badge(&terminal, "▸ output", 0).expect("first shell badge must be visible");
+    let copy_point =
+        crate::megacode_tui::tui::ui::copy_viewport_point_from_screen(first_col + 2, first_row);
+    let point_description = copy_point.map(|point| (point.abs_line, point.column));
+    let snapshot_line = copy_point
+        .and_then(|point| crate::megacode_tui::tui::ui::copy_viewport_line_text(point.abs_line));
+    assert_eq!(
+        crate::megacode_tui::tui::ui::tool_details_target_from_screen(first_col + 2, first_row),
+        Some(1),
+        "the shell badge should map to its tool message; point={point_description:?}, line={snapshot_line:?}"
+    );
+    click(&mut app, first_col + 2, first_row);
+    assert_eq!(app.expanded_tool_call_id.as_deref(), Some("first"));
+    let first_expanded = render_and_snap(&app, &mut terminal);
+    assert!(first_expanded.contains("first process output"));
+    assert!(!first_expanded.contains("second process output"));
+
+    let (second_col, second_row) =
+        locate_badge(&terminal, "▸ output", 0).expect("second shell badge must remain visible");
+    click(&mut app, second_col + 2, second_row);
+    assert_eq!(app.expanded_tool_call_id.as_deref(), Some("second"));
+    let second_expanded = render_and_snap(&app, &mut terminal);
+    assert!(!second_expanded.contains("first process output"));
+    assert!(second_expanded.contains("second process output"));
+
+    let (hide_col, hide_row) =
+        locate_badge(&terminal, "▾ hide", 0).expect("expanded shell badge must be visible");
+    click(&mut app, hide_col + 2, hide_row);
+    assert_eq!(app.expanded_tool_call_id, None);
+    let collapsed_again = render_and_snap(&app, &mut terminal);
+    assert!(!collapsed_again.contains("second process output"));
+}

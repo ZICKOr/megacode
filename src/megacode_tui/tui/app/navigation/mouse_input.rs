@@ -736,6 +736,12 @@ impl App {
         }
 
         if matches!(mouse.kind, MouseEventKind::Up(MouseButton::Left))
+            && self.try_toggle_tool_details_at(mouse.column, mouse.row)
+        {
+            finish_mouse_event!(false, "toggle_tool_details");
+        }
+
+        if matches!(mouse.kind, MouseEventKind::Up(MouseButton::Left))
             && self.try_open_link_at(mouse.column, mouse.row)
         {
             finish_mouse_event!(false, "open_link");

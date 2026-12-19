@@ -92,6 +92,47 @@ impl App {
 }
 
 impl App {
+    pub(in crate::megacode_tui::tui::app) fn try_toggle_tool_details_at(
+        &mut self,
+        column: u16,
+        row: u16,
+    ) -> bool {
+        let Some(msg_idx) = super::super::super::ui::tool_details_target_from_screen(column, row)
+        else {
+            return false;
+        };
+        let Some(tc) = self
+            .display_messages
+            .get(msg_idx)
+            .filter(|message| message.role == "tool")
+            .and_then(|message| message.tool_data.as_ref())
+        else {
+            return false;
+        };
+        let tool_name = crate::megacode_tui::tui::ui::tools_ui::canonical_tool_name(&tc.name);
+        if tc.id.is_empty()
+            || (!crate::megacode_tui::tui::ui::tools_ui::is_edit_tool_name(&tc.name)
+                && tool_name != "bash")
+            || crate::config::config().display.tool_call_details
+        {
+            return false;
+        }
+
+        let id = tc.id.clone();
+        let expanded = self.expanded_tool_call_id.as_deref() != Some(id.as_str());
+        self.expanded_tool_call_id = expanded.then_some(id);
+        self.bump_display_messages_version_no_stats();
+        self.request_full_repaint();
+        self.set_status_notice(if expanded {
+            "Tool details expanded"
+        } else {
+            "Tool details collapsed"
+        });
+        true
+    }
+}
+
+impl App {
     /// Toggle the collapsed/expanded state of the swarm notification at
     /// transcript index `msg_idx`. Returns `true` when the message was a
     /// collapsible swarm card and its state changed.

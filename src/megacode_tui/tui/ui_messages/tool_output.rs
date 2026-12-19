@@ -124,6 +124,15 @@ pub(crate) fn render_tool_message(
     width: u16,
     diff_mode: crate::config::DiffDisplayMode,
 ) -> Vec<Line<'static>> {
+    render_tool_message_with_expanded_details(msg, width, diff_mode, false)
+}
+
+pub(super) fn render_tool_message_with_expanded_details(
+    msg: &DisplayMessage,
+    width: u16,
+    diff_mode: crate::config::DiffDisplayMode,
+    expanded: bool,
+) -> Vec<Line<'static>> {
     if let Some(lines) = render_scheduled_tool_message(msg, width) {
         return lines;
     }
@@ -246,7 +255,8 @@ pub(crate) fn render_tool_message(
     }
 
     let tool_key = tools_ui::canonical_tool_name(&tc.name);
-    let details_visible = tools_ui::show_tool_call_details();
+    let global_details_visible = tools_ui::show_tool_call_details();
+    let details_visible = global_details_visible || expanded;
     let preview_limit = match tool_key {
         "bash" => 64,
         "read" | "glob" | "grep" => 24,
@@ -287,6 +297,19 @@ pub(crate) fn render_tool_message(
         (0, 0)
     };
     let has_diff_changes = additions > 0 || deletions > 0;
+    let detail_badge = if !global_details_visible
+        && ((is_edit_tool && has_diff_changes && !is_error) || tool_key == "bash")
+    {
+        Some(if expanded {
+            TOOL_DETAILS_COLLAPSE_BADGE
+        } else if is_edit_tool {
+            TOOL_DIFF_EXPAND_BADGE
+        } else {
+            TOOL_OUTPUT_EXPAND_BADGE
+        })
+    } else {
+        None
+    };
 
     let block_width = if centered {
         super::super::centered_content_block_width(width, super::super::MAX_CENTERED_CONTENT_WIDTH)
@@ -386,6 +409,12 @@ pub(crate) fn render_tool_message(
     ]);
 
     if is_error || is_partial_batch {
+        if let Some(badge) = detail_badge {
+            tool_line.push(Span::styled(
+                format!("  {badge}"),
+                Style::default().fg(dim_color()),
+            ));
+        }
         push_tool_failure_lines(
             &mut lines,
             Line::from(tool_line),
@@ -430,6 +459,12 @@ pub(crate) fn render_tool_message(
                 Style::default().fg(diff_del_color()),
             ));
             tool_line.push(Span::styled(")", Style::default().fg(dim_color())));
+        }
+        if let Some(badge) = detail_badge {
+            tool_line.push(Span::styled(
+                format!("  {badge}"),
+                Style::default().fg(dim_color()),
+            ));
         }
         lines.push(super::super::truncate_line_preserving_suffix_to_width(
             &Line::from(tool_line),
@@ -654,12 +689,12 @@ pub(crate) fn render_tool_message(
         }
     }
 
-    if diff_mode.is_inline()
+    if (diff_mode.is_inline() || expanded)
         && is_edit_tool
         && !is_error
         && let Some(change_lines) = edit_tool_inline_diff_lines(tc, &msg.content)
     {
-        let full_inline = diff_mode.is_full_inline();
+        let full_inline = diff_mode.is_full_inline() || expanded;
         let file_path_for_ext = tc
             .input
             .get("file_path")

@@ -688,6 +688,51 @@ struct HeadlessSpawnContext<'a> {
     req_session_id: &'a str,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SwarmEffortPreset {
+    Fast,
+    Balanced,
+    Thorough,
+}
+
+fn resolve_swarm_spawn_effort(
+    requested_effort: Option<String>,
+    coordinator_session_id: &str,
+) -> (Option<String>, Option<SwarmEffortPreset>) {
+    let requested = requested_effort
+        .map(|effort| effort.trim().to_ascii_lowercase())
+        .filter(|effort| !effort.is_empty());
+    match requested.as_deref() {
+        Some("fast") => (Some("low".to_string()), Some(SwarmEffortPreset::Fast)),
+        Some("balanced") => (
+            Some("medium".to_string()),
+            Some(SwarmEffortPreset::Balanced),
+        ),
+        Some("thorough") => (Some("xhigh".to_string()), Some(SwarmEffortPreset::Thorough)),
+        Some("inherit") | None => (
+            crate::session_effort::session_effort(coordinator_session_id),
+            None,
+        ),
+        Some(effort) => (Some(effort.to_string()), None),
+    }
+}
+
+fn append_swarm_effort_guidance(message: &str, preset: Option<SwarmEffortPreset>) -> String {
+    let guidance = match preset {
+        Some(SwarmEffortPreset::Fast) => {
+            "Keep the task narrowly scoped. Batch independent reads and run the smallest relevant verification; do not skip required checks."
+        }
+        Some(SwarmEffortPreset::Balanced) => {
+            "Complete the task end to end, inspect the resulting diff, and run focused verification."
+        }
+        Some(SwarmEffortPreset::Thorough) => {
+            "Work end to end, inspect relevant call sites and edge cases, run focused tests, and report exact evidence plus anything not verified."
+        }
+        None => return message.to_string(),
+    };
+    format!("{message}\n\nSwarm effort guidance: {guidance}")
+}
+
 /// One headless-spawn attempt on `selection`'s route; returns the new
 /// session id. Extracted from `spawn_swarm_agent` so the failover chain can
 /// retry the identical spawn on alternate routes.
@@ -821,11 +866,8 @@ pub(super) async fn spawn_swarm_agent(
     let spawn_model = selection.model.clone();
     let spawn_provider_key = selection.provider_key.clone();
     let spawn_route_api_method = selection.route_api_method.clone();
-    let spawn_effort = requested_effort
-        .as_deref()
-        .map(str::trim)
-        .filter(|effort| !effort.is_empty())
-        .map(str::to_string);
+    let (spawn_effort, effort_preset) =
+        resolve_swarm_spawn_effort(requested_effort, req_session_id);
     crate::logging::info(&format!(
         "Swarm spawn model resolution: requested_model={:?} requested_effort={:?} configured_swarm_model={:?} coordinator_model={:?} coordinator_provider_key={:?} coordinator_route={:?} -> spawn_model={:?} spawn_provider_key={:?} spawn_route={:?}",
         requested_model,
@@ -839,9 +881,10 @@ pub(super) async fn spawn_swarm_agent(
         spawn_route_api_method,
     ));
 
-    let startup_message = initial_message
-        .as_deref()
-        .map(append_swarm_completion_report_instructions);
+    let startup_message = initial_message.as_deref().map(|message| {
+        let guided = append_swarm_effort_guidance(message, effort_preset);
+        append_swarm_completion_report_instructions(&guided)
+    });
 
     let visible_spawn = match resolved_spawn_mode {
         // Inline workers run in-process like headless ones; the difference is

@@ -4,6 +4,19 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.48]
+
+### Added
+
+- Tool result badges now expand shell output and edit diffs on click; clicking
+  the active badge again collapses the details.
+- Swarm workers support `fast`, `balanced`, and `thorough` effort presets, and
+  inherit the coordinator's effort when none is specified.
+
+### Changed
+
+- Batch guidance now accurately documents up to 10 concurrent read-only calls.
+
 ## [1.1.47]
 
 ### Fixed
