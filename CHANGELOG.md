@@ -4,6 +4,26 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.47]
+
+### Fixed
+
+- Desktop and GUI app update restarts now verify the response actually requires
+  a restart before relaunching.
+- Restarting the GUI app releases the loopback listener first, so the updated
+  app reclaims the same port and preserves the WebView origin and
+  local storage.
+- Port binding during a restart retries briefly when the port is still in use
+  instead of failing immediately.
+
+### Changed
+
+- Source-based install scripts reuse `CARGO_TARGET_DIR` when it is set, and the
+  `release-fast` profile now compiles with higher parallelism for faster local
+  builds.
+- The `megacode gui` subcommand now honors `--no-update`, `--quiet`, and
+  `--auto-update` flags.
+
 ## [1.1.46]
 
 ### Added
