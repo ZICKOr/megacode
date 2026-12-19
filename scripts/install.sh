@@ -587,12 +587,13 @@ build_from_source() {
   fi
 
   info "Compiling megacode from source (fast release profile) ..."
+  local target_dir="${CARGO_TARGET_DIR:-$src/target}"
   # No --locked on purpose: the committed Cargo.lock does not list
   # platform-conditional deps for every target triple, and CI builds without it.
-  ( cd "$src" && cargo build --profile release-fast --bin megacode --target-dir "$src/target" ) \
+  ( cd "$src" && cargo build --profile release-fast --bin megacode --target-dir "$target_dir" ) \
     || fail "cargo build failed"
 
-  local built="$src/target/release-fast/megacode"
+  local built="$target_dir/release-fast/megacode"
   [ -f "$built" ] || fail "the build succeeded but target/release-fast/megacode was not produced"
   STAGED_BIN="$built"
   STAGED_PAYLOAD=""

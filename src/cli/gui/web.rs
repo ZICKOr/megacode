@@ -688,12 +688,15 @@ fn configure_bridge_command(bridge_exe: &Path, no_update: bool, open_browser: bo
 fn response_requires_restart(line: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(line)
         .ok()
-        .and_then(|value| {
-            value
-                .get("restart_required")
-                .and_then(serde_json::Value::as_bool)
+        .is_some_and(|value| {
+            value.get("ok").and_then(serde_json::Value::as_bool) == Some(true)
+                && value.get("action").and_then(serde_json::Value::as_str) == Some("slash_command")
+                && value.get("command").and_then(serde_json::Value::as_str) == Some("/update")
+                && value
+                    .get("restart_required")
+                    .and_then(serde_json::Value::as_bool)
+                    == Some(true)
         })
-        .unwrap_or(false)
 }
 
 #[allow(clippy::result_large_err)]
@@ -994,6 +997,27 @@ async fn bind_gui_listener() -> Result<TcpListener> {
         .context("failed to bind localhost port")
 }
 
+async fn bind_explicit_port(port: u16, retry_on_restart: bool) -> Result<TcpListener> {
+    let attempts = if retry_on_restart { 20 } else { 1 };
+    let mut attempt = 0;
+    loop {
+        match TcpListener::bind(("127.0.0.1", port)).await {
+            Ok(listener) => return Ok(listener),
+            Err(err)
+                if retry_on_restart
+                    && err.kind() == std::io::ErrorKind::AddrInUse
+                    && attempt + 1 < attempts =>
+            {
+                attempt += 1;
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            Err(err) => {
+                return Err(err).with_context(|| format!("failed to bind 127.0.0.1:{port}"));
+            }
+        }
+    }
+}
+
 pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Result<()> {
     // Linux uses the same local workbench in the system browser without
     // requiring GTK/WebKit development packages in CLI installations.
@@ -1019,9 +1043,7 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
 
     // Prefer a stable loopback port so WebView2 keeps localStorage/origin state across restarts.
     let listener = match port {
-        Some(port) => TcpListener::bind(("127.0.0.1", port))
-            .await
-            .with_context(|| format!("failed to bind 127.0.0.1:{port}"))?,
+        Some(port) => bind_explicit_port(port, restarted_web_host).await?,
         None => bind_gui_listener().await?,
     };
     let addr: SocketAddr = listener.local_addr()?;
@@ -1100,7 +1122,19 @@ pub async fn run(no_update: bool, open_browser: bool, port: Option<u16>) -> Resu
         Ok(())
     } else {
         println!("Launching Megacode Native Desktop Window...");
-        tokio::task::block_in_place(|| crate::cli::gui::desktop::run_desktop_window(&url))
+        let restart_tx = bridge.restart_tx.clone();
+        let (stopped_tx, stopped_rx) = std::sync::mpsc::channel();
+        let stop_server = move || {
+            restart_tx.send_replace(true);
+            let _ = stopped_rx.recv_timeout(std::time::Duration::from_secs(3));
+        };
+        let _server_watcher = tokio::spawn(async move {
+            let _ = server.await;
+            let _ = stopped_tx.send(());
+        });
+        tokio::task::block_in_place(|| {
+            crate::cli::gui::desktop::run_desktop_window(&url, stop_server)
+        })
     }
 }
 
@@ -1134,10 +1168,22 @@ mod tests {
     #[test]
     fn web_host_restarts_only_for_update_responses_that_require_it() {
         assert!(response_requires_restart(
+            r#"{"ok":true,"action":"slash_command","command":"/update","restart_required":true}"#
+        ));
+        assert!(!response_requires_restart(
+            r#"{"ok":false,"action":"slash_command","command":"/update","restart_required":true}"#
+        ));
+        assert!(!response_requires_restart(
+            r#"{"ok":true,"action":"other","command":"/update","restart_required":true}"#
+        ));
+        assert!(!response_requires_restart(
+            r#"{"ok":true,"action":"slash_command","command":"/doctor","restart_required":true}"#
+        ));
+        assert!(!response_requires_restart(
             r#"{"ok":true,"restart_required":true}"#
         ));
         assert!(!response_requires_restart(
-            r#"{"ok":true,"restart_required":false}"#
+            r#"{"ok":true,"action":"slash_command","command":"/update","restart_required":false}"#
         ));
         assert!(!response_requires_restart(r#"{"ok":true}"#));
         assert!(!response_requires_restart("not-json"));

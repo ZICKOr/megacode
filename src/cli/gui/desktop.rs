@@ -111,7 +111,7 @@ pub enum UserEvent {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-fn spawn_updated_desktop() -> Result<()> {
+fn spawn_updated_desktop(stop_server: impl FnOnce()) -> Result<()> {
     let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
     let (exe, _) = crate::build::client_update_candidate(is_selfdev)
         .context("The updated MegaCode executable could not be found")?;
@@ -122,10 +122,15 @@ fn spawn_updated_desktop() -> Result<()> {
     {
         args.push("--no-update".into());
     }
+    let cwd = std::env::current_dir()?;
+
+    // Release the current loopback listener before starting the updated app so it
+    // can reclaim the same port and preserve the WebView origin (localStorage).
+    stop_server();
 
     std::process::Command::new(&exe)
         .args(args)
-        .current_dir(std::env::current_dir()?)
+        .current_dir(cwd)
         .spawn()
         .with_context(|| format!("Could not restart MegaCode from {}", exe.display()))?;
     Ok(())
@@ -142,7 +147,7 @@ fn load_desktop_icon() -> Option<tao::window::Icon> {
 /// Launch the native desktop window using `tao` and `wry`.
 /// This runs the event loop on the calling thread on supported platforms.
 #[cfg(any(windows, target_os = "macos"))]
-pub fn run_desktop_window(url: &str) -> Result<()> {
+pub fn run_desktop_window(url: &str, stop_server: impl FnOnce() + 'static) -> Result<()> {
     hide_console_if_standalone();
 
     #[cfg(windows)]
@@ -306,6 +311,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
         })?;
 
     let mut webview = Some(webview);
+    let mut stop_server = Some(stop_server);
     let mut close_pending = false;
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -388,7 +394,11 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
                 drop(webview.take());
                 *control_flow = ControlFlow::Exit;
             }
-            Event::UserEvent(UserEvent::Restart) => match spawn_updated_desktop() {
+            Event::UserEvent(UserEvent::Restart) => match spawn_updated_desktop(|| {
+                if let Some(stop) = stop_server.take() {
+                    stop();
+                }
+            }) {
                 Ok(()) => {
                     drop(webview.take());
                     *control_flow = ControlFlow::Exit;
@@ -420,7 +430,7 @@ pub fn run_desktop_window(url: &str) -> Result<()> {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn run_desktop_window(_url: &str) -> Result<()> {
+pub fn run_desktop_window(_url: &str, _stop_server: impl FnOnce() + 'static) -> Result<()> {
     anyhow::bail!("Native WebView desktop window is only supported on Windows and macOS")
 }
 

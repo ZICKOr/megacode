@@ -885,7 +885,7 @@ function Build-FromSource {
   }
 
   Write-MegacodeInfo 'Compiling megacode from source (fast release profile) ...'
-  $targetDir = Join-Path $srcDir 'target'
+  $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $srcDir 'target' }
   $prevRequireGuiAssets = $env:MEGACODE_REQUIRE_GUI_ASSETS
   if (Test-Path -LiteralPath $uiDistIndex) {
     $env:MEGACODE_REQUIRE_GUI_ASSETS = '1'

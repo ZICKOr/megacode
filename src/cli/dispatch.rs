@@ -158,8 +158,12 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     }
 
     if args.gui && !matches!(args.command, Some(Command::Gui { .. })) {
-        return super::gui::web::run(args.no_update || args.quiet || !args.auto_update, false, None)
-            .await;
+        return super::gui::web::run(
+            args.no_update || args.quiet || !args.auto_update,
+            false,
+            None,
+        )
+        .await;
     }
 
     match args.command {
@@ -172,12 +176,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             if once || bridge {
                 super::gui::run_bridge(once).await?;
             } else {
-                super::gui::web::run(
-                    args.no_update || args.quiet || !args.auto_update,
-                    web,
-                    port,
-                )
-                .await?;
+                super::gui::web::run(args.no_update || args.quiet || !args.auto_update, web, port)
+                    .await?;
             }
         }
         Some(Command::MobileServe {
@@ -187,9 +187,14 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             cert,
             key,
         }) => {
-            super::mobile_bridge::run(&host, port, password, cert.as_deref(), key.as_deref()).await?;
+            super::mobile_bridge::run(&host, port, password, cert.as_deref(), key.as_deref())
+                .await?;
         }
-        Some(Command::DeviceConnect { port, url, password }) => {
+        Some(Command::DeviceConnect {
+            port,
+            url,
+            password,
+        }) => {
             super::device_connect::run(port, url, password).await?;
         }
         Some(Command::Serve {

@@ -366,12 +366,13 @@ opt-level = 3
 codegen-units = 1
 
 # Fast release profile for fallback source installs (`install.ps1` / `install.sh`).
-# Disables LTO and uses parallel codegen for 3-4x faster local compiles.
+# Uses opt-level 1, no LTO, and high parallel codegen to cut compile time on the
+# single large crate while keeping runtime much faster than debug builds.
 [profile.release-fast]
 inherits = "release"
-opt-level = 2
+opt-level = 1
 lto = false
-codegen-units = 64
+codegen-units = 128
 
 # Dev/test builds are tuned for compile speed, not runtime speed.
 #
