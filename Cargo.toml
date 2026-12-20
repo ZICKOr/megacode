@@ -255,7 +255,7 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Globali
 # Scoped to Windows and macOS so Linux/Alpine builds do not pull in webkit2gtk/gtk3.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 tao = "0.31"
-wry = "0.47"
+wry = "0.57"
 
 # macOS-only bindings: CoreGraphics for synthetic input via `tool::computer`,
 # plus the global hotkey crate and the objc2 stack for the menubar status item.
