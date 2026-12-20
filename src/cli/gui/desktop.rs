@@ -168,7 +168,7 @@ pub fn run_desktop_window(url: &str, stop_server: impl FnOnce() + 'static) -> Re
     #[cfg(target_os = "windows")]
     use tao::platform::windows::WindowBuilderExtWindows;
     use tao::window::WindowBuilder;
-    use wry::WebViewBuilder;
+    use wry::{NewWindowResponse, WebViewBuilder};
 
     let mut builder = EventLoopBuilder::<UserEvent>::with_user_event();
     #[cfg(target_os = "windows")]
@@ -259,12 +259,12 @@ pub fn run_desktop_window(url: &str, stop_server: impl FnOnce() + 'static) -> Re
     let app_origin = url::Url::parse(url)
         .context("Invalid desktop workspace URL")?
         .origin();
-    let webview = WebViewBuilder::with_web_context(&mut web_context)
+    let webview = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_url(url)
         .with_background_color((11, 17, 32, 255))
-        .with_new_window_req_handler(|target| {
+        .with_new_window_req_handler(|target, _features| {
             open_desktop_link(&target);
-            false
+            NewWindowResponse::Deny
         })
         .with_navigation_handler(move |target| {
             if target.starts_with("about:") || target.starts_with("blob:") {

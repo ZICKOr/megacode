@@ -117,21 +117,23 @@
 //!     runs 3; the comment now matches the code.
 
 use super::{Tool, ToolContext, ToolOutput};
+use crate::storage::{append_json_line_fast, durable_state_dir, ensure_dir};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Deserialize;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, SystemTime};
-
-pub struct BrowserTool;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 static FIREFOX_PROVIDER: FirefoxBridgeProvider = FirefoxBridgeProvider;
+
+pub struct BrowserTool;
 
 /// Session → agent-owned tab pin.
 ///
@@ -203,6 +205,141 @@ fn forget_session_tab(session_id: &str, tab_id: i64) {
     {
         pins.remove(session_id);
     }
+}
+
+/// A durable lease record for a tab owned by this session.
+///
+/// Persisted to `state/tab-leases/<session>.jsonl` so ownership survives
+/// process restarts. Each line is a lease event; the latest by timestamp wins.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct TabLease {
+    tab_id: i64,
+    window: Option<i64>,
+    container: Option<String>,
+    connection: Option<u64>,
+    /// Monotonic timestamp in milliseconds since epoch.
+    timestamp_ms: u64,
+    /// Lease kind: "allocate", "reuse", "heartbeat", "close".
+    kind: String,
+}
+
+/// Directory holding per-session lease files.
+fn tab_leases_dir() -> PathBuf {
+    durable_state_dir().join("tab-leases")
+}
+
+/// Write a lease event for the given session and tab.
+fn write_tab_lease(session: &str, lease: &TabLease) -> Result<()> {
+    let dir = tab_leases_dir();
+    ensure_dir(&dir)?;
+    let path = dir.join(format!("{session}.jsonl"));
+    append_json_line_fast(&path, lease)
+}
+
+/// Read all lease events for a session, newest first.
+fn read_tab_leases(session: &str) -> Result<Vec<TabLease>> {
+    let path = tab_leases_dir().join(format!("{session}.jsonl"));
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let content =
+        std::fs::read_to_string(&path).with_context(|| format!("read tab leases for {session}"))?;
+    let mut leases: Vec<TabLease> = content
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    leases.sort_by_key(|l| l.timestamp_ms);
+    leases.reverse();
+    Ok(leases)
+}
+
+/// Get the currently active lease for a session (newest non-close event).
+fn active_lease(session: &str) -> Result<Option<TabLease>> {
+    let leases = read_tab_leases(session)?;
+    for lease in leases {
+        if lease.kind != "close" {
+            return Ok(Some(lease));
+        }
+    }
+    Ok(None)
+}
+
+/// Reconcile leases at startup: probe each active lease via getTab,
+/// forget dead ones, and return surviving tab IDs.
+async fn reconcile_leases<F, B>(session: &str, bridge: &mut B) -> Result<Vec<WorkingTab>>
+where
+    B: FnMut(&'static str, Value) -> F + Send,
+    F: std::future::Future<Output = Result<Value>> + Send,
+{
+    let leases = read_tab_leases(session)?;
+    let mut seen: HashMap<i64, TabLease> = HashMap::new();
+    // Keep the latest non-close event per tab_id
+    for lease in leases {
+        if lease.kind == "close" {
+            seen.remove(&lease.tab_id);
+        } else {
+            seen.insert(lease.tab_id, lease);
+        }
+    }
+    let mut survivors = Vec::new();
+    for (tab_id, lease) in seen {
+        match bridge("getTab", json!({"tabId": tab_id})).await {
+            Ok(mut tab) => {
+                annotate_firefox_tab_load(&mut tab);
+                // Verify it still matches the lease's window/container
+                let window = tab["windowId"].as_i64();
+                let container = tab["cookieStoreId"].as_str().map(str::to_owned);
+                if window == lease.window && container == lease.container {
+                    survivors.push(WorkingTab {
+                        id: tab_id,
+                        window: lease.window,
+                        container: lease.container,
+                        connection: lease.connection,
+                    });
+                } else {
+                    // Stale lease — write a close event
+                    let close = TabLease {
+                        tab_id,
+                        window: lease.window,
+                        container: lease.container,
+                        connection: lease.connection,
+                        timestamp_ms: now_ms(),
+                        kind: "close".to_string(),
+                    };
+                    let _ = write_tab_lease(session, &close);
+                }
+            }
+            Err(e) if missing_tab_error(&e.to_string()) => {
+                // Tab gone — write close event
+                let close = TabLease {
+                    tab_id,
+                    window: lease.window,
+                    container: lease.container,
+                    connection: lease.connection,
+                    timestamp_ms: now_ms(),
+                    kind: "close".to_string(),
+                };
+                let _ = write_tab_lease(session, &close);
+            }
+            Err(_) => {
+                // Bridge error — keep lease optimistically; will be rechecked later
+                survivors.push(WorkingTab {
+                    id: tab_id,
+                    window: lease.window,
+                    container: lease.container,
+                    connection: lease.connection,
+                });
+            }
+        }
+    }
+    Ok(survivors)
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
 }
 
 /// Inject the pinned session tab into `params` unless the caller already
@@ -1133,7 +1270,7 @@ fn forget_open_tab(session: &str, tab_id: i64) {
 async fn open_in_firefox<F>(
     session: &str,
     mut params: Value,
-    mut bridge: impl FnMut(&'static str, Value) -> F,
+    mut bridge: impl FnMut(&'static str, Value) -> F + Send,
 ) -> Result<(Value, bool)>
 where
     F: std::future::Future<Output = Result<Value>> + Send,
@@ -1148,29 +1285,55 @@ where
     let explicit_target = params["tabId"].as_i64().is_some() && params["newTab"] != true;
     let mut reused = false;
     let mut previous_url = None;
-    if !explicit_target {
-        let connection = bridge("status", json!({})).await?["nativePortOpenedAt"].as_u64();
-        let (owned, pending) = {
-            let mut states = open_states();
-            let states = states.get_or_insert_with(HashMap::new);
-            if !states.contains_key(session) && states.len() >= MAX_TRACKED_SESSION_TABS {
-                anyhow::bail!(
-                    "Browser working-tab registry is full. Close an existing working tab or pass an explicit tab_id."
-                );
+    // Get connection for non-explicit targets (for tab reuse filtering)
+    let connection = if !explicit_target {
+        bridge("status", json!({})).await?["nativePortOpenedAt"].as_u64()
+    } else {
+        None
+    };
+    // Reconcile durable leases on first open for this session without holding
+    // the process-wide state mutex across the asynchronous bridge probe.
+    let needs_reconcile = {
+        let mut states = open_states();
+        let states = states.get_or_insert_with(HashMap::new);
+        !states.contains_key(session)
+    };
+    let survivors = if needs_reconcile {
+        reconcile_leases(session, &mut bridge).await?
+    } else {
+        Vec::new()
+    };
+    let (owned, pending) = {
+        let mut states = open_states();
+        let states = states.get_or_insert_with(HashMap::new);
+        if needs_reconcile && !states.contains_key(session) && !survivors.is_empty() {
+            states.insert(
+                session.to_owned(),
+                OpenState {
+                    owned: survivors,
+                    pending: None,
+                },
+            );
+        }
+        if !states.contains_key(session) && states.len() >= MAX_TRACKED_SESSION_TABS {
+            anyhow::bail!(
+                "Browser working-tab registry is full. Close an existing working tab or pass an explicit tab_id."
+            );
+        }
+        let state = states.entry(session.to_owned()).or_default();
+        // Firefox can reuse numeric IDs after a restart. Never recycle IDs
+        // learned from a different connection, even at the tab limit.
+        state.owned.retain(|tab| {
+            let same_connection = connection.is_some() && tab.connection == connection;
+            if !same_connection {
+                forget_session_tab(session, tab.id);
             }
-            let state = states.entry(session.to_owned()).or_default();
-            // Firefox can reuse numeric IDs after a restart. Never recycle IDs
-            // learned from a different connection, even at the tab limit.
-            state.owned.retain(|tab| {
-                let same_connection = connection.is_some() && tab.connection == connection;
-                if !same_connection {
-                    forget_session_tab(session, tab.id);
-                }
-                same_connection
-            });
-            (state.owned.clone(), state.pending.clone())
-        };
-        let mut target = None;
+            same_connection
+        });
+        (state.owned.clone(), state.pending.clone())
+    };
+    let mut target = None;
+    if !explicit_target {
         if let Some(marker) = pending {
             let tabs = bridge("listTabs", json!({})).await?;
             let matches: Vec<_> = tabs["tabs"]
@@ -1299,6 +1462,17 @@ where
                 .retain(|tab| tab.id != id || tab.connection != connection);
             state.owned.push(working.clone());
         }
+        // Write lease event for allocation or reuse
+        let lease_kind = if reused { "reuse" } else { "allocate" };
+        let lease = TabLease {
+            tab_id: id,
+            window: working.window,
+            container: working.container.clone(),
+            connection: working.connection,
+            timestamp_ms: now_ms(),
+            kind: lease_kind.to_string(),
+        };
+        let _ = write_tab_lease(session, &lease);
         if !working.matches(&tab, &params) {
             anyhow::bail!(
                 "Firefox tab {id} belongs to a different window or container. Select the intended tab explicitly."
@@ -1538,6 +1712,20 @@ async fn execute_firefox_action(
             if let Some(tab_id) = closed {
                 forget_open_tab(&ctx.session_id, tab_id);
                 forget_session_tab(&ctx.session_id, tab_id);
+                // Write close lease event for durable ownership
+                if let Ok(Some(lease)) = active_lease(&ctx.session_id) {
+                    if lease.tab_id == tab_id {
+                        let close = TabLease {
+                            tab_id,
+                            window: lease.window,
+                            container: lease.container,
+                            connection: lease.connection,
+                            timestamp_ms: now_ms(),
+                            kind: "close".to_string(),
+                        };
+                        let _ = write_tab_lease(&ctx.session_id, &close);
+                    }
+                }
             }
         }
         _ => {}
