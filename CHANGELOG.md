@@ -4,6 +4,20 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.49]
+
+### Added
+
+- Durable Firefox tab leases now persist session-owned tab pins under
+  `state/tab-leases/` and reconcile them after a restart, so working-tab
+  ownership survives reconnects without recycling stale tab IDs.
+
+### Changed
+
+- Updated dependencies, including wry 0.57, rustls 0.23, toml 1.2, hmac 0.13,
+  and ndarray 0.17, and migrated the Rustls client configuration and desktop
+  window builder to the current APIs.
+
 ## [1.1.48]
 
 ### Added

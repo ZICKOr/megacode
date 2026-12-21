@@ -1713,18 +1713,18 @@ async fn execute_firefox_action(
                 forget_open_tab(&ctx.session_id, tab_id);
                 forget_session_tab(&ctx.session_id, tab_id);
                 // Write close lease event for durable ownership
-                if let Ok(Some(lease)) = active_lease(&ctx.session_id) {
-                    if lease.tab_id == tab_id {
-                        let close = TabLease {
-                            tab_id,
-                            window: lease.window,
-                            container: lease.container,
-                            connection: lease.connection,
-                            timestamp_ms: now_ms(),
-                            kind: "close".to_string(),
-                        };
-                        let _ = write_tab_lease(&ctx.session_id, &close);
-                    }
+                if let Ok(Some(lease)) = active_lease(&ctx.session_id)
+                    && lease.tab_id == tab_id
+                {
+                    let close = TabLease {
+                        tab_id,
+                        window: lease.window,
+                        container: lease.container,
+                        connection: lease.connection,
+                        timestamp_ms: now_ms(),
+                        kind: "close".to_string(),
+                    };
+                    let _ = write_tab_lease(&ctx.session_id, &close);
                 }
             }
         }
