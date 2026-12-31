@@ -4105,7 +4105,7 @@ dependencies = [
 
 [[package]]
 name = "megacode"
-version = "1.1.49"
+version = "1.1.50"
 dependencies = [
  "anyhow",
  "arboard",

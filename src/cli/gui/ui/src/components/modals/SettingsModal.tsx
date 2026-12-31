@@ -46,6 +46,7 @@ import { cn } from '../../utils/helpers';
 import { useDialogA11y } from '../../utils/useDialogA11y';
 import { useRequestEpoch } from '../../utils/useRequestEpoch';
 import { buildModelChoices } from '../../utils/modelChoices';
+import { CompatibleProfiles } from './CompatibleProfiles';
 
 interface SettingsModalProps {
   onSelectWorkspace: (path: string) => Promise<boolean>;
@@ -601,6 +602,8 @@ export function SettingsModal({ onClose, initialSection, onSelectWorkspace, work
                   </button>
                   </div>
                 </div>
+
+                <CompatibleProfiles connected={bridgeStatus === 'connected'} chatBusy={chatBusy} />
 
                 <div className="p-4 rounded-xl border space-y-2.5" style={{ background: 'var(--ac-bg-surface)', borderColor: 'var(--ac-border)' }}>
                   <div className="flex items-center justify-between gap-2">

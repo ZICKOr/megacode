@@ -14,8 +14,7 @@ pub const REASONING_SENTINEL: &str = "\u{2063}";
 /// Escape the characters that would otherwise be interpreted as inline markdown
 /// inside a reasoning line, so the body renders literally inside the dim/italic
 /// emphasis run.
-fn escape_reasoning_inline_markdown(line: &str) -> String {
-    let mut out = String::with_capacity(line.len() + 8);
+fn push_escaped(out: &mut String, line: &str) {
     for ch in line.chars() {
         match ch {
             '\\' | '*' | '_' | '`' | '[' | ']' | '<' | '>' | '&' | '~' | '|' | '$' => {
@@ -25,7 +24,6 @@ fn escape_reasoning_inline_markdown(line: &str) -> String {
             _ => out.push(ch),
         }
     }
-    out
 }
 
 /// Wrap a completed reasoning line as dim+italic markdown.
@@ -49,30 +47,40 @@ pub fn reasoning_line_markup(line: &str) -> String {
     if line.is_empty() {
         "\n".to_string()
     } else {
-        format!(
-            "*{0}{1}{0}*  \n",
-            REASONING_SENTINEL,
-            escape_reasoning_inline_markdown(line)
-        )
+        let mut out = reasoning_partial_markup(line);
+        out.push_str("  \n");
+        out
     }
 }
 
 /// Wrap the in-progress (not yet newline-terminated) reasoning line as dim+italic
 /// markdown, identical to [`reasoning_line_markup`] but *without* the trailing
-/// newline so it renders as the live tail of the streaming buffer. Callers
-/// truncate and re-emit this tail on each streamed delta so reasoning trickles in
-/// token-by-token instead of one whole line at a time. An empty line yields an
-/// empty string (nothing to render yet).
+/// newline so it renders as the live tail of the streaming buffer.
 pub fn reasoning_partial_markup(line: &str) -> String {
     if line.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "*{0}{1}{0}*",
-            REASONING_SENTINEL,
-            escape_reasoning_inline_markdown(line)
-        )
+        return String::new();
     }
+    let mut out = String::with_capacity(line.len() + 12);
+    out.push('*');
+    out.push_str(REASONING_SENTINEL);
+    push_escaped(&mut out, line);
+    out.push_str(REASONING_SENTINEL);
+    out.push('*');
+    out
+}
+
+/// Extend a live single-line run by replacing only its closing delimiter.
+/// A stale offset (e.g. after a snapshot) must fall back to rebuilding the line.
+pub(crate) fn extend_reasoning_partial(out: &mut String, len: usize, delta: &str) -> Option<usize> {
+    let start = out.len().checked_sub(len)?;
+    let tail = out.get(start..)?;
+    let body = tail.strip_prefix('*')?.strip_prefix(REASONING_SENTINEL)?;
+    body.strip_suffix('*')?.strip_suffix(REASONING_SENTINEL)?;
+    out.truncate(out.len() - REASONING_SENTINEL.len() - 1);
+    push_escaped(out, delta);
+    out.push_str(REASONING_SENTINEL);
+    out.push('*');
+    Some(out.len() - start)
 }
 
 /// One-line collapsed reasoning summary markup (e.g. `▸ thought (3 lines)`),
@@ -91,4 +99,51 @@ pub fn reasoning_summary_line_markup(line_count: usize) -> String {
         n => format!("▸ thought ({} lines)", n),
     };
     reasoning_line_markup(&label)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incremental_reasoning_preserves_prefix_and_rejects_stale_offsets() {
+        let mut out = "answer\n\n".to_string();
+        let mut source = String::from("界");
+        let mut len = reasoning_partial_markup(&source).len();
+        out.push_str(&reasoning_partial_markup(&source));
+        for delta in ["**", " ", "[a]_", "\\", "`x`", "🦀", " $ | "] {
+            len = extend_reasoning_partial(&mut out, len, delta).unwrap();
+            source.push_str(delta);
+            let expected = reasoning_partial_markup(&source);
+            assert_eq!(out, format!("answer\n\n{expected}"));
+            assert_eq!(len, expected.len());
+        }
+        let mut snapshot = String::from("🥭");
+        assert_eq!(extend_reasoning_partial(&mut snapshot, len, "a"), None);
+        assert_eq!(extend_reasoning_partial(&mut snapshot, 2, "a"), None);
+        assert_eq!(snapshot, "🥭");
+    }
+
+    #[test]
+    #[ignore = "explicit markup microbenchmark; run in release mode"]
+    fn benchmark_reasoning_partial() {
+        use std::{hint::black_box, time::Instant};
+        let delta = "test*界";
+        let mut source = String::from(delta);
+        let start = Instant::now();
+        for _ in 0..4096 {
+            source.push_str(delta);
+            black_box(reasoning_partial_markup(&source));
+        }
+        let rebuild = start.elapsed();
+        let mut out = reasoning_partial_markup(delta);
+        let mut len = out.len();
+        let start = Instant::now();
+        for _ in 0..4096 {
+            len = extend_reasoning_partial(&mut out, len, black_box(delta)).unwrap();
+        }
+        let incremental = start.elapsed();
+        assert_eq!(out, reasoning_partial_markup(&source));
+        eprintln!("4096 deltas: rebuild={rebuild:?}, incremental={incremental:?}");
+    }
 }

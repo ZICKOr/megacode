@@ -155,14 +155,19 @@ impl Config {
     /// from outside this file; they need the same lock, and a bespoke one would
     /// serialize nothing against these.
     pub fn mutate_config<T>(f: impl FnOnce(&mut Self) -> T) -> anyhow::Result<T> {
-        static CONFIG_WRITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _guard = CONFIG_WRITE_LOCK
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let _guard = Self::write_lock();
         let mut cfg = Self::load();
         let out = f(&mut cfg);
         cfg.save()?;
         Ok(out)
+    }
+
+    /// Also used by provider setup, which preserves comments in the original TOML.
+    pub(crate) fn write_lock() -> std::sync::MutexGuard<'static, ()> {
+        static CONFIG_WRITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        CONFIG_WRITE_LOCK
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
     }
 
     /// Mark the process-cached config as stale and notify dependent caches.

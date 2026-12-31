@@ -91,10 +91,13 @@ impl App {
     /// Used by the insert path, which records its own snapshot for the whole
     /// replace-the-selection operation.
     pub(super) fn take_input_selection(&mut self) -> Option<(usize, usize)> {
-        let (start, end) = self.input_selection_range()?;
+        let selection = self.input_selection_range();
+        // A collapsed selection (e.g. Shift+Left followed by Shift+Right)
+        // must not grow to include the next typed or pasted text.
+        self.clear_input_selection();
+        let (start, end) = selection?;
         self.replace_input_range(start..end, "");
         self.cursor_pos = start;
-        self.input_selection_anchor = None;
         Some((start, end))
     }
 }

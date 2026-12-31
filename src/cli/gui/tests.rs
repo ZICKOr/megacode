@@ -567,6 +567,23 @@ fn real_metrics_and_structured_live_events_are_tracked_without_fakes() {
     );
     assert!(!state.lock().unwrap().live_thinking.active);
     assert_eq!(state.lock().unwrap().live_thinking.duration_secs, Some(1.2));
+    apply_owned_server_event(
+        &state,
+        ServerEvent::ReasoningDelta {
+            text: "Checking tests".into(),
+        },
+    );
+    apply_owned_server_event(
+        &state,
+        ServerEvent::ReasoningDone {
+            duration_secs: Some(0.8),
+        },
+    );
+    {
+        let chat = state.lock().unwrap();
+        assert_eq!(chat.live_thinking.duration_secs, Some(2.0));
+        assert_eq!(chat.live_thinking.text, "Checking files\n\nChecking tests");
+    }
 
     apply_owned_server_event(
         &state,

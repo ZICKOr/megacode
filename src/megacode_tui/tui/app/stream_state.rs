@@ -91,7 +91,7 @@ pub(super) struct StreamingProgress {
 impl StreamingProgress {
     /// Append to the live stream and bump the mutation counter.
     ///
-    /// Every mutation of `streaming_text` goes through one of these three
+    /// Every mutation of `streaming_text` goes through one of these
     /// helpers so the counter can never drift out of sync with the buffer.
     pub(super) fn push_text(&mut self, text: &str) {
         if text.is_empty() {
@@ -99,6 +99,16 @@ impl StreamingProgress {
         }
         self.streaming_text.push_str(text);
         self.streaming_text_version = self.streaming_text_version.wrapping_add(1);
+    }
+
+    pub(super) fn extend_reasoning_partial(&mut self, len: usize, delta: &str) -> Option<usize> {
+        let new_len = crate::megacode_render_core::reasoning::extend_reasoning_partial(
+            &mut self.streaming_text,
+            len,
+            delta,
+        )?;
+        self.streaming_text_version = self.streaming_text_version.wrapping_add(1);
+        Some(new_len)
     }
 }
 

@@ -340,11 +340,12 @@ test('live reasoning publishes while the slow status request is still pending', 
     ...sample,
     action: 'live_status',
     owned_snapshot_seq: 3,
-    live_thinking: { text: 'Reviewing the workspace', active: true },
+    live_thinking: { text: 'Reviewing the workspace', active: true, duration_secs: 0.4 },
   });
   const thinking = messages.at(-1);
   assert.equal(thinking.thinking, 'Reviewing the workspace');
   assert.equal(thinking.thinkingActive, true);
+  assert.equal(thinking.thinkingDurationSecs, undefined);
   assert.equal(thinking.isStreaming, true);
   assert.equal(thinking.content, '');
 
@@ -369,14 +370,24 @@ test('live reasoning publishes while the slow status request is still pending', 
   assert.equal(writing.thinkingActive, false);
   assert.equal(writing.isStreaming, true);
 
-  bridge.handleBackendResponse({
+  const timed = {
     ...sample,
     action: 'live_status',
-    owned_snapshot_seq: 5,
+    live_thinking: { text: thinking.thinking, active: false, duration_secs: 1.25 },
+    live_reply: writing.content,
+  };
+  bridge.handleBackendResponse({ ...timed, owned_snapshot_seq: 5 });
+  assert.equal(messages.at(-1).thinkingDurationSecs, 1.25);
+  const count = messages.length;
+  bridge.handleBackendResponse({ ...timed, owned_snapshot_seq: 6 });
+  assert.equal(messages.length, count);
+
+  bridge.handleBackendResponse({
+    ...timed,
+    owned_snapshot_seq: 7,
     owned_busy: false,
-    live_thinking: { text: thinking.thinking, active: false },
-    live_reply: 'The project starts here.',
   });
+  assert.equal(messages.at(-1).thinkingDurationSecs, 1.25);
   assert.equal(messages.at(-1).id, thinking.id);
   assert.equal(messages.at(-1).isStreaming, false);
 });
@@ -453,6 +464,33 @@ test('scheduler normalizes daemon state and rejects an invalid list', async t =>
   const malformed = bridge.scheduleAction();
   bridge.handleBackendResponse({ action: 'schedule', request_id: request.request_id, ok: true });
   await assert.rejects(malformed, /invalid job list/);
+});
+
+test('compatible profiles keep separate endpoints and do not switch the chat during discovery', async t => {
+  const bridge = await loadBridge('compatible-profiles');
+  t.after(() => bridge.stopPolling());
+  const sent = [];
+  bridge.ws = { readyState: WebSocket.OPEN, send: wire => sent.push(JSON.parse(wire)) };
+  const profiles = [];
+  for (const name of ['home', 'work']) {
+    const base = `https://${name}.example/v1`;
+    const catalog = ['shared', `${name}/chat`];
+    const fetching = bridge.discoverCompatibleModels(name, base, `${name}-key`);
+    const fetch = sent.at(-1);
+    assert.equal(fetch.action, 'compatible_discover');
+    assert.equal(fetch.api_base, base);
+    assert.equal(fetch.api_key, `${name}-key`);
+    bridge.handleBackendResponse({ ok: true, request_id: fetch.request_id, catalog });
+    assert.deepEqual(await fetching, catalog);
+    const saving = bridge.addCompatibleProfile(name, base, `${name}-key`, 'shared', catalog);
+    const save = sent.at(-1);
+    assert.equal(save.action, 'compatible_add');
+    assert.deepEqual(save.value, catalog);
+    profiles.push({ name, origin: `https://${name}.example`, ids: catalog });
+    bridge.handleBackendResponse({ ok: true, action: 'compatible_profiles', request_id: save.request_id, profiles });
+    assert.deepEqual(await saving, profiles);
+    assert.equal(bridge.getModelInfo().model, '');
+  }
 });
 
 test('model and effort switches publish only acknowledged changes in the selected chat', async t => {

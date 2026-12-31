@@ -4,6 +4,17 @@ use super::*;
 impl Bridge {
     pub(super) async fn handle_bridge_request(&mut self, request: BridgeRequest) -> Value {
         match request.action.as_str() {
+            "compatible_profiles" => compatible_profiles::list(),
+            "compatible_add" => match compatible_profiles::add(request) {
+                Ok(()) => {
+                    provider_connections::bump_auth_completed_epoch();
+                    self.last_runtime_probe = None;
+                    compatible_profiles::list()
+                }
+                Err(error) => {
+                    json!({"ok": false, "action": "compatible_add", "error": error.to_string()})
+                }
+            },
             "providers" => self.connections.providers(),
             "provider_connect" => {
                 match self.connections.start(

@@ -507,18 +507,15 @@ export default function App() {
             newMessages = chat.messages.filter(m => m.id !== msg.id);
           } else if (existingIdx >= 0) {
             const existing = chat.messages[existingIdx];
-            const sameTools =
-              JSON.stringify(existing.toolCalls ?? []) === JSON.stringify(msg.toolCalls ?? []);
-            const sameImages =
-              JSON.stringify(existing.images ?? []) === JSON.stringify(msg.images ?? []);
             if (
               existing.content === msg.content &&
               existing.isStreaming === msg.isStreaming &&
               existing.completed === msg.completed &&
               (msg.thinking ?? existing.thinking) === existing.thinking &&
               msg.thinkingActive === existing.thinkingActive &&
-              sameTools &&
-              sameImages
+              msg.thinkingDurationSecs === existing.thinkingDurationSecs &&
+              JSON.stringify(existing.toolCalls ?? []) === JSON.stringify(msg.toolCalls ?? []) &&
+              JSON.stringify(existing.images ?? []) === JSON.stringify(msg.images ?? [])
             ) {
               return chat;
             }

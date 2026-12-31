@@ -84,6 +84,9 @@ pub(super) fn apply(
         }
         ServerEvent::ReasoningDone { .. } => {
             app.thinking_start = None;
+            if matches!(app.status, ProcessingStatus::Thinking(_)) {
+                app.status = ProcessingStatus::Streaming;
+            }
             // Queue the region close behind any still-buffered reasoning so it
             // lands exactly after the final reasoning character reveals.
             let ops = app.stream_buffer.push_close_reasoning();

@@ -4,6 +4,23 @@ All notable changes to Megacode are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.50]
+
+### Fixed
+
+- Clicking in the terminal composer or collapsing a selection no longer causes the next keystroke to replace the first character of a new draft or paste.
+- Reasoning indicators stop when a provider ends a reasoning block, including before tool calls.
+
+### Added
+
+- Save multiple named OpenAI-compatible providers in desktop settings. Fetch each endpoint's models, choose a default, and switch between providers even when they share a model ID.
+- `megacode provider add` discovers models when `--model` is omitted. Use `--discover` with an explicit default, or specify `--model` alone for offline setup.
+- `megacode run --effort` (alias `--variant`) selects session reasoning effort. `--ndjson --thinking` includes provider reasoning in separate events.
+
+### Performance
+
+- The terminal extends unfinished reasoning lines in place. Desktop shows elapsed reasoning time and skips redundant serialization while streaming.
+
 ## [1.1.49]
 
 ### Added

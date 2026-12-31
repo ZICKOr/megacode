@@ -4,6 +4,12 @@
 
 export type PromptImage = [mime: string, data: string];
 
+export interface CompatibleProfile {
+  name: string;
+  origin: string;
+  ids: string[];
+}
+
 export interface ChatMessage {
   id: string;
   sessionId?: string;
@@ -12,6 +18,7 @@ export interface ChatMessage {
   timestamp: number;
   thinking?: string;
   thinkingActive?: boolean;
+  thinkingDurationSecs?: number;
   toolCalls?: ToolCall[];
   images?: string[];
   isStreaming?: boolean;
@@ -456,7 +463,7 @@ class BridgeService {
 
   // Persistent assistant message tracking across polls
   private activeAssistantMsgId: string | null = null;
-  private lastAssistantSignature = '';
+  private lastAssistantSnapshot?: ChatMessage;
   private lastAssistantStreaming: boolean | null = null;
   private statusSeq = 0;
   private minValidStatusSeq = 0;
@@ -735,7 +742,7 @@ class BridgeService {
       this.publishInputRequest(null);
       this.resetWorkflow();
       this.activeAssistantMsgId = null;
-      this.lastAssistantSignature = '';
+      this.lastAssistantSnapshot = undefined;
       this.lastAssistantStreaming = false;
       this.modelInfo = {
         model: '',
@@ -1266,10 +1273,15 @@ class BridgeService {
     // Parse structured live_thinking
     const rawThinking = data.live_thinking as { text?: string; active?: boolean; duration_secs?: number } | undefined;
     const thinkingText =
-      isOwnedActive && rawThinking && typeof rawThinking.text === 'string' && rawThinking.text.trim()
-        ? rawThinking.text.trim()
+      isOwnedActive && typeof rawThinking?.text === 'string'
+        ? rawThinking.text.trim() || undefined
         : undefined;
     const thinkingActive = effectiveBusy && Boolean(thinkingText && rawThinking?.active);
+    const seconds = rawThinking?.duration_secs;
+    const thinkingDurationSecs =
+      thinkingText && !thinkingActive && typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
+        ? seconds
+        : undefined;
 
     // Parse structured live_tools
     const rawTools =
@@ -1375,34 +1387,30 @@ class BridgeService {
       return;
     }
 
-    const signature = JSON.stringify({
-      displayContent,
-      thinkingText,
-      thinkingActive,
-      toolCalls,
-      images,
-      effectiveBusy,
-      completed,
-    });
-
+    // Compare the growing strings directly. Only compare structured data when
+    // no text or lifecycle field has changed since the previous snapshot.
+    const previous = this.lastAssistantSnapshot;
+    const imagePaths = images.length > 0 ? images : undefined;
     if (
-      this.activeAssistantMsgId &&
-      this.lastAssistantSignature === signature &&
-      this.lastAssistantStreaming === effectiveBusy
+      previous && previous.id === this.activeAssistantMsgId && previous.sessionId === msgSessionId &&
+      this.lastAssistantStreaming === effectiveBusy && previous.isStreaming === effectiveBusy &&
+      previous.completed === completed && previous.content === displayContent &&
+      previous.thinking === thinkingText && previous.thinkingActive === thinkingActive &&
+      previous.thinkingDurationSecs === thinkingDurationSecs &&
+      JSON.stringify(previous.toolCalls) === JSON.stringify(toolCalls) &&
+      JSON.stringify(previous.images) === JSON.stringify(imagePaths)
     ) {
       return;
     }
 
     if (effectiveBusy && this.lastAssistantStreaming === false) {
       this.activeAssistantMsgId = crypto.randomUUID();
-      this.lastAssistantSignature = '';
     }
 
     if (!this.activeAssistantMsgId) {
       this.activeAssistantMsgId = crypto.randomUUID();
     }
 
-    this.lastAssistantSignature = signature;
     this.lastAssistantStreaming = effectiveBusy;
 
     const assistantMsg: ChatMessage = {
@@ -1413,12 +1421,14 @@ class BridgeService {
       timestamp: Date.now(),
       thinking: thinkingText,
       thinkingActive,
+      thinkingDurationSecs,
       toolCalls,
-      images: images.length > 0 ? images : undefined,
+      images: imagePaths,
       isStreaming: effectiveBusy,
       completed,
     };
 
+    this.lastAssistantSnapshot = assistantMsg;
     this.notify(this.messageHandlers, h => h(assistantMsg));
   }
 
@@ -1452,7 +1462,7 @@ class BridgeService {
     this.notify(this.messageHandlers, h => h(userMsg));
 
     this.activeAssistantMsgId = crypto.randomUUID();
-    this.lastAssistantSignature = '';
+    this.lastAssistantSnapshot = undefined;
     this.lastAssistantStreaming = true;
     this.minValidStatusSeq = this.statusSeq;
     this.isBusy = true;
@@ -1500,6 +1510,26 @@ class BridgeService {
     void this.cancelTurn(sessionId).catch(error => console.warn('Unable to stop response:', error.message));
   }
 
+  async compatibleProfiles() {
+    const result = await this.request<{ profiles: CompatibleProfile[] }>({ action: 'compatible_profiles' });
+    return result.profiles;
+  }
+
+  async discoverCompatibleModels(provider: string, base: string, key: string) {
+    const result = await this.request<{ catalog: string[] }>({
+      action: 'compatible_discover', provider, api_base: base, api_key: key || undefined,
+    });
+    return result.catalog;
+  }
+
+  async addCompatibleProfile(provider: string, base: string, key: string, model: string, catalog: string[]) {
+    const result = await this.request<{ profiles: CompatibleProfile[] }>({
+      action: 'compatible_add', provider, api_base: base, api_key: key || undefined, model, value: catalog,
+    });
+    this.pollStatus();
+    return result.profiles;
+  }
+
   switchModel(model: string, sessionId = this.activeSessionId, route?: ModelRouteOption) {
     return this.changeModelSettings({
       action: 'model', session_id: sessionId, model,
@@ -1539,7 +1569,7 @@ class BridgeService {
     this.resetWorkflow();
     this.minValidStatusSeq = this.statusSeq;
     this.activeAssistantMsgId = null;
-    this.lastAssistantSignature = '';
+    this.lastAssistantSnapshot = undefined;
     this.lastAssistantStreaming = false;
     this.isBusy = false;
     this.pollStatus();
@@ -1597,7 +1627,7 @@ class BridgeService {
 
   async resumeChat(sessionId: string): Promise<void> {
     this.activeAssistantMsgId = null;
-    this.lastAssistantSignature = '';
+    this.lastAssistantSnapshot = undefined;
     this.lastAssistantStreaming = false;
     this.minValidStatusSeq = this.statusSeq;
     this.isBusy = false;
@@ -1609,7 +1639,7 @@ class BridgeService {
     this.updateOwnedSessionId(sessionId);
     this.minValidStatusSeq = this.statusSeq;
     this.activeAssistantMsgId = null;
-    this.lastAssistantSignature = '';
+    this.lastAssistantSnapshot = undefined;
     this.lastAssistantStreaming = false;
     this.isBusy = false;
     if (res.transcript && !res.session_id) {

@@ -285,6 +285,15 @@ pub(crate) enum Command {
         #[arg(long, conflicts_with = "json")]
         ndjson: bool,
 
+        /// Include provider reasoning as separate events in the NDJSON stream
+        #[arg(long, requires = "ndjson")]
+        thinking: bool,
+
+        /// Set reasoning effort for this session (supported levels depend on the model)
+        #[arg(long, visible_alias = "variant", ignore_case = true,
+            value_parser = ["default", "none", "minimal", "low", "medium", "high", "xhigh", "max"])]
+        effort: Option<String>,
+
         /// Read a UTF-8 prompt from a file
         #[arg(long, value_name = "PATH", conflicts_with = "stdin")]
         prompt_file: Option<std::path::PathBuf>,
@@ -1219,7 +1228,7 @@ pub(crate) enum ProviderCommand {
         json: bool,
     },
 
-    /// Add a named OpenAI-compatible API provider profile
+    /// Add a named OpenAI-compatible provider. Without --model, fetch /models and use the first ID
     Add {
         /// Profile name used with --provider-profile and config defaults, e.g. my-gateway
         name: String,
@@ -1228,9 +1237,9 @@ pub(crate) enum ProviderCommand {
         #[arg(long, alias = "api-base")]
         base_url: String,
 
-        /// Default model id for this provider profile
-        #[arg(short, long)]
-        model: String,
+        /// Fetch and save the full /models catalog even when --model is specified
+        #[arg(long)]
+        discover: bool,
 
         /// Optional model context window in tokens
         #[arg(long)]

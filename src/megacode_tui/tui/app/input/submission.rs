@@ -124,6 +124,7 @@ impl App {
         // suffix, so drop it here rather than leave a stale length behind.
         if self.reasoning_partial_len > 0 {
             self.reasoning_partial_len = 0;
+            self.reasoning_pending_line.clear();
         }
         self.streaming.push_text(text);
         // Repetition detection is a hard stop. Replaying the same prompt can

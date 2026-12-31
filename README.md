@@ -224,6 +224,36 @@ megacode
 
 ## TUI & CLI Commands
 
+### OpenAI-compatible providers
+
+In **Settings → Providers → OpenAI-compatible providers**, choose **Add provider**.
+Enter a unique name, the API base URL, and its key. Choose **Fetch models**, pick
+the default, then **Save provider**. Repeat for each endpoint. **Use** switches
+the current chat to a model on that specific endpoint. For servers without
+`GET /models`, enter a model ID manually.
+
+```sh
+megacode provider add team --base-url https://gateway.example/v1 --api-key-env TEAM_API_KEY
+megacode provider add local-lab --base-url http://localhost:8080 --no-api-key
+megacode provider list
+megacode --provider-profile team --model org/chat run "Explain this project"
+```
+
+Omit `--model` to save the discovered catalog and default to its first ID.
+Use `--model org/chat --discover` to choose the default while importing the
+catalog, or `--model org/chat` alone to skip discovery. `--api-key-stdin` saves a
+key to a private per-profile env file. In the TUI, use `/model` or select a
+specific route with `/model team:org/chat`.
+
+### Reasoning
+
+Use `/effort` in the TUI or `megacode run --effort low "Summarize README.md"`.
+`--variant` is an alias for `--effort`. Supported levels depend on the model.
+The selection is saved with the session. `megacode run --ndjson --thinking "Explain this function"`
+includes separate `reasoning_delta` and `reasoning_done` events when available.
+The final `text` contains only the answer. Keep `--thinking` off for logs that
+should exclude provider reasoning.
+
 | Command | Description |
 |---|---|
 | `/free`, `megacode free status` | Show ranked free providers, key pool health, verified status, and local models |

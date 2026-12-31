@@ -583,10 +583,9 @@ impl App {
         };
         if let Some(cursor_pos) = clicked_input_cursor {
             self.cursor_pos = cursor_pos.min(self.input.len());
-            // Clicking re-anchors the keyboard selection at the caret, so a
-            // following `Shift+Arrow` extends from where the user clicked
-            // instead of from wherever the caret used to be.
-            self.set_input_selection_anchor(self.cursor_pos);
+            // Shift+Arrow anchors at the current caret on its first move.
+            // A plain click must not select the next character inserted.
+            self.clear_input_selection();
             self.reset_tab_completion();
         }
 

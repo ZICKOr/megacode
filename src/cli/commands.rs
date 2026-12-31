@@ -14,7 +14,7 @@ use super::{output::terminal_title, terminal::init_tui_runtime};
 
 mod bugbounty;
 mod menubar;
-mod provider_setup;
+pub(crate) mod provider_setup;
 mod report_info;
 mod restart;
 
@@ -1052,12 +1052,15 @@ struct RunCommandReport {
     session_id: String,
     provider: String,
     model: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<String>,
     text: String,
     usage: crate::agent::TokenUsage,
 }
 
 #[derive(Debug, Default)]
 struct NdjsonRunState {
+    thinking: bool,
     text: String,
     session_id: Option<String>,
     upstream_provider: Option<String>,
@@ -1181,7 +1184,7 @@ pub use server_commands::run_server_reload_command;
 pub use server_commands::run_server_stop_command;
 
 mod single_message;
-pub use single_message::run_single_message_command;
+pub use single_message::{RunOutput, run_single_message_command};
 
 mod model_commands;
 pub use model_commands::run_model_command;

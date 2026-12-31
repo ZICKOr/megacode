@@ -1,13 +1,19 @@
 //! Single message.
 use super::*;
 
+pub enum RunOutput {
+    Text,
+    Json,
+    Ndjson { thinking: bool },
+}
+
 pub async fn run_single_message_command(
     choice: &super::super::provider_init::ProviderChoice,
     model: Option<&str>,
     resume_session: Option<&str>,
     message: &str,
-    emit_json: bool,
-    emit_ndjson: bool,
+    effort: Option<&str>,
+    output: RunOutput,
 ) -> Result<()> {
     // Scripted output modes must follow the same noninteractive provider
     // setup as plain runs, including when no credentials are available.
@@ -34,19 +40,29 @@ pub async fn run_single_message_command(
     }
     let mut agent = crate::agent::Agent::new(provider.clone(), registry);
     restore_agent_session_if_requested(&mut agent, resume_session)?;
+    // Restoring a session can change both the model and its saved effort.
+    if let Some(level) = effort {
+        agent.set_reasoning_effort(level).with_context(|| {
+            format!(
+                "Cannot set reasoning effort '{level}' for {}",
+                provider.model()
+            )
+        })?;
+    }
 
-    if emit_json {
+    if let RunOutput::Json = output {
         let text = run_single_message_command_capture_with_auto_poke(&mut agent, message).await?;
         let report = RunCommandReport {
             session_id: agent.session_id().to_string(),
             provider: provider.name().to_string(),
             model: provider.model(),
+            reasoning_effort: agent.current_reasoning_effort(),
             text,
             usage: agent.last_usage().clone(),
         };
         println!("{}", serde_json::to_string_pretty(&report)?);
-    } else if emit_ndjson {
-        run_single_message_command_ndjson(&mut agent, provider.clone(), message).await?;
+    } else if let RunOutput::Ndjson { thinking } = output {
+        run_single_message_command_ndjson(&mut agent, provider.clone(), message, thinking).await?;
     } else {
         run_single_message_command_plain_with_auto_poke(&mut agent, message).await?;
     }
@@ -496,11 +512,13 @@ pub(super) async fn run_single_message_command_ndjson(
     agent: &mut crate::agent::Agent,
     provider: std::sync::Arc<dyn crate::provider::Provider>,
     message: &str,
+    thinking: bool,
 ) -> Result<()> {
     let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
     let session_id = agent.session_id().to_string();
     let mut stdout = std::io::stdout().lock();
     let mut state = NdjsonRunState {
+        thinking,
         session_id: Some(session_id.clone()),
         ..NdjsonRunState::default()
     };
@@ -511,6 +529,7 @@ pub(super) async fn run_single_message_command_ndjson(
             "session_id": session_id,
             "provider": provider.name(),
             "model": provider.model(),
+            "reasoning_effort": agent.current_reasoning_effort(),
         }),
     )?;
 
@@ -706,18 +725,20 @@ pub(super) fn emit_ndjson_event(
     use crate::protocol::ServerEvent;
 
     match event {
-        ServerEvent::TextDelta { text } => {
-            state.text.push_str(&text);
-            write_json_line(
-                stdout,
-                &serde_json::json!({ "type": "text_delta", "text": text }),
-            )
+        ServerEvent::ReasoningDelta { .. } | ServerEvent::ReasoningDone { .. }
+            if state.thinking =>
+        {
+            write_json_line(stdout, &event)
+        }
+        ServerEvent::TextDelta { ref text } => {
+            state.text.push_str(text);
+            write_json_line(stdout, &event)
         }
         ServerEvent::TextReplace { text } => {
-            state.text = text.clone();
+            state.text = text;
             write_json_line(
                 stdout,
-                &serde_json::json!({ "type": "text_replace", "text": text }),
+                &serde_json::json!({ "type": "text_replace", "text": state.text }),
             )
         }
         ServerEvent::ToolStart { id, name } => write_json_line(
@@ -892,4 +913,48 @@ pub(super) fn write_json_line(stdout: &mut impl Write, value: &impl Serialize) -
     stdout.write_all(b"\n")?;
     stdout.flush()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::ServerEvent;
+
+    #[test]
+    fn ndjson_reasoning_is_opt_in_and_separate_from_the_answer() {
+        for thinking in [false, true] {
+            let mut state = NdjsonRunState {
+                thinking,
+                ..Default::default()
+            };
+            let mut bytes = Vec::new();
+            for event in [
+                ServerEvent::ReasoningDelta {
+                    text: "Checking\nΔ".into(),
+                },
+                ServerEvent::ReasoningDone {
+                    duration_secs: Some(1.25),
+                },
+                ServerEvent::TextDelta {
+                    text: "Answer".into(),
+                },
+            ] {
+                emit_ndjson_event(&mut bytes, &mut state, event).unwrap();
+            }
+            let rows: Vec<serde_json::Value> = std::str::from_utf8(&bytes)
+                .unwrap()
+                .lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect();
+            assert_eq!(state.text, "Answer");
+            assert_eq!(rows.len(), if thinking { 3 } else { 1 });
+            assert_eq!(rows.last().unwrap()["type"], "text_delta");
+            if thinking {
+                assert_eq!(rows[0]["type"], "reasoning_delta");
+                assert_eq!(rows[0]["text"], "Checking\nΔ");
+                assert_eq!(rows[1]["type"], "reasoning_done");
+                assert_eq!(rows[1]["duration_secs"], 1.25);
+            }
+        }
+    }
 }

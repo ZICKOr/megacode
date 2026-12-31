@@ -64,7 +64,7 @@ impl App {
     /// reasoning trickles in token-by-token (like normal output) rather than one
     /// whole line at a time. Complete lines (terminated by `\n`) are committed as
     /// dim+italic markdown; the trailing partial line is rendered as a live tail
-    /// that is re-emitted in place on each delta. The whole-line emphasis run is
+    /// that grows in place on each delta. The whole-line emphasis run is
     /// preserved (each line is its own `*…*`) so styling never breaks mid-line.
     pub(in crate::megacode_tui::tui::app) fn append_reasoning_text(&mut self, text: &str) {
         if text.is_empty() {
@@ -73,7 +73,19 @@ impl App {
         if !self.reasoning_streaming {
             self.open_reasoning_region();
         }
-        // Drop the previous live tail; we rebuild committed lines + a fresh tail.
+        // Re-escaping a long line on every token makes rendering quadratic.
+        if self.reasoning_partial_len != 0
+            && !text.contains('\n')
+            && let Some(len) = self
+                .streaming
+                .extend_reasoning_partial(self.reasoning_partial_len, text)
+        {
+            self.reasoning_pending_line.push_str(text);
+            self.reasoning_partial_len = len;
+            self.refresh_split_view_if_needed();
+            return;
+        }
+        // Line boundaries and snapshot recovery rebuild the markup once.
         self.strip_reasoning_partial_tail();
         let mut committed = String::new();
         for ch in text.chars() {

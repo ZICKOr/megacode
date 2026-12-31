@@ -228,8 +228,7 @@ pub struct App {
     // promoted to a committed line once its newline arrives.
     pub(super) reasoning_pending_line: String,
     // Byte length of the live partial-reasoning markup currently appended to
-    // `streaming_text` (the rendered tail of `reasoning_pending_line`). Truncated
-    // and re-appended on each delta so the in-progress line updates in place.
+    // `streaming_text` (the rendered tail of `reasoning_pending_line`).
     pub(super) reasoning_partial_len: usize,
     // Byte offset in `streaming_text` where the current reasoning block began
     // (recorded by `open_reasoning_region`). Used in `current` mode to slice the

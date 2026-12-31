@@ -5,6 +5,50 @@
 // slash palette could not be dismissed without losing the draft.
 
 #[test]
+fn collapsed_selection_preserves_first_character_in_local_and_remote_chat() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let _guard = rt.enter();
+    let mut remote = crate::megacode_tui::tui::backend::RemoteConnection::dummy();
+    for is_remote in [false, true] {
+        let mut app = create_test_app();
+        app.is_remote = is_remote;
+        app.set_input_selection_anchor(0);
+        for c in "Zied".chars() {
+            let modifiers = if c == 'Z' {
+                KeyModifiers::SHIFT
+            } else {
+                KeyModifiers::NONE
+            };
+            if is_remote {
+                rt.block_on(app.handle_remote_key(KeyCode::Char(c), modifiers, &mut remote))
+                    .unwrap();
+            } else {
+                app.handle_key(KeyCode::Char(c), modifiers).unwrap();
+            }
+            assert!(!app.has_input_selection());
+        }
+        assert_eq!(app.input, "Zied");
+    }
+}
+
+#[test]
+fn collapsed_selection_preserves_split_paste_and_following_typing() {
+    let mut app = create_test_app();
+    app.set_input_selection_anchor(0);
+    app.handle_paste("Z".into());
+    app.handle_paste("ied".into());
+    assert_eq!(app.input, "Zied");
+    app.set_input_selection_anchor(app.cursor_pos);
+    app.handle_paste(" مرحبا بالعالم".into());
+    app.handle_key(KeyCode::Char('!'), KeyModifiers::NONE)
+        .unwrap();
+    assert_eq!(
+        app.expand_paste_placeholders(&app.input.clone()),
+        "Zied مرحبا بالعالم!"
+    );
+}
+
+#[test]
 fn remote_selection_deletes_grapheme_and_undo_restores_it() {
     let mut app = create_test_app();
     let rt = tokio::runtime::Runtime::new().unwrap();

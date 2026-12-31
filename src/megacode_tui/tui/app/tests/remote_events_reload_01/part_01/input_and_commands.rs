@@ -430,7 +430,22 @@ fn test_handle_server_event_reasoning_delta_shows_thinking_status() {
     // Live reasoning should read as "thinking", not "streaming".
     assert!(matches!(app.status, ProcessingStatus::Thinking(_)));
 
+    app.handle_server_event(
+        crate::protocol::ServerEvent::ReasoningDone {
+            duration_secs: Some(0.5),
+        },
+        &mut remote,
+    );
+    assert!(matches!(app.status, ProcessingStatus::Streaming));
+    assert!(app.thinking_start.is_none());
+
     // Real output text flips the status back to streaming.
+    app.handle_server_event(
+        crate::protocol::ServerEvent::ReasoningDelta {
+            text: "checking".to_string(),
+        },
+        &mut remote,
+    );
     app.handle_server_event(
         crate::protocol::ServerEvent::TextDelta {
             text: "Here is the answer".to_string(),

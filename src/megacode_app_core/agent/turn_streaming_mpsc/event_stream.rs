@@ -1,6 +1,23 @@
 //! Provider stream consumption and recovery state.
 use super::*;
 
+// Providers may send a duration, a bare end marker, or just start the answer.
+// Time only the visible stream when the provider supplies no measurement.
+fn finish_reasoning(
+    started: &mut Option<Instant>,
+    duration_secs: Option<f64>,
+    event_tx: &mpsc::UnboundedSender<ServerEvent>,
+) {
+    if let Some(start) = started.take() {
+        let seconds = duration_secs
+            .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
+            .unwrap_or_else(|| start.elapsed().as_secs_f64());
+        let _ = event_tx.send(ServerEvent::ReasoningDone {
+            duration_secs: Some(seconds),
+        });
+    }
+}
+
 pub(super) struct ReadStreamContext<'a> {
     pub(super) api_start: Instant,
     pub(super) provider_manages_tools: bool,
@@ -82,7 +99,7 @@ impl Agent {
         // Raw reasoning deltas are sent as `ReasoningDelta`; the client owns the
         // dim/italic styling and live partial-line rendering. We close the region
         // (via `ReasoningDone`) before real output or a tool call begins.
-        let mut reasoning_open = false;
+        let mut reasoning_started = None;
         // Last time hidden (non-displayed) reasoning activity was relayed
         // to clients as a keepalive; throttles issue #451 keepalives.
         let mut hidden_activity_last = Instant::now();
@@ -162,6 +179,7 @@ impl Agent {
             let event = match event {
                 Ok(event) => event,
                 Err(e) => {
+                    finish_reasoning(&mut reasoning_started, None, event_tx);
                     let err_str =
                         super::super::response_recovery::provider_error_text_for_recovery(&e);
                     if !provider_manages_tools
@@ -289,7 +307,9 @@ impl Agent {
                         phase: crate::message::ConnectionPhase::Streaming.to_string(),
                     });
                 }
-                StreamEvent::ThinkingEnd => {}
+                StreamEvent::ThinkingEnd => {
+                    finish_reasoning(&mut reasoning_started, None, event_tx)
+                }
                 StreamEvent::ThinkingSignatureDelta(signature) => {
                     if store_reasoning_content {
                         reasoning_signature.push_str(&signature);
@@ -302,9 +322,11 @@ impl Agent {
                     // mode); gating it here would let one shared daemon config
                     // decide what every attached client is allowed to see.
                     if !thinking_text.is_empty() {
-                        reasoning_open = true;
+                        reasoning_started.get_or_insert(last_stream_event);
+                        // Retain the history trace and move the original delta to the client.
+                        reasoning_content.push_str(&thinking_text);
                         let _ = event_tx.send(ServerEvent::ReasoningDelta {
-                            text: thinking_text.clone(),
+                            text: thinking_text,
                         });
                     } else if hidden_activity_last.elapsed() >= std::time::Duration::from_secs(5) {
                         // An empty delta carries provider activity but no
@@ -314,26 +336,15 @@ impl Agent {
                         hidden_activity_last = Instant::now();
                         send_stream_keepalive_mpsc(event_tx);
                     }
-                    // Always capture reasoning text so it can be persisted as a
-                    // history-only trace, regardless of provider replay support.
-                    reasoning_content.push_str(&thinking_text);
                 }
                 StreamEvent::ThinkingDone { duration_secs } => {
-                    if reasoning_open {
-                        reasoning_open = false;
-                        let _ = event_tx.send(ServerEvent::ReasoningDone {
-                            duration_secs: Some(duration_secs),
-                        });
-                    }
+                    finish_reasoning(&mut reasoning_started, Some(duration_secs), event_tx);
                 }
                 StreamEvent::TextDelta(text) => {
                     // Close any open reasoning region before real output so the
                     // answer renders as a normal paragraph rather than as reasoning.
-                    if reasoning_open && !text.trim().is_empty() {
-                        reasoning_open = false;
-                        let _ = event_tx.send(ServerEvent::ReasoningDone {
-                            duration_secs: None,
-                        });
+                    if reasoning_started.is_some() && !text.trim().is_empty() {
+                        finish_reasoning(&mut reasoning_started, None, event_tx);
                     }
                     text_content.push_str(&text);
                     if inline_output_tap {
@@ -354,17 +365,12 @@ impl Agent {
                             let clean_prefix = text_content[..marker_idx].trim_end().to_string();
                             let _ = event_tx.send(ServerEvent::TextReplace { text: clean_prefix });
                         } else {
-                            let _ = event_tx.send(ServerEvent::TextDelta { text: text.clone() });
+                            let _ = event_tx.send(ServerEvent::TextDelta { text });
                         }
                     }
                 }
                 StreamEvent::ToolUseStart { id, name } => {
-                    if reasoning_open {
-                        reasoning_open = false;
-                        let _ = event_tx.send(ServerEvent::ReasoningDone {
-                            duration_secs: None,
-                        });
-                    }
+                    finish_reasoning(&mut reasoning_started, None, event_tx);
                     let _ = event_tx.send(ServerEvent::ToolStart {
                         id: id.clone(),
                         name: name.clone(),
@@ -548,7 +554,7 @@ impl Agent {
                     generated_image_contexts.clear();
                     reasoning_content.clear();
                     reasoning_signature.clear();
-                    reasoning_open = false;
+                    reasoning_started = None;
                     openai_reasoning_items.clear();
                     openai_native_compaction = None;
                     saw_message_end = false;
@@ -571,12 +577,7 @@ impl Agent {
                     }
                     // Close any still-open reasoning region (e.g. a reasoning-only
                     // step) so the client flushes its live partial line.
-                    if reasoning_open {
-                        reasoning_open = false;
-                        let _ = event_tx.send(ServerEvent::ReasoningDone {
-                            duration_secs: None,
-                        });
-                    }
+                    finish_reasoning(&mut reasoning_started, None, event_tx);
                     if reason.is_some() {
                         stop_reason = reason;
                     }
@@ -619,6 +620,7 @@ impl Agent {
                     input,
                 } => {
                     native_tool_started = true;
+                    finish_reasoning(&mut reasoning_started, None, event_tx);
                     // Execute native tool and send result back to SDK bridge
                     let native_result = self
                         .execute_native_goal_tool(request_id, tool_name, input)
@@ -635,6 +637,7 @@ impl Agent {
                     message,
                     retry_after_secs,
                 } => {
+                    finish_reasoning(&mut reasoning_started, None, event_tx);
                     if !provider_manages_tools
                         && !native_tool_started
                         && self.try_auto_compact_after_context_limit(&message)
@@ -767,6 +770,7 @@ impl Agent {
             }
         }
 
+        finish_reasoning(&mut reasoning_started, None, event_tx);
         Ok(ReadStreamOutput {
             text_content,
             tool_calls,
@@ -789,5 +793,31 @@ impl Agent {
             inline_output_tap,
             tool_id_to_name,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reasoning_completion_is_timed_once_per_region() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut started = Some(Instant::now());
+        finish_reasoning(&mut started, Some(1.25), &tx);
+        finish_reasoning(&mut started, None, &tx);
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(ServerEvent::ReasoningDone {
+                duration_secs: Some(1.25)
+            })
+        ));
+        assert!(rx.try_recv().is_err());
+
+        started = Some(Instant::now());
+        finish_reasoning(&mut started, None, &tx);
+        assert!(matches!(rx.try_recv(), Ok(ServerEvent::ReasoningDone {
+            duration_secs: Some(seconds)
+        }) if seconds.is_finite() && seconds >= 0.0));
     }
 }

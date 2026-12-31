@@ -12,11 +12,12 @@ use crate::megacode_base::provider_catalog::{
     resolve_login_provider, save_env_value_to_env_file,
 };
 
-#[derive(Debug)]
+#[derive(Default)]
 pub(crate) struct ProviderAddOptions {
     pub name: String,
     pub base_url: String,
     pub model: String,
+    pub discover: bool,
     pub context_window: Option<usize>,
     pub api_key_env: Option<String>,
     pub api_key: Option<String>,
@@ -39,6 +40,7 @@ pub(crate) struct ProviderSetupReport {
     config_path: String,
     api_base: String,
     model: String,
+    models: Vec<String>,
     api_key_env: Option<String>,
     env_file: Option<String>,
     env_file_path: Option<String>,
@@ -49,9 +51,20 @@ pub(crate) struct ProviderSetupReport {
     auth_test_command: String,
 }
 
-pub(crate) fn run_provider_add_command(options: ProviderAddOptions) -> Result<()> {
+pub(crate) async fn run_provider_add_command(mut options: ProviderAddOptions) -> Result<()> {
     let emit_json = options.json;
-    let report = configure_provider_profile(options)?;
+    let models = if options.discover || options.model.is_empty() {
+        options.api_key = read_api_key(&options)?;
+        options.api_key_stdin = false;
+        let models = discover_models(&options).await?;
+        if options.model.is_empty() {
+            options.model = models[0].clone();
+        }
+        models
+    } else {
+        Vec::new()
+    };
+    let report = configure_provider_profile(options, models)?;
 
     if emit_json {
         println!("{}", serde_json::to_string_pretty(&report)?);
@@ -60,6 +73,9 @@ pub(crate) fn run_provider_add_command(options: ProviderAddOptions) -> Result<()
         println!("  config: {}", report.config_path);
         println!("  base:   {}", report.api_base);
         println!("  model:  {}", report.model);
+        if report.models.len() > 1 {
+            println!("  available: {}", report.models.join(", "));
+        }
         println!("  auth:   {}", report.auth);
         if let Some(env_file_path) = &report.env_file_path {
             if report.api_key_stored {
@@ -89,21 +105,117 @@ pub(crate) fn run_provider_add_command(options: ProviderAddOptions) -> Result<()
     Ok(())
 }
 
+fn checked_base(raw: &str) -> Result<String> {
+    let base = normalize_api_base(raw).context("Use an HTTPS base URL or a local HTTP endpoint")?;
+    let url = url::Url::parse(&base)?;
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        anyhow::bail!(
+            "Use a base URL without credentials, query, or fragment; enter the API key separately"
+        );
+    }
+    Ok(base)
+}
+
+fn valid_model(id: &str) -> bool {
+    id.len() <= 256
+        && !id.chars().any(char::is_control)
+        && crate::megacode_provider_core::is_listable_model_name(id)
+}
+
+pub(crate) async fn discover_models(options: &ProviderAddOptions) -> Result<Vec<String>> {
+    let name = validate_profile_name(&options.name)?;
+    ensure_profile_name_not_reserved(&name)?;
+    let base = checked_base(&options.base_url)?;
+    let url = crate::megacode_provider_metadata::openai_compat_models_url(&base)
+        .context("Invalid model catalog URL")?;
+    let key = options
+        .api_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let auth = resolve_auth_mode(options, key, &base)?;
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(12))
+        .build()?;
+    let mut request = client.get(url);
+    if !matches!(auth, NamedProviderAuth::None) {
+        // Only consult a key source the user explicitly selected for this URL.
+        let key = if let Some(key) = key {
+            key.to_owned()
+        } else if options.api_key_env.is_some() || options.env_file.is_some() {
+            let env = resolve_api_key_env(&name, options.api_key_env.as_deref())?;
+            let from_env = options
+                .api_key_env
+                .as_ref()
+                .and_then(|_| std::env::var(&env).ok())
+                .filter(|value| !value.trim().is_empty());
+            let from_file = options
+                .env_file
+                .as_deref()
+                .map(|file| resolve_env_file(&name, Some(file)))
+                .transpose()?;
+            from_env
+                .or_else(|| {
+                    from_file.as_deref().and_then(|file| {
+                        crate::megacode_provider_env::load_env_value_from_config_file(&env, file)
+                    })
+                })
+                .context("No API key found in the selected key source")?
+        } else {
+            anyhow::bail!("Enter an API key for this provider");
+        };
+        request = if matches!(auth, NamedProviderAuth::Header) {
+            request.header(options.auth_header.as_deref().unwrap_or("api-key"), key)
+        } else {
+            request.bearer_auth(key)
+        };
+    }
+    let response = request.send().await.map_err(|err| {
+        if err.is_timeout() {
+            anyhow::anyhow!("Model discovery timed out")
+        } else {
+            anyhow::anyhow!("Cannot reach /models. Check the endpoint and authentication settings")
+        }
+    })?;
+    if !response.status().is_success() {
+        anyhow::bail!(
+            "GET /models returned HTTP {}. Check the base URL and API key, or enter a model ID manually.",
+            response.status().as_u16()
+        );
+    }
+    let body = crate::megacode_provider_core::read_body_capped_text(response, 8 * 1024 * 1024)
+        .await
+        .map_err(|_| anyhow::anyhow!("Could not read the model catalog"))?;
+    let catalog =
+        crate::megacode_provider_openrouter_runtime::parse_openai_compatible_models_response(&body)
+            .map_err(|_| anyhow::anyhow!("No models found. Enter a model ID manually."))?;
+    let mut seen = std::collections::HashSet::new();
+    let models: Vec<_> = catalog
+        .into_iter()
+        .map(|m| m.id)
+        .filter(|id| valid_model(id) && seen.insert(id.clone()))
+        .collect();
+    if models.is_empty() || models.len() > 4096 {
+        anyhow::bail!("Expected 1–4096 valid model IDs. Enter a model ID manually.");
+    }
+    Ok(models)
+}
+
 pub(crate) fn configure_provider_profile(
     options: ProviderAddOptions,
+    models: Vec<String>,
 ) -> Result<ProviderSetupReport> {
     let name = validate_profile_name(&options.name)?;
     ensure_profile_name_not_reserved(&name)?;
-
-    let api_base = normalize_api_base(&options.base_url).ok_or_else(|| {
-        anyhow::anyhow!(
-            "Invalid --base-url '{}'. Use https://... or http://localhost/127.0.0.1/private-LAN for local servers.",
-            options.base_url
-        )
-    })?;
+    let api_base = checked_base(&options.base_url)?;
     let model = options.model.trim().to_string();
-    if model.is_empty() {
-        anyhow::bail!("--model cannot be empty");
+    if !valid_model(&model) || models.len() > 4096 || models.iter().any(|id| !valid_model(id)) {
+        anyhow::bail!("Invalid model ID or catalog size");
     }
     if matches!(options.context_window, Some(0)) {
         anyhow::bail!("--context-window must be greater than 0");
@@ -144,14 +256,18 @@ pub(crate) fn configure_provider_profile(
         );
     }
 
-    if let (Some(key), Some(env_key), Some(file_name)) = (
-        api_key.as_deref(),
-        api_key_env.as_deref(),
-        env_file.as_deref(),
-    ) {
-        save_env_value_to_env_file(env_key, file_name, Some(key))?;
+    if api_key
+        .as_deref()
+        .is_some_and(|key| key.chars().any(char::is_control))
+    {
+        anyhow::bail!("An API key must be a single line");
     }
     let api_key_stored = api_key.is_some() && env_file.is_some();
+    let mut seen = std::collections::HashSet::new();
+    let models: Vec<_> = std::iter::once(model.clone())
+        .chain(models)
+        .filter(|id| seen.insert(id.clone()))
+        .collect();
 
     let profile = NamedProviderConfig {
         provider_type: NamedProviderType::OpenAiCompatible,
@@ -175,17 +291,29 @@ pub(crate) fn configure_provider_profile(
         provider_routing: options.provider_routing,
         model_catalog: options.model_catalog,
         allow_provider_pinning: options.provider_routing,
-        models: vec![NamedProviderModelConfig {
-            id: model.clone(),
-            context_window: options.context_window,
-            input: Vec::new(),
-        }],
+        models: models
+            .iter()
+            .map(|id| NamedProviderModelConfig {
+                id: id.clone(),
+                context_window: if id == &model {
+                    options.context_window
+                } else {
+                    None
+                },
+                input: Vec::new(),
+            })
+            .collect(),
         extra_body: None,
         supports_reasoning_effort: None,
     };
 
+    let _guard = Config::write_lock();
     let config_path = Config::path().ok_or_else(|| anyhow::anyhow!("No config path"))?;
-    let content = std::fs::read_to_string(&config_path).unwrap_or_default();
+    let content = match std::fs::read_to_string(&config_path) {
+        Ok(content) => content,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e.into()),
+    };
     let existing = parse_config_or_default(&content).with_context(|| {
         format!(
             "failed to parse existing config at {}",
@@ -197,6 +325,18 @@ pub(crate) fn configure_provider_profile(
             "Provider profile '{}' already exists. Re-run with --overwrite to replace it.",
             name
         );
+    }
+    for (other, saved) in &existing.providers {
+        if other != &name
+            && (other.eq_ignore_ascii_case(&name)
+                || api_key_env
+                    .as_ref()
+                    .is_some_and(|key| saved.api_key_env.as_ref() == Some(key)))
+        {
+            anyhow::bail!(
+                "Profile or key name conflicts with '{other}'. Choose a distinct profile name and API key variable."
+            );
+        }
     }
 
     let mut updated = if options.overwrite {
@@ -219,7 +359,17 @@ pub(crate) fn configure_provider_profile(
     if let Some(parent) = config_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(&config_path, updated)?;
+    // Validate the entire config before touching the private key file: a
+    // rejected duplicate must never change the working provider's key.
+    if let (Some(key), Some(env_key), Some(file_name)) = (
+        api_key.as_deref(),
+        api_key_env.as_deref(),
+        env_file.as_deref(),
+    ) {
+        save_env_value_to_env_file(env_key, file_name, Some(key))?;
+    }
+    crate::megacode_storage::write_bytes(&config_path, updated.as_bytes())?;
+    Config::invalidate_cache();
 
     let env_file_path = env_file
         .as_deref()
@@ -233,6 +383,7 @@ pub(crate) fn configure_provider_profile(
         config_path: path_to_string(config_path),
         api_base,
         model: model.clone(),
+        models,
         api_key_env,
         env_file,
         env_file_path,
@@ -294,6 +445,7 @@ fn ensure_profile_name_not_reserved(name: &str) -> Result<()> {
         "aoai",
     ];
     if resolve_login_provider(name).is_some()
+        || crate::provider_catalog::openai_compatible_profile_by_id(name).is_some()
         || RESERVED_PROVIDER_NAMES
             .iter()
             .any(|reserved| name.eq_ignore_ascii_case(reserved))
@@ -643,6 +795,7 @@ mod tests {
             name: "my-api".to_string(),
             base_url: "https://llm.example.com/v1".to_string(),
             model: "model-a".to_string(),
+            discover: false,
             context_window: Some(128_000),
             api_key_env: None,
             api_key: Some("secret-test-key".to_string()),
@@ -660,6 +813,73 @@ mod tests {
     }
 
     #[test]
+    fn compatible_profiles_keep_separate_catalogs_and_keys_on_duplicate_add() {
+        let _lock = crate::storage::lock_test_env();
+        let temp = tempfile::TempDir::new().unwrap();
+        let _home = EnvVarGuard::set("MEGACODE_HOME", temp.path());
+        let _key = EnvVarGuard::remove("MEGACODE_PROVIDER_MY_API_API_KEY");
+        let _second = EnvVarGuard::remove("MEGACODE_PROVIDER_OTHER_API_API_KEY");
+        let first =
+            configure_provider_profile(base_options(), vec!["model-a".into(), "org/second".into()])
+                .unwrap();
+        let mut second = base_options();
+        second.name = "other-api".into();
+        second.base_url = "https://second.example.com/v1".into();
+        second.api_key = Some("other-test-key".into());
+        second.set_default = false;
+        let other = configure_provider_profile(second, vec!["shared".into()]).unwrap();
+        let mut duplicate = base_options();
+        duplicate.api_key = Some("should-never-be-saved".into());
+        assert!(configure_provider_profile(duplicate, vec![]).is_err());
+        let raw = std::fs::read_to_string(first.config_path).unwrap();
+        assert!(!raw.contains("test-key"));
+        let config: Config = toml::from_str(&raw).unwrap();
+        assert_eq!(config.providers.len(), 2);
+        assert_eq!(config.providers["my-api"].models[1].id, "org/second");
+        assert_eq!(config.providers["other-api"].models[1].id, "shared");
+        assert_eq!(config.provider.default_provider.as_deref(), Some("my-api"));
+        assert!(
+            std::fs::read_to_string(first.env_file_path.unwrap())
+                .unwrap()
+                .contains("secret-test-key")
+        );
+        assert!(
+            std::fs::read_to_string(other.env_file_path.unwrap())
+                .unwrap()
+                .contains("other-test-key")
+        );
+    }
+
+    #[tokio::test]
+    async fn compatible_discovery_queries_only_the_requested_base_and_deduplicates() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut options = base_options();
+        options.base_url = format!("http://{}/gateway/v1/", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                request.push(socket.read_u8().await.unwrap());
+            }
+            let request = String::from_utf8(request).unwrap().to_ascii_lowercase();
+            assert!(request.starts_with("get /gateway/v1/models "));
+            assert!(request.contains("authorization: bearer secret-test-key\r\n"));
+            let body = r#"{"data":[{"id":"org/a"},{"id":"org/a"},{"name":"b"},{"id":" "}]}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        });
+        let models = discover_models(&options).await.unwrap();
+        server.await.unwrap();
+        assert_eq!(models, ["org/a", "b"]);
+        assert!(checked_base("https://user:password@example.com/v1").is_err());
+        assert!(checked_base("https://example.com/v1?key=secret").is_err());
+    }
+
+    #[test]
     fn provider_add_writes_named_profile_env_file_and_default() {
         let _lock = crate::storage::lock_test_env();
         let temp = tempfile::TempDir::new().expect("temp dir");
@@ -672,7 +892,8 @@ mod tests {
         )
         .expect("write config");
 
-        let report = configure_provider_profile(base_options()).expect("configure provider");
+        let report =
+            configure_provider_profile(base_options(), vec![]).expect("configure provider");
 
         assert_eq!(report.profile, "my-api");
         let config = std::fs::read_to_string(&config_path).expect("read config");
@@ -713,7 +934,8 @@ mod tests {
         options.api_key = None;
         options.set_default = false;
 
-        let err = configure_provider_profile(options).expect_err("should require key source");
+        let err =
+            configure_provider_profile(options, vec![]).expect_err("should require key source");
         assert!(err.to_string().contains("needs an API key source"));
     }
 
@@ -727,7 +949,7 @@ mod tests {
         options.api_key = None;
         options.set_default = false;
 
-        configure_provider_profile(options).expect("localhost no-auth should work");
+        configure_provider_profile(options, vec![]).expect("localhost no-auth should work");
         let config = std::fs::read_to_string(temp.path().join("config.toml")).expect("config");
         assert!(config.contains("auth = \"none\""));
         assert!(config.contains("requires_api_key = false"));

@@ -24,9 +24,55 @@ mod tests {
     }
 
     #[test]
+    fn compatible_provider_accepts_discovery_or_manual_default() {
+        let mut argv = vec![
+            "megacode",
+            "provider",
+            "add",
+            "team",
+            "--base-url",
+            "https://gateway.example/v1",
+        ];
+        let args = Args::try_parse_from(&argv).unwrap();
+        assert!(args.model.is_none());
+        argv.extend(["--model", "org/chat", "--discover", "--api-key-stdin"]);
+        let args = Args::try_parse_from(argv).unwrap();
+        assert_eq!(args.model.as_deref(), Some("org/chat"));
+        assert!(matches!(
+            args.command,
+            Some(Command::Provider(ProviderCommand::Add {
+                discover: true,
+                api_key_stdin: true,
+                ..
+            }))
+        ));
+    }
+
+    #[test]
     fn verify_run_command() {
         let args = Args::try_parse_from(["megacode", "run", "hello"]).unwrap();
         assert!(matches!(args.command, Some(Command::Run { .. })));
+    }
+
+    #[test]
+    fn run_effort_and_reasoning_stream_flags() {
+        for flag in ["--effort", "--variant"] {
+            let args = Args::try_parse_from([
+                "megacode",
+                "run",
+                flag,
+                "low",
+                "--ndjson",
+                "--thinking",
+                "hello",
+            ])
+            .unwrap();
+            assert!(matches!(args.command, Some(Command::Run {
+                effort: Some(level), thinking: true, ndjson: true, ..
+            }) if level == "low"));
+        }
+        assert!(Args::try_parse_from(["megacode", "run", "--effort", "swarm", "hello"]).is_err());
+        assert!(Args::try_parse_from(["megacode", "run", "--thinking", "hello"]).is_err());
     }
 
     #[test]

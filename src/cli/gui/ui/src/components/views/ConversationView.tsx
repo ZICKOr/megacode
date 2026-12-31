@@ -935,13 +935,18 @@ function extractThinking(content: string, streaming = false) {
 function ThinkingProcessCard({
   thinking,
   isThinking,
+  durationSecs,
 }: {
   thinking: string;
   isThinking?: boolean;
+  durationSecs?: number;
 }) {
   const [collapsed, setCollapsed] = useState(true);
   const [copiedThinking, setCopiedThinking] = useState(false);
-  const lineCount = thinking.split('\n').filter(line => line.trim()).length;
+  const lineCount = useMemo(
+    () => isThinking ? 0 : thinking.split('\n').filter(line => line.trim()).length,
+    [thinking, isThinking],
+  );
   const { lang } = useTranslation();
   const isAr = lang === 'ar';
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -993,6 +998,9 @@ function ThinkingProcessCard({
                 color: 'var(--ac-text-muted)',
               }}
             >
+              {durationSecs !== undefined && (
+                <><bdi>{durationSecs < 0.1 ? '<0.1' : durationSecs.toFixed(1)}{isAr ? ' ث' : 's'}</bdi> · </>
+              )}
               {lineCount} {isAr ? 'أسطر' : lineCount === 1 ? 'line' : 'lines'}
             </span>
           )}
@@ -1258,7 +1266,11 @@ const MessageBubble = React.memo(function MessageBubble({
 
         {/* Collapsible Thinking Process Card from structured live_thinking or <thinking> tags */}
         {structuredThinking && (
-          <ThinkingProcessCard thinking={structuredThinking} isThinking={message.thinking ? Boolean(message.thinkingActive) : extracted.active} />
+          <ThinkingProcessCard
+            thinking={structuredThinking}
+            isThinking={message.thinking ? Boolean(message.thinkingActive) : extracted.active}
+            durationSecs={message.thinkingDurationSecs}
+          />
         )}
 
         {/* Structured Tool calls */}

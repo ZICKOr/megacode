@@ -600,6 +600,11 @@ fn test_mouse_click_in_input_moves_cursor_to_clicked_position() {
 
     assert!(!handled, "clicks should request an immediate redraw");
     assert_eq!(app.cursor_pos, 2);
+    app.handle_key(KeyCode::Char('Z'), KeyModifiers::SHIFT)
+        .unwrap();
+    app.handle_key(KeyCode::Char('i'), KeyModifiers::NONE)
+        .unwrap();
+    assert_eq!(app.input, "heZillo world");
 }
 
 #[test]

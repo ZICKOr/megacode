@@ -243,8 +243,7 @@ fn reasoning_partial_line_renders_live_before_newline() {
 
 #[test]
 fn reasoning_partial_tail_grows_in_place_without_duplication() {
-    // Successive deltas of the same line replace the live tail (truncate + rebuild)
-    // rather than appending duplicate fragments.
+    // Successive deltas extend a single emphasis run.
     let mut app = create_test_app();
     let sentinel = crate::megacode_tui_markdown::REASONING_SENTINEL;
 
@@ -268,6 +267,42 @@ fn reasoning_partial_tail_grows_in_place_without_duplication() {
         2,
         "exactly one live emphasis run (two sentinels) expected: {text:?}"
     );
+}
+
+#[test]
+fn reasoning_incremental_markup_matches_whole_lines_across_unicode_and_markdown() {
+    use crate::megacode_tui_markdown::{reasoning_line_markup, reasoning_partial_markup};
+
+    let mut app = create_test_app();
+    let mut line = String::new();
+    for token in [" Δ", "*", "_`", "[link]", "<&>", "ع", "🦀", "~|$\\", " "] {
+        line.push_str(token);
+        let version = app.streaming.streaming_text_version;
+        app.append_reasoning_text(token);
+        assert_ne!(version, app.streaming.streaming_text_version);
+        assert_eq!(app.streaming_text(), reasoning_partial_markup(&line));
+        assert_eq!(app.reasoning_partial_len, app.streaming_text().len());
+    }
+    app.append_reasoning_text("\n\nnext");
+    app.append_reasoning_text(" *");
+    assert_eq!(
+        app.streaming_text(),
+        format!(
+            "{}\n{}",
+            reasoning_line_markup(&line),
+            reasoning_partial_markup("next *")
+        )
+    );
+}
+
+#[test]
+fn reasoning_whitespace_after_partial_never_replays_the_previous_line() {
+    let mut app = create_test_app();
+    app.append_reasoning_text("first");
+    app.append_streaming_text("\n");
+    app.append_reasoning_text("second");
+    assert_eq!(app.streaming_text().matches("first").count(), 1);
+    assert!(app.streaming_text().contains("second"));
 }
 
 #[test]

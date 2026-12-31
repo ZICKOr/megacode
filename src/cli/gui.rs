@@ -24,6 +24,8 @@ mod session_index;
 #[path = "gui/db.rs"]
 mod db;
 
+#[path = "gui/compatible_profiles.rs"]
+mod compatible_profiles;
 #[path = "gui/provider_connections.rs"]
 mod provider_connections;
 
@@ -1033,6 +1035,7 @@ pub(crate) async fn run_bridge(once: bool) -> Result<()> {
 
     let mut lines = BufReader::new(tokio::io::stdin()).lines();
     let mut folder_picker: Option<tokio::task::JoinHandle<()>> = None;
+    let mut discovery: Option<tokio::task::JoinHandle<()>> = None;
     while let Some(line) = lines.next_line().await? {
         let parsed = serde_json::from_str::<BridgeRequest>(&line);
         let req_id_echo = parsed
@@ -1041,6 +1044,19 @@ pub(crate) async fn run_bridge(once: bool) -> Result<()> {
             .and_then(|r| r.request_id.clone())
             .filter(|id| !id.trim().is_empty());
         match parsed {
+            Ok(request) if request.action == "compatible_discover" => {
+                // A slow gateway must not block the prompt, cancel, or status queue.
+                if discovery.as_ref().is_some_and(|task| !task.is_finished()) {
+                    let _ = out_tx.send(json!({"ok": false, "request_id": req_id_echo,
+                        "action": request.action, "error": "Model discovery is already running"}));
+                    continue;
+                }
+                let output = out_tx.clone();
+                discovery = Some(tokio::spawn(async move {
+                    let response = compatible_profiles::discover(request).await;
+                    let _ = output.send(response);
+                }));
+            }
             Ok(request) if request.action == "pick_folder" => {
                 if folder_picker
                     .as_ref()
@@ -1123,6 +1139,9 @@ pub(crate) async fn run_bridge(once: bool) -> Result<()> {
         }
     }
     drop(work_tx);
+    if let Some(task) = discovery {
+        task.abort();
+    }
     let _ = worker_handle.await;
     if let Some(task) = folder_picker {
         task.abort();

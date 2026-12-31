@@ -102,6 +102,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         args.command = Some(Command::Run {
             json: fmt == "json",
             ndjson: fmt == "stream-json",
+            thinking: false,
+            effort: None,
             prompt_file: None,
             stdin: false,
             message: Some(prompt),
@@ -277,6 +279,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             message,
             json,
             ndjson,
+            thinking,
+            effort,
             prompt_file,
             stdin,
         }) => {
@@ -294,13 +298,20 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                     eprintln!("{banner}");
                 }
             }
+            let output = if json {
+                commands::RunOutput::Json
+            } else if ndjson {
+                commands::RunOutput::Ndjson { thinking }
+            } else {
+                commands::RunOutput::Text
+            };
             commands::run_single_message_command(
                 &args.provider,
                 args.model.as_deref(),
                 args.resume.as_deref(),
                 &message,
-                json,
-                ndjson,
+                effort.as_deref(),
+                output,
             )
             .await?;
         }
@@ -413,7 +424,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             ProviderCommand::Add {
                 name,
                 base_url,
-                model,
+                discover,
                 context_window,
                 api_key_env,
                 api_key,
@@ -431,7 +442,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 commands::run_provider_add_command(commands::ProviderAddOptions {
                     name,
                     base_url,
-                    model,
+                    model: args.model.unwrap_or_default(),
+                    discover,
                     context_window,
                     api_key_env,
                     api_key,
@@ -445,7 +457,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                     provider_routing,
                     model_catalog,
                     json,
-                })?;
+                })
+                .await?;
             }
         },
         Some(Command::Memory(subcmd)) => {

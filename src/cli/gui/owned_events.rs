@@ -81,14 +81,21 @@ pub(super) fn apply_owned_server_event(
             if guard.api_call_started_at.is_none() {
                 guard.api_call_started_at = Some(Instant::now());
             }
+            if !guard.live_thinking.active && !guard.live_thinking.text.is_empty() {
+                append_bounded(&mut guard.live_thinking.text, "\n\n", MAX_THINKING_BYTES);
+            }
             append_bounded(&mut guard.live_thinking.text, &text, MAX_THINKING_BYTES);
             guard.live_thinking.active = true;
             guard.detail = "Thinking…".to_string();
             None
         }
         ServerEvent::ReasoningDone { duration_secs } => {
+            if guard.live_thinking.active
+                && let Some(seconds) = duration_secs.filter(|s| s.is_finite() && *s >= 0.0)
+            {
+                *guard.live_thinking.duration_secs.get_or_insert(0.0) += seconds;
+            }
             guard.live_thinking.active = false;
-            guard.live_thinking.duration_secs = duration_secs;
             None
         }
         ServerEvent::ToolStart { id, name } => {

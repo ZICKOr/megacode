@@ -406,7 +406,27 @@ fn auth_doctor_validation_detail(
 }
 
 pub(super) fn run_provider_list_command(emit_json: bool) -> Result<()> {
-    let providers = list_cli_providers();
+    let mut providers = list_cli_providers();
+    for (name, profile) in &crate::config::config().providers {
+        if profile.provider_type == crate::config::NamedProviderType::OpenAiCompatible {
+            providers.push(ProviderListEntry {
+                id: name.clone(),
+                display_name: "OpenAI-compatible profile".into(),
+                auth_kind: Some(format!("{:?}", profile.auth)),
+                recommended: false,
+                aliases: vec![],
+                detail: Some(format!(
+                    "--provider-profile {name} · {}",
+                    profile
+                        .models
+                        .iter()
+                        .map(|m| m.id.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )),
+            });
+        }
+    }
 
     if emit_json {
         let report = ProviderListReport { providers };
