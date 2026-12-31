@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `megacode provider add` discovers models when `--model` is omitted. Use `--discover` with an explicit default, or specify `--model` alone for offline setup.
 - `megacode run --effort` (alias `--variant`) selects session reasoning effort. `--ndjson --thinking` includes provider reasoning in separate events.
 
+### Security
+
+- Updated `tao`, `zbus`, and `zvariant` to patched releases for the current RustSec advisories.
+
 ### Performance
 
 - The terminal extends unfinished reasoning lines in place. Desktop shows elapsed reasoning time and skips redundant serialization while streaming.
