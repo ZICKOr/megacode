@@ -501,11 +501,12 @@ async fn exchange_openai_code_at_url(
     let resp = client
         .post(token_url)
         .header("Content-Type", "application/x-www-form-urlencoded")
+        .timeout(std::time::Duration::from_secs(30))
         .body(format!(
             "grant_type=authorization_code&client_id={}&code={}&code_verifier={}&redirect_uri={}",
             openai::CLIENT_ID,
-            code,
-            verifier,
+            urlencoding::encode(code),
+            urlencoding::encode(verifier),
             urlencoding::encode(redirect_uri)
         ))
         .audited_send()
@@ -817,7 +818,6 @@ async fn refresh_claude_tokens_inner(
 
     let expires_at = chrono::Utc::now().timestamp_millis() + (tokens.expires_in * 1000);
     let scopes = parse_oauth_scopes(tokens.scope.as_deref());
-    ensure_claude_inference_scope(&scopes, "token refresh")?;
     let oauth_tokens = OAuthTokens {
         access_token: tokens.access_token,
         refresh_token: tokens
@@ -825,13 +825,15 @@ async fn refresh_claude_tokens_inner(
             .unwrap_or_else(|| refresh_token.to_string()),
         expires_at,
         id_token: None,
-        scopes,
+        scopes: scopes.clone(),
     };
 
     let save_label = label.map(ToString::to_string).unwrap_or_else(|| {
         claude_auth::active_account_label().unwrap_or_else(claude_auth::primary_account_label)
     });
+    // Persist before scope validation so a rotated refresh token is not lost.
     save_claude_tokens_for_account(&oauth_tokens, &save_label)?;
+    ensure_claude_inference_scope(&scopes, "token refresh")?;
 
     Ok(oauth_tokens)
 }
@@ -1012,6 +1014,7 @@ async fn refresh_openai_tokens_inner(
         let resp = client
             .post(openai::TOKEN_URL)
             .header("Content-Type", "application/x-www-form-urlencoded")
+            .timeout(std::time::Duration::from_secs(30))
             .body(format!(
                 "grant_type=refresh_token&client_id={}&refresh_token={}",
                 openai::CLIENT_ID,

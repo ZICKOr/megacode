@@ -481,6 +481,7 @@ async fn process_sse_stream(
     let sse_chunk_timeout = crate::megacode_base::provider::stream_idle_timeout();
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
+    let mut utf8_pending: Vec<u8> = Vec::new();
     // Offset of the first unconsumed byte in `buffer`. Lines are consumed
     // by advancing this cursor (with periodic compaction) instead of
     // copying the remaining buffer per line (audit W-33).
@@ -504,7 +505,18 @@ async fn process_sse_stream(
             buffer.drain(..buffer_start);
             buffer_start = 0;
         }
-        buffer.push_str(&String::from_utf8_lossy(&chunk));
+        let mut bytes = std::mem::take(&mut utf8_pending);
+        bytes.extend_from_slice(&chunk);
+        match std::str::from_utf8(&bytes) {
+            Ok(text) => buffer.push_str(text),
+            Err(err) => {
+                let valid = err.valid_up_to();
+                if valid > 0 {
+                    buffer.push_str(std::str::from_utf8(&bytes[..valid]).unwrap_or_default());
+                }
+                utf8_pending = bytes[valid..].to_vec();
+            }
+        }
 
         while let Some(relative_end) = buffer[buffer_start..].find('\n') {
             let line_end = buffer_start + relative_end;

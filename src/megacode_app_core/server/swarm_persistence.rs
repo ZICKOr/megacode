@@ -3,7 +3,7 @@ use crate::megacode_app_core::protocol::ServerEvent;
 use crate::megacode_app_core::storage;
 use crate::megacode_swarm_core::{SwarmLifecycleStatus, SwarmMemberRecord};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex as StdMutex, Weak};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
@@ -218,7 +218,17 @@ fn migrate_legacy_state() {
     }
 }
 
-fn state_path(swarm_id: &str) -> PathBuf {
+fn stable_swarm_id_hash(swarm_id: &str) -> String {
+    // FNV-1a 64-bit, deterministic across runs/platforms.
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for byte in swarm_id.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{hash:016x}")
+}
+
+fn legacy_state_path(swarm_id: &str) -> PathBuf {
     let sanitized: String = swarm_id
         .chars()
         .map(|ch| {
@@ -229,11 +239,33 @@ fn state_path(swarm_id: &str) -> PathBuf {
             }
         })
         .collect();
+    // Keep legacy name for migration/cleanup only; new writes use canonical path.
     state_dir().join(format!("{}.json", sanitized))
 }
 
+fn state_path(swarm_id: &str) -> PathBuf {
+    // Canonical filename: stable hash of full ID prevents collisions (slashes,
+    // case-folding, reserved names, long/unicode IDs). Legacy sanitized name was lossy.
+    state_dir().join(format!("swarm-{}.json", stable_swarm_id_hash(swarm_id)))
+}
+
+fn state_path_candidates(swarm_id: &str) -> Vec<PathBuf> {
+    let canonical = state_path(swarm_id);
+    let legacy = legacy_state_path(swarm_id);
+    if legacy == canonical {
+        vec![canonical]
+    } else {
+        vec![canonical, legacy]
+    }
+}
+
 fn read_primary_version(swarm_id: &str) -> SwarmStateFileVersion {
-    SwarmStateFileVersion(std::fs::read(state_path(swarm_id)).ok())
+    for path in state_path_candidates(swarm_id) {
+        if let Ok(bytes) = std::fs::read(&path) {
+            return SwarmStateFileVersion(Some(bytes));
+        }
+    }
+    SwarmStateFileVersion(None)
 }
 
 pub(super) fn capture_swarm_state_version(swarm_id: &str) -> SwarmStateFileVersion {
@@ -242,6 +274,13 @@ pub(super) fn capture_swarm_state_version(swarm_id: &str) -> SwarmStateFileVersi
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     read_primary_version(swarm_id)
+}
+
+fn legacy_path_owned_by_swarm(path: &Path, swarm_id: &str) -> bool {
+    match storage::read_json::<PersistedSwarmState>(path) {
+        Ok(state) => state.swarm_id == swarm_id,
+        Err(_) => false,
+    }
 }
 
 fn remove_snapshot_files(swarm_id: &str) -> bool {
@@ -268,7 +307,13 @@ fn remove_snapshot_files(swarm_id: &str) -> bool {
     }
 
     let mut removed = true;
-    for candidate in [path.with_extension("bak"), path] {
+    let mut candidates = vec![path.with_extension("bak"), path.clone()];
+    let legacy = legacy_state_path(swarm_id);
+    if legacy != path && legacy_path_owned_by_swarm(&legacy, swarm_id) {
+        candidates.push(legacy.with_extension("bak"));
+        candidates.push(legacy);
+    }
+    for candidate in candidates {
         if let Err(err) = std::fs::remove_file(&candidate)
             && err.kind() != std::io::ErrorKind::NotFound
         {
@@ -599,14 +644,17 @@ pub(super) fn persist_swarm_state(
     // reach disk afterwards. Never let that stale completion regress the
     // durable plan. Full member/coordinator ordering is provided by the
     // per-swarm operation lock around load_runtime + this write.
-    if let Some(candidate_plan) = swarm_plan
-        && let Ok(current) = storage::read_json::<PersistedSwarmState>(&state_path(swarm_id))
-        && current
-            .plan
+    if let Some(candidate_plan) = swarm_plan {
+        let current = state_path_candidates(swarm_id)
+            .into_iter()
+            .find_map(|path| storage::read_json::<PersistedSwarmState>(&path).ok());
+        if current
             .as_ref()
+            .and_then(|state| state.plan.as_ref())
             .is_some_and(|plan| plan.version > candidate_plan.version)
-    {
-        return;
+        {
+            return;
+        }
     }
 
     let snapshot_unix_ms = now_unix_ms();
@@ -624,11 +672,18 @@ pub(super) fn persist_swarm_state(
         updated_at_unix_ms: snapshot_unix_ms,
     };
 
-    if let Err(err) = storage::write_json_fast(&state_path(swarm_id), &state) {
+    let canonical = state_path(swarm_id);
+    if let Err(err) = storage::write_json_fast(&canonical, &state) {
         crate::logging::warn(&format!(
             "Failed to persist swarm state {}: {}",
             swarm_id, err
         ));
+        return;
+    }
+    let legacy = legacy_state_path(swarm_id);
+    if legacy != canonical && legacy_path_owned_by_swarm(&legacy, swarm_id) {
+        let _ = std::fs::remove_file(legacy.with_extension("bak"));
+        let _ = std::fs::remove_file(legacy);
     }
 }
 

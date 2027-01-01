@@ -185,10 +185,13 @@ async fn read_body(response: reqwest::Response) -> Result<String> {
 
 fn truncate(value: &str, max: usize) -> Cow<'_, str> {
     if value.len() <= max {
-        Cow::Borrowed(value)
-    } else {
-        Cow::Owned(format!("{}...", &value[..max]))
+        return Cow::Borrowed(value);
     }
+    let mut end = max.min(value.len());
+    while end > 0 && !value.is_char_boundary(end) {
+        end -= 1;
+    }
+    Cow::Owned(format!("{}...", &value[..end]))
 }
 
 /// Start the CLI OAuth flow. Returns the init payload (containing the

@@ -424,6 +424,7 @@ pub(super) async fn stream_response(
     // Parse SSE stream
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
+    let mut utf8_pending: Vec<u8> = Vec::new();
     let mut sse_state = SseStreamState {
         requested_model_base,
         ..SseStreamState::default()
@@ -449,7 +450,19 @@ pub(super) async fn stream_response(
                 );
             }
         };
-        let chunk_str = String::from_utf8_lossy(&chunk);
+        let mut bytes = std::mem::take(&mut utf8_pending);
+        bytes.extend_from_slice(&chunk);
+        let chunk_str = match std::str::from_utf8(&bytes) {
+            Ok(text) => text.to_string(),
+            Err(err) => {
+                let valid = err.valid_up_to();
+                let text = std::str::from_utf8(&bytes[..valid])
+                    .unwrap_or_default()
+                    .to_string();
+                utf8_pending = bytes[valid..].to_vec();
+                text
+            }
+        };
         // Cap the reassembly buffer (audit W-01): a delimiter-free trickle
         // would otherwise grow `buffer` without bound, since
         // `parse_sse_event` only drains complete events.

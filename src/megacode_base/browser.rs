@@ -346,11 +346,22 @@ async fn spawn_browser_session(
 
 #[cfg(unix)]
 fn sanitize_session_name(session_id: &str) -> String {
-    session_id
+    // Keep names socket-safe but collision-resistant: lossy filtering/truncation
+    // used to map distinct IDs to the same browser session.
+    let mut prefix: String = session_id
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
-        .take(64)
-        .collect()
+        .take(32)
+        .collect();
+    if prefix.is_empty() {
+        prefix.push_str("session");
+    }
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for byte in session_id.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{prefix}-{hash:016x}")
 }
 
 pub fn is_browser_command(command: &str) -> bool {

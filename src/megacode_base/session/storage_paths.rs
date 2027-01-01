@@ -5,7 +5,20 @@ use super::ProviderMessagesCacheMode;
 use crate::storage;
 
 pub(crate) fn session_path_in_dir(base: &std::path::Path, session_id: &str) -> PathBuf {
-    base.join("sessions").join(format!("{}.json", session_id))
+    // Callers that need errors should use session_path(); this keeps join sites
+    // deterministic while preventing path traversal from untrusted IDs.
+    let safe = crate::todo::validate_session_id(session_id).is_ok();
+    let name = if safe {
+        session_id.to_string()
+    } else {
+        let mut hash: u64 = 0xcbf29ce484222325;
+        for byte in session_id.as_bytes() {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        format!("invalid-{hash:016x}")
+    };
+    base.join("sessions").join(format!("{}.json", name))
 }
 
 pub(super) use crate::process_memory::estimate_json_bytes;
@@ -25,6 +38,7 @@ pub(super) fn provider_messages_cache_mode_label(mode: ProviderMessagesCacheMode
 }
 
 pub fn session_path(session_id: &str) -> Result<PathBuf> {
+    crate::todo::validate_session_id(session_id)?;
     let base = storage::megacode_dir()?;
     Ok(session_path_in_dir(&base, session_id))
 }

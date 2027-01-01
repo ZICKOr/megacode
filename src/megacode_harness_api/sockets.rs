@@ -73,40 +73,50 @@ fn ensure_private_runtime_dir(path: &std::path::Path) {
 }
 
 #[cfg(unix)]
+#[cfg(unix)]
 fn runtime_user_discriminator() -> String {
-    // Read the uid without pulling in libc: the API crate is deliberately
-    // dependency-light, and this only needs to disambiguate users in $TMPDIR.
-    std::env::var("UID")
-        .ok()
-        .or_else(|| std::env::var("USER").ok())
-        .map(sanitize)
-        .unwrap_or_else(|| "user".to_string())
+    // Mirror megacode_storage::runtime_dir fallback: numeric uid is stable even
+    // when $UID/$USER are unset.
+    unsafe extern "C" {
+        fn geteuid() -> u32;
+    }
+    unsafe { geteuid() }.to_string()
 }
 
 #[cfg(not(unix))]
 fn runtime_user_discriminator() -> String {
-    // Windows named pipes are machine-global (unlike per-uid filesystem
-    // sockets), so two Windows sessions of the same user (console + RDP, or
-    // two service logons) must not resolve the same fallback dir — otherwise
-    // a pipe name collision would route one session's API traffic to the
-    // other session's daemon. `SESSIONNAME` distinguishes console/RDP/RDS
-    // sessions; `MEGACODE_SESSION_TAG` covers exotic service hosts.
-    let session = std::env::var("SESSIONNAME")
-        .or_else(|_| std::env::var("MEGACODE_SESSION_TAG"))
-        .ok();
+    // Keep byte-identical behavior with megacode_storage::runtime_dir fallback.
+    let raw = std::env::var("SESSIONNAME")
+        .ok()
+        .or_else(|| env_var_megacode("SESSION_TAG"))
+        .map(|value| format!("{}-", sanitize_discriminator(&value)))
+        .unwrap_or_default();
     let user = std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
-        .ok();
-    windows_discriminator(user, session)
+        .map(|value| sanitize_discriminator(&value))
+        .unwrap_or_else(|_| "user".to_string());
+    format!("{user}-{raw}main")
 }
 
 #[cfg(not(unix))]
-fn windows_discriminator(user: Option<String>, session: Option<String>) -> String {
-    let raw = session
-        .map(|value| format!("{}-", sanitize(value)))
-        .unwrap_or_default();
-    let user = user.map(sanitize).unwrap_or_else(|| "user".to_string());
-    format!("{user}-{raw}main")
+fn env_var_megacode(suffix: &str) -> Option<String> {
+    std::env::var(format!("MEGACODE_{suffix}"))
+        .ok()
+        .or_else(|| std::env::var(format!("MEGACODE_{suffix}")).ok())
+}
+
+#[cfg(not(unix))]
+fn sanitize_discriminator(raw: &str) -> String {
+    let sanitized: String = raw
+        .chars()
+        .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
+        .take(64)
+        .collect();
+    if sanitized.is_empty() {
+        "main".to_string()
+    } else {
+        sanitized
+    }
 }
 
 fn sanitize(raw: String) -> String {
