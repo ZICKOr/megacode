@@ -73,7 +73,6 @@ fn ensure_private_runtime_dir(path: &std::path::Path) {
 }
 
 #[cfg(unix)]
-#[cfg(unix)]
 fn runtime_user_discriminator() -> String {
     // Mirror megacode_storage::runtime_dir fallback: numeric uid is stable even
     // when $UID/$USER are unset.
@@ -86,16 +85,13 @@ fn runtime_user_discriminator() -> String {
 #[cfg(not(unix))]
 fn runtime_user_discriminator() -> String {
     // Keep byte-identical behavior with megacode_storage::runtime_dir fallback.
-    let raw = std::env::var("SESSIONNAME")
+    let session = std::env::var("SESSIONNAME")
         .ok()
-        .or_else(|| env_var_megacode("SESSION_TAG"))
-        .map(|value| format!("{}-", sanitize_discriminator(&value)))
-        .unwrap_or_default();
+        .or_else(|| env_var_megacode("SESSION_TAG"));
     let user = std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
-        .map(|value| sanitize_discriminator(&value))
-        .unwrap_or_else(|_| "user".to_string());
-    format!("{user}-{raw}main")
+        .ok();
+    windows_discriminator(user, session)
 }
 
 #[cfg(not(unix))]
@@ -103,6 +99,17 @@ fn env_var_megacode(suffix: &str) -> Option<String> {
     std::env::var(format!("MEGACODE_{suffix}"))
         .ok()
         .or_else(|| std::env::var(format!("MEGACODE_{suffix}")).ok())
+}
+
+#[cfg(not(unix))]
+fn windows_discriminator(user: Option<String>, session: Option<String>) -> String {
+    let raw = session
+        .map(|value| format!("{}-", sanitize_discriminator(&value)))
+        .unwrap_or_default();
+    let user = user
+        .map(|value| sanitize_discriminator(&value))
+        .unwrap_or_else(|| "user".to_string());
+    format!("{user}-{raw}main")
 }
 
 #[cfg(not(unix))]
@@ -116,19 +123,6 @@ fn sanitize_discriminator(raw: &str) -> String {
         "main".to_string()
     } else {
         sanitized
-    }
-}
-
-fn sanitize(raw: String) -> String {
-    let out: String = raw
-        .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
-        .take(64)
-        .collect();
-    if out.is_empty() {
-        "user".to_string()
-    } else {
-        out
     }
 }
 
@@ -190,9 +184,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(unix))]
     fn sanitize_strips_path_and_shell_characters() {
-        assert_eq!(sanitize("../root; rm".into()), "rootrm");
-        assert_eq!(sanitize("!!!".into()), "user");
+        assert_eq!(sanitize_discriminator("../root; rm"), "rootrm");
+        assert_eq!(sanitize_discriminator("!!!"), "main");
     }
 
     #[test]
